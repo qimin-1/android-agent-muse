@@ -362,10 +362,10 @@ public class MainActivity extends Activity {
     private TextView settingsPoolStatus;
     private EditText settingsWebSearchApiUrl;
 
-    private EditText settingsTokeniqBaseUrl;
-    private EditText settingsTokeniqApiKey;
-    private EditText settingsTokeniqSearchCount;
-    private EditText settingsTokeniqFreshness;
+    private EditText settingsSearchBaseUrl;
+    private EditText settingsSearchApiKey;
+    private EditText settingsSearchCount;
+    private EditText settingsSearchFreshness;
     private EditText settingsSearchMinGap;
     private EditText settingsSearchPerMinute;
     private String lastToolLog = "";
@@ -1170,10 +1170,10 @@ public class MainActivity extends Activity {
         settingsPoolCooldown = findViewById(R.id.settingsPoolCooldown);
         settingsPoolStatus = findViewById(R.id.settingsPoolStatus);
         settingsWebSearchApiUrl = findViewById(R.id.settingsWebSearchApiUrl);
-        settingsTokeniqBaseUrl = findViewById(R.id.settingsTokeniqBaseUrl);
-        settingsTokeniqApiKey = findViewById(R.id.settingsTokeniqApiKey);
-        settingsTokeniqSearchCount = findViewById(R.id.settingsTokeniqSearchCount);
-        settingsTokeniqFreshness = findViewById(R.id.settingsTokeniqFreshness);
+        settingsSearchBaseUrl = findViewById(R.id.settingsSearchBaseUrl);
+        settingsSearchApiKey = findViewById(R.id.settingsSearchApiKey);
+        settingsSearchCount = findViewById(R.id.settingsSearchCount);
+        settingsSearchFreshness = findViewById(R.id.settingsSearchFreshness);
         settingsSearchMinGap = findViewById(R.id.settingsSearchMinGap);
         settingsSearchPerMinute = findViewById(R.id.settingsSearchPerMinute);
         Button testSearchBtn = findViewById(R.id.testSearchServiceButton);
@@ -1274,7 +1274,7 @@ public class MainActivity extends Activity {
         try {
             EditText[] keyFields = new EditText[]{
                     settingsApiKey,
-                    settingsTokeniqApiKey,
+                    settingsSearchApiKey,
                     settingsSearchKeyPool,
                     settingsTencentSecretId,
                     settingsTencentSecretKey,
@@ -5257,7 +5257,7 @@ public class MainActivity extends Activity {
         String[] lines = toolLog.split("\n");
         for (int i = 0; i < lines.length; i++) {
             String line = lines[i];
-            boolean isNew = line.startsWith("[TQ] ");
+            boolean isNew = line.startsWith("[WS] ");
             if (isNew) line = line.substring(5);
             int start = sb.length();
             sb.append(line);
@@ -5315,7 +5315,7 @@ public class MainActivity extends Activity {
         if ("web_search".equals(toolName)) src = AiClient.LAST_SEARCH_SOURCE;
         else if ("fetch_url".equals(toolName)) src = AiClient.LAST_FETCH_SOURCE;
         else return false;
-        return src != null && src.startsWith("search");
+        return src != null && src.startsWith("websearch");
     }
 
     void appendLiveTool(String name, String argSummary, boolean start) {
@@ -15711,10 +15711,10 @@ public class MainActivity extends Activity {
             }
         }
         settingsWebSearchApiUrl.setText(settings.webSearchApiUrl);
-        if (settingsTokeniqBaseUrl != null) settingsTokeniqBaseUrl.setText(settings.searchBaseUrl);
-        if (settingsTokeniqApiKey != null) settingsTokeniqApiKey.setText(settings.searchApiKey);
-        if (settingsTokeniqSearchCount != null) settingsTokeniqSearchCount.setText(String.valueOf(settings.searchCount));
-        if (settingsTokeniqFreshness != null) settingsTokeniqFreshness.setText(settings.searchFreshness);
+        if (settingsSearchBaseUrl != null) settingsSearchBaseUrl.setText(settings.searchBaseUrl);
+        if (settingsSearchApiKey != null) settingsSearchApiKey.setText(settings.searchApiKey);
+        if (settingsSearchCount != null) settingsSearchCount.setText(String.valueOf(settings.searchCount));
+        if (settingsSearchFreshness != null) settingsSearchFreshness.setText(settings.searchFreshness);
         if (settingsSearchMinGap != null) settingsSearchMinGap.setText(String.valueOf(settings.searchMinGapSec));
         if (settingsSearchPerMinute != null) settingsSearchPerMinute.setText(String.valueOf(settings.searchPerMinute));
 
@@ -15837,10 +15837,10 @@ public class MainActivity extends Activity {
         }
         next.webSearchApiUrl = settingsWebSearchApiUrl.getText().toString().trim();
 
-        next.searchBaseUrl = settingsTokeniqBaseUrl == null ? settings.searchBaseUrl
-                : settingsTokeniqBaseUrl.getText().toString().trim();
-        next.searchApiKey = settingsTokeniqApiKey == null ? settings.searchApiKey
-                : settingsTokeniqApiKey.getText().toString().trim();
+        next.searchBaseUrl = settingsSearchBaseUrl == null ? settings.searchBaseUrl
+                : settingsSearchBaseUrl.getText().toString().trim();
+        next.searchApiKey = settingsSearchApiKey == null ? settings.searchApiKey
+                : settingsSearchApiKey.getText().toString().trim();
 
         if (settingsTencentTtsSwitch != null) next.useTencentTts = settingsTencentTtsSwitch.isChecked();
         if (settingsTencentSecretId != null) next.tencentSecretId = settingsTencentSecretId.getText().toString().trim();
@@ -15868,13 +15868,13 @@ public class MainActivity extends Activity {
         }
         AiClient.refreshSearchPool(next);
         try { ImageGen.refreshPool(next); } catch (Throwable ignored) { }
-        if (settingsTokeniqSearchCount != null) {
-            try { next.searchCount = Integer.parseInt(settingsTokeniqSearchCount.getText().toString().trim()); }
+        if (settingsSearchCount != null) {
+            try { next.searchCount = Integer.parseInt(settingsSearchCount.getText().toString().trim()); }
             catch (Exception e) { next.searchCount = 20; }
             if (next.searchCount <= 0) next.searchCount = 20;
         }
-        next.searchFreshness = settingsTokeniqFreshness == null ? settings.searchFreshness
-                : settingsTokeniqFreshness.getText().toString().trim();
+        next.searchFreshness = settingsSearchFreshness == null ? settings.searchFreshness
+                : settingsSearchFreshness.getText().toString().trim();
         if (settingsSearchMinGap != null) {
             try {
                 int v = Integer.parseInt(settingsSearchMinGap.getText().toString().trim());
@@ -16181,8 +16181,8 @@ public class MainActivity extends Activity {
     }
 
     private void testSearchService() {
-        final String base = settingsTokeniqBaseUrl == null ? "" : settingsTokeniqBaseUrl.getText().toString().trim();
-        final String key = settingsTokeniqApiKey == null ? "" : settingsTokeniqApiKey.getText().toString().trim();
+        final String base = settingsSearchBaseUrl == null ? "" : settingsSearchBaseUrl.getText().toString().trim();
+        final String key = settingsSearchApiKey == null ? "" : settingsSearchApiKey.getText().toString().trim();
         if (key.isEmpty()) {
             toast("请先填写搜索服务密钥");
             return;
@@ -16482,7 +16482,7 @@ public class MainActivity extends Activity {
                         + "，它必须是多模态模型；不接受图片时会自动改用下面的辅助视觉模型并告知）。\n"
                 : "图片识别：上传图片时先用独立视觉模型（默认 ").append(settings.visionModel)
                         .append("）识别成文字，再让主模型基于文字回答；地址/模型/Key 可在上面修改。\n");
-        sb.append("联网搜索：优先用「搜索服务地址+密钥」（默认 search，结构化结果更稳）；额度用完或换服务时，在上方改地址/密钥并保存即可，改完可点「🧪 测试搜索服务」验证。留空密钥或调用失败会自动回退内置 Bing 搜索。");
+        sb.append("联网搜索：优先用「搜索服务地址+密钥」（默认 websearch，结构化结果更稳）；额度用完或换服务时，在上方改地址/密钥并保存即可，改完可点「🧪 测试搜索服务」验证。留空密钥或调用失败会自动回退内置 Bing 搜索。");
         settingsHint.setText(sb.toString());
     }
 

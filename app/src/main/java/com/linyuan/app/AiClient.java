@@ -72,7 +72,7 @@ public class AiClient {
         return "";
     }
 
-    public static final String MARK_TOKENIQ = "[TQ] ";
+    public static final String MARK_WEBSEARCH = "[WS] ";
     public static final String MARK_FALLBACK = "[FB] ";
 
     private static String appendToolLog(String existing, String name, String argSummary, String resultSummary) {
@@ -86,8 +86,8 @@ public class AiClient {
     private static String appendToolLog(String existing, String name, String argSummary,
                                         String resultSummary, String source, String resultDetail) {
         String prefix = "";
-        if ("search".equals(source)) {
-            prefix = MARK_TOKENIQ;
+        if ("websearch".equals(source)) {
+            prefix = MARK_WEBSEARCH;
         } else if ("custom".equals(source)) {
 
             prefix = "[API] ";
@@ -1964,10 +1964,10 @@ public class AiClient {
         if (!isBlank(settings.searchApiKey) || searchPoolSize() > 0) {
             try {
                 JSONArray r = searchViaTokentiq(settings, query, freshness);
-                LAST_SEARCH_SOURCE = "search";
+                LAST_SEARCH_SOURCE = "websearch";
                 return r;
             } catch (Exception e) {
-                android.util.Log.w("VC_SEARCH", "search 搜索失败，降级 Bing RSS: " + e.getMessage());
+                android.util.Log.w("VC_SEARCH", "websearch 搜索失败，降级 Bing RSS: " + e.getMessage());
                 LAST_SEARCH_SOURCE = "bing(fallback): " + e.getMessage();
             }
         } else {
@@ -2225,10 +2225,10 @@ public class AiClient {
         if (settings != null && !isBlank(settings.searchApiKey)) {
             try {
                 String t = fetchViaTokentiq(settings, url);
-                LAST_FETCH_SOURCE = "search";
+                LAST_FETCH_SOURCE = "websearch";
                 return t;
             } catch (Exception e) {
-                android.util.Log.w("VC_SEARCH", "search 抓网页失败，降级自解析: " + e.getMessage());
+                android.util.Log.w("VC_SEARCH", "websearch 抓网页失败，降级自解析: " + e.getMessage());
                 LAST_FETCH_SOURCE = "self(fallback): " + e.getMessage();
             }
         } else {
@@ -3868,7 +3868,7 @@ public class AiClient {
         }
 
         String body = t;
-        if (body.startsWith("[TQ] ")) body = body.substring(5).trim();
+        if (body.startsWith("[WS] ")) body = body.substring(5).trim();
         else if (body.startsWith("[FB] ")) body = body.substring(5).trim();
         else if (body.startsWith("🔧")) body = body.substring(1).trim();
         for (String n : KNOWN_TOOLS) {
@@ -5501,7 +5501,7 @@ public class AiClient {
                                     + "这**不会暂停讨论**，请继续按格式输出正式发言。\"}";
                         }
                     } else {
-                        if ("search".equals(toolSource(name))) viaNewSearch = true;
+                        if ("websearch".equals(toolSource(name))) viaNewSearch = true;
                         try {
                             final AiClient.ToolHandler h = searchToolHandler;
                             String rr = h == null ? toolErrorJson("该角色没有配置联网工具")
