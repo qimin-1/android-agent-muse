@@ -240,6 +240,16 @@ Two hard UI conventions (read before touching buttons or dialogs):
 
 Most of the built-in group-chat role prompts (engineering roles, famous-minds, engineer personas) were **collected from open-source prompt projects on GitHub, or distilled/adapted from them with AI assistance — they are not original work of this project**. Known sources and their licences, plus an honest note about the parts whose origin could not be traced, are in **[CREDITS.en.md](CREDITS.en.md)** (Chinese original: [CREDITS.md](CREDITS.md)). If you are an original author and want attribution added or content removed, please open an issue.
 
+## Disclaimer
+
+**This project is provided "as is", with no warranty. It is a tool with very broad privileges.**
+
+Before downloading or using it, please read **[DISCLAIMER.en.md](DISCLAIMER.en.md)** (Chinese original: [DISCLAIMER.md](DISCLAIMER.md)). Three sections matter most:
+
+- **Section 1 · The risk of automation** — the screen operator can drive any app (including shopping and payment apps); unattended runs are **just as hands-on** while you are not watching; WX auto-reply sends messages **as you**. Most of these actions **cannot be undone**.
+- **Section 2 · Accounts and platform terms** — automating other apps through accessibility or an input method very likely violates those apps' terms and can get your account restricted or banned. This project accepts no responsibility and cannot appeal for you.
+- **Section 4 · Data and privacy** — the app requests top-tier Android capabilities (accessibility, input method, notification listener, all-files access). **Whichever model service you configure is effectively handed your conversations, your memory and your screen contents.**
+
 ## License
 
 [GNU AGPL-3.0](LICENSE) (GNU Affero General Public License v3).

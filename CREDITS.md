@@ -2,6 +2,8 @@
 
 本文件说明 App 内置「群聊角色提示词库」的来源、版权状态与处理方式。
 
+> 如果你在找**使用风险**相关的说明（自动化操作、账号条款、数据去向、责任限制），请看 **[DISCLAIMER.md](DISCLAIMER.md)**。本文件只讲素材来源与许可。
+
 [English version → CREDITS.en.md](CREDITS.en.md)
 
 ## 一句话说明

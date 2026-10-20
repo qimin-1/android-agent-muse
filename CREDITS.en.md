@@ -2,6 +2,8 @@
 
 This file explains where the app's built-in "group-chat role prompt library" comes from, its copyright status, and how it is handled.
 
+> If you are looking for **usage risks** (automation, platform terms, where your data goes, limitation of liability), see **[DISCLAIMER.en.md](DISCLAIMER.en.md)**. This file covers attribution and licences only.
+
 [中文版 → CREDITS.md](CREDITS.md)
 
 ## In one sentence
