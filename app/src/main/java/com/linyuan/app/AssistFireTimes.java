@@ -34,7 +34,8 @@ public final class AssistFireTimes {
      * @param now          现在
      * @param at           想排的时刻
      * @param existing     已有的自排时间点
-     * @param lastCreateAt 上一次**成功创建**的时刻（0 = 从没建过）
+     * @param lastCreateAt 还在排队的那些自排里**最近一次创建**的时刻（0 = 一个都没在排队）。
+     *                     撤掉或响过之后这里就是 0，节流立刻解除 —— 见 {@link #pendingCreateAt}
      * @return null = 可以排；否则是给模型看的原因（人话，说明为什么不行、当前什么状态）
      */
     public static String checkSelfAdd(long now, long at, List<Long> existing, long lastCreateAt) {
@@ -64,6 +65,31 @@ public final class AssistFireTimes {
             }
         }
         return null;
+    }
+
+    /**
+     * 还在排队的那些自排时间点里，最近一次创建的时刻（0 = 一个都没在排队）。
+     *
+     * <p>创建节流拿它当依据，而不是"建过就一直记着"的一个时间戳：排一个 5 分钟后的、
+     * 再把它撤掉，节流就该立刻解除 —— 用户 2026-10-20 报的就是"撤掉之后再也排不了"。
+     * 已经过去/响过的条目也不再占额度。
+     *
+     * @param ats        自排时间点的时刻
+     * @param createdAts 各自的创建时刻，跟 ats 一一对应（老数据没这个字段 → 0）
+     * @param now        现在
+     */
+    public static long pendingCreateAt(List<Long> ats, List<Long> createdAts, long now) {
+        long newest = 0;
+        if (ats == null || createdAts == null) return 0;
+        int n = Math.min(ats.size(), createdAts.size());
+        for (int i = 0; i < n; i++) {
+            Long at = ats.get(i);
+            Long ca = createdAts.get(i);
+            if (at == null || ca == null || ca <= 0) continue;
+            if (at <= now) continue;
+            if (ca > newest) newest = ca;
+        }
+        return newest;
     }
 
     static String fmt(long t) {

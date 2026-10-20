@@ -24,6 +24,10 @@ public class AppDatabase extends SQLiteOpenHelper {
         public int totalTokens;
         public long createdAt;
 
+        /** 0 = 普通聊天；1 = 电脑端任务卡（content 存 requestId，不喂给手机模型）。 */
+        public int kind;
+        public String taskId;
+
         public MessageItem(long id, String role, String content, String audioPath, long createdAt) {
             this.id = id;
             this.role = role;
@@ -34,6 +38,31 @@ public class AppDatabase extends SQLiteOpenHelper {
             this.totalTokens = 0;
             this.createdAt = createdAt;
         }
+    }
+
+    public static final int MSG_KIND_NORMAL = 0;
+    public static final int MSG_KIND_DSH_TASK = 1;
+
+    public static class DshTask {
+        public String requestId;
+        public String dshTaskId;
+        public String sessionId;
+        public long conversationId;
+        public String title;
+        public String prompt;
+        public String status;
+        public String result;
+        public String error;
+        public long createdAt;
+        public long updatedAt;
+    }
+
+    public static class DshBinding {
+        public long conversationId;
+        public String sessionId;
+        public String title;
+        public long createdAt;
+        public long updatedAt;
     }
 
     public static class MemoryItem {
@@ -111,7 +140,7 @@ public class AppDatabase extends SQLiteOpenHelper {
 
     private static final String DB_NAME = "voice_companion.db";
 
-    private static final int DB_VERSION = 60;
+    private static final int DB_VERSION = 64;
 
     public AppDatabase(Context context) {
         super(context, DB_NAME, null, DB_VERSION);
@@ -162,8 +191,12 @@ public class AppDatabase extends SQLiteOpenHelper {
                 + "asst INTEGER DEFAULT 0,"
                 + "mem_done INTEGER DEFAULT 0,"
                 + "conversation_id INTEGER,"
+                + "kind INTEGER DEFAULT 0,"
+                + "task_id TEXT,"
                 + "created_at INTEGER NOT NULL)");
         try { db.execSQL("CREATE INDEX IF NOT EXISTS idx_messages_conv ON messages(conversation_id, id)"); } catch (Exception ignored) {}
+
+        createDshCompanionTables(db);
 
         createPhoneEventsTable(db);
 
@@ -212,6 +245,9 @@ public class AppDatabase extends SQLiteOpenHelper {
                 + "sent_at INTEGER DEFAULT 0)");
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_knowledge_title ON knowledge(title)");
         try { db.execSQL("CREATE VIRTUAL TABLE IF NOT EXISTS knowledge_fts USING fts5(chunk, tokenize='unicode61')"); } catch (Exception ignored) {}
+        createDiaryTable(db);
+        createWebLinksTable(db);
+        createWebLoginsTable(db);
 
         db.execSQL("CREATE TABLE IF NOT EXISTS gm_rooms ("
                 + "id INTEGER PRIMARY KEY AUTOINCREMENT,"
@@ -402,8 +438,144 @@ public class AppDatabase extends SQLiteOpenHelper {
         android.util.Log.i("VC_PERSONA", "名人思维角色提示词已升级为真蒸馏档案");
     }
 
+    /**
+     * 日记表（2026-10-17 用户需求）：用户自己讲述的经历，主对话整理成文后存在这里，
+     * 在文档库「日记」页签里看。
+     *
+     * <p>单独一张表，不和 knowledge 混：知识库是"发给 AI 看的资料"（切块 + 向量，提问时检索），
+     * 日记是"用户自己的经历"（整篇存放，不参与检索）。混在一张表里，知识库页签会把日记
+     * 也当成一份文档列出来，两边都说不清。
+     */
+    private static void createDiaryTable(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS diary ("
+                + "id INTEGER PRIMARY KEY AUTOINCREMENT,"
+                + "title TEXT,"
+                + "content TEXT NOT NULL,"
+                + "created_at INTEGER NOT NULL,"
+                + "updated_at INTEGER DEFAULT 0)");
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_diary_created ON diary(created_at)");
+    }
+
+    /**
+     * 降级：装回旧版本时**不抛异常**（2026-10-17 补）。
+     *
+     * <p>默认实现是抛 `SQLiteDowngradeFailedException` —— 而本项目有两个装在同一台手机上的变体
+     * （原版 / 公开副本 linyuan-muse），applicationId 和库名完全相同，旧变体的 DB_VERSION 低一格。
+     * 装上去就是"降级"，默认行为会让 App 一开库就崩（桌面点开即退，看着像闪退）。
+     *
+     * <p>放行是安全的：本库所有建表都是 IF NOT EXISTS、加列都带默认值，
+     * 旧代码看到不认识的多余表/列（diary / sent_at / perception_*）会直接无视；
+     * `user_version` 由 SQLiteOpenHelper 在回调之后统一写成旧版本号，
+     * 之后升回新版照常走 v61 的 O(1) DDL（createDiaryTable 幂等），用户数据不丢。
+     */
+    /**
+     * 我自己做的网页（2026-10-17 用户需求）：用户把自己的网页地址交给助手存下来，
+     * 主对话「＋」弹窗里点一下就在 App 内置浏览器里打开。
+     *
+     * <p>为什么必须存在 App 自己的库里：用户原来的做法是把网页「添加到手机桌面」，
+     * 但那是浏览器给的快捷方式，**每次重启手机就被系统清空了**。存进这里之后
+     * 重启不丢、换机跟着备份走、也不依赖任何浏览器。
+     *
+     * <p>单独一张表、不进知识库：它不是"发给 AI 看的资料"，是用户自己的一排快捷入口。
+     */
+    private static void createWebLinksTable(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS web_links ("
+                + "id INTEGER PRIMARY KEY AUTOINCREMENT,"
+                + "title TEXT,"
+                + "url TEXT NOT NULL,"
+                + "created_at INTEGER NOT NULL,"
+                + "sort_order INTEGER DEFAULT 0)");
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_web_links_sort ON web_links(sort_order, id)");
+    }
+
+    /**
+     * 网页登录账号记忆（2026-10-18 用户要求）。
+     *
+     * <p>用户原话：「里面有输入的密码、登录密码、用户名称……我如果输入一次，下一次再进入的时候
+     * 看能不能记住，像正常的浏览器一样，会有一个预输入的显示，点击它就会自动输入进去」。
+     *
+     * <p>为什么要自己存：实测查证过——`WebSettings.setSavePassword` 自 API 18 起已废弃、
+     * 且在该版本以上**默认就是 false 且不再弹保存密码框**；现代 Android 把这件事交给了
+     * 系统自动填充服务。而本机（ColorOS）的自动填充是「密码本」（com.coloros.codebook），
+     * 实测它**接管不了我们 App 里的 WebView**（登录成功、无保存弹窗、重开无预填）。
+     * 所以只能在 App 自己这里做。
+     *
+     * <p>密码用 {@link SecretBox}（Android Keystore AES/GCM）加密后落库，不存明文。
+     * <p>**这张表故意不进 {@link #BACKUP_TABLES}**：备份是明文 JSON、还会被分享出去，
+     * 把登录凭据写进去等于把密码落到文件里 —— 那比"换机要重登"严重得多。
+     */
+    private static void createWebLoginsTable(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS web_logins ("
+                + "id INTEGER PRIMARY KEY AUTOINCREMENT,"
+                + "host TEXT NOT NULL,"
+                + "username TEXT,"
+                + "password TEXT,"
+                + "created_at INTEGER NOT NULL,"
+                + "use_count INTEGER DEFAULT 0)");
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS idx_web_logins_host ON web_logins(host)");
+    }
+
+    /**
+     * 手机 ↔ 笔记本 dsh 智能体（2026-10-20）。
+     * conversation_bindings：手机对话 ↔ 电脑会话 1:1；dsh_tasks：任务状态与结果。
+     * 任务卡本身是 messages 里 kind=1 的一行（task_id 指向 dsh_tasks.request_id），
+     * 这样它跟聊天记录同序、能跟着"删对话"一起删，又不会被当作普通消息喂给手机模型。
+     */
+    private static void createDshCompanionTables(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS conversation_bindings ("
+                + "conversation_id INTEGER PRIMARY KEY,"
+                + "dsh_session_id TEXT NOT NULL,"
+                + "title TEXT,"
+                + "created_at INTEGER NOT NULL,"
+                + "updated_at INTEGER NOT NULL)");
+        db.execSQL("CREATE TABLE IF NOT EXISTS dsh_tasks ("
+                + "request_id TEXT PRIMARY KEY,"
+                + "dsh_task_id TEXT,"
+                + "dsh_session_id TEXT,"
+                + "conversation_id INTEGER NOT NULL,"
+                + "title TEXT,"
+                + "prompt TEXT,"
+                + "status TEXT NOT NULL,"
+                + "result TEXT,"
+                + "error TEXT,"
+                + "created_at INTEGER NOT NULL,"
+                + "updated_at INTEGER NOT NULL)");
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_dsh_tasks_conv ON dsh_tasks(conversation_id, created_at)");
+    }
+
+    @Override
+    public void onDowngrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+        android.util.Log.w("VC_DB", "库版本降级 " + oldVersion + " → " + newVersion
+                + "：放行（旧代码忽略多余的表/列）");
+    }
+
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+
+        if (oldVersion < 64) {
+            // 手机 ↔ 电脑 dsh：每个手机对话 1:1 绑一个电脑会话，任务卡单独存。
+            // 升级路径只做 O(1) DDL（v60 的教训）。
+            createDshCompanionTables(db);
+            addColumnIfMissing(db, "messages", "kind", "INTEGER DEFAULT 0");
+            addColumnIfMissing(db, "messages", "task_id", "TEXT");
+        }
+
+        if (oldVersion < 63) {
+            // 网页登录账号记忆（2026-10-18）。升级路径上只放 O(1) DDL（v60 的教训）。
+            createWebLoginsTable(db);
+        }
+
+        if (oldVersion < 62) {
+            // 我做的网页存进 App（2026-10-17）。同 v60 的教训：升级路径上只放 O(1) DDL。
+            createWebLinksTable(db);
+        }
+
+        if (oldVersion < 61) {
+            // 日记表（2026-10-17）。升级路径上只做 O(1) 的 DDL ——
+            // v60 那次就是在 onUpgrade 里塞了全表回填，把 MY_PACKAGE_REPLACED 广播
+            // 拖成 ANR、进程被杀、事务回滚、user_version 卡住（见下面 v60 的注释）。
+            createDiaryTable(db);
+        }
 
         if (oldVersion < 60) {
             // 知识库文档的"发送时间"（2026-10-17）：卡片上要显示用户**发文档**的时间，
@@ -1438,6 +1610,196 @@ public class AppDatabase extends SQLiteOpenHelper {
         getWritableDatabase().update("messages", values, "id=?", new String[]{String.valueOf(id)});
     }
 
+    public long insertDshTaskMessage(long conversationId, String requestId, String title) {
+        ContentValues values = new ContentValues();
+        values.put("role", "assistant");
+        values.put("content", title == null ? "" : title);
+        values.put("model", "dsh");
+        values.put("conversation_id", conversationId);
+        values.put("asst", 0);
+        values.put("kind", MSG_KIND_DSH_TASK);
+        values.put("task_id", requestId);
+        values.put("created_at", System.currentTimeMillis());
+        return getWritableDatabase().insert("messages", null, values);
+    }
+
+    public long findDshTaskMessageId(String requestId) {
+        Cursor c = null;
+        try {
+            c = getReadableDatabase().query("messages", new String[]{"id"},
+                    "kind = ? AND task_id = ?",
+                    new String[]{String.valueOf(MSG_KIND_DSH_TASK), requestId},
+                    null, null, "id ASC", "1");
+            if (c.moveToFirst()) return c.getLong(0);
+        } catch (Exception ignored) {
+        } finally {
+            if (c != null) try { c.close(); } catch (Exception ignored) { }
+        }
+        return -1L;
+    }
+
+    public void createDshTask(String requestId, long conversationId, String title, String prompt) {
+        long now = System.currentTimeMillis();
+        ContentValues values = new ContentValues();
+        values.put("request_id", requestId);
+        values.put("conversation_id", conversationId);
+        values.put("title", title);
+        values.put("prompt", prompt);
+        values.put("status", "queued");
+        values.put("created_at", now);
+        values.put("updated_at", now);
+        getWritableDatabase().insertWithOnConflict("dsh_tasks", null, values, SQLiteDatabase.CONFLICT_REPLACE);
+    }
+
+    public void updateDshTaskAccepted(String requestId, String dshTaskId, String sessionId) {
+        ContentValues values = new ContentValues();
+        values.put("dsh_task_id", dshTaskId);
+        values.put("dsh_session_id", sessionId);
+        values.put("status", "running");
+        values.put("updated_at", System.currentTimeMillis());
+        getWritableDatabase().update("dsh_tasks", values, "request_id = ?", new String[]{requestId});
+    }
+
+    public void updateDshTaskProgress(String requestId, String preview) {
+        ContentValues values = new ContentValues();
+        values.put("status", "running");
+        if (preview != null && !preview.trim().isEmpty()) values.put("result", preview);
+        values.put("updated_at", System.currentTimeMillis());
+        getWritableDatabase().update("dsh_tasks", values,
+                "request_id = ? AND status IN ('queued','running')", new String[]{requestId});
+    }
+
+    public void finishDshTask(String requestId, String status, String text) {
+        ContentValues values = new ContentValues();
+        values.put("status", status);
+        if ("error".equals(status)) values.put("error", text);
+        else values.put("result", text);
+        values.put("updated_at", System.currentTimeMillis());
+        getWritableDatabase().update("dsh_tasks", values, "request_id = ?", new String[]{requestId});
+    }
+
+    public DshTask getDshTask(String requestId) {
+        Cursor c = null;
+        try {
+            c = getReadableDatabase().query("dsh_tasks", null, "request_id = ?",
+                    new String[]{requestId}, null, null, null, "1");
+            if (c.moveToNext()) return readDshTask(c);
+        } catch (Exception ignored) {
+        } finally {
+            if (c != null) try { c.close(); } catch (Exception ignored) { }
+        }
+        return null;
+    }
+
+    public DshTask latestDshTask(long conversationId) {
+        Cursor c = null;
+        try {
+            c = getReadableDatabase().query("dsh_tasks", null, "conversation_id = ?",
+                    new String[]{String.valueOf(conversationId)}, null, null, "created_at DESC", "1");
+            if (c.moveToNext()) return readDshTask(c);
+        } catch (Exception ignored) {
+        } finally {
+            if (c != null) try { c.close(); } catch (Exception ignored) { }
+        }
+        return null;
+    }
+
+    /** 进程重启后能补齐结果的任务（本机记录尚未结束的）。 */
+    public List<DshTask> listUnfinishedDshTasks() {
+        List<DshTask> out = new ArrayList<>();
+        Cursor c = null;
+        try {
+            c = getReadableDatabase().query("dsh_tasks", null,
+                    "status IN ('queued','running')", null, null, null, "created_at ASC");
+            while (c.moveToNext()) out.add(readDshTask(c));
+        } catch (Exception ignored) {
+        } finally {
+            if (c != null) try { c.close(); } catch (Exception ignored) { }
+        }
+        return out;
+    }
+
+    /** 断线重连后，用电脑端的 task.list 校准（能对上 dsh_task_id 的优先）。 */
+    public DshTask findDshTaskByServerId(String dshTaskId) {
+        if (dshTaskId == null || dshTaskId.isEmpty()) return null;
+        Cursor c = null;
+        try {
+            c = getReadableDatabase().query("dsh_tasks", null, "dsh_task_id = ?",
+                    new String[]{dshTaskId}, null, null, null, "1");
+            if (c.moveToNext()) return readDshTask(c);
+        } catch (Exception ignored) {
+        } finally {
+            if (c != null) try { c.close(); } catch (Exception ignored) { }
+        }
+        return null;
+    }
+
+    public DshTask findLatestDshTaskForConversation(long conversationId) {
+        return latestDshTask(conversationId);
+    }
+
+    private DshTask readDshTask(Cursor c) {
+        DshTask t = new DshTask();
+        t.requestId = c.getString(c.getColumnIndexOrThrow("request_id"));
+        int i = c.getColumnIndex("dsh_task_id");
+        t.dshTaskId = i >= 0 && !c.isNull(i) ? c.getString(i) : null;
+        i = c.getColumnIndex("dsh_session_id");
+        t.sessionId = i >= 0 && !c.isNull(i) ? c.getString(i) : null;
+        t.conversationId = c.getLong(c.getColumnIndexOrThrow("conversation_id"));
+        i = c.getColumnIndex("title");
+        t.title = i >= 0 && !c.isNull(i) ? c.getString(i) : "";
+        i = c.getColumnIndex("prompt");
+        t.prompt = i >= 0 && !c.isNull(i) ? c.getString(i) : "";
+        t.status = c.getString(c.getColumnIndexOrThrow("status"));
+        i = c.getColumnIndex("result");
+        t.result = i >= 0 && !c.isNull(i) ? c.getString(i) : "";
+        i = c.getColumnIndex("error");
+        t.error = i >= 0 && !c.isNull(i) ? c.getString(i) : "";
+        t.createdAt = c.getLong(c.getColumnIndexOrThrow("created_at"));
+        t.updatedAt = c.getLong(c.getColumnIndexOrThrow("updated_at"));
+        return t;
+    }
+
+    public void bindConversation(long conversationId, String sessionId, String title) {
+        long now = System.currentTimeMillis();
+        ContentValues values = new ContentValues();
+        values.put("conversation_id", conversationId);
+        values.put("dsh_session_id", sessionId);
+        values.put("title", title);
+        values.put("updated_at", now);
+        if (getDshBinding(conversationId) == null) values.put("created_at", now);
+        getWritableDatabase().insertWithOnConflict("conversation_bindings", null, values,
+                SQLiteDatabase.CONFLICT_REPLACE);
+    }
+
+    public DshBinding getDshBinding(long conversationId) {
+        Cursor c = null;
+        try {
+            c = getReadableDatabase().query("conversation_bindings", null, "conversation_id = ?",
+                    new String[]{String.valueOf(conversationId)}, null, null, null, "1");
+            if (c.moveToNext()) {
+                DshBinding b = new DshBinding();
+                b.conversationId = c.getLong(c.getColumnIndexOrThrow("conversation_id"));
+                b.sessionId = c.getString(c.getColumnIndexOrThrow("dsh_session_id"));
+                int i = c.getColumnIndex("title");
+                b.title = i >= 0 && !c.isNull(i) ? c.getString(i) : "";
+                b.createdAt = c.getLong(c.getColumnIndexOrThrow("created_at"));
+                b.updatedAt = c.getLong(c.getColumnIndexOrThrow("updated_at"));
+                return b;
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (c != null) try { c.close(); } catch (Exception ignored) { }
+        }
+        return null;
+    }
+
+    public void deleteDshConversationData(long conversationId) {
+        String[] args = new String[]{String.valueOf(conversationId)};
+        getWritableDatabase().delete("dsh_tasks", "conversation_id = ?", args);
+        getWritableDatabase().delete("conversation_bindings", "conversation_id = ?", args);
+    }
+
     public void updateMessageContent(long id, String content) {
         ContentValues values = new ContentValues();
         values.put("content", content);
@@ -1535,7 +1897,8 @@ public class AppDatabase extends SQLiteOpenHelper {
     public List<MessageItem> listRecentMessagesInConversation(long conversationId, int limit) {
         List<MessageItem> result = new ArrayList<>();
         Cursor cursor = getReadableDatabase().query(
-                "messages", null, "conversation_id = ? AND " + asstWhere(false),
+                "messages", null, "conversation_id = ? AND " + asstWhere(false)
+                        + " AND COALESCE(kind,0) = 0",
                 new String[]{String.valueOf(conversationId)},
                 null, null, "id DESC", String.valueOf(limit));
         while (cursor.moveToNext()) result.add(readMessageItem(cursor));
@@ -1612,6 +1975,11 @@ public class AppDatabase extends SQLiteOpenHelper {
 
         int tokIdx = cursor.getColumnIndex("total_tokens");
         if (tokIdx >= 0 && !cursor.isNull(tokIdx)) item.totalTokens = cursor.getInt(tokIdx);
+
+        int kindIdx = cursor.getColumnIndex("kind");
+        if (kindIdx >= 0 && !cursor.isNull(kindIdx)) item.kind = cursor.getInt(kindIdx);
+        int taskIdx = cursor.getColumnIndex("task_id");
+        if (taskIdx >= 0 && !cursor.isNull(taskIdx)) item.taskId = cursor.getString(taskIdx);
         return item;
     }
 
@@ -1787,6 +2155,7 @@ public class AppDatabase extends SQLiteOpenHelper {
         } catch (Exception ignored) {}
         getWritableDatabase().delete("messages",
                 "conversation_id = ? AND " + asstWhere(false), args);
+        deleteDshConversationData(conversationId);
     }
 
     /** 主动式助手的会话列表（只含 asst=1 的对话），最新的在前。 */
@@ -2309,12 +2678,15 @@ public class AppDatabase extends SQLiteOpenHelper {
         try { getWritableDatabase().execSQL("DELETE FROM memories_fts"); } catch (Exception ignored) {}
         try { getWritableDatabase().execSQL("DELETE FROM messages_fts"); } catch (Exception ignored) {}
         try { getWritableDatabase().execSQL("DELETE FROM knowledge_fts"); } catch (Exception ignored) {}
+        try { getWritableDatabase().delete("dsh_tasks", null, null); } catch (Exception ignored) { }
+        try { getWritableDatabase().delete("conversation_bindings", null, null); } catch (Exception ignored) { }
     }
 
     // 备份是"统一所有数据"（用户 2026-10-13：备份/发微信按钮管全部，不只记忆库）。
     // 感知树（含归档）也在里面——档案本身就是数据，丢了不可逆。
     private static final String[] BACKUP_TABLES = {"memories", "knowledge", "messages", "user_docs",
-            "perception_nodes", "perception_archive"};
+            "perception_nodes", "perception_archive", "diary", "web_links",
+            "conversation_bindings", "dsh_tasks"};
 
     public int[] exportBackupTo(java.io.OutputStream os) throws Exception {
         int[] counts = new int[BACKUP_TABLES.length];
@@ -2875,6 +3247,351 @@ public class AppDatabase extends SQLiteOpenHelper {
         }
         cursor.close();
         return result;
+    }
+
+    // ================= 日记（2026-10-17 用户需求）=================
+    // 用户自己讲述的经历 → 主对话整理成文 → 存在这里，文档库「日记」页签里看。
+
+    /** 日记列表用得上的元信息（不拖正文）。 */
+    public static class DiaryEntry {
+        public long id;
+        public String title;
+        public long createdAt;
+        public long updatedAt;
+        /** 正文字数。 */
+        public int chars;
+        /** 列表里给人瞥一眼的开头。 */
+        public String preview;
+    }
+
+    public List<DiaryEntry> listDiaryEntries() {
+        List<DiaryEntry> out = new ArrayList<>();
+        Cursor c = null;
+        try {
+            c = getReadableDatabase().rawQuery(
+                    "SELECT id, title, created_at, COALESCE(updated_at,0), length(content),"
+                            + " substr(content,1,140) FROM diary ORDER BY created_at DESC, id DESC", null);
+            while (c.moveToNext()) {
+                DiaryEntry e = new DiaryEntry();
+                e.id = c.getLong(0);
+                String t = c.getString(1);
+                e.title = (t == null || t.trim().isEmpty()) ? "未命名日记" : t;
+                e.createdAt = c.getLong(2);
+                e.updatedAt = c.getLong(3);
+                e.chars = c.getInt(4);
+                e.preview = c.getString(5);
+                out.add(e);
+            }
+        } catch (Exception e) {
+            android.util.Log.w("VC_DIARY", "列日记失败: " + e.getMessage());
+        } finally {
+            if (c != null) { try { c.close(); } catch (Exception ignored) { } }
+        }
+        return out;
+    }
+
+    /** 标题完全相同的日记 id（0 = 没有）。给"接着在今天那篇后面写"用。 */
+    public long findDiaryIdByTitle(String title) {
+        if (title == null || title.trim().isEmpty()) return 0;
+        Cursor c = null;
+        try {
+            c = getReadableDatabase().rawQuery(
+                    "SELECT id FROM diary WHERE title = ? ORDER BY id DESC LIMIT 1",
+                    new String[]{title.trim()});
+            if (c.moveToFirst()) return c.getLong(0);
+        } catch (Exception ignored) {
+        } finally {
+            if (c != null) { try { c.close(); } catch (Exception ignored) { } }
+        }
+        return 0;
+    }
+
+    public long insertDiaryEntry(String title, String content) {
+        if (content == null || content.trim().isEmpty()) return 0;
+        long now = System.currentTimeMillis();
+        ContentValues v = new ContentValues();
+        v.put("title", title == null ? "" : title.trim());
+        v.put("content", content.trim());
+        v.put("created_at", now);
+        v.put("updated_at", now);
+        try {
+            return getWritableDatabase().insert("diary", null, v);
+        } catch (Exception e) {
+            android.util.Log.w("VC_DIARY", "写日记失败: " + e.getMessage());
+            return 0;
+        }
+    }
+
+    /** 追加到已有日记后面（用户接着讲同一件事、或助手整理出后续时）。 */
+    public int appendDiaryEntry(long id, String extra) {
+        if (id <= 0 || extra == null || extra.trim().isEmpty()) return 0;
+        try {
+            getWritableDatabase().execSQL(
+                    "UPDATE diary SET content = content || ?, updated_at = ? WHERE id = ?",
+                    new Object[]{"\n\n" + extra.trim(), System.currentTimeMillis(), id});
+            return 1;
+        } catch (Exception e) {
+            android.util.Log.w("VC_DIARY", "追加日记失败: " + e.getMessage());
+            return 0;
+        }
+    }
+
+    public String getDiaryContent(long id) {
+        Cursor c = null;
+        try {
+            c = getReadableDatabase().rawQuery("SELECT content FROM diary WHERE id = ?",
+                    new String[]{String.valueOf(id)});
+            if (c.moveToFirst()) return c.getString(0);
+        } catch (Exception ignored) {
+        } finally {
+            if (c != null) { try { c.close(); } catch (Exception ignored) { } }
+        }
+        return null;
+    }
+
+    public int deleteDiaryEntry(long id) {
+        try {
+            return getWritableDatabase().delete("diary", "id = ?", new String[]{String.valueOf(id)});
+        } catch (Exception e) {
+            android.util.Log.w("VC_DIARY", "删日记失败: " + e.getMessage());
+            return 0;
+        }
+    }
+
+    // ================= 网页登录账号记忆（2026-10-18 用户要求）=================
+
+    /** 一条网页登录记录（密码已解密，只给界面用；库里的 password 是 SecretBox 密文）。 */
+    public static class WebLogin {
+        public long id;
+        public String host;
+        public String username;
+        public String password;
+        public long createdAt;
+        public int useCount;
+    }
+
+    /** URL → host（拿掉协议、路径、端口、www）。同一站点不同页面共用一个账号。 */
+    public static String hostOf(String url) {
+        if (url == null) return "";
+        String u = url.trim().toLowerCase();
+        int i = u.indexOf("://");
+        if (i >= 0) u = u.substring(i + 3);
+        int s = u.indexOf('/');
+        if (s >= 0) u = u.substring(0, s);
+        int q = u.indexOf('?');
+        if (q >= 0) u = u.substring(0, q);
+        int c = u.indexOf(':');
+        if (c >= 0) u = u.substring(0, c);
+        if (u.startsWith("www.")) u = u.substring(4);
+        return u;
+    }
+
+    /** 某站点保存的登录账号（没有就返回 null）。密码在这里解密。 */
+    public WebLogin findWebLoginByHost(String host) {
+        if (host == null || host.trim().isEmpty()) return null;
+        Cursor c = null;
+        try {
+            c = getReadableDatabase().rawQuery(
+                    "SELECT id, host, username, password, created_at, COALESCE(use_count,0)"
+                            + " FROM web_logins WHERE host = ? LIMIT 1",
+                    new String[]{host.trim().toLowerCase()});
+            if (c.moveToFirst()) {
+                WebLogin w = new WebLogin();
+                w.id = c.getLong(0);
+                w.host = c.getString(1);
+                w.username = c.getString(2);
+                w.password = SecretBox.open(dbContext, c.getString(3));
+                w.createdAt = c.getLong(4);
+                w.useCount = c.getInt(5);
+                return w;
+            }
+        } catch (Exception e) {
+            android.util.Log.w("VC_WEBLOGIN", "读登录记录失败: " + e.getMessage());
+        } finally {
+            if (c != null) { try { c.close(); } catch (Exception ignored) { } }
+        }
+        return null;
+    }
+
+    public List<WebLogin> listWebLogins() {
+        List<WebLogin> out = new ArrayList<>();
+        Cursor c = null;
+        try {
+            c = getReadableDatabase().rawQuery(
+                    "SELECT id, host, username, password, created_at, COALESCE(use_count,0)"
+                            + " FROM web_logins ORDER BY created_at DESC", null);
+            while (c.moveToNext()) {
+                WebLogin w = new WebLogin();
+                w.id = c.getLong(0);
+                w.host = c.getString(1);
+                w.username = c.getString(2);
+                w.password = SecretBox.open(dbContext, c.getString(3));
+                w.createdAt = c.getLong(4);
+                w.useCount = c.getInt(5);
+                out.add(w);
+            }
+        } catch (Exception e) {
+            android.util.Log.w("VC_WEBLOGIN", "列登录记录失败: " + e.getMessage());
+        } finally {
+            if (c != null) { try { c.close(); } catch (Exception ignored) { } }
+        }
+        return out;
+    }
+
+    /** 存/更新某站点的登录账号（同一站点只留最新一条）。密码加密后落库。 */
+    public long saveWebLogin(String host, String username, String password) {
+        if (host == null || host.trim().isEmpty()) return 0;
+        if (password == null || password.isEmpty()) return 0;
+        ContentValues v = new ContentValues();
+        v.put("host", host.trim().toLowerCase());
+        v.put("username", username == null ? "" : username);
+        v.put("password", SecretBox.seal(dbContext, password));
+        v.put("created_at", System.currentTimeMillis());
+        // 保留原来的使用次数：CONFLICT_REPLACE 是"删了重插"，
+        // 不显式带上就会把 use_count 重置成 0（2026-10-18 实测踩到）。
+        // 注意 REPLACE 还会换掉 id —— 所以界面上"删除"用的是 host 或查出来的 id，
+        // 而这里每次登录都会重新写一遍，id 变大不影响功能。
+        v.put("use_count", currentUseCount(host));
+        try {
+            // 唯一索引 + CONFLICT_REPLACE：同站点覆盖，不会堆重复
+            return getWritableDatabase().insertWithOnConflict(
+                    "web_logins", null, v, SQLiteDatabase.CONFLICT_REPLACE);
+        } catch (Exception e) {
+            android.util.Log.w("VC_WEBLOGIN", "存登录记录失败: " + e.getMessage());
+            return 0;
+        }
+    }
+
+    private int currentUseCount(String host) {
+        Cursor c = null;
+        try {
+            c = getReadableDatabase().rawQuery(
+                    "SELECT COALESCE(use_count,0) FROM web_logins WHERE host = ? LIMIT 1",
+                    new String[]{host.trim().toLowerCase()});
+            if (c.moveToFirst()) return c.getInt(0);
+        } catch (Exception ignored) {
+        } finally {
+            if (c != null) { try { c.close(); } catch (Exception ignored) { } }
+        }
+        return 0;
+    }
+
+    public int bumpWebLoginUse(String host) {
+        if (host == null || host.trim().isEmpty()) return 0;
+        try {
+            getWritableDatabase().execSQL(
+                    "UPDATE web_logins SET use_count = COALESCE(use_count,0) + 1 WHERE host = ?",
+                    new Object[]{host.trim().toLowerCase()});
+            return 1;
+        } catch (Exception ignored) { return 0; }
+    }
+
+    public int deleteWebLogin(long id) {
+        try {
+            return getWritableDatabase().delete("web_logins", "id = ?",
+                    new String[]{String.valueOf(id)});
+        } catch (Exception e) {
+            android.util.Log.w("VC_WEBLOGIN", "删登录记录失败: " + e.getMessage());
+            return 0;
+        }
+    }
+
+    public int deleteWebLoginByHost(String host) {
+        if (host == null || host.trim().isEmpty()) return 0;
+        try {
+            return getWritableDatabase().delete("web_logins", "host = ?",
+                    new String[]{host.trim().toLowerCase()});
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    // ================= 我做的网页（2026-10-17 用户需求）=================
+
+    /** 一条网页快捷入口。 */
+    public static class WebLink {
+        public long id;
+        public String title;
+        public String url;
+        public long createdAt;
+    }
+
+    public List<WebLink> listWebLinks() {
+        List<WebLink> out = new ArrayList<>();
+        Cursor c = null;
+        try {
+            c = getReadableDatabase().rawQuery(
+                    "SELECT id, title, url, created_at FROM web_links"
+                            + " ORDER BY COALESCE(sort_order,0) ASC, id ASC", null);
+            while (c.moveToNext()) {
+                WebLink w = new WebLink();
+                w.id = c.getLong(0);
+                String t = c.getString(1);
+                w.title = (t == null || t.trim().isEmpty()) ? "未命名网页" : t;
+                w.url = c.getString(2);
+                w.createdAt = c.getLong(3);
+                out.add(w);
+            }
+        } catch (Exception e) {
+            android.util.Log.w("VC_WEBLINK", "列网页失败: " + e.getMessage());
+        } finally {
+            if (c != null) { try { c.close(); } catch (Exception ignored) { } }
+        }
+        return out;
+    }
+
+    /** 同一个地址已经存过就返回它的 id（避免助手重复添加同一个网页）。 */
+    public long findWebLinkByUrl(String url) {
+        if (url == null || url.trim().isEmpty()) return 0;
+        Cursor c = null;
+        try {
+            c = getReadableDatabase().rawQuery(
+                    "SELECT id FROM web_links WHERE url = ? LIMIT 1", new String[]{url.trim()});
+            if (c.moveToFirst()) return c.getLong(0);
+        } catch (Exception ignored) {
+        } finally {
+            if (c != null) { try { c.close(); } catch (Exception ignored) { } }
+        }
+        return 0;
+    }
+
+    public long insertWebLink(String title, String url) {
+        if (url == null || url.trim().isEmpty()) return 0;
+        ContentValues v = new ContentValues();
+        v.put("title", title == null ? "" : title.trim());
+        v.put("url", url.trim());
+        v.put("created_at", System.currentTimeMillis());
+        try {
+            return getWritableDatabase().insert("web_links", null, v);
+        } catch (Exception e) {
+            android.util.Log.w("VC_WEBLINK", "存网页失败: " + e.getMessage());
+            return 0;
+        }
+    }
+
+    public int updateWebLink(long id, String title, String url) {
+        if (id <= 0) return 0;
+        ContentValues v = new ContentValues();
+        if (title != null) v.put("title", title.trim());
+        if (url != null && !url.trim().isEmpty()) v.put("url", url.trim());
+        if (v.size() == 0) return 0;
+        try {
+            return getWritableDatabase().update("web_links", v, "id = ?",
+                    new String[]{String.valueOf(id)});
+        } catch (Exception e) {
+            android.util.Log.w("VC_WEBLINK", "改网页失败: " + e.getMessage());
+            return 0;
+        }
+    }
+
+    public int deleteWebLink(long id) {
+        try {
+            return getWritableDatabase().delete("web_links", "id = ?",
+                    new String[]{String.valueOf(id)});
+        } catch (Exception e) {
+            android.util.Log.w("VC_WEBLINK", "删网页失败: " + e.getMessage());
+            return 0;
+        }
     }
 
     /** 一份文档在列表里需要的元信息：标题 + 块数 + 最早入库时间。 */

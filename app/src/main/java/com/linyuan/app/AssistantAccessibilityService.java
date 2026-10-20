@@ -181,6 +181,48 @@ public class AssistantAccessibilityService extends AccessibilityService {
         return svc.dispatchGesture(gb.build(), null, null);
     }
 
+    // ---------- 点亮屏幕 / 解锁（用户 2026-10-19 需求）----------
+    // 点亮的部分在 ScreenWake（只依赖 Context，不依赖无障碍）；
+    // 这里只管"划开滑动锁屏"（这步需要无障碍注入手势）。安全锁屏不碰。
+
+    /** 屏幕现在亮着吗。只用 Context —— 无障碍没开时也必须答得准。 */
+    public static boolean isScreenOn(Context c) {
+        return ScreenWake.isScreenOn(c);
+    }
+
+    /** 是否处于锁屏（含安全锁屏）。只用 Context。 */
+    public static boolean isLocked(Context c) {
+        return ScreenWake.isLocked(c);
+    }
+
+    /** 安全锁屏（要密码/图案/指纹）——这种解不开，如实返回 false。只用 Context。 */
+    public static boolean isSecureLock(Context c) {
+        return ScreenWake.isSecureLock(c);
+    }
+
+    /** 点亮屏幕（委托给 ScreenWake，只依赖 Context）。 */
+    public static boolean wakeScreen(Context c) {
+        return ScreenWake.wakeScreen(c);
+    }
+
+    /**
+     * 解开**非安全**锁屏：先点亮，再注入一个上滑手势。
+     *
+     * <p>锁屏判断走 Context（{@link ScreenWake}），只有注入手势那一步才需要无障碍服务 ——
+     * 无障碍没开时手势注入必然失败，此时**如实返回 false**，不能因为 svc==null 就谎报"已解锁"。
+     *
+     * @return 成功进到桌面（或本来就没锁）返回 true；安全锁屏 / 无障碍没开返回 false。
+     */
+    public static boolean unlockIfSlidingLock(Context c) {
+        if (!ScreenWake.isLocked(c)) return true;
+        if (ScreenWake.isSecureLock(c)) return false;   // 有密码 —— 系统禁止 App 解，绝不去猜
+        ScreenWake.wakeScreen(c);
+        if (sInstance == null) return false;            // 无障碍没开，划不动，如实报
+        try { Thread.sleep(600L); } catch (InterruptedException ignored) { }
+        // 从屏幕下方 80% 滑到上方 20%（标准"上滑解锁"）
+        return swipe(50, 80, 50, 20, 300);
+    }
+
     public static boolean goBack() {
         AssistantAccessibilityService svc = sInstance;
         if (svc == null) return false;

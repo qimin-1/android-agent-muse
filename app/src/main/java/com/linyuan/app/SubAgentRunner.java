@@ -90,6 +90,8 @@ public class SubAgentRunner {
             // 浏览器没人看，联网搜索已经够用（用户 2026-10-17 剥离）
             "browser_open", "browser_search", "browser_read", "browser_click",
             "browser_links", "browser_type", "browser_back", "browser_close",
+            // 用户自己那一排网页入口：只有主对话能读写（助手/子智能体碰它没有意义）
+            "web_link",
     };
 
     static boolean isMainChatOnly(String tool) {

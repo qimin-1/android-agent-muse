@@ -406,6 +406,10 @@ public class AiClient {
             body.put("model", isBlank(memoryModel(settings)) ? "qwen-plus" : memoryModel(settings).trim());
             body.put("messages", messages);
             body.put("stream", false);
+            // 默认 11 万（用户 2026-10-18 定：输出上限默认值一律 11 万）。
+            // 注意 max_tokens 是**思考 + 正文**共享的额度：思考档位一开（用户设备上是"极高"），
+            // 3000 这种小额度会被思考吃光，正文只剩几十个字符 —— 实测过 content_len=24，
+            // 于是模型交不出 JSON、整理判定失败。所以这个值不能小。
             body.put("max_tokens", settings.memoryExtractMaxTokens > 0 ? settings.memoryExtractMaxTokens : 110000);
             body.put("temperature", settings.memoryExtractTemperature > 0 ? settings.memoryExtractTemperature : 0.1);
             // 记忆整理思考档位（用户 2026-10-13；0=关，与改动前一致）。
@@ -577,289 +581,38 @@ public class AiClient {
         return chatModel(s);
     }
 
-    public static String transcribe(AppSettings settings, File audioFile) throws Exception {        if (settings == null) {
-            throw new RuntimeException("没有配置 API Key，无法云端转写");
-        }
-
-        if (settings.enableDoubaoAsr && !isBlank(settings.doubaoAppId) && !isBlank(settings.doubaoAccessKey)) {
-            return transcribeDoubaoAsr(settings, audioFile);
-        }
-        if (isBlank(asrKey(settings))) {
-            throw new RuntimeException("没有配置 API Key，无法云端转写");
-        }
-        String base = asrBase(settings);
-
-        if (base != null && base.contains("aliyuncs.com")) {
-            return transcribeDashScope(settings, audioFile);
-        }
-        String endpoint = endpointFor(base, "/audio/transcriptions");
-        String boundary = "----linYuan" + System.currentTimeMillis();
-        ByteArrayOutputStream body = new ByteArrayOutputStream();
-        writeFormField(body, boundary, "model", isBlank(settings.asrModel) ? "paraformer-realtime-v2" : settings.asrModel.trim());
-        writeFormField(body, boundary, "language", isBlank(settings.language) ? "zh" : settings.language.trim());
-        writeFormFile(body, boundary, "file", audioFile);
-        body.write(("--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
-
-        HttpURLConnection connection = (HttpURLConnection) new URL(endpoint).openConnection();
-        try {
-            connection.setRequestMethod("POST");
-            connection.setConnectTimeout(settings != null ? settings.connectTimeout : 20000);
-            connection.setReadTimeout(settings != null ? settings.readTimeout : 60000);
-            connection.setDoOutput(true);
-            connection.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary);
-            connection.setRequestProperty("Authorization", "Bearer " + asrKey(settings).trim());
-
-            OutputStream output = connection.getOutputStream();
-            output.write(body.toByteArray());
-            output.flush();
-            output.close();
-
-            int code = connection.getResponseCode();
-            InputStream input = code >= 400 ? connection.getErrorStream() : connection.getInputStream();
-            String responseText = readAll(input);
-            if (code >= 400) {
-                throw new RuntimeException("HTTP " + code + " " + safeSnippet(responseText));
-            }
-            JSONObject root = new JSONObject(responseText);
-            String text = root.optString("text", "").trim();
-            if (text.isEmpty()) {
-                JSONArray choices = root.optJSONArray("choices");
-                if (choices != null && choices.length() > 0) {
-                    text = choices.getJSONObject(0).optString("text", "").trim();
-                }
-            }
-            if (text.isEmpty()) throw new RuntimeException("转写接口没有返回文字");
-            return text;
-        } finally {
-            connection.disconnect();
-        }
-    }
+    
 
     public static String transcribeWav(AppSettings settings, File wavFile) throws Exception {
-        String base = asrBase(settings).trim();
-
-        if (base.isEmpty()) {
-            base = "https://dashscope.aliyuncs.com";
+        // 端上离线转写（SenseVoice，用户 2026-10-20 定案）：通话走这条，零延迟、零额度、不联网。
+        // 失败就如实抛错，不静默回退云端（回退等于偷偷烧额度）。
+        OfflineAsr asr = OfflineAsr.get();
+        if (asr != null) {
+            long t0 = System.currentTimeMillis();
+            String text = asr.transcribe(wavFile);
+            android.util.Log.i("VC_ASR", "离线转写 " + (System.currentTimeMillis() - t0) + "ms："
+                    + (text.length() > 60 ? text.substring(0, 60) + "…" : text));
+            if (text != null && !text.isEmpty()) return text;
+            throw new RuntimeException("离线转写没有识别出内容（可能没听清，请再说一次）");
         }
-        String endpoint = dashScopeNativeEndpoint(base, "multimodal-generation");
-
-        if (settings != null && settings.modelPoolEnabled) {
-            java.util.List<ModelPool.Entry> pool = ModelPool.available(ModelPool.PURPOSE_ASR, settings);
-            Exception last = null;
-            for (ModelPool.Entry e : pool) {
-                try {
-                    String text = transcribeNativeWithModel(settings, wavFile, endpoint, "wav", e.model);
-                    ModelPool.markOk(e.model, settings);
-                    return text;
-                } catch (Exception ex) {
-                    last = ex;
-                    if (ModelPool.isQuotaError(ex)) {
-                        ModelPool.markExhausted(ModelPool.PURPOSE_ASR, e.model, settings);
-                        android.util.Log.w("VC_POOL", "ASR " + e.model + " 额度用尽，换下一个：" + ex.getMessage());
-                    } else {
-
-                        android.util.Log.w("VC_POOL", "ASR " + e.model + " 失败（非额度）：" + ex.getMessage());
-                    }
-                }
-            }
-            if (last != null) {
-                throw new RuntimeException("额度池内所有转文字模型都失败了（" + pool.size()
-                        + " 个）。最后一个错误：" + last.getMessage());
-            }
-        }
-        return transcribeNative(settings, wavFile, endpoint, "wav");
+        throw new RuntimeException("离线转写模型未就绪（OfflineAsr 未初始化）");
     }
 
-    private static String transcribeNativeWithModel(AppSettings settings, File audioFile,
-                                                   String endpoint, String format, String model) throws Exception {
-        return transcribeNativeImpl(settings, audioFile, endpoint, format, model);
-    }
+    /** 云端转写（旧通道，离线模型未接入前的实现；保留供回退参考）。 */
+    
 
-    private static String dashScopeNativeEndpoint(String base, String service) {
-        String root = base.trim();
-        for (String tail : new String[]{"/compatible-mode/v1", "/api/v1", "/api-ws/v1"}) {
-            int i = root.indexOf(tail);
-            if (i >= 0) { root = root.substring(0, i); break; }
-        }
-        while (root.endsWith("/")) root = root.substring(0, root.length() - 1);
-        if (root.isEmpty()) root = "https://dashscope.aliyuncs.com";
-        if ("multimodal-generation".equals(service)) {
-            return root + "/api/v1/services/aigc/multimodal-generation/generation";
-        }
-        return root + "/api/v1/services/aigc/" + service + "/generation";
-    }
+    
 
-    private static String transcribeNative(AppSettings settings, File audioFile, String endpoint, String format) throws Exception {
-        return transcribeNativeImpl(settings, audioFile, endpoint, format, null);
-    }
 
-    private static String transcribeNativeImpl(AppSettings settings, File audioFile, String endpoint,
-                                               String format, String modelOverride) throws Exception {
-        ByteArrayOutputStream audioBytes = new ByteArrayOutputStream();
-        try (FileInputStream input = new FileInputStream(audioFile)) {
-            byte[] buffer = new byte[8192];
-            int read;
-            while ((read = input.read(buffer)) != -1) audioBytes.write(buffer, 0, read);
-        }
-        String mime = guessAudioMime(audioFile.getName());
-        String dataUri = "data:" + mime + ";base64," + java.util.Base64.getEncoder().encodeToString(audioBytes.toByteArray());
+    
 
-        JSONArray content = new JSONArray().put(
-                new JSONObject().put("audio", dataUri));
-        JSONArray messages = new JSONArray().put(
-                new JSONObject().put("role", "user").put("content", content));
+    
 
-        JSONObject input = new JSONObject().put("messages", messages);
-        JSONObject parameters = new JSONObject().put("format", format);
+    
 
-        JSONObject body = new JSONObject();
-        String asrModel = !isBlank(modelOverride) ? modelOverride.trim()
-                : (isBlank(settings.asrModel) ? "qwen-audio-3.1-asr-flash" : settings.asrModel.trim());
+    
 
-        if (isBlank(modelOverride)) {
-            if (asrModel.equalsIgnoreCase("asr-2.5-pro-alpha")
-                    || asrModel.equalsIgnoreCase("qwen3-asr-flash")
-                    || asrModel.equalsIgnoreCase("qwen3-asr-flash-realtime")) {
-                asrModel = "qwen-audio-3.1-asr-flash";
-            }
-        }
-        body.put("model", asrModel);
-        body.put("input", input);
-        body.put("parameters", parameters);
-
-        HttpURLConnection connection = (HttpURLConnection) new URL(endpoint).openConnection();
-        try {
-            connection.setRequestMethod("POST");
-            connection.setConnectTimeout(connTimeoutMs(settings, 20000));
-            connection.setReadTimeout(readTimeoutMs(settings, 120000));
-            connection.setDoOutput(true);
-            connection.setRequestProperty("Content-Type", "application/json");
-            connection.setRequestProperty("Authorization", "Bearer " + asrKey(settings).trim());
-
-            OutputStream output = connection.getOutputStream();
-            output.write(body.toString().getBytes(StandardCharsets.UTF_8));
-            output.flush();
-            output.close();
-
-            int code = connection.getResponseCode();
-            InputStream inputStream = code >= 400 ? connection.getErrorStream() : connection.getInputStream();
-            String responseText = readAll(inputStream);
-            if (code >= 400) {
-                throw new RuntimeException("HTTP " + code + " " + safeSnippet(responseText));
-            }
-            String text = extractNativeAsrText(responseText);
-            if (text.isEmpty()) throw new RuntimeException("转写接口没有返回文字（可能没听清，请重试）");
-            return text;
-        } finally {
-            connection.disconnect();
-        }
-    }
-
-    private static String extractNativeAsrText(String responseText) {
-        try {
-            JSONObject root = new JSONObject(responseText);
-
-            JSONObject output = root.optJSONObject("output");
-            if (output != null) {
-                String t = output.optString("text", "").trim();
-                if (!t.isEmpty()) return t;
-
-                JSONObject inner = output.optJSONObject("output");
-                if (inner != null) {
-                    t = inner.optString("text", "").trim();
-                    if (!t.isEmpty()) return t;
-                }
-
-                JSONObject sentence = output.optJSONObject("sentence");
-                if (sentence != null) {
-                    t = sentence.optString("text", "").trim();
-                    if (!t.isEmpty()) return t;
-                }
-            }
-
-            String t = root.optString("text", "").trim();
-            if (!t.isEmpty()) return t;
-
-            JSONObject sentence = root.optJSONObject("sentence");
-            if (sentence != null) return sentence.optString("text", "").trim();
-            return "";
-        } catch (Exception e) {
-            return "";
-        }
-    }
-
-    private static String transcribeDashScope(AppSettings settings, File audioFile) throws Exception {
-        String base = asrBase(settings).trim();
-        if (base.isEmpty()) base = "https://dashscope.aliyuncs.com";
-
-        String endpoint = dashScopeNativeEndpoint(base, "multimodal-generation");
-
-        return transcribeNative(settings, audioFile, endpoint, "m4a");
-    }
-
-    private static String transcribeDashScopeCompat(AppSettings settings, File audioFile) throws Exception {
-        String base = asrBase(settings).trim();
-        if (!base.contains("/compatible-mode/v1")) {
-            base = "https://dashscope.aliyuncs.com/compatible-mode/v1";
-        }
-        String endpoint = base + "/chat/completions";
-        ByteArrayOutputStream audioBytes = new ByteArrayOutputStream();
-        try (FileInputStream input = new FileInputStream(audioFile)) {
-            byte[] buffer = new byte[8192];
-            int read;
-            while ((read = input.read(buffer)) != -1) {
-                audioBytes.write(buffer, 0, read);
-            }
-        }
-        String mime = guessAudioMime(audioFile.getName());
-        String dataUri = "data:" + mime + ";base64," + java.util.Base64.getEncoder().encodeToString(audioBytes.toByteArray());
-
-        JSONObject audioPart = new JSONObject();
-        audioPart.put("type", "input_audio");
-        audioPart.put("input_audio", new JSONObject().put("data", dataUri));
-        JSONArray content = new JSONArray().put(audioPart);
-        JSONArray messages = new JSONArray();
-        messages.put(new JSONObject().put("role", "user").put("content", content));
-
-        JSONObject body = new JSONObject();
-        String asrModel = isBlank(settings.asrModel) ? "qwen3-asr-flash" : settings.asrModel.trim();
-        if (asrModel.equalsIgnoreCase("asr-2.5-pro-alpha")) asrModel = "qwen3-asr-flash";
-        body.put("model", asrModel);
-        body.put("messages", messages);
-
-        HttpURLConnection connection = (HttpURLConnection) new URL(endpoint).openConnection();
-        try {
-            connection.setRequestMethod("POST");
-            connection.setConnectTimeout(connTimeoutMs(settings, 20000));
-            connection.setReadTimeout(readTimeoutMs(settings, 120000));
-            connection.setDoOutput(true);
-            connection.setRequestProperty("Content-Type", "application/json");
-            connection.setRequestProperty("Authorization", "Bearer " + asrKey(settings).trim());
-
-            OutputStream output = connection.getOutputStream();
-            output.write(body.toString().getBytes(StandardCharsets.UTF_8));
-            output.flush();
-            output.close();
-
-            int code = connection.getResponseCode();
-            InputStream input = code >= 400 ? connection.getErrorStream() : connection.getInputStream();
-            String responseText = readAll(input);
-            if (code >= 400) {
-                throw new RuntimeException("HTTP " + code + " " + safeSnippet(responseText));
-            }
-            JSONObject root = new JSONObject(responseText);
-            JSONArray choices = root.optJSONArray("choices");
-            String text = "";
-            if (choices != null && choices.length() > 0) {
-                JSONObject message = choices.getJSONObject(0).optJSONObject("message");
-                if (message != null) text = message.optString("content", "").trim();
-            }
-            if (text.isEmpty()) throw new RuntimeException("转写接口没有返回文字（可能没听清，请重试）");
-            return text;
-        } finally {
-            connection.disconnect();
-        }
-    }
+    
 
     private static String guessAudioMime(String fileName) {
         String lower = fileName == null ? "" : fileName.toLowerCase();
@@ -871,755 +624,44 @@ public class AiClient {
     }
 
     public static String synthesize(AppSettings settings, String text, File outputFile) throws Exception {
-        if (settings == null) {
-            throw new RuntimeException("没有配置 API Key，无法云端语音合成");
-        }
-
-        // 豆包双向流式排在最前：文本边给边合成、音频边出边收，首字比单向快。
-        // 失败不抛死，交给下面的通道继续。
-        if (settings.enableDoubaoTts && !isBlank(settings.doubaoApiKey)) {
-            try {
-                return DoubaoStreamTts.synthesize(
-                        settings.doubaoApiKey, settings.doubaoSpeakerId, text, outputFile,
-                        "mp3", 24000,
-                        connTimeoutMs(settings, 20000), readTimeoutMs(settings, 60000));
-            } catch (Exception e) {
-                android.util.Log.w("VC_DOUBAO_TTS", "双向流式失败，回退其它通道：" + e.getMessage());
-            }
-        }
-
-        if (settings.useTencentTts
-                && !isBlank(settings.tencentSecretId) && !isBlank(settings.tencentSecretKey)) {
-            try {
-                return TencentTts.synthesize(
-                        settings.tencentSecretId, settings.tencentSecretKey,
-                        settings.tencentTtsRegion, settings.tencentTtsVoice,
-                        settings.tencentTtsSpeed, text, outputFile);
-            } catch (Exception e) {
-                // 别让一条通道的故障吃掉整条链：腾讯欠费/限额时继续往下试。
-                android.util.Log.w("VC_TTS", "腾讯云 TTS 失败，继续尝试其它通道：" + e.getMessage());
-            }
-        }
-
-        if (settings.modelPoolEnabled) {
-            java.util.List<ModelPool.Entry> pool = ModelPool.available(ModelPool.PURPOSE_TTS, settings);
-            Exception lastModelErr = null;
-            for (ModelPool.Entry e : pool) {
-                try {
-                    String path = synthesizeForModel(settings, text, outputFile, e.model, e.voice);
-                    ModelPool.markOk(e.model, settings);
-                    return path;
-                } catch (Exception ex) {
-                    lastModelErr = ex;
-                    if (ModelPool.isQuotaError(ex)) {
-                        ModelPool.markExhausted(ModelPool.PURPOSE_TTS, e.model, settings);
-                        android.util.Log.w("VC_POOL", "TTS " + e.model + " 额度用尽，换下一个：" + ex.getMessage());
-                    } else {
-                        android.util.Log.w("VC_POOL", "TTS " + e.model + " 失败（非额度，不禁用）：" + ex.getMessage());
-                    }
-                }
-            }
-            if (lastModelErr != null) {
-                android.util.Log.w("VC_POOL", "阿里云 TTS 模型池全部失败，继续回退下面的通道："
-                        + lastModelErr.getMessage());
-            }
-        }
-
-        TtsPool.refresh(settings);
-        Exception lastPoolError = null;
-        if (!TtsPool.isEmpty()) {
-            Exception last = null;
-            int tries = Math.min(TtsPool.size() + 1, 6);
-            for (int i = 0; i < tries; i++) {
-                TtsPool.Entry e = TtsPool.next();
-                if (e == null) break;
-                try {
-                    String path = synthesizeWithPoolEntry(settings, e, text, outputFile);
-                    if (i > 0) {
-                        android.util.Log.i("VC_TTS", "TTS 池：第 " + (i + 1) + " 个密钥成功（" + e.label() + "）");
-                    }
-                    return path;
-                } catch (Exception ex) {
-                    last = ex;
-                    if (TtsPool.isKeyUnusable(ex)) {
-
-                        TtsPool.markDisabled(e, String.valueOf(ex.getMessage()));
-                    } else {
-                        android.util.Log.w("VC_TTS", "TTS 池：密钥 " + e.label()
-                                + " 本次失败（非密钥问题，不禁用）：" + ex.getMessage());
-                    }
-                }
-            }
-
-            lastPoolError = last;
-            android.util.Log.w("VC_TTS", "TTS 池全部尝试失败，回退单账号配置: "
-                    + (last == null ? "无可用密钥" : last.getMessage()));
-            if (TtsPool.disabledCount() >= TtsPool.size() && TtsPool.size() > 0) {
-
-                throw new RuntimeException("TTS 密钥池里的 " + TtsPool.size()
-                        + " 个密钥都不可用（多为额度用尽或鉴权失败）。"
-                        + "请在「设置 → TTS 密钥池」里补充新平台的免费额度密钥"
-                        + (last != null ? "。最后一次错误：" + last.getMessage() : ""));
-            }
-        }
-
-        if (settings.useAliyunTts && !isBlank(settings.aliyunTtsApiKey)) {
-            return synthesizeAliyunTts(settings, text, outputFile);
-        }
-
-        if (settings.enableDoubaoTts && !isBlank(settings.doubaoAppId) && !isBlank(settings.doubaoAccessKey)) {
-            return synthesizeDoubaoTts(settings, text, outputFile);
-        }
-        if (isBlank(ttsKey(settings))) {
-
-            if (lastPoolError != null) {
-                throw new RuntimeException("云端语音合成失败：" + lastPoolError.getMessage()
-                        + "（TTS 池密钥均失败，且未配置单账号 TTS 密钥）");
-            }
-            throw new RuntimeException("没有配置 API Key，无法云端语音合成");
-        }
-        String base = ttsBase(settings);
-
-        if (base != null && base.contains("aliyuncs.com")) {
-            return synthesizeAliyunByModel(settings, text, outputFile);
-        }
-
-        return synthesizeOpenAiCompat(settings, text, outputFile);
-    }
-
-    private static String synthesizeWithPoolEntry(AppSettings settings, TtsPool.Entry e,
-                                                  String text, File outputFile) throws Exception {
-        AppSettings s = copyForTts(settings);
-
-        String platform = isBlank(e.platform) ? detectPlatform(settings) : e.platform;
-
-        if ("aliyun".equals(platform)) {
-            s.useAliyunTts = true;
-
-            String effectiveKey = !isBlank(e.apiKey) ? e.apiKey : settings.aliyunTtsApiKey;
-            if (isBlank(effectiveKey)) {
-                throw new RuntimeException("TTS 池 aliyun 条目没有可用密钥（" + e.label() + "）");
-            }
-            s.aliyunTtsApiKey = effectiveKey;
-
-            s.ttsApiKey = effectiveKey;
-
-            if (!isBlank(e.baseUrl)) s.ttsBaseUrl = e.baseUrl;
-            if (!isBlank(e.model)) s.ttsModel = e.model;
-            if (!isBlank(e.voice)) s.ttsVoice = e.voice;
-
-            return synthesizeAliyunByModel(s, text, outputFile);
-        }
-
-        if ("doubao".equals(platform)) {
-            String appId = s.doubaoAppId, access = s.doubaoAccessKey;
-
-            int colon = e.apiKey.indexOf(':');
-            if (colon > 0) {
-                appId = e.apiKey.substring(0, colon).trim();
-                access = e.apiKey.substring(colon + 1).trim();
-            } else if (!isBlank(e.apiKey)) {
-                access = e.apiKey;
-            }
-            s.doubaoAppId = appId;
-            s.doubaoAccessKey = access;
-            s.enableDoubaoTts = true;
-            String voice = !isBlank(e.voice) ? e.voice
-                    : (isBlank(e.model) ? s.doubaoSpeakerId : e.model);
-            if (!isBlank(voice)) s.doubaoSpeakerId = voice;
-            return synthesizeDoubaoTtsWithSpeaker(s, text, outputFile, s.doubaoSpeakerId);
-        }
-
-        s.ttsApiKey = e.apiKey;
-        if (!isBlank(e.baseUrl)) s.ttsBaseUrl = e.baseUrl;
-        if (!isBlank(e.model)) s.ttsModel = e.model;
-        if (!isBlank(e.voice)) s.ttsVoice = e.voice;
-
-        s.useAliyunTts = false;
-        s.enableDoubaoTts = false;
-        String base = ttsBase(s);
-        if (base != null && base.contains("aliyuncs.com")) {
-            return synthesizeAliyunByModel(s, text, outputFile);
-        }
-        return synthesizeOpenAiCompat(s, text, outputFile);
-    }
-
-    private static String detectPlatform(AppSettings s) {
-        if (s != null && s.useAliyunTts && !isBlank(s.aliyunTtsApiKey)) return "aliyun";
-        if (s != null && s.enableDoubaoTts && !isBlank(s.doubaoAppId) && !isBlank(s.doubaoAccessKey)) return "doubao";
-        String base = ttsBase(s);
-        if (base != null && base.contains("aliyuncs.com")) return "aliyun";
-        return "openai";
-    }
-
-    private static AppSettings copyForTts(AppSettings src) {
-        AppSettings s = new AppSettings();
-        if (src == null) return s;
-        s.ttsBaseUrl = src.ttsBaseUrl;
-        s.ttsModel = src.ttsModel;
-        s.ttsVoice = src.ttsVoice;
-        s.ttsApiKey = src.ttsApiKey;
-        s.useAliyunTts = src.useAliyunTts;
-        s.aliyunTtsApiKey = src.aliyunTtsApiKey;
-        s.aliyunTtsBaseUrl = src.aliyunTtsBaseUrl;
-        s.aliyunTtsModel = src.aliyunTtsModel;
-        s.enableDoubaoTts = src.enableDoubaoTts;
-        s.doubaoAppId = src.doubaoAppId;
-        s.doubaoAccessKey = src.doubaoAccessKey;
-        s.doubaoSpeakerId = src.doubaoSpeakerId;
-        s.modelPoolEnabled = src.modelPoolEnabled;
-        s.modelPoolState = src.modelPoolState;
-        s.asrBaseUrl = src.asrBaseUrl;
-        s.asrModel = src.asrModel;
-        s.asrApiKey = src.asrApiKey;
-        s.connectTimeout = src.connectTimeout;
-        s.readTimeout = src.readTimeout;
-        return s;
-    }
-
-    private static String synthesizeOpenAiCompat(AppSettings settings, String text, File outputFile) throws Exception {
-        String base = ttsBase(settings);
-        String endpoint = endpointFor(base, "/audio/speech");
-
-        JSONObject body = new JSONObject();
-        body.put("model", isBlank(settings.ttsModel) ? "sambert-zhide-v1" : settings.ttsModel.trim());
-        body.put("input", text);
-        body.put("voice", isBlank(settings.ttsVoice) ? "zhide" : settings.ttsVoice.trim());
-        body.put("response_format", "mp3");
-
-        if (isBlank(ttsKey(settings))) {
-            throw new RuntimeException("没有配置 API Key，无法云端语音合成");
-        }
-
-        HttpURLConnection connection = (HttpURLConnection) new URL(endpoint).openConnection();
+        // 只用 Edge-TTS（免费，用户 2026-10-20 定案）：腾讯云/豆包/阿里云/密钥池等付费通道已整体移除。
+        File mp3 = new File(outputFile.getParentFile(),
+                outputFile.getName().replaceAll("\\.[A-Za-z0-9]+$", "") + ".mp3");
         try {
-            connection.setRequestMethod("POST");
-            connection.setConnectTimeout(settings != null ? settings.connectTimeout : 20000);
-            connection.setReadTimeout(settings != null ? settings.readTimeout : 60000);
-            connection.setDoOutput(true);
-            connection.setRequestProperty("Content-Type", "application/json");
-            connection.setRequestProperty("Authorization", "Bearer " + ttsKey(settings).trim());
-
-            OutputStream output = connection.getOutputStream();
-            output.write(body.toString().getBytes(StandardCharsets.UTF_8));
-            output.flush();
-            output.close();
-
-            int code = connection.getResponseCode();
-            if (code >= 400) {
-                String error = readAll(connection.getErrorStream());
-                throw new RuntimeException("HTTP " + code + " " + safeSnippet(error));
-            }
-            try (InputStream input = connection.getInputStream();
-                 FileOutputStream fileOutput = new FileOutputStream(outputFile)) {
-                byte[] buffer = new byte[8192];
-                int read;
-                while ((read = input.read(buffer)) != -1) {
-                    fileOutput.write(buffer, 0, read);
-                }
-            }
-            return outputFile.getAbsolutePath();
-        } finally {
-            connection.disconnect();
+            return EdgeTts.synthesize(text, null, mp3);
+        } catch (Throwable t) {
+            throw new RuntimeException("Edge-TTS 失败：" + t.getMessage(), t);
         }
     }
 
-    private static String synthesizeAliyunByModel(AppSettings s, String text, File outputFile) throws Exception {
-        return synthesizeForModel(s, text, outputFile, null, null);
-    }
+    
 
-    private static String synthesizeForModel(AppSettings s, String text, File outputFile,
-                                             String modelOverride, String voiceOverride) throws Exception {
-        String m = !isBlank(modelOverride) ? modelOverride.trim()
-                : (isBlank(s.ttsModel) ? "" : s.ttsModel.trim());
-        String lower = m.toLowerCase(Locale.US);
 
-        AppSettings t = copyForTts(s);
-        if (!isBlank(modelOverride)) {
 
-            t.ttsModel = modelOverride.trim();
-            t.aliyunTtsModel = modelOverride.trim();
-        }
-        if (!isBlank(voiceOverride)) t.ttsVoice = voiceOverride.trim();
+    
 
-        if (lower.startsWith("cosyvoice") || lower.startsWith("sambert")) {
-            return synthesizeAliyunTts(t, text, outputFile);
-        }
-        if (lower.startsWith("qwen") && lower.contains("tts")) {
+    
 
-            return synthesizeQwenTtsWs(t, text, outputFile);
-        }
-        return synthesizeDashScope(t, text, outputFile);
-    }
+    
 
-    private static String synthesizeQwenTtsWs(AppSettings settings, String text, File outputFile) throws Exception {
-        String apiKey = ttsKey(settings).trim();
-        if (apiKey.isEmpty()) throw new RuntimeException("未配置 TTS API Key（qwen-audio-tts）");
-        String model = isBlank(settings.ttsModel) ? "qwen-audio-3.1-tts-next" : settings.ttsModel.trim();
-        return wsSynthesize(settings, apiKey, model, text, outputFile, true);
-    }
+    
 
-    private static String synthesizeDashScope(AppSettings settings, String text, File outputFile) throws Exception {
-        String endpoint = "https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation";
+    
 
-        JSONObject input = new JSONObject();
-        input.put("text", text);
-        input.put("voice", isBlank(settings.ttsVoice) ? "Cherry" : settings.ttsVoice.trim());
-        input.put("language_type", "Chinese");
-        JSONObject body = new JSONObject();
-        body.put("model", isBlank(settings.ttsModel) ? "qwen3-tts-flash" : settings.ttsModel.trim());
-        body.put("input", input);
+    
 
-        HttpURLConnection connection = (HttpURLConnection) new URL(endpoint).openConnection();
-        String audioUrl;
-        try {
-            connection.setRequestMethod("POST");
-            connection.setConnectTimeout(connTimeoutMs(settings, 20000));
-            connection.setReadTimeout(readTimeoutMs(settings, 120000));
-            connection.setDoOutput(true);
-            connection.setRequestProperty("Content-Type", "application/json");
-            connection.setRequestProperty("Authorization", "Bearer " + ttsKey(settings).trim());
+    
 
-            OutputStream output = connection.getOutputStream();
-            output.write(body.toString().getBytes(StandardCharsets.UTF_8));
-            output.flush();
-            output.close();
 
-            int code = connection.getResponseCode();
-            InputStream input2 = code >= 400 ? connection.getErrorStream() : connection.getInputStream();
-            String responseText = readAll(input2);
-            if (code >= 400) {
-                throw new RuntimeException("HTTP " + code + " " + safeSnippet(responseText));
-            }
-            JSONObject root = new JSONObject(responseText);
-            JSONObject outputObj = root.optJSONObject("output");
-            JSONObject audioObj = outputObj != null ? outputObj.optJSONObject("audio") : null;
-            audioUrl = audioObj != null ? audioObj.optString("url", "").trim() : "";
-            if (audioUrl.isEmpty()) {
-                throw new RuntimeException("合成接口没有返回音频地址 " + safeSnippet(responseText));
-            }
-        } finally {
-            connection.disconnect();
-        }
+    
 
-        HttpURLConnection download = (HttpURLConnection) new URL(audioUrl).openConnection();
-        try {
-            download.setConnectTimeout(connTimeoutMs(settings, 20000));
-            download.setReadTimeout(readTimeoutMs(settings, 300000));
-            int code = download.getResponseCode();
-            if (code >= 400) {
-                throw new RuntimeException("下载合成音频失败 HTTP " + code);
-            }
-            try (InputStream is = download.getInputStream();
-                 FileOutputStream fileOutput = new FileOutputStream(outputFile)) {
-                byte[] buffer = new byte[8192];
-                int read;
-                while ((read = is.read(buffer)) != -1) {
-                    fileOutput.write(buffer, 0, read);
-                }
-            }
-            return outputFile.getAbsolutePath();
-        } finally {
-            download.disconnect();
-        }
-    }
+    
 
-    private static void writeFormField(ByteArrayOutputStream out, String boundary, String name, String value) throws IOException {
-        out.write(("--" + boundary + "\r\n").getBytes(StandardCharsets.UTF_8));
-        out.write(("Content-Disposition: form-data; name=\"" + name + "\"\r\n\r\n").getBytes(StandardCharsets.UTF_8));
-        out.write(value.getBytes(StandardCharsets.UTF_8));
-        out.write("\r\n".getBytes(StandardCharsets.UTF_8));
-    }
+    
 
-    private static void writeFormFile(ByteArrayOutputStream out, String boundary, String name, File file) throws IOException {
-        out.write(("--" + boundary + "\r\n").getBytes(StandardCharsets.UTF_8));
-        out.write(("Content-Disposition: form-data; name=\"" + name + "\"; filename=\"" + file.getName() + "\"\r\n").getBytes(StandardCharsets.UTF_8));
-        out.write("Content-Type: audio/mp4\r\n\r\n".getBytes(StandardCharsets.UTF_8));
-        try (FileInputStream input = new FileInputStream(file)) {
-            byte[] buffer = new byte[8192];
-            int read;
-            while ((read = input.read(buffer)) != -1) {
-                out.write(buffer, 0, read);
-            }
-        }
-        out.write("\r\n".getBytes(StandardCharsets.UTF_8));
-    }
 
-    public static String probeDoubaoSpeaker(AppSettings settings, String speakerId) throws Exception {
-        if (settings == null || isBlank(settings.doubaoAppId) || isBlank(settings.doubaoAccessKey)) {
-            return "未配置 Doubao AppId/AccessKey";
-        }
-        String probeText = "你好，我是lin渊。";
-        File tmp = File.createTempFile("vc_probe_", ".mp3");
-        try {
-            try {
-                synthesizeDoubaoTtsWithSpeaker(settings, probeText, tmp, speakerId);
-            } catch (Exception e) {
-                return e.getMessage();
-            }
-            if (tmp.exists() && tmp.length() > 512) return null;
-            return "未返回音频数据";
-        } finally {
-            tmp.delete();
-        }
-    }
+    
 
-    private static String synthesizeDoubaoTts(AppSettings settings, String text, File outputFile) throws Exception {
-        String speaker = isBlank(settings.doubaoSpeakerId) ? "zh_female_vv_uranus_bigtts" : settings.doubaoSpeakerId.trim();
-        return synthesizeDoubaoTtsWithSpeaker(settings, text, outputFile, speaker);
-    }
-
-    private static String synthesizeDoubaoTtsWithSpeaker(AppSettings settings, String text, File outputFile, String speaker) throws Exception {
-        String appId = settings.doubaoAppId.trim();
-        String accessKey = settings.doubaoAccessKey.trim();
-        if (isBlank(speaker)) speaker = "zh_female_vv_uranus_bigtts";
-        String endpoint = "https://openspeech.bytedance.com/api/v3/tts/unidirectional";
-
-        JSONObject body = new JSONObject();
-        JSONObject reqParams = new JSONObject();
-        reqParams.put("text", text);
-        reqParams.put("speaker", speaker);
-        JSONObject audioParams = new JSONObject();
-        audioParams.put("format", "mp3");
-        audioParams.put("sample_rate", 24000);
-        reqParams.put("audio_params", audioParams);
-        body.put("req_params", reqParams);
-
-        HttpURLConnection connection = (HttpURLConnection) new URL(endpoint).openConnection();
-        try {
-            connection.setRequestMethod("POST");
-            connection.setConnectTimeout(connTimeoutMs(settings, 20000));
-            connection.setReadTimeout(readTimeoutMs(settings, 120000));
-            connection.setDoOutput(true);
-            connection.setRequestProperty("Content-Type", "application/json");
-            connection.setRequestProperty("X-Api-App-Id", appId);
-            connection.setRequestProperty("X-Api-Access-Key", accessKey);
-            connection.setRequestProperty("X-Api-Resource-Id", "seed-tts-2.0");
-
-            OutputStream output = connection.getOutputStream();
-            output.write(body.toString().getBytes(StandardCharsets.UTF_8));
-            output.flush();
-            output.close();
-
-            int code = connection.getResponseCode();
-            InputStream input = code >= 400 ? connection.getErrorStream() : connection.getInputStream();
-            String responseText = readAll(input);
-            if (code >= 400) {
-                throw new RuntimeException("HTTP " + code + " " + safeSnippet(responseText));
-            }
-
-            ByteArrayOutputStream audioOut = new ByteArrayOutputStream();
-            String ttsError = null;
-            String[] lines = responseText.split("\n");
-            for (String line : lines) {
-                line = line.trim();
-                if (line.isEmpty()) continue;
-                try {
-                    JSONObject json = new JSONObject(line);
-                    int resultCode = json.optInt("code", -1);
-                    if (resultCode == 0 && json.has("data")) {
-                        String base64Audio = json.getString("data");
-                        byte[] audioBytes = java.util.Base64.getDecoder().decode(base64Audio);
-                        audioOut.write(audioBytes, 0, audioBytes.length);
-                    } else if (resultCode == 20000000) {
-                        break;
-                    } else if (resultCode != 0) {
-
-                        if (ttsError == null) {
-                            ttsError = "Doubao TTS error: " + json.optString("message", "code=" + resultCode);
-                        }
-                    }
-                } catch (Exception e) {
-
-                }
-            }
-
-            if (audioOut.size() == 0) {
-                throw new RuntimeException(ttsError != null ? ttsError
-                        : "Doubao TTS 未返回音频数据 " + safeSnippet(responseText));
-            }
-            try (FileOutputStream fileOutput = new FileOutputStream(outputFile)) {
-                fileOutput.write(audioOut.toByteArray());
-            }
-            return outputFile.getAbsolutePath();
-        } finally {
-            connection.disconnect();
-        }
-    }
-
-    private static String synthesizeAliyunTts(AppSettings settings, String text, File outputFile) throws Exception {
-        String apiKey = settings.aliyunTtsApiKey == null ? "" : settings.aliyunTtsApiKey.trim();
-        if (apiKey.isEmpty()) apiKey = ttsKey(settings).trim();
-        if (apiKey.isEmpty()) throw new RuntimeException("未配置阿里云 TTS（CosyVoice）API Key");
-        String model = isBlank(settings.aliyunTtsModel) ? "cosyvoice-v1" : settings.aliyunTtsModel.trim();
-
-        return wsSynthesize(settings, apiKey, model, text, outputFile, false);
-    }
-
-    private static String wsSynthesize(AppSettings settings, String apiKey, String model,
-                                       String text, File outputFile, boolean needTextPrompt) throws Exception {
-        String wsUrl = isBlank(settings.aliyunTtsBaseUrl)
-                ? "wss://dashscope.aliyuncs.com/api-ws/v1/inference" : settings.aliyunTtsBaseUrl.trim();
-
-        String hostPort = wsUrl.replaceFirst("^(wss?|https?)://", "");
-        String userPath = "";
-        int slash = hostPort.indexOf('/');
-        if (slash >= 0) { userPath = hostPort.substring(slash); hostPort = hostPort.substring(0, slash); }
-        String path = userPath.contains("/api-ws/") ? userPath : "/api-ws/v1/inference";
-        String host = hostPort.contains(":") ? hostPort.substring(0, hostPort.indexOf(':')) : hostPort;
-        int port = hostPort.contains(":") ? Integer.parseInt(hostPort.substring(hostPort.indexOf(':') + 1)) : 443;
-
-        String taskId = java.util.UUID.randomUUID().toString().replace("-", "");
-
-        javax.net.ssl.SSLSocketFactory sf = (javax.net.ssl.SSLSocketFactory) javax.net.ssl.SSLSocketFactory.getDefault();
-        javax.net.ssl.SSLSocket ssl = (javax.net.ssl.SSLSocket) sf.createSocket();
-        try {
-            javax.net.ssl.SSLParameters params = ssl.getSSLParameters();
-            params.setApplicationProtocols(new String[]{"http/1.1"});
-            ssl.setSSLParameters(params);
-        } catch (Exception ignored) {}
-        try {
-
-            ssl.connect(new java.net.InetSocketAddress(host, port), settings.connectTimeout > 0 ? settings.connectTimeout : 20000);
-            ssl.setSoTimeout(60000);
-            ssl.setTcpNoDelay(true);
-            ssl.startHandshake();
-            java.io.OutputStream out = ssl.getOutputStream();
-            java.io.InputStream in = ssl.getInputStream();
-
-            StringBuilder handshake = new StringBuilder();
-            handshake.append("GET ").append(path).append(" HTTP/1.1\r\n")
-                    .append("Host: ").append(host).append("\r\n")
-                    .append("Upgrade: websocket\r\n")
-                    .append("Connection: Upgrade\r\n")
-                    .append("Sec-WebSocket-Key: ").append(base64Key()).append("\r\n")
-                    .append("Sec-WebSocket-Version: 13\r\n")
-                    .append("User-Agent: linyuan/1.0\r\n")
-                    .append("Authorization: bearer ").append(apiKey).append("\r\n\r\n");
-            out.write(handshake.toString().getBytes(StandardCharsets.UTF_8));
-            out.flush();
-
-            ByteArrayOutputStream headBuf = new ByteArrayOutputStream();
-            int hs = 0;
-            while (true) {
-                int b = in.read();
-                if (b < 0) throw new RuntimeException("阿里云 TTS 连接被关闭");
-                headBuf.write(b);
-                if (b == '\r') { hs = (hs == 2) ? 3 : 1; }
-                else if (b == '\n') { if (hs == 3) { hs = 4; break; } hs = (hs == 1) ? 2 : 0; }
-                else { hs = 0; }
-                if (hs == 4) break;
-            }
-            String head = headBuf.toString("UTF-8");
-            if (!head.startsWith("HTTP/1.1 101")) {
-                throw new RuntimeException("阿里云 TTS 握手失败: " + head.replace("\r", " ").trim());
-            }
-
-            JSONObject ttsParameters = new JSONObject()
-                    .put("text_type", "PlainText").put("format", "mp3")
-                    .put("sample_rate", 16000).put("volume", 50).put("rate", 1).put("pitch", 1);
-            String ttsVoice = settings.ttsVoice == null ? "" : settings.ttsVoice.trim();
-            if (!ttsVoice.isEmpty()) ttsParameters.put("voice", ttsVoice);
-
-            JSONObject runInput = new JSONObject();
-
-            runInput.put("text", text);
-            if (needTextPrompt) {
-
-                ttsParameters.put("text_prompt", text);
-            }
-            JSONObject runTask = new JSONObject();
-            runTask.put("header", new JSONObject()
-                    .put("action", "run-task").put("task_id", taskId).put("streaming", "duplex"));
-            runTask.put("payload", new JSONObject()
-                    .put("task_group", "audio").put("task", "tts").put("function", "SpeechSynthesizer")
-                    .put("model", model)
-                    .put("parameters", ttsParameters)
-                    .put("input", runInput));
-            writeWsFrame(out, 0x1, runTask.toString().getBytes(StandardCharsets.UTF_8));
-
-            JSONObject finishTask = new JSONObject();
-            finishTask.put("header", new JSONObject()
-                    .put("action", "finish-task").put("task_id", taskId).put("streaming", "duplex"));
-            finishTask.put("payload", new JSONObject().put("input", new JSONObject()));
-            writeWsFrame(out, 0x1, finishTask.toString().getBytes(StandardCharsets.UTF_8));
-
-            ByteArrayOutputStream audioOut = new ByteArrayOutputStream();
-            String errorMsg = null;
-            boolean finished = false;
-            while (!finished) {
-                int b0 = in.read();
-                if (b0 < 0) break;
-                int b1 = in.read();
-                if (b1 < 0) break;
-                int opcode = b0 & 0x0F;
-                long len = b1 & 0x7F;
-                if (len == 126) {
-                    len = ((in.read() & 0xFF) << 8) | (in.read() & 0xFF);
-                } else if (len == 127) {
-                    len = 0;
-                    for (int i = 0; i < 8; i++) len = (len << 8) | (in.read() & 0xFF);
-                }
-                byte[] payload = new byte[(int) len];
-                int off = 0;
-                while (off < len) {
-                    int n = in.read(payload, off, (int) len - off);
-                    if (n < 0) break;
-                    off += n;
-                }
-                if (opcode == 0x2) {
-                    audioOut.write(payload);
-                } else if (opcode == 0x1) {
-                    String json = new String(payload, StandardCharsets.UTF_8);
-                    try {
-                        JSONObject ev = new JSONObject(json);
-                        JSONObject hdr = ev.optJSONObject("header");
-                        if (hdr != null) {
-                            String event = hdr.optString("event");
-                            if ("task-finished".equals(event)) { finished = true; }
-                            else if ("task-failed".equals(event)) {
-                                errorMsg = hdr.optString("error_message", "合成失败");
-                                finished = true;
-                            }
-                        }
-                    } catch (Exception ignored) {}
-                }
-            }
-
-            if (errorMsg != null) {
-                throw new RuntimeException("阿里云 TTS 错误: " + errorMsg);
-            }
-            if (audioOut.size() == 0) {
-                throw new RuntimeException("阿里云 TTS 未返回音频数据");
-            }
-            try (FileOutputStream fileOutput = new FileOutputStream(outputFile)) {
-                fileOutput.write(audioOut.toByteArray());
-            }
-            return outputFile.getAbsolutePath();
-        } finally {
-            try { ssl.close(); } catch (Exception ignored) {}
-        }
-    }
-
-    private static String transcribeDoubaoAsr(AppSettings settings, File audioFile) throws Exception {
-        String accessKey = settings.doubaoAccessKey.trim();
-        String appId = settings.doubaoAppId.trim();
-
-        byte[] raw;
-        try (FileInputStream input = new FileInputStream(audioFile)) {
-            ByteArrayOutputStream bos = new ByteArrayOutputStream();
-            byte[] buffer = new byte[8192];
-            int read;
-            while ((read = input.read(buffer)) != -1) bos.write(buffer, 0, read);
-            raw = bos.toByteArray();
-        }
-        if (raw.length == 0) throw new RuntimeException("录音为空");
-
-        byte[] pcm = toPcm16k(raw);
-
-        String endpoint = "wss://openspeech.bytedance.com/api/v3/sauc/bigmodel";
-        java.net.Socket socket = new java.net.Socket();
-        socket.connect(new java.net.InetSocketAddress("openspeech.bytedance.com", 443),
-                settings.connectTimeout > 0 ? settings.connectTimeout : 20000);
-        socket.setSoTimeout(settings.readTimeout > 0 ? settings.readTimeout : 60000);
-
-        javax.net.ssl.SSLSocket ssl = (javax.net.ssl.SSLSocket)
-                ((javax.net.ssl.SSLSocketFactory) javax.net.ssl.SSLSocketFactory.getDefault())
-                        .createSocket(socket, "openspeech.bytedance.com", 443, true);
-        try {
-
-            ssl.startHandshake();
-            java.io.OutputStream out = ssl.getOutputStream();
-            java.io.InputStream in = ssl.getInputStream();
-
-            StringBuilder handshake = new StringBuilder();
-            handshake.append("GET /api/v3/sauc/bigmodel HTTP/1.1\r\n")
-                    .append("Host: openspeech.bytedance.com\r\n")
-                    .append("Upgrade: websocket\r\n")
-                    .append("Connection: Upgrade\r\n")
-                    .append("Sec-WebSocket-Key: ").append(base64Key()).append("\r\n")
-                    .append("Sec-WebSocket-Version: 13\r\n")
-                    .append("X-Api-App-Key: ").append(appId).append("\r\n")
-                    .append("X-Api-Access-Key: ").append(accessKey).append("\r\n")
-                    .append("X-Api-Resource-Id: volc.bigasr.sauc.duration\r\n")
-                    .append("X-Api-Request-Id: ").append("vc-" + System.currentTimeMillis()).append("\r\n")
-                    .append("X-Api-Sequence: -1\r\n\r\n");
-            out.write(handshake.toString().getBytes(StandardCharsets.UTF_8));
-            out.flush();
-
-            ByteArrayOutputStream headBuf = new ByteArrayOutputStream();
-            int hs = 0;
-            while (true) {
-                int b = in.read();
-                if (b < 0) throw new RuntimeException("ASR 连接被关闭");
-                headBuf.write(b);
-                if (b == '\r') { hs = (hs == 2) ? 3 : 1; }
-                else if (b == '\n') { if (hs == 3) { hs = 4; break; } hs = (hs == 1) ? 2 : 0; }
-                else { hs = 0; }
-                if (hs == 4) break;
-            }
-            String head = headBuf.toString("UTF-8");
-            if (!head.startsWith("HTTP/1.1 101")) {
-                throw new RuntimeException("ASR 握手失败: " + head.replace("\r", " ").trim());
-            }
-
-            JSONObject clientReq = new JSONObject();
-            clientReq.put("user", new JSONObject().put("uid", "linyuan"));
-            clientReq.put("audio", new JSONObject().put("format", "pcm")
-                    .put("codec", "raw").put("rate", 16000).put("bits", 16).put("channel", 1));
-            clientReq.put("request", new JSONObject().put("model_name", "bigmodel")
-                    .put("enable_itn", true).put("enable_punc", true));
-            byte[] clientReqPayload = clientReq.toString().getBytes(StandardCharsets.UTF_8);
-            writeWsFrame(out, 0x10, clientReqPayload);
-
-            int chunk = 3200;
-            int seq = 2;
-            for (int i = 0; i < pcm.length; i += chunk) {
-                int len = Math.min(chunk, pcm.length - i);
-                byte[] part = new byte[len];
-                System.arraycopy(pcm, i, part, 0, len);
-                writeWsAudioFrame(out, seq++, part, false);
-                Thread.sleep(20);
-            }
-            writeWsAudioFrame(out, -seq, new byte[0], true);
-
-            String lastText = "";
-            long deadline = System.currentTimeMillis() + (settings.readTimeout > 0 ? settings.readTimeout : 60000);
-            while (System.currentTimeMillis() < deadline) {
-                int mtype = -1;
-                byte[] payload = readWsFrame(in);
-                if (payload == null) break;
-
-                if (mtype < 0) {
-                    JSONObject json = new JSONObject(new String(payload, StandardCharsets.UTF_8));
-                    int err = json.optInt("code", 0);
-                    if (err != 0 && err != 20000000) {
-                        throw new RuntimeException("ASR 错误 code=" + err + " " + json.optString("message"));
-                    }
-                    JSONObject result = json.optJSONObject("result");
-                    if (result != null) {
-                        String t = result.optString("text", "").trim();
-                        if (!t.isEmpty()) lastText = t;
-                    }
-                    JSONObject reqid = json.optJSONObject("additions") == null ? null : json.optJSONObject("additions");
-                    boolean done = json.has("result");
-                    if (done && json.optString("text", "").isEmpty()) break;
-
-                    if (json.optInt("code", -1) == 20000000) break;
-                }
-            }
-            if (lastText.isEmpty()) throw new RuntimeException("没有识别到文字（可能没听清，请重试）");
-            return lastText;
-        } finally {
-            try { ssl.close(); } catch (Exception ignored) {}
-        }
-    }
-
-    private static String base64Key() {
-        byte[] rnd = new byte[16];
-        new java.security.SecureRandom().nextBytes(rnd);
-        return java.util.Base64.getEncoder().encodeToString(rnd);
-    }
 
     private static void writeWsFrame(java.io.OutputStream out, int opcode, byte[] payload) throws Exception {
         int header = 0x80 | opcode;
@@ -1703,9 +745,6 @@ public class AiClient {
         return payload;
     }
 
-    private static byte[] toPcm16k(byte[] m4a) throws Exception {
-        throw new RuntimeException("本机无 FFmpeg，云端 ASR 需先用百炼 ASR（OpenAI 兼容转写）或系统识别；Doubao ASR 待接入解码器");
-    }
 
     private static String pick(String value, String fallback) {
         return isBlank(value) ? fallback : value;
@@ -1960,6 +999,9 @@ public class AiClient {
             return searchViaApi(settings, query);
         }
 
+        // 内置搜索池本身就可用（13 把内置 key），旧条件"只有配了用户 key 才走 websearch"会让
+        // 全新安装的机器（searchKeyPool/searchApiKey 都空）直接掉到 Bing RSS —— 2026-10-13 新机实测搜不了。
+        // 池子非空就走 websearch，失败照旧降级 Bing。
         if (!isBlank(settings.searchApiKey) || searchPoolSize() > 0) {
             try {
                 JSONArray r = searchViaTokentiq(settings, query, freshness);
@@ -2469,10 +1511,8 @@ public class AiClient {
             ReasoningNegotiator.probeReasoningAsync(baseUrl, apiKey, model, level, suspectCachedStyle);
         } catch (Exception ignored) { }
     }
-    private static String asrBase(AppSettings s) { return pick(s.asrBaseUrl, s.baseUrl); }
-    private static String asrKey(AppSettings s) { return pick(s.asrApiKey, s.apiKey); }
-    private static String ttsBase(AppSettings s) { return pick(s.ttsBaseUrl, s.baseUrl); }
-    private static String ttsKey(AppSettings s) { return pick(s.ttsApiKey, s.apiKey); }
+    
+    
     private static String endpointFor(String base, String suffix) {
 
         String b = base == null ? "" : base.trim();
@@ -2511,7 +1551,7 @@ public class AiClient {
         s.chatModel = s.model;
         s.chatApiKey = s.apiKey;
         s.thinkLevel = thinkLevel;
-        s.maxTokens = "4000";
+        s.maxTokens = "110000";   // 输出默认 11 万（用户 2026-10-18 定）
         s.temperature = "0.6";
         s.connectTimeout = 60000;
         s.readTimeout = 300000;
@@ -3874,7 +2914,7 @@ public class AiClient {
         "read_memory_library",
         "perception",
         "set_alarm", "set_brightness",
-        "set_dnd", "set_volume", "take_screenshot", "web_search",
+        "set_dnd", "set_volume", "take_screenshot", "web_search", "web_link", "diary",
         "generate_image", "list_image_models", "map_layer", "map_weather", "tap_script"
     };
 

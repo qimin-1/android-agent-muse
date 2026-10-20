@@ -26,7 +26,7 @@ public class AppSettings {
     public boolean webSearchEnabled = false;
     public String webSearchApiUrl = "";
 
-    public String searchBaseUrl = "";  // 搜索服务地址（OpenAI 兼容格式），公开版不内置，请在设置页填写
+    public String searchBaseUrl = "";
     public String searchApiKey = "";
     public int searchCount = 20;
     public String searchFreshness = "";
@@ -92,63 +92,10 @@ public class AppSettings {
     public String chatModel = "deepseek-v4-flash-0731";
     public String chatApiKey = "";
 
-    public static final String[] DOUBAO_PROFILES = {
-
-    };
-
-    public String asrBaseUrl = "https://dashscope.aliyuncs.com";
-    public String asrModel = "qwen-audio-3.1-asr-flash";
-    public String asrApiKey = "";
-
-    public String modelPoolState = "";
-
-    public boolean modelPoolEnabled = true;
-
-    public String ttsBaseUrl = "wss://dashscope.aliyuncs.com/api-ws/v1/inference";
-    public String ttsModel = "cosyvoice-v1";
-    public String ttsVoice = "longxiaochun";
-    public String ttsApiKey = "";
-
-    public boolean useTencentTts = true;
-    public String tencentSecretId = "";
-    public String tencentSecretKey = "";
-    public String tencentTtsRegion = "ap-guangzhou";
-    public String tencentTtsVoice = "101006";
-
-    public int tencentTtsSpeed = 1;
-
-    public String ttsKeyPool = "";
-
-    public int ttsPoolCooldownSec = 10;
-
-    public int ttsPoolDisableMin = 30;
-    public boolean useBailianAsr = true;
-    public boolean useBailianTts = false;
-
-    public String doubaoAppId = "";
-    public String doubaoSpeakerId = "zh_female_vv_uranus_bigtts";
-    public String doubaoAccessKey = "";
-    /** 新版控制台的 API Key。填了它就走双向流式（首字快），
-     *  留空则回退到 AppId+AccessKey 的 HTTP 单向。*/
-    public String doubaoApiKey = "";
-
-    public static final String[][] DOUBAO_SPEAKERS = {
-            // 带 uranus 的是 2.0 代音色。注意别和 zh_female_wanwanxiaohe_moon_bigtts
-            // （「湾湾小何」，台湾口音的另一支）弄混。
-            {"zh_female_xiaohe_uranus_bigtts", "小何 2.0（女·默认）"},
-            {"zh_female_vv_uranus_bigtts", "乌拉诺斯（女）"},
-            {"zh_female_wanwanxiaohe_moon_bigtts", "晓禾（女·治愈）"},
-            {"zh_male_qinqin_bigtts", "勤勤（男·磁性）"},
-            {"zh_female_zhixing_mars_bigtts", "知性（女·知性）"},
-            {"zh_female_ymq_bigtts", "一梦千（女·灵动）"}
-    };
-    public boolean enableDoubaoTts = true;
-    public boolean enableDoubaoAsr = false;
-
-    public boolean useAliyunTts = true;
-    public String aliyunTtsBaseUrl = "wss://dashscope.aliyuncs.com/api-ws/v1/inference";
-    public String aliyunTtsApiKey = "";
-    public String aliyunTtsModel = "cosyvoice-v1";
+    // 语音只剩两条（用户 2026-10-20 定案）：
+    //   · 语音转文字 = 端上离线 SenseVoice（OfflineAsr，无设置项）
+    //   · 语音合成   = Edge-TTS（免费，无设置项）
+    // 腾讯云/豆包/阿里云/百炼/密钥池/额度池等付费通道已整体移除。
 
     public String visionBaseUrl = "https://dashscope.aliyuncs.com/compatible-mode/v1";
     public String visionModel = "shijue";
@@ -171,7 +118,7 @@ public class AppSettings {
     public int personaDistilledMsgCount = 0;
     public long personaLastDistillAt = 0;
 
-    public String imageGenBaseUrl = "";  // 生图端点（OpenAI 兼容 /v1/images/generations），请在设置页填写
+    public String imageGenBaseUrl = "";
 
     public String imageGenModel = "image-gen-2.5-flash";
 

@@ -770,6 +770,9 @@ public class AutoReplyService extends Service {
 
         s.webSearchEnabled = sp.getBoolean("webSearchEnabled", s.webSearchEnabled);
         s.useMemoryTools = sp.getBoolean("useMemoryTools", s.useMemoryTools);
+        // 工具轮数：磁盘是唯一事实来源，每轮都重新读（同 C19：改完不必重启）
+        int iters = sp.getInt("maxToolIterations", s.maxToolIterations);
+        s.maxToolIterations = iters > 0 ? iters : 500;
         return s;
     }
 

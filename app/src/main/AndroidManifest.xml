@@ -88,6 +88,31 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".DshPairActivity"
+            android:exported="false"
+            android:screenOrientation="fullSensor"
+            android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize" />
+
+        <activity
+            android:name=".DshApprovalActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:theme="@android:style/Theme.Material.NoActionBar"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize" />
+
+        <service
+            android:name=".DshCompanionService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse"
+            android:stopWithTask="false">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="phone_dsh_agent_link" />
+        </service>
+
 
         <service
             android:name=".FloatBallService"

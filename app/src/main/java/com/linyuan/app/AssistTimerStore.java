@@ -92,12 +92,61 @@ public final class AssistTimerStore {
         }
     }
 
+    // ---------- 用户时间点的「任务内容」（到点让助手干什么，可留空） ----------
+    // 跟 at_times 平行存一份 {HH:MM -> note} 的 JSON。老数据没这个键 = 全空，兼容。
+
+    public static String notesRaw(Context c) {
+        return prefs(c).getString("at_notes", "{}");
+    }
+
+    public static java.util.Map<String, String> notesMap(Context c) {
+        java.util.Map<String, String> out = new java.util.LinkedHashMap<>();
+        try {
+            JSONObject o = new JSONObject(notesRaw(c));
+            java.util.Iterator<String> it = o.keys();
+            while (it.hasNext()) {
+                String k = it.next();
+                out.put(k, o.optString(k, ""));
+            }
+        } catch (Exception ignored) { }
+        return out;
+    }
+
+    public static String noteForTime(Context c, String hhmm) {
+        if (hhmm == null) return "";
+        try {
+            return new JSONObject(notesRaw(c)).optString(norm(hhmm), "");
+        } catch (Exception e) { return ""; }
+    }
+
+    /** 只保留 times 里还在的条目；空 note 不写。 */
+    public static void saveNotes(Context c, java.util.List<String> times,
+                                 java.util.Map<String, String> notes) {
+        try {
+            JSONObject o = new JSONObject();
+            if (times != null) {
+                java.util.Set<String> keep = new java.util.HashSet<>(times);
+                if (notes != null) {
+                    for (java.util.Map.Entry<String, String> e : notes.entrySet()) {
+                        String k = norm(e.getKey());
+                        if (!keep.contains(k)) continue;
+                        String v = e.getValue() == null ? "" : e.getValue().trim();
+                        if (!v.isEmpty()) o.put(k, v);
+                    }
+                }
+            }
+            prefs(c).edit().putString("at_notes", o.toString()).apply();
+        } catch (Exception ignored) { }
+    }
+
     // ---------- 助手自己设的一次性时间点 ----------
 
     public static class SelfAt {
         public long id;
         public long at;
         public String note;
+        /** 创建时刻。创建节流按"还在排队的里最近一次创建"算，撤掉即解除（用户 2026-10-20 报的 bug）。 */
+        public long createdAt;
     }
 
     public static List<SelfAt> selfList(Context c) {
@@ -111,6 +160,7 @@ public final class AssistTimerStore {
                 s.id = o.optLong("id", 0);
                 s.at = o.optLong("at", 0);
                 s.note = o.optString("note", "");
+                s.createdAt = o.optLong("createdAt", 0);
                 if (s.at > 0) out.add(s);
             }
         } catch (Exception ignored) { }
@@ -122,6 +172,7 @@ public final class AssistTimerStore {
             JSONArray arr = new JSONArray();
             for (SelfAt s : list) {
                 arr.put(new JSONObject().put("id", s.id).put("at", s.at)
+                        .put("createdAt", s.createdAt)
                         .put("note", s.note == null ? "" : s.note));
             }
             prefs(c).edit().putString("at_self", arr.toString()).apply();
@@ -133,6 +184,8 @@ public final class AssistTimerStore {
      *
      * <p>准入规则全部在 {@link AssistFireTimes#checkSelfAdd}（**每 5 分钟最多创建 1 个**、
      * 最早 5 分钟后、最远 15 天、彼此至少隔 5 分钟）—— **规则在系统里，不在提示词里**。
+     * 其中"每 5 分钟最多 1 个"只锁**还在排队的**那些：把刚排的撤掉，额度立刻回来
+     * （用户 2026-10-20 报的"撤掉之后再也排不了"就是这个口径修掉的）。
      * 写之前顺手清掉已经过去、再也响不了的条目。
      */
     public static AddResult addSelf(Context c, long atMillis, String note) {
@@ -192,6 +245,7 @@ public final class AssistTimerStore {
             while (usedIds.contains(s.id)) s.id++;
             usedIds.add(s.id);
             s.at = at;
+            s.createdAt = now;
             s.note = note == null ? "" : note.trim();
             out.add(s);
         }
@@ -203,13 +257,25 @@ public final class AssistTimerStore {
         writeSelf(c, all);
         for (SelfAt s : out) r.ids.add(s.id);
         r.id = r.ids.isEmpty() ? -1 : r.ids.get(0);
-        prefs(c).edit().putLong("at_self_last_create", now).apply();
         return r;
     }
 
-    /** 上一次成功创建自排时间点的时刻（0 = 从没建过）。 */
+    /**
+     * 还在排队的自排里最近一次创建的时刻（0 = 一个都没在排队）。
+     *
+     * <p>创建节流用它当依据（{@link AssistFireTimes#checkSelfAdd} 的最后一个参数）。
+     * 以前这里读的是一个"建过就一直记着"的时间戳 `at_self_last_create` —— 排一个 5 分钟后的、
+     * 把它撤掉，那 5 分钟照样锁着，看起来就是"删了就再也排不了"（用户 2026-10-20 报的）。
+     * 现在按**还在排队的条目**算：撤掉 / 响过 / 到点了，节流立刻解除。
+     */
     public static long lastCreateAt(Context c) {
-        return prefs(c).getLong("at_self_last_create", 0);
+        List<Long> ats = new ArrayList<>();
+        List<Long> created = new ArrayList<>();
+        for (SelfAt s : selfList(c)) {
+            ats.add(s.at);
+            created.add(s.createdAt);
+        }
+        return AssistFireTimes.pendingCreateAt(ats, created, System.currentTimeMillis());
     }
 
     /** 排一个时间点的结果：成功看 id / ids，失败看 why。 */

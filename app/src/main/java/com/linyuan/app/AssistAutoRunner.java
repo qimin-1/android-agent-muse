@@ -55,14 +55,25 @@ public final class AssistAutoRunner {
 
             // 2) 摘掉本次（已到点）的一次性时间点，再排下一个 ——
             //    摘除在跑之前做：即使这一轮请求全失败，这个时间点也不会再触发第二次。
-            consumeDueSelf(c);
+            List<AssistTimerStore.SelfAt> due = consumeDueSelf(c);
             AssistTimer.reschedule(c);
+
+            // 2.5) 息屏/锁屏时先把屏幕点亮、把滑动锁屏划开（用户 2026-10-19 需求）：
+            //      定时通道自己就做，不指望模型想起来调工具。安全锁屏解不开就如实记一句。
+            String screenNote = wakeScreenForTimer(c);
+
+            // 到点要干的事：用户给这条时间点写的「任务内容」，或助手自排时带的 note；
+            // 都没有就走通用自我激活（"按上面说的做这一步"）。
+            String fireNote = pickFireNote(c, due);
+            if (!screenNote.isEmpty()) {
+                fireNote = (fireNote.isEmpty() ? "" : fireNote + "\n") + screenNote;
+            }
 
             String err = null;
             final int attempts = RETRY + 1;   // 第一次 + 最多 3 次重试
             for (int i = 0; i < attempts; i++) {
                 try {
-                    String out = runOnce(c);
+                    String out = runOnce(c, fireNote);
                     if (out != null) {
                         android.util.Log.i("VC_ASSIST_T", "定时激活完成（第 " + (i + 1) + " 次尝试）");
                         return;
@@ -84,17 +95,62 @@ public final class AssistAutoRunner {
         }
     }
 
-    /** 摘掉所有已到点的一次性时间点，返回是否摘到了。 */
-    private static boolean consumeDueSelf(Context c) {
+    /**
+     * 定时触发时把屏幕点亮、划开滑动锁屏（用户 2026-10-19 需求）。
+     *
+     * <p>返回要追加给这一轮任务内容的一行英文提示（屏幕本来亮着且没锁就返回空串）。
+     * 安全锁屏解不开时如实写一句，让模型知道"操作不了屏幕"，别瞎试。
+     */
+    private static String wakeScreenForTimer(Context c) {
+        try {
+            boolean wasOn = ScreenWake.isScreenOn(c);
+            boolean wasLocked = ScreenWake.isLocked(c);
+            if (wasOn && !wasLocked) return "";
+            if (ScreenWake.isSecureLock(c)) {
+                return "[Screen] The phone is on a secure lock screen (password/pattern/biometric). "
+                        + "Apps cannot unlock it - do not try. If the task needs the screen, tell the user you need it unlocked.";
+            }
+            boolean woke = ScreenWake.wakeScreen(c);
+            boolean unlocked = AssistantAccessibilityService.unlockIfSlidingLock(c);
+            StringBuilder sb = new StringBuilder("[Screen] ");
+            if (!wasOn) sb.append(woke ? "Screen was off, turned it on. " : "Tried to turn the screen on. ");
+            if (wasLocked) sb.append(unlocked
+                    ? "Lock screen swiped away - the UI is now reachable. "
+                    : "Tried to swipe the lock screen away but it did not go (accessibility may be off). ");
+            return sb.toString().trim();
+        } catch (Throwable t) {
+            return "[Screen] Wake/unlock attempt failed: " + t.getMessage();
+        }
+    }
+
+    /** 摘掉所有已到点的一次性时间点，返回摘到的（带 note，给 fireNote 用）。 */
+    private static List<AssistTimerStore.SelfAt> consumeDueSelf(Context c) {
         long border = System.currentTimeMillis() + 30_000L;
-        boolean hit = false;
+        List<AssistTimerStore.SelfAt> due = new ArrayList<>();
         for (AssistTimerStore.SelfAt s : AssistTimerStore.selfList(c)) {
             if (s.at <= border) {
+                due.add(s);
                 AssistTimerStore.removeSelf(c, s.id);
-                hit = true;
             }
         }
-        return hit;
+        return due;
+    }
+
+    /** 找出本次触发带的「任务内容」：先看自排 note，再看用户周期时间命中当前的 note。 */
+    private static String pickFireNote(Context c, List<AssistTimerStore.SelfAt> due) {
+        if (due != null) {
+            for (AssistTimerStore.SelfAt s : due) {
+                if (s.note != null && !s.note.trim().isEmpty()) return s.note.trim();
+            }
+        }
+        java.util.Calendar cal = java.util.Calendar.getInstance();
+        String hhmm = String.format(java.util.Locale.ROOT, "%02d:%02d",
+                cal.get(java.util.Calendar.HOUR_OF_DAY), cal.get(java.util.Calendar.MINUTE));
+        if (AssistTimerStore.times(c).contains(hhmm)) {
+            String n = AssistTimerStore.noteForTime(c, hhmm);
+            if (n != null && !n.trim().isEmpty()) return n.trim();
+        }
+        return "";
     }
 
     /** 面板对话里也用同一个工具（界面版只是多了别的工具，行为完全一致）。 */
@@ -116,7 +172,7 @@ public final class AssistAutoRunner {
      * 真跑一轮。
      * @return 成功返回写回的内容；失败抛异常。
      */
-    private static String runOnce(Context c) throws Exception {
+    private static String runOnce(Context c, String fireNote) throws Exception {
         SharedPreferences pp = pprefs(c);
         String model = pp.getString("model", "");
         String baseUrl = pp.getString("baseUrl", "");
@@ -168,7 +224,9 @@ public final class AssistAutoRunner {
             android.util.Log.i("VC_ASSIST_T", "定时激活走主助手完整工具集（" + tools.length() + " 个工具）");
             AiClient.ChatResult r = AiClient.chatDirect(
                     s.baseUrl, s.apiKey, s.model, sys, hist,
-                    "【自我激活】现在是你自己定下的时间到了。按上面说的做这一步。",
+                    (fireNote == null || fireNote.trim().isEmpty())
+                            ? "【自我激活】现在是你自己定下的时间到了。按上面说的做这一步。"
+                            : "【定时激活】" + fireNote.trim(),
                     tools, maxIters(c), handler, thinkLevel);
             String out = r == null || r.content == null ? "" : r.content.trim();
             if (out.isEmpty()) return null;

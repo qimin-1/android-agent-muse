@@ -17,6 +17,8 @@ public class BootReceiver extends BroadcastReceiver {
             TaskScheduler.rescheduleAll(context.getApplicationContext());
             // 主助手的定时激活同样要重排（重启后闹钟会被系统清掉）
             try { AssistTimer.reschedule(context.getApplicationContext()); } catch (Exception ignored) { }
+            // 手机 ↔ 电脑的长连接：重启后自己接回来（配对过才启动）
+            try { DshCompanionService.start(context.getApplicationContext()); } catch (Exception ignored) { }
         }
     }
 }

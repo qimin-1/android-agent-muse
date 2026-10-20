@@ -4,6 +4,8 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 
+import org.json.JSONObject;
+
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -26,8 +28,16 @@ public final class MemoryConsolidator {
 
     /** 单次最多整理一个对话里的多少条消息（防止一次拉太多）。*/
     private static final int MAX_MSGS_PER_RUN = 300;
+
     /** 已有记忆清单最多带多少条（全量，但给个硬上限防爆）。*/
     private static final int MAX_EXISTING_LINES = 5000;
+
+    /** 自动重试间隔：**固定 2 分钟**（用户 2026-10-19 定：没标徽章的必须每 2 分钟准时重试）。*/
+    private static final long SWEEP_INTERVAL_MS = 2 * 60_000L;
+
+    /** 失败计数落在这里（prefs）：conversationId -> 连续失败次数。成功即清零。*/
+    private static final String FAIL_PREFS = "voice_companion";
+    private static final String FAIL_KEY = "mem_fail_counts";     // JSON {cid: n}
 
     private final Context ctx;
     private final AppDatabase db;
@@ -77,6 +87,75 @@ public final class MemoryConsolidator {
      * 用户又说话了 → 重置空闲计时。N 秒内没有新动静才触发整理。
      * 每轮对话结束后调这个。
      */
+    /**
+     * 最近一次整理失败的原因（2026-10-18 加）。
+     *
+     * <p>为什么必须有：整理失败原来只写 logcat，而 ColorOS 的日志几十秒就被清掉——
+     * 用户看到的现象只是"历史对话一直没有「记忆」徽章"，**完全不知道是整理失败了**，
+     * 更看不到失败原因。2026-10-18 查实的真实案例：设备上把记忆整理模型配成了
+     * `trae/qwen3.8-max`，而密钥是 codebuddy 平台的，服务端直接回
+     * HTTP 403「这条密钥属于 codebuddy 平台，不能调用 trae 平台的模型」——
+     * 于是每次整理都失败、永远不打标。失败原因是模型唯一的真相来源，必须能看见。
+     */
+    private static volatile String lastError = "";
+    private static volatile long lastErrorAt = 0L;
+
+    public static String lastErrorText() {
+        return lastError;
+    }
+
+    public static long lastErrorTime() {
+        return lastErrorAt;
+    }
+
+    private static void rememberError(String msg) {
+        lastError = msg == null ? "" : msg;
+        lastErrorAt = System.currentTimeMillis();
+    }
+
+    // ---------- 连续失败计数（用户 2026-10-19 定）----------
+    // 「没整理成的必须自动重试，不能一次失败就不管」。失败计数落 prefs，成功清零；
+    // 徽章上显示「失败 N」。重试间隔固定 2 分钟，不做退避（用户定：准时重试）。
+
+    private static JSONObject readJson(Context c, String key) {
+        try {
+            String raw = c.getSharedPreferences(FAIL_PREFS, Context.MODE_PRIVATE).getString(key, "{}");
+            return new JSONObject(raw == null || raw.trim().isEmpty() ? "{}" : raw);
+        } catch (Exception e) {
+            return new JSONObject();
+        }
+    }
+
+    private static void writeJson(Context c, String key, JSONObject o) {
+        try {
+            c.getSharedPreferences(FAIL_PREFS, Context.MODE_PRIVATE)
+                    .edit().putString(key, o.toString()).apply();
+        } catch (Exception ignored) { }
+    }
+
+    /** 某对话连续失败了几次（0 = 没失败过 / 已成功）。 */
+    public static int failCount(Context c, long conversationId) {
+        try { return readJson(c, FAIL_KEY).optInt(String.valueOf(conversationId), 0); }
+        catch (Exception e) { return 0; }
+    }
+
+    private static void bumpFail(Context c, long conversationId) {
+        try {
+            JSONObject o = readJson(c, FAIL_KEY);
+            int n = o.optInt(String.valueOf(conversationId), 0) + 1;
+            o.put(String.valueOf(conversationId), n);
+            writeJson(c, FAIL_KEY, o);
+        } catch (Exception ignored) { }
+    }
+
+    private static void clearFail(Context c, long conversationId) {
+        try {
+            JSONObject o = readJson(c, FAIL_KEY);
+            o.remove(String.valueOf(conversationId));
+            writeJson(c, FAIL_KEY, o);
+        } catch (Exception ignored) { }
+    }
+
     public void noteActivity(long conversationId, AppSettings s) {
         enqueue(conversationId);
         int idleSec = s != null && s.memoryIdleSeconds > 0 ? s.memoryIdleSeconds : 30;
@@ -97,6 +176,48 @@ public final class MemoryConsolidator {
     public void scanAllHistory(AppSettings s, Runnable onDone) {
         for (Long cid : db.conversationsWithUnprocessed()) enqueue(cid);
         pump(onDone, s);
+    }
+
+    /**
+     * 自动重试扫描（用户 2026-10-19 定「没整理成的必须自动重试」）。
+     *
+     * <p>把「还有未处理消息」的对话重新入队 —— **不设退避**（用户定：没标徽章的就每 2 分钟
+     * 准时重试，不能一次失败就不管）。由 {@link #startAutoRetry} 每 2 分钟调一次。
+     */
+    public void retrySweep(AppSettings s) {
+        if (s == null || !s.memoryEnabled) return;
+        int n = 0;
+        for (Long cid : db.conversationsWithUnprocessed()) {
+            enqueue(cid);
+            n++;
+        }
+        if (n > 0) android.util.Log.i("VC_MEMCONS", "自动重试扫描：入队 " + n + " 个未整理对话");
+        pump(null, s);
+    }
+
+    /** 周期性重试计时器（进程活着就一直转）。*/
+    private final Handler retryHandler = new Handler(Looper.getMainLooper());
+    private Runnable retryTask;
+    private AppSettings lastSettings;
+
+    /** 启动自动重试循环（App 起来时调一次；重复调用无副作用）。*/
+    public void startAutoRetry(AppSettings s) {
+        if (s != null) lastSettings = s;
+        armRetry();
+    }
+
+    private void armRetry() {
+        if (retryTask != null) retryHandler.removeCallbacks(retryTask);
+        retryTask = () -> {
+            try { retrySweep(lastSettings); } catch (Throwable ignored) { }
+            armRetry();   // 继续下一轮
+        };
+        retryHandler.postDelayed(retryTask, SWEEP_INTERVAL_MS);
+    }
+
+    /** 有新设置时更新（保存设置后调，让重试用的是最新模型/额度）。*/
+    public void updateSettings(AppSettings s) {
+        if (s != null) lastSettings = s;
     }
 
     public synchronized void enqueue(long conversationId) {
@@ -125,6 +246,8 @@ public final class MemoryConsolidator {
                 consolidateOne(cid, s);
             } catch (Throwable e) {
                 android.util.Log.w("VC_MEMCONS", "整理对话 " + cid + " 失败：" + e.getMessage());
+                rememberError("对话 " + cid + " 整理异常：" + e.getMessage());
+                bumpFail(ctx, cid);   // 记一次失败 → 退避后自动重试
             } finally {
                 synchronized (MemoryConsolidator.this) { running = false; }
                 // 继续下一个（串行）
@@ -178,6 +301,8 @@ public final class MemoryConsolidator {
         AiClient.ConsolidateResult r = AiClient.consolidateMemories(s, existing, dump.toString());
         if (!r.ok) {
             android.util.Log.w("VC_MEMCONS", "对话 " + conversationId + " 整理失败（保持未处理，下次重扫）：" + r.error);
+            rememberError("对话 " + conversationId + " 整理失败：" + r.error);
+            bumpFail(ctx, conversationId);   // 记一次失败 → 退避后自动重试
             return;   // ★ 失败不标记 → 兜底
         }
 
@@ -235,8 +360,10 @@ public final class MemoryConsolidator {
 
         // 6) 成功才标记（失败保持未处理，下次重扫）
         db.markMessagesProcessed(ids);
+        clearFail(ctx, conversationId);   // 成功 → 失败计数清零
         // 只有真的写进记忆库才通知（added+updated>0；只触发了模型、没存 → 不弹）。
         notifyStored(added, updated);
+        rememberError("");
         android.util.Log.i("VC_MEMCONS", "对话 " + conversationId + " 整理完成："
                 + msgs.size() + " 条消息 → 新增 " + added + "、更新 " + updated
                 + "、实体 " + entCount);

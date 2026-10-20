@@ -58,6 +58,31 @@ public class TaskRunner {
             if (maxIter <= 0) maxIter = 500;
 
             String reply;
+            // 息屏/锁屏时先点亮、划开滑动锁屏（用户 2026-10-19 需求）：
+            // 定时任务通道自己就做，不指望模型想起来调工具。
+            String screenNote = "";
+            try {
+                boolean wasOn = ScreenWake.isScreenOn(ctx);
+                boolean wasLocked = ScreenWake.isLocked(ctx);
+                if (!(wasOn && !wasLocked)) {
+                    if (ScreenWake.isSecureLock(ctx)) {
+                        screenNote = "[Screen] The phone is on a secure lock screen (password/pattern/biometric). "
+                                + "Apps cannot unlock it - do not try. If the task needs the screen, say so in your result.";
+                    } else {
+                        boolean woke = ScreenWake.wakeScreen(ctx);
+                        boolean unlocked = AssistantAccessibilityService.unlockIfSlidingLock(ctx);
+                        StringBuilder sb = new StringBuilder("[Screen] ");
+                        if (!wasOn) sb.append(woke ? "Screen was off, turned it on. " : "Tried to turn the screen on. ");
+                        if (wasLocked) sb.append(unlocked
+                                ? "Lock screen swiped away - the UI is now reachable. "
+                                : "Tried to swipe the lock screen away but it did not go (accessibility may be off). ");
+                        screenNote = sb.toString().trim();
+                    }
+                }
+            } catch (Throwable wakeErr) {
+                screenNote = "[Screen] Wake/unlock attempt failed: " + wakeErr.getMessage();
+            }
+
             MainActivity act = MainActivity.current();
             if (act == null) {
                 // 用户定案：不要"残缺版助手"兜底（工具不全，任务根本干不成）。
@@ -83,6 +108,9 @@ public class TaskRunner {
                 String rolePrompt = pp.getString("role_main", "");
                 String sys = act.buildAssistantPrompt(t.prompt, rolePrompt)
                         + act.buildAssistantSubAgentBlock("main") + taskFraming();
+                if (screenNote != null && !screenNote.isEmpty()) {
+                    sys = sys + "\n" + screenNote + "\n";
+                }
 
                 JSONArray tools = SubAgentRunner.fullAssistantTools(act, "main");
 

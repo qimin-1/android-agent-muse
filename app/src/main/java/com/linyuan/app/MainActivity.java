@@ -6,6 +6,8 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.Context;
+import android.content.BroadcastReceiver;
+import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.content.pm.PackageManager;
@@ -51,8 +53,10 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -188,8 +192,6 @@ public class MainActivity extends Activity {
     private String temperature = "0.6";
     private String maxTokens = "4000";
     private String topP = "1.0";
-    private String ttsModel = "";
-    private String ttsVoice = "";
 
     private boolean ttsReady = false;
     private boolean isListening = false;
@@ -252,6 +254,11 @@ public class MainActivity extends Activity {
     private Button historyButton;
 
     private long currentConversationId = 0;
+
+    private BroadcastReceiver dshReceiver;
+    private boolean dshReceiverRegistered;
+    private android.app.Dialog dshApprovalDialog;
+    private String dshApprovalDialogId;
 
     private long generatingConversationId = 0;
 
@@ -348,8 +355,6 @@ public class MainActivity extends Activity {
     private EditText settingsTemperature;
     private EditText settingsMaxTokens;
     private EditText settingsTopP;
-    private EditText settingsTtsModel;
-    private EditText settingsTtsVoice;
     private Switch settingsThinkingSwitch;
     private Switch settingsDarkThemeSwitch;
 
@@ -385,15 +390,6 @@ public class MainActivity extends Activity {
     private TextView settingsGroupSoundTest;
     private TextView settingsChatSoundTest;
     private EditText settingsSearchKeyPool;
-    private EditText settingsTtsKeyPool;
-    private Switch settingsTencentTtsSwitch;
-    private EditText settingsTencentSecretId;
-    private EditText settingsTencentSecretKey;
-    private EditText settingsTencentVoice;
-    private EditText settingsTencentRegion;
-    private EditText settingsTencentSpeed;
-    private EditText settingsTtsPoolCooldownEdit;
-    private TextView ttsPoolStatus;
     private EditText settingsPoolCooldown;
     private TextView settingsPoolStatus;
     private EditText settingsWebSearchApiUrl;
@@ -423,11 +419,6 @@ public class MainActivity extends Activity {
     private Button pauseCallButton;
     private boolean vadPaused = false;
 
-    private EditText doubaoAppIdEditText;
-    private EditText doubaoAccessKeyEditText;
-    private EditText doubaoApiKeyEditText;
-    private Switch enableDoubaoTtsSwitch;
-    private Switch enableDoubaoAsrSwitch;
 
     private EditText settingsVisionBaseUrl;
     private EditText settingsVisionModel;
@@ -483,6 +474,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        applyNavigationBarInset();
 
         db = new AppDatabase(this);
         audioManager = (AudioManager) getSystemService(AUDIO_SERVICE);
@@ -505,6 +497,8 @@ public class MainActivity extends Activity {
 
         try { TaskScheduler.rescheduleAll(getApplicationContext()); } catch (Exception ignored) { }
         try { AssistTimer.reschedule(getApplicationContext()); } catch (Exception ignored) { }
+        // 记忆整理自动重试：没整理成的（含失败的）进程活着就一直补，不等用户手动扫描。
+        try { MemoryConsolidator.get(this, db).startAutoRetry(settings); } catch (Throwable ignored) { }
         bindViews();
 
         applyLargeScreenAdaptation();
@@ -513,19 +507,10 @@ public class MainActivity extends Activity {
         bindInteractions();
         bindSettingsValues();
 
-        bumpTtsSpeedOnce();
 
         try { WorkSound.warmUp(getApplicationContext()); } catch (Exception ignored) { }
 
         try { ReasoningNegotiator.init(getApplicationContext()); } catch (Exception ignored) { }
-
-        ModelPool.onStateChanged = () -> {
-            try {
-                getSharedPreferences(PREFS, MODE_PRIVATE).edit()
-                        .putString("modelPoolState", settings.modelPoolState)
-                        .apply();
-            } catch (Exception ignored) { }
-        };
 
         if (new File(getFilesDir(), "selftest.flag").exists()) {
             bgExecute(() -> {
@@ -568,6 +553,8 @@ public class MainActivity extends Activity {
         backfillMemoryEmbeddingsAsync();
         renderAllMessages();
         switchTab(0);
+        DshCompanionService.start(this);
+        handleDshIntent(getIntent());
         requestAudioPermissionIfNeeded();
         setupFloatBallAndBackground();
         createScrollDownArrow();
@@ -583,6 +570,29 @@ public class MainActivity extends Activity {
         View decorRoot = findViewById(android.R.id.content);
         decorRoot.setAlpha(0f);
         decorRoot.animate().alpha(1f).setDuration(320).start();
+    }
+
+    /**
+     * Android 15 强制 edge-to-edge 后，布局里的 fitsSystemWindows 不再把输入条抬到
+     * 手势导航条上方 —— 发送「＋」的下半截落在导航条触摸区里，点不到。
+     * 这里显式按 navigationBars inset 给根布局加底部内边距。
+     */
+    private void applyNavigationBarInset() {
+        if (Build.VERSION.SDK_INT < 35) return;
+        View content = findViewById(android.R.id.content);
+        if (content == null) return;
+        final int baseBottom = content.getPaddingBottom();
+        content.setOnApplyWindowInsetsListener((v, insets) -> {
+            int bottom = 0;
+            if (Build.VERSION.SDK_INT >= 30) {
+                bottom = insets.getInsets(android.view.WindowInsets.Type.navigationBars()).bottom;
+            } else {
+                bottom = insets.getSystemWindowInsetBottom();
+            }
+            v.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight(), baseBottom + bottom);
+            return insets;
+        });
+        content.requestApplyInsets();
     }
 
     private void setupFloatBallAndBackground() {
@@ -640,6 +650,1153 @@ public class MainActivity extends Activity {
         }
     }
 
+    // ===== 手机 ↔ 笔记本 dsh（2026-10-20） =====
+
+    private static final String DSH_TOOL = "dsh_computer";
+
+    private android.app.Dialog dshControlDialog;
+    private TextView dshControlStatusView;
+    private Runnable dshControlReload;
+
+    private void onDshEntry() {
+        if (!DshStore.isPaired(this)) {
+            StyledDialog.confirm(this, "连接电脑",
+                    "扫一下电脑 dsh 设置页里的二维码，就能把任务交给笔记本上的智能体。\n\n"
+                            + "只走公网 HTTPS（" + DshStore.DEFAULT_BASE_URL + "）。",
+                    "去扫码", false,
+                    () -> startActivity(new Intent(this, DshPairActivity.class)));
+            return;
+        }
+        showDshStatusDialog();
+    }
+
+    private String dshStateLabel(String state) {
+        switch (state == null ? "" : state) {
+            case "connected": return "已连接";
+            case "connecting": return "正在连接";
+            case "disconnected": return "已断开（自动重连中）";
+            case "revoked": return "配对已失效";
+            case "unpaired": return "未配对";
+            case "disabled": return "已关闭";
+            case "error": return "连接出错";
+            default: return "未启动";
+        }
+    }
+
+    private void showDshStatusDialog() {
+        DshClient c = DshClient.get(this);
+        LinearLayout card = StyledDialog.card(this);
+        card.addView(StyledDialog.title(this, "💻 电脑端 dsh"));
+        StringBuilder sb = new StringBuilder();
+        sb.append("服务器：").append(DshStore.serverName(this).isEmpty()
+                ? DshStore.baseUrl(this) : DshStore.serverName(this) + "（" + DshStore.baseUrl(this) + "）");
+        sb.append("\n设备：").append(DshStore.deviceName(this));
+        sb.append("\n连接：").append(dshStateLabel(c.state()));
+        if (c.stateDetail() != null && !c.stateDetail().isEmpty()
+                && !"connected".equals(c.state())) {
+            sb.append("（").append(c.stateDetail()).append("）");
+        }
+        if (currentConversationId > 0) {
+            AppDatabase.DshBinding b = db.getDshBinding(currentConversationId);
+            if (b == null) {
+                sb.append("\n当前对话：还没绑定（第一次发任务时自动建电脑会话）");
+            } else {
+                sb.append("\n当前对话：已绑定 ").append(shortSession(b.sessionId));
+            }
+        }
+        sb.append("\n\n任务在这个对话里以卡片显示；电脑端要审批的操作会弹通知，只由手机处理。");
+        card.addView(StyledDialog.body(this, sb.toString()));
+
+        Button remote = StyledDialog.primaryBtn(this, "电脑设置");
+        Button reconnect = StyledDialog.ghostBtn(this, "重新连接");
+        Button repair = StyledDialog.ghostBtn(this, "重新配对");
+        Button unpair = StyledDialog.dangerBtn(this, "断开并忘记电脑");
+        Button close = StyledDialog.ghostBtn(this, "关闭");
+        card.addView(StyledDialog.buttonRows(this, remote, reconnect, repair, unpair, close));
+        android.app.Dialog dlg = StyledDialog.show(this, card, 0.9f);
+        remote.setOnClickListener(v -> {
+            if (dshControlDialog != null && dshControlDialog.isShowing()) return;
+            showDshControlDialog();
+        });
+        reconnect.setOnClickListener(v -> {
+            dlg.dismiss();
+            DshCompanionService.start(this);
+            c.reconnectNow();
+            toast("正在重新连接电脑…");
+        });
+        repair.setOnClickListener(v -> {
+            dlg.dismiss();
+            startActivity(new Intent(this, DshPairActivity.class));
+        });
+        unpair.setOnClickListener(v -> {
+            dlg.dismiss();
+            StyledDialog.confirm(this, "断开并忘记电脑",
+                    "会删除手机上的配对令牌，并停止后台连接。电脑端的这台设备记录需要你在电脑设置页里撤销。",
+                    "断开", true, () -> {
+                        DshClient.get(this).stop();
+                        DshCompanionService.stop(this);
+                        DshStore.clearPairing(this);
+                        toast("已断开电脑");
+                    });
+        });
+        close.setOnClickListener(v -> dlg.dismiss());
+    }
+
+    private static String shortSession(String sid) {
+        if (sid == null || sid.isEmpty()) return "（未知会话）";
+        return sid.length() <= 10 ? sid : sid.substring(0, 8) + "…";
+    }
+
+    private static String jsonText(JSONObject o, String key) {
+        String v = o == null ? "" : o.optString(key, "");
+        return "null".equals(v) ? "" : v;
+    }
+
+    private void dshRpc(String op, JSONObject args, DshClient.RpcCallback cb) {
+        DshClient c = DshClient.get(this);
+        if (!c.isConnected()) {
+            DshCompanionService.start(this);
+            if (cb != null) cb.onResult(false, null, "电脑连接断了");
+            return;
+        }
+        c.rpc(op, args == null ? new JSONObject() : args, cb);
+    }
+
+    private JSONObject dshRpcSync(String op, JSONObject args) throws Exception {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            throw new IllegalStateException("电脑 RPC 不能在主线程同步调用");
+        }
+        final JSONObject[] out = new JSONObject[1];
+        final String[] err = new String[1];
+        CountDownLatch latch = new CountDownLatch(1);
+        dshRpc(op, args, (ok, result, error) -> {
+            out[0] = ok ? result : null;
+            err[0] = error;
+            latch.countDown();
+        });
+        if (!latch.await(18, TimeUnit.SECONDS)) throw new Exception("电脑端没有响应（超时）");
+        if (out[0] == null) throw new Exception(err[0] == null || err[0].isEmpty() ? "电脑端返回失败" : err[0]);
+        return out[0];
+    }
+
+    private void showDshControlDialog() {
+        LinearLayout card = StyledDialog.card(this);
+        card.addView(StyledDialog.title(this, "🎛 电脑设置"));
+        TextView status = StyledDialog.body(this, "读取中…");
+        card.addView(status);
+
+        TextView hint = new TextView(this);
+        hint.setText("模型和思考强度改的是当前对话绑定的电脑会话；专家角色对之后新建的电脑会话生效。");
+        hint.setTextColor(col(R.color.muted));
+        hint.setTextSize(11);
+        hint.setLineSpacing(dp(2), 1f);
+        hint.setPadding(0, dp(8), 0, 0);
+        card.addView(hint);
+
+        Button modelBtn = StyledDialog.primaryBtn(this, "模型 / 思考");
+        Button presetBtn = StyledDialog.ghostBtn(this, "专家角色");
+        Button inventoryBtn = StyledDialog.ghostBtn(this, "插件 / 设置");
+        Button refreshBtn = StyledDialog.ghostBtn(this, "刷新");
+        Button close = StyledDialog.ghostBtn(this, "关闭");
+        card.addView(StyledDialog.buttonRows(this, modelBtn, presetBtn, inventoryBtn, refreshBtn, close));
+
+        final android.app.Dialog dlg = StyledDialog.show(this, card, 0.92f);
+        dshControlDialog = dlg;
+        dshControlStatusView = status;
+        Runnable load = () -> loadDshControlStatus(status);
+        dshControlReload = load;
+        dlg.setOnDismissListener(d -> {
+            if (dshControlDialog == dlg) {
+                dshControlDialog = null;
+                dshControlStatusView = null;
+                dshControlReload = null;
+            }
+        });
+        load.run();
+        modelBtn.setOnClickListener(v -> showDshModelPicker());
+        presetBtn.setOnClickListener(v -> showDshPresetPicker());
+        inventoryBtn.setOnClickListener(v -> showDshInventoryDialog());
+        refreshBtn.setOnClickListener(v -> load.run());
+        close.setOnClickListener(v -> dlg.dismiss());
+    }
+
+    private void refreshDshControlStatus() {
+        if (dshControlDialog != null && dshControlDialog.isShowing()
+                && dshControlStatusView != null && dshControlReload != null) {
+            dshControlReload.run();
+        }
+    }
+
+    private void loadDshControlStatus(TextView body) {
+        body.setText("读取中…");
+        JSONObject args = new JSONObject();
+        try { args.put("conversationId", currentConversationId); } catch (Throwable ignored) { }
+        dshRpc("status", args, (ok, result, error) -> {
+            if (!ok || result == null) {
+                body.setText("读取失败：" + (error == null || error.isEmpty() ? "电脑端没有响应" : error));
+                return;
+            }
+            JSONObject model = result.optJSONObject("model");
+            JSONObject catalog = result.optJSONObject("catalogDefault");
+            JSONObject presets = result.optJSONObject("presets");
+            JSONObject binding = result.optJSONObject("binding");
+            StringBuilder sb = new StringBuilder();
+            if (model == null) {
+                sb.append("模型：未知");
+            } else {
+                sb.append("模型：").append(jsonText(model, "provider")).append(" / ").append(jsonText(model, "model"));
+                String effort = jsonText(model, "reasoningEffort");
+                if (!effort.isEmpty()) sb.append(" · 思考 ").append(effort);
+                if (catalog != null && (!jsonText(catalog, "provider").equals(jsonText(model, "provider"))
+                        || !jsonText(catalog, "model").equals(jsonText(model, "model")))) {
+                    sb.append("\n默认：").append(jsonText(catalog, "provider")).append(" / ").append(jsonText(catalog, "model"));
+                }
+            }
+            if (binding == null) {
+                sb.append("\n当前对话还没绑定电脑会话（先发一个任务）");
+            } else {
+                sb.append("\n会话：").append(shortSession(jsonText(binding, "sessionId")));
+                String preset = jsonText(binding, "agentPreset");
+                if (!preset.isEmpty()) sb.append(" · 角色 ").append(preset);
+            }
+            if (presets != null) {
+                String preferred = jsonText(presets, "preferred");
+                sb.append("\n专家角色：").append(preferred.isEmpty() ? "跟随默认" : preferred);
+                sb.append("（默认 ").append(jsonText(presets, "default")).append("，共 ")
+                        .append(presets.optInt("count")).append(" 个）");
+            }
+            int pluginCount = result.optInt("plugins", -1);
+            if (pluginCount >= 0) sb.append("\n插件：").append(pluginCount).append(" 个");
+            body.setText(sb.toString());
+        });
+    }
+
+    private TextView dshPickRow(LinearLayout parent, String title, String sub, Runnable onClick) {
+        TextView row = new TextView(this);
+        row.setText(sub == null || sub.isEmpty() ? title : title + "\n" + sub);
+        row.setTextColor(col(R.color.text));
+        row.setTextSize(13);
+        row.setLineSpacing(dp(2), 1f);
+        row.setPadding(dp(12), dp(10), dp(12), dp(10));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(col(R.color.surfaceInput));
+        bg.setCornerRadius(dp(10));
+        row.setBackground(bg);
+        row.setClickable(true);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(6);
+        parent.addView(row, lp);
+        row.setOnClickListener(v -> onClick.run());
+        return row;
+    }
+
+    private LinearLayout dshPickerCard(String title, String hint) {
+        LinearLayout card = StyledDialog.card(this);
+        card.addView(StyledDialog.title(this, title));
+        if (hint != null && !hint.isEmpty()) {
+            TextView h = StyledDialog.body(this, hint);
+            card.addView(h);
+        }
+        return card;
+    }
+
+    private void showDshModelPicker() {
+        dshRpc("models.list", new JSONObject(), (ok, result, error) -> {
+            if (!ok || result == null) {
+                toast("读取模型失败：" + (error == null ? "电脑端没有响应" : error));
+                return;
+            }
+            LinearLayout card = dshPickerCard("选择电脑模型", "点击模型即可切换；带思考档位的会再选强度。");
+            NestedLimitScrollView scroll = new NestedLimitScrollView(this);
+            scroll.setMaxHeightPx(dp(360));
+            LinearLayout list = new LinearLayout(this);
+            list.setOrientation(LinearLayout.VERTICAL);
+            JSONArray groups = result.optJSONArray("groups");
+            final android.app.Dialog[] holder = new android.app.Dialog[1];
+            if (groups != null) {
+                for (int i = 0; i < groups.length(); i++) {
+                    JSONObject group = groups.optJSONObject(i);
+                    if (group == null) continue;
+                    TextView header = new TextView(this);
+                    header.setText(jsonText(group, "name") + "（" + jsonText(group, "id") + "）");
+                    header.setTextColor(col(R.color.muted));
+                    header.setTextSize(11);
+                    header.setPadding(dp(2), dp(10), 0, dp(2));
+                    list.addView(header);
+                    JSONArray models = group.optJSONArray("models");
+                    if (models == null) continue;
+                    for (int j = 0; j < models.length(); j++) {
+                        JSONObject m = models.optJSONObject(j);
+                        if (m == null) continue;
+                        String provider = jsonText(group, "id");
+                        String modelId = jsonText(m, "id");
+                        JSONObject reasoning = m.optJSONObject("reasoning");
+                        JSONArray efforts = reasoning == null ? null : reasoning.optJSONArray("efforts");
+                        StringBuilder sub = new StringBuilder(provider);
+                        if (efforts != null && efforts.length() > 0) {
+                            sub.append(" · 思考 ");
+                            for (int k = 0; k < efforts.length(); k++) {
+                                JSONObject eff = efforts.optJSONObject(k);
+                                if (eff == null) continue;
+                                if (k > 0) sub.append("/");
+                                sub.append(jsonText(eff, "id"));
+                            }
+                        }
+                        String desc = jsonText(m, "description");
+                        if (!desc.isEmpty()) sub.append(" · ").append(desc);
+                        dshPickRow(list, jsonText(m, "name"), sub.toString(), () -> {
+                            Runnable onApplied = () -> {
+                                if (holder[0] != null) holder[0].dismiss();
+                            };
+                            if (efforts != null && efforts.length() > 0) {
+                                showDshEffortPicker(provider, modelId, reasoning, onApplied);
+                            } else {
+                                applyDshModel(provider, modelId, null, onApplied);
+                            }
+                        });
+                    }
+                }
+            }
+            scroll.addView(list, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            slp.topMargin = dp(8);
+            card.addView(scroll, slp);
+            Button close = StyledDialog.ghostBtn(this, "关闭");
+            card.addView(StyledDialog.buttonRows(this, close));
+            holder[0] = StyledDialog.show(this, card, 0.92f);
+            close.setOnClickListener(v -> holder[0].dismiss());
+        });
+    }
+
+    private void showDshEffortPicker(String provider, String modelId, JSONObject reasoning, Runnable onApplied) {
+        LinearLayout card = dshPickerCard("思考强度", modelId + " 支持这些档位；不选则用模型默认。");
+        NestedLimitScrollView scroll = new NestedLimitScrollView(this);
+        scroll.setMaxHeightPx(dp(320));
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        final android.app.Dialog[] holder = new android.app.Dialog[1];
+        JSONArray efforts = reasoning == null ? null : reasoning.optJSONArray("efforts");
+        if (efforts != null) {
+            for (int i = 0; i < efforts.length(); i++) {
+                JSONObject eff = efforts.optJSONObject(i);
+                if (eff == null) continue;
+                String id = jsonText(eff, "id");
+                String name = jsonText(eff, "name");
+                dshPickRow(list, name.isEmpty() ? id : name, jsonText(eff, "description"), () -> {
+                    if (holder[0] != null) holder[0].dismiss();
+                    applyDshModel(provider, modelId, id, onApplied);
+                });
+            }
+        }
+        String def = jsonText(reasoning, "defaultEffort");
+        dshPickRow(list, "用模型默认" + (def.isEmpty() ? "" : "（" + def + "）"), "", () -> {
+            if (holder[0] != null) holder[0].dismiss();
+            applyDshModel(provider, modelId, null, onApplied);
+        });
+        scroll.addView(list, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        slp.topMargin = dp(8);
+        card.addView(scroll, slp);
+        Button close = StyledDialog.ghostBtn(this, "关闭");
+        card.addView(StyledDialog.buttonRows(this, close));
+        holder[0] = StyledDialog.show(this, card, 0.92f);
+        close.setOnClickListener(v -> holder[0].dismiss());
+    }
+
+    private void applyDshModel(String provider, String modelId, String effort, Runnable onApplied) {
+        JSONObject args = new JSONObject();
+        try {
+            args.put("conversationId", currentConversationId);
+            args.put("provider", provider);
+            args.put("model", modelId);
+            if (effort != null && !effort.isEmpty()) args.put("reasoningEffort", effort);
+        } catch (Throwable ignored) { }
+        toast("正在切换电脑模型…");
+        dshRpc("models.set", args, (ok, result, error) -> {
+            if (!ok) {
+                toast("切换失败：" + (error == null || error.isEmpty() ? "电脑端没有响应" : error));
+                return;
+            }
+            JSONObject selected = result == null ? null : result.optJSONObject("selected");
+            String label = selected == null ? modelId
+                    : jsonText(selected, "provider") + " / " + jsonText(selected, "model");
+            String eff = selected == null ? "" : jsonText(selected, "reasoningEffort");
+            toast("已切到 " + label + (eff.isEmpty() ? "" : " · " + eff));
+            if (onApplied != null) onApplied.run();
+            refreshDshControlStatus();
+        });
+    }
+
+    private void showDshPresetPicker() {
+        dshRpc("presets.list", new JSONObject(), (ok, result, error) -> {
+            if (!ok || result == null) {
+                toast("读取专家角色失败：" + (error == null ? "电脑端没有响应" : error));
+                return;
+            }
+            LinearLayout card = dshPickerCard("专家角色",
+                    "选中的角色只对之后新建的电脑会话生效；已经绑定的会话保持原角色。");
+            NestedLimitScrollView scroll = new NestedLimitScrollView(this);
+            scroll.setMaxHeightPx(dp(360));
+            LinearLayout list = new LinearLayout(this);
+            list.setOrientation(LinearLayout.VERTICAL);
+            final android.app.Dialog[] holder = new android.app.Dialog[1];
+            dshPickRow(list, "跟随默认", "不指定，使用电脑端的默认专家角色", () -> {
+                if (holder[0] != null) holder[0].dismiss();
+                JSONObject args = new JSONObject();
+                try { args.put("id", ""); } catch (Throwable ignored) { }
+                dshRpc("presets.use", args, (ok2, result2, error2) -> {
+                    if (!ok2) {
+                        toast("设置失败：" + (error2 == null || error2.isEmpty() ? "电脑端没有响应" : error2));
+                        return;
+                    }
+                    toast("已改为跟随电脑默认角色");
+                    refreshDshControlStatus();
+                });
+            });
+            JSONArray presets = result.optJSONArray("presets");
+            if (presets != null) {
+                for (int i = 0; i < presets.length(); i++) {
+                    JSONObject p = presets.optJSONObject(i);
+                    if (p == null) continue;
+                    String id = jsonText(p, "id");
+                    String name = jsonText(p, "name");
+                    boolean isDefault = p.optBoolean("isDefault", false);
+                    StringBuilder sub = new StringBuilder(id);
+                    if (isDefault) sub.append(" · 默认");
+                    String desc = jsonText(p, "description");
+                    if (!desc.isEmpty()) sub.append(" · ").append(desc);
+                    dshPickRow(list, name.isEmpty() ? id : name, sub.toString(), () -> {
+                        if (holder[0] != null) holder[0].dismiss();
+                        JSONObject args = new JSONObject();
+                        try { args.put("id", id); } catch (Throwable ignored) { }
+                        dshRpc("presets.use", args, (ok2, result2, error2) -> {
+                            if (!ok2) {
+                                toast("设置失败：" + (error2 == null || error2.isEmpty() ? "电脑端没有响应" : error2));
+                                return;
+                            }
+                            toast("新电脑会话将使用角色：" + (name.isEmpty() ? id : name));
+                            refreshDshControlStatus();
+                        });
+                    });
+                }
+            }
+            scroll.addView(list, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            slp.topMargin = dp(8);
+            card.addView(scroll, slp);
+            Button close = StyledDialog.ghostBtn(this, "关闭");
+            card.addView(StyledDialog.buttonRows(this, close));
+            holder[0] = StyledDialog.show(this, card, 0.92f);
+            close.setOnClickListener(v -> holder[0].dismiss());
+        });
+    }
+
+    private void showDshInventoryDialog() {
+        LinearLayout card = StyledDialog.card(this);
+        card.addView(StyledDialog.title(this, "插件与设置"));
+        TextView body = StyledDialog.body(this, "读取中…");
+        NestedLimitScrollView scroll = new NestedLimitScrollView(this);
+        scroll.setMaxHeightPx(dp(430));
+        scroll.addView(body, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        slp.topMargin = dp(4);
+        card.addView(scroll, slp);
+        Button close = StyledDialog.ghostBtn(this, "关闭");
+        card.addView(StyledDialog.buttonRows(this, close));
+        android.app.Dialog dlg = StyledDialog.show(this, card, 0.92f);
+        close.setOnClickListener(v -> dlg.dismiss());
+        dshRpc("plugins.list", new JSONObject(), (ok, result, error) -> {
+            StringBuilder sb = new StringBuilder();
+            if (!ok || result == null) {
+                sb.append("插件读取失败：").append(error).append("\n\n");
+            } else {
+                JSONArray plugins = result.optJSONArray("plugins");
+                int total = plugins == null ? 0 : plugins.length();
+                int enabled = 0;
+                if (plugins != null) {
+                    for (int i = 0; i < plugins.length(); i++) {
+                        JSONObject p = plugins.optJSONObject(i);
+                        if (p != null && p.optBoolean("enabled", false)) enabled++;
+                    }
+                }
+                sb.append("插件 ").append(total).append(" 个（启用 ").append(enabled).append("）\n");
+                int shown = 0;
+                if (plugins != null) {
+                    for (int i = 0; i < plugins.length() && shown < 18; i++) {
+                        JSONObject p = plugins.optJSONObject(i);
+                        if (p == null || !p.optBoolean("enabled", false)) continue;
+                        sb.append("· ").append(jsonText(p, "name")).append("\n");
+                        shown++;
+                    }
+                    if (total > shown) sb.append("…");
+                }
+            }
+            body.setText(sb.toString());
+            dshRpc("settings.list", new JSONObject(), (ok2, result2, error2) -> {
+                StringBuilder sb2 = new StringBuilder(body.getText());
+                sb2.append("\n\n");
+                if (!ok2 || result2 == null) {
+                    sb2.append("设置读取失败：").append(error2);
+                } else {
+                    JSONArray namespaces = result2.optJSONArray("namespaces");
+                    sb2.append("设置命名空间 ").append(namespaces == null ? 0 : namespaces.length()).append(" 组");
+                    sb2.append(result2.optBoolean("writable", false) ? "（电脑端可写）\n" : "（电脑端只读）\n");
+                    if (namespaces != null) {
+                        for (int i = 0; i < namespaces.length(); i++) {
+                            JSONObject n = namespaces.optJSONObject(i);
+                            if (n == null) continue;
+                            if (i > 0) sb2.append(" · ");
+                            sb2.append(jsonText(n, "ns"));
+                        }
+                    }
+                    sb2.append("\n\n首版这里只读；要改具体项，去电脑端设置页，或让我下发任务让电脑端 agent 改。");
+                }
+                body.setText(sb2.toString());
+            });
+        });
+    }
+
+    private void refreshDshChat(long conversationId, long focusMessageId) {
+        refreshDshChat(conversationId, focusMessageId, 0);
+    }
+
+    private void refreshDshChat(long conversationId, long focusMessageId, int attempt) {
+        runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            if (isGenerating && attempt < 120) {
+                mainHandler.postDelayed(() -> refreshDshChat(conversationId, focusMessageId, attempt + 1), 800);
+                return;
+            }
+            if (conversationId != currentConversationId) return;
+            if (focusMessageId > 0) keepScrollOnNextRender = true;
+            renderAllMessages();
+            if (focusMessageId > 0) {
+                callScroll.postDelayed(() -> scrollToMessage(focusMessageId), 120);
+            }
+        });
+    }
+
+    private String sendDshTaskInternal(String title, String prompt) {
+        if (!DshStore.isPaired(this)) {
+            return "手机还没连接电脑。请让用户在输入框「＋」→「连电脑」里扫码配对后再试。";
+        }
+        if (!DshStore.enabled(this)) {
+            return "手机上的电脑连接已关闭。请用户在「＋」→「连电脑」里重新连接。";
+        }
+        String text = prompt == null ? "" : prompt.trim();
+        if (text.isEmpty()) return "任务内容是空的，没有发送。";
+        final long conv = currentConversationId;
+        if (conv <= 0) return "当前没有有效对话，无法绑定电脑会话。";
+        DshClient client = DshClient.get(this);
+        if (!client.isConnected()) {
+            DshCompanionService.start(this);
+            return "电脑端当前未连接（" + dshStateLabel(client.state()) + "）。已经让它在后台重连，请稍后再发一次。";
+        }
+        String t = title == null ? "" : title.trim();
+        if (t.isEmpty()) {
+            String first = text.split("\\r?\\n", 2)[0].trim();
+            t = first.length() > 30 ? first.substring(0, 30) + "…" : first;
+        }
+        String requestId = java.util.UUID.randomUUID().toString();
+        db.createDshTask(requestId, conv, t, text);
+        long mid = db.insertDshTaskMessage(conv, requestId, t);
+        boolean sent = client.sendTask(requestId, conv, t, text);
+        if (!sent) {
+            client.failTaskLocally(requestId, "连接在发送瞬间断开，任务没有送到电脑");
+            refreshDshChat(conv, mid);
+            return "任务没有发出去：连接刚好断了。任务卡显示为失败，可以点「重发」。";
+        }
+        refreshDshChat(conv, mid);
+        return "已投递到电脑（任务卡已插入当前对话，request_id=" + requestId + "）。"
+                + "电脑端会异步执行，完成后会自动通知用户；不要在回复里编造执行结果。"
+                + "用户问进度或结果时，用 action=task_status 读取。";
+    }
+
+    private String handleDshTool(JSONObject args) throws Exception {
+        String action = args == null ? "" : args.optString("action", "");
+        DshClient client = DshClient.get(this);
+        if ("send_task".equals(action)) {
+            String title = args == null ? "" : args.optString("title", "");
+            String task = args == null ? "" : args.optString("task", args.optString("text", ""));
+            return sendDshTaskInternal(title, task);
+        }
+        if ("status".equals(action)) {
+            StringBuilder sb = new StringBuilder();
+            sb.append("paired=").append(DshStore.isPaired(this));
+            sb.append("\nbaseUrl=").append(DshStore.baseUrl(this));
+            sb.append("\nserver=").append(DshStore.serverName(this));
+            sb.append("\nstate=").append(client.state());
+            sb.append("\ndetail=").append(client.stateDetail());
+            if (currentConversationId > 0) {
+                AppDatabase.DshBinding b = db.getDshBinding(currentConversationId);
+                sb.append("\nconversationBinding=").append(b == null ? "none" : b.sessionId);
+            }
+            return sb.toString();
+        }
+        if ("task_status".equals(action)) {
+            String requestId = args == null ? "" : args.optString("request_id", "");
+            AppDatabase.DshTask t = requestId.isEmpty() ? db.latestDshTask(currentConversationId)
+                    : db.getDshTask(requestId);
+            if (t == null) return "当前对话还没有电脑任务。";
+            StringBuilder sb = new StringBuilder();
+            sb.append("title=").append(t.title);
+            sb.append("\nstatus=").append(t.status);
+            sb.append("\nrequest_id=").append(t.requestId);
+            if (t.sessionId != null) sb.append("\nsession_id=").append(t.sessionId);
+            if (t.error != null && !t.error.isEmpty()) sb.append("\nerror=").append(t.error);
+            if (t.result != null && !t.result.isEmpty()) {
+                String r = t.result;
+                if (r.length() > 6000) r = r.substring(0, 6000) + "\n…（已截断）";
+                sb.append("\nresult:\n").append(r);
+            } else if ("queued".equals(t.status) || "running".equals(t.status)) {
+                sb.append("\n（电脑还在执行，稍后再查）");
+            }
+            return sb.toString();
+        }
+        if ("cancel_task".equals(action)) {
+            String requestId = args == null ? "" : args.optString("request_id", "");
+            AppDatabase.DshTask t = requestId.isEmpty() ? db.latestDshTask(currentConversationId)
+                    : db.getDshTask(requestId);
+            if (t == null) return "没有找到要取消的任务。";
+            if (!"queued".equals(t.status) && !"running".equals(t.status)) {
+                return "任务已经结束了（" + t.status + "），不需要取消。";
+            }
+            if (!client.cancelTask(t.requestId)) {
+                return "取消失败：任务还没被电脑端接收，或连接已断开。";
+            }
+            return "已向电脑发送取消请求。";
+        }
+        if ("laptop_status".equals(action)) {
+            JSONObject a = new JSONObject();
+            a.put("conversationId", currentConversationId);
+            JSONObject r = dshRpcSync("status", a);
+            JSONObject model = r.optJSONObject("model");
+            JSONObject binding = r.optJSONObject("binding");
+            JSONObject presets = r.optJSONObject("presets");
+            StringBuilder sb = new StringBuilder();
+            sb.append("电脑：").append(jsonText(r, "server"));
+            if (model != null) {
+                sb.append("\n模型：").append(jsonText(model, "provider")).append(" / ").append(jsonText(model, "model"));
+                String effort = jsonText(model, "reasoningEffort");
+                if (!effort.isEmpty()) sb.append("（思考 ").append(effort).append("）");
+            }
+            if (binding != null) {
+                sb.append("\n本对话电脑会话：").append(jsonText(binding, "sessionId"));
+                String preset = jsonText(binding, "agentPreset");
+                if (!preset.isEmpty()) sb.append("（角色 ").append(preset).append("）");
+            } else {
+                sb.append("\n本对话还没绑定电脑会话（先发一个任务）");
+            }
+            if (presets != null) {
+                String preferred = jsonText(presets, "preferred");
+                sb.append("\n专家角色：").append(preferred.isEmpty() ? "跟随默认" : preferred)
+                        .append("（默认 ").append(jsonText(presets, "default")).append("，共 ")
+                        .append(presets.optInt("count")).append(" 个；对新会话生效）");
+            }
+            int plugins = r.optInt("plugins", -1);
+            if (plugins >= 0) sb.append("\n插件：").append(plugins).append(" 个");
+            return sb.toString();
+        }
+        if ("laptop_models".equals(action)) {
+            JSONObject r = dshRpcSync("models.list", new JSONObject());
+            JSONObject def = r.optJSONObject("default");
+            StringBuilder sb = new StringBuilder();
+            if (def != null) {
+                sb.append("默认：").append(jsonText(def, "provider")).append(" / ").append(jsonText(def, "model")).append("\n");
+            }
+            JSONArray groups = r.optJSONArray("groups");
+            if (groups != null) {
+                for (int i = 0; i < groups.length(); i++) {
+                    JSONObject g = groups.optJSONObject(i);
+                    if (g == null) continue;
+                    sb.append("\n[").append(jsonText(g, "id")).append("]");
+                    JSONArray models = g.optJSONArray("models");
+                    if (models == null) continue;
+                    for (int j = 0; j < models.length(); j++) {
+                        JSONObject m = models.optJSONObject(j);
+                        if (m == null) continue;
+                        sb.append("\n· ").append(jsonText(m, "id"));
+                        JSONObject reasoning = m.optJSONObject("reasoning");
+                        JSONArray efforts = reasoning == null ? null : reasoning.optJSONArray("efforts");
+                        if (efforts != null && efforts.length() > 0) {
+                            sb.append(" 思考: ");
+                            for (int k = 0; k < efforts.length(); k++) {
+                                JSONObject eff = efforts.optJSONObject(k);
+                                if (eff == null) continue;
+                                if (k > 0) sb.append("/");
+                                sb.append(jsonText(eff, "id"));
+                            }
+                        }
+                    }
+                }
+            }
+            JSONArray failures = r.optJSONArray("failures");
+            if (failures != null && failures.length() > 0) {
+                sb.append("\n\n不可用：");
+                for (int i = 0; i < failures.length(); i++) {
+                    JSONObject f = failures.optJSONObject(i);
+                    if (f == null) continue;
+                    if (i > 0) sb.append("；");
+                    sb.append(jsonText(f, "id")).append(" ").append(jsonText(f, "message"));
+                }
+            }
+            return sb.toString();
+        }
+        if ("laptop_set_model".equals(action)) {
+            String provider = args == null ? "" : args.optString("provider", "");
+            String model = args == null ? "" : args.optString("model", "");
+            String effort = args == null ? "" : args.optString("reasoning_effort", "");
+            if (provider.isEmpty() || model.isEmpty()) return "需要 provider 和 model（先用 laptop_models 查）。";
+            JSONObject a = new JSONObject();
+            a.put("conversationId", currentConversationId);
+            a.put("provider", provider);
+            a.put("model", model);
+            if (!effort.isEmpty()) a.put("reasoningEffort", effort);
+            JSONObject r = dshRpcSync("models.set", a);
+            JSONObject sel = r.optJSONObject("selected");
+            String label = sel == null ? provider + " / " + model
+                    : jsonText(sel, "provider") + " / " + jsonText(sel, "model");
+            String eff = sel == null ? "" : jsonText(sel, "reasoningEffort");
+            return "已把本对话绑定的电脑会话切到：" + label + (eff.isEmpty() ? "" : "（思考 " + eff + "）");
+        }
+        if ("laptop_presets".equals(action)) {
+            JSONObject r = dshRpcSync("presets.list", new JSONObject());
+            JSONArray rows = r.optJSONArray("presets");
+            StringBuilder sb = new StringBuilder("电脑端专家角色：");
+            if (rows == null || rows.length() == 0) return sb.append("（无）").toString();
+            for (int i = 0; i < rows.length(); i++) {
+                JSONObject p = rows.optJSONObject(i);
+                if (p == null) continue;
+                sb.append("\n· ").append(jsonText(p, "id"));
+                String name = jsonText(p, "name");
+                if (!name.isEmpty() && !name.equals(jsonText(p, "id"))) sb.append("（").append(name).append("）");
+                if (p.optBoolean("isDefault", false)) sb.append(" [默认]");
+                String desc = jsonText(p, "description");
+                if (!desc.isEmpty()) sb.append(" — ").append(desc);
+            }
+            sb.append("\n\n用 laptop_set_preset 选择；只对之后新建的电脑会话生效。");
+            return sb.toString();
+        }
+        if ("laptop_set_preset".equals(action)) {
+            String preset = args == null ? "" : args.optString("preset", args.optString("id", ""));
+            if (preset.isEmpty()) return "需要 preset（先用 laptop_presets 查）。";
+            JSONObject a = new JSONObject();
+            a.put("id", preset);
+            dshRpcSync("presets.use", a);
+            return "已把电脑端之后新建会话的专家角色设为：" + preset + "（已绑定的会话不变）。";
+        }
+        if ("laptop_plugins".equals(action)) {
+            JSONObject r = dshRpcSync("plugins.list", new JSONObject());
+            JSONArray rows = r.optJSONArray("plugins");
+            int total = rows == null ? 0 : rows.length();
+            int enabled = 0;
+            if (rows != null) {
+                for (int i = 0; i < rows.length(); i++) {
+                    JSONObject p = rows.optJSONObject(i);
+                    if (p != null && p.optBoolean("enabled", false)) enabled++;
+                }
+            }
+            StringBuilder sb = new StringBuilder("电脑端插件 " + total + " 个（启用 " + enabled + "）：\n");
+            int shown = 0;
+            if (rows != null) {
+                for (int i = 0; i < rows.length() && shown < 40; i++) {
+                    JSONObject p = rows.optJSONObject(i);
+                    if (p == null || !p.optBoolean("enabled", false)) continue;
+                    sb.append("· ").append(jsonText(p, "name"));
+                    String phase = jsonText(p, "phase");
+                    if (!phase.isEmpty()) sb.append(" [").append(phase).append("]");
+                    sb.append("\n");
+                    shown++;
+                }
+                if (total > shown) sb.append("…（其余省略；这里是只读清单）");
+            }
+            return sb.toString();
+        }
+        if ("laptop_settings".equals(action)) {
+            JSONObject r = dshRpcSync("settings.list", new JSONObject());
+            JSONArray rows = r.optJSONArray("namespaces");
+            StringBuilder sb = new StringBuilder("电脑端设置命名空间 " + (rows == null ? 0 : rows.length()) + " 组");
+            sb.append(r.optBoolean("writable", false) ? "（电脑端可写）：" : "（电脑端只读）：");
+            if (rows != null) {
+                for (int i = 0; i < rows.length(); i++) {
+                    JSONObject n = rows.optJSONObject(i);
+                    if (n == null) continue;
+                    if (i > 0) sb.append(" · ");
+                    sb.append(jsonText(n, "ns"));
+                }
+            }
+            sb.append("\n\n这里只读；要改具体项，去电脑端设置页，或让我下发任务让电脑端 agent 改。");
+            return sb.toString();
+        }
+        return "未知 action：" + action;
+    }
+
+    private void addDshTaskCard(LinearLayout container, AppDatabase.MessageItem item) {
+        AppDatabase.DshTask t = item.taskId == null ? null : db.getDshTask(item.taskId);
+        LinearLayout wrapper = new LinearLayout(this);
+        wrapper.setTag("msg_" + item.id);
+        wrapper.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        wlp.setMargins(dp(2), dp(2), dp(2), dp(12));
+        wrapper.setLayoutParams(wlp);
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(col(R.color.surface));
+        bg.setCornerRadius(dp(14));
+        bg.setStroke(dp(1), col(R.color.accentLine));
+        card.setBackground(bg);
+        card.setPadding(dp(14), dp(12), dp(14), dp(12));
+        wrapper.addView(card);
+
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        TextView icon = new TextView(this);
+        icon.setText("💻 电脑任务");
+        icon.setTextColor(col(R.color.accent));
+        icon.setTextSize(13);
+        icon.setTypeface(null, android.graphics.Typeface.BOLD);
+        head.addView(icon);
+        View spacer = new View(this);
+        head.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
+
+        String status = t == null ? "error" : t.status;
+        TextView chip = new TextView(this);
+        chip.setText(dshTaskStatusLabel(status));
+        chip.setTextSize(10.5f);
+        chip.setPadding(dp(8), dp(3), dp(8), dp(3));
+        GradientDrawable chipBg = new GradientDrawable();
+        boolean bad = "error".equals(status);
+        boolean ok = "done".equals(status);
+        chipBg.setColor(bad ? col(R.color.dangerSoft) : (ok ? 0x1422C55E : col(R.color.accentSoft)));
+        chipBg.setCornerRadius(dp(8));
+        chip.setTextColor(bad ? col(R.color.danger) : (ok ? 0xFF22C55E : col(R.color.accent)));
+        chip.setBackground(chipBg);
+        head.addView(chip);
+        card.addView(head);
+
+        TextView title = new TextView(this);
+        title.setText(t == null ? "任务信息缺失" : (t.title == null || t.title.isEmpty() ? "未命名任务" : t.title));
+        title.setTextColor(col(R.color.text));
+        title.setTextSize(14.5f);
+        title.setTypeface(null, android.graphics.Typeface.BOLD);
+        title.setPadding(0, dp(8), 0, 0);
+        card.addView(title);
+
+        String body = "";
+        if (t != null) {
+            if ("error".equals(status)) body = t.error;
+            else if (t.result != null && !t.result.trim().isEmpty()) body = t.result.trim();
+        }
+        if (body.isEmpty()) {
+            if ("queued".equals(status)) body = "正在交给电脑…";
+            else if ("running".equals(status)) body = "电脑正在执行…";
+        }
+        if (!body.isEmpty()) {
+            TextView preview = new TextView(this);
+            String shown = body.length() > 900 ? body.substring(0, 900) + "…" : body;
+            preview.setText("error".equals(status) ? shown
+                    : MarkdownRenderer.render(shown, col(R.color.text2), col(R.color.muted), col(R.color.accent), false));
+            preview.setTextColor(col(R.color.text2));
+            preview.setTextSize(12.5f);
+            preview.setLineSpacing(0f, 1.18f);
+            preview.setTextIsSelectable(true);
+            preview.setPadding(0, dp(7), 0, 0);
+            card.addView(preview);
+        }
+
+        if (t != null && t.sessionId != null && !t.sessionId.isEmpty()) {
+            TextView session = new TextView(this);
+            session.setText("电脑会话 " + shortSession(t.sessionId) + (t.dshTaskId == null ? "" : " · " + shortSession(t.dshTaskId)));
+            session.setTextColor(col(R.color.faint));
+            session.setTextSize(10);
+            session.setPadding(0, dp(7), 0, 0);
+            card.addView(session);
+        }
+
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setGravity(Gravity.END);
+        actions.setPadding(0, dp(8), 0, 0);
+        if (t != null) {
+            if (("queued".equals(status) || "running".equals(status)) && t.dshTaskId != null) {
+                Button cancel = smallGhost("取消任务");
+                cancel.setOnClickListener(v -> {
+                    if (DshClient.get(this).cancelTask(t.requestId)) toast("已发送取消");
+                    else toast("取消失败：连接已断开或任务还没到电脑");
+                });
+                actions.addView(cancel);
+            }
+            if ("done".equals(status) || "error".equals(status) || "cancelled".equals(status)) {
+                Button detail = smallGhost("任务详情");
+                final AppDatabase.DshTask ft = t;
+                detail.setOnClickListener(v -> showDshTaskDetailDialog(ft));
+                actions.addView(detail);
+            }
+            if ("error".equals(status) || "cancelled".equals(status)) {
+                Button retry = smallGhost("重发");
+                final AppDatabase.DshTask ft = t;
+                retry.setOnClickListener(v -> {
+                    String r = sendDshTaskInternal(ft.title, ft.prompt);
+                    toast(r.startsWith("已投递") ? "已重新发送" : r);
+                });
+                actions.addView(retry);
+            }
+        }
+        if (actions.getChildCount() > 0) card.addView(actions);
+        container.addView(wrapper);
+    }
+
+    private Button smallGhost(String text) {
+        Button b = new Button(this);
+        b.setText(text);
+        b.setTextSize(11);
+        b.setAllCaps(false);
+        b.setTextColor(col(R.color.accent));
+        b.setBackgroundResource(R.drawable.btn_ghost);
+        b.setMinWidth(0);
+        b.setMinimumWidth(0);
+        b.setMinHeight(0);
+        b.setMinimumHeight(0);
+        b.setPadding(dp(10), dp(4), dp(10), dp(4));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.leftMargin = dp(6);
+        b.setLayoutParams(lp);
+        return b;
+    }
+
+    private static String dshTaskStatusLabel(String status) {
+        if (status == null) return "未知";
+        switch (status) {
+            case "queued": return "待发送";
+            case "running": return "执行中";
+            case "done": return "已完成";
+            case "error": return "失败";
+            case "cancelled": return "已取消";
+            default: return status;
+        }
+    }
+
+    private void showDshTaskDetailDialog(AppDatabase.DshTask t) {
+        LinearLayout card = StyledDialog.card(this);
+        card.addView(StyledDialog.title(this, "💻 " + (t.title == null ? "电脑任务" : t.title)));
+        StringBuilder meta = new StringBuilder();
+        meta.append("状态：").append(dshTaskStatusLabel(t.status));
+        meta.append("\n发起：").append(formatMessageTime(t.createdAt));
+        if (t.sessionId != null) meta.append("\n电脑会话：").append(t.sessionId);
+        if (t.dshTaskId != null) meta.append("\n电脑任务：").append(t.dshTaskId);
+        card.addView(StyledDialog.body(this, meta.toString()));
+
+        if (t.prompt != null && !t.prompt.trim().isEmpty()) {
+            TextView pt = new TextView(this);
+            pt.setText("发给电脑的指令\n" + t.prompt.trim());
+            pt.setTextColor(col(R.color.text2));
+            pt.setTextSize(12);
+            pt.setLineSpacing(dp(2), 1f);
+            pt.setPadding(0, dp(10), 0, 0);
+            pt.setTextIsSelectable(true);
+            card.addView(pt);
+        }
+        String body = "error".equals(t.status) ? t.error : t.result;
+        if (body != null && !body.trim().isEmpty()) {
+            TextView result = new TextView(this);
+            result.setText(MarkdownRenderer.render(body.trim(), col(R.color.text),
+                    col(R.color.muted), col(R.color.accent), false));
+            result.setTextColor(col(R.color.text));
+            result.setTextSize(13);
+            result.setLineSpacing(0f, 1.2f);
+            result.setTextIsSelectable(true);
+            result.setPadding(0, dp(12), 0, 0);
+            NestedLimitScrollView scroll = new NestedLimitScrollView(this);
+            scroll.setMaxHeightPx(dp(360));
+            scroll.addView(result);
+            card.addView(scroll);
+        }
+        Button close = StyledDialog.primaryBtn(this, "关闭");
+        card.addView(StyledDialog.buttonRows(this, close));
+        android.app.Dialog dlg = StyledDialog.show(this, card, 0.92f);
+        close.setOnClickListener(v -> dlg.dismiss());
+    }
+
+    private void showDshApprovalDialog(String raw) {
+        JSONObject a;
+        try { a = new JSONObject(raw); } catch (Throwable t) { return; }
+        String id = a.optString("approvalId");
+        if (id.isEmpty()) return;
+        if (dshApprovalDialog != null && dshApprovalDialog.isShowing() && id.equals(dshApprovalDialogId)) return;
+        if (dshApprovalDialog != null) {
+            try { dshApprovalDialog.dismiss(); } catch (Throwable ignored) { }
+        }
+        dshApprovalDialogId = id;
+        final String approvalId = id;
+        String tool = a.optString("toolName", "未知操作");
+        String reason = DshClient.approvalReason(a);
+        JSONObject detail = a.optJSONObject("detail");
+        String args = detail == null ? "" : detail.optString("arguments", "");
+
+        LinearLayout card = StyledDialog.card(this);
+        card.addView(StyledDialog.title(this, "🛡 电脑请求审批"));
+        card.addView(StyledDialog.body(this, "操作：" + tool
+                + (reason.isEmpty() ? "" : "\n" + reason)
+                + "\n\n允许只生效这一次；不处理的话 30 分钟后自动拒绝。"));
+        if (!args.isEmpty()) {
+            TextView body = new TextView(this);
+            body.setText(args.length() > 3000 ? args.substring(0, 3000) + "…" : args);
+            body.setTextColor(col(R.color.text2));
+            body.setTextSize(11);
+            body.setTypeface(android.graphics.Typeface.MONOSPACE);
+            body.setTextIsSelectable(true);
+            body.setLineSpacing(dp(1), 1f);
+            body.setPadding(dp(8), dp(8), dp(8), dp(8));
+            GradientDrawable codeBg = new GradientDrawable();
+            codeBg.setColor(col(R.color.surfaceInput));
+            codeBg.setCornerRadius(dp(8));
+            body.setBackground(codeBg);
+            NestedLimitScrollView scroll = new NestedLimitScrollView(this);
+            scroll.setMaxHeightPx(dp(220));
+            scroll.addView(body);
+            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            slp.topMargin = dp(10);
+            card.addView(scroll, slp);
+        }
+        Button allow = StyledDialog.primaryBtn(this, "允许这一次");
+        Button deny = StyledDialog.dangerBtn(this, "拒绝");
+        card.addView(StyledDialog.buttonRows(this, allow, deny));
+        android.app.Dialog dlg = StyledDialog.show(this, card, 0.92f);
+        dshApprovalDialog = dlg;
+        dlg.setOnDismissListener(d -> {
+            if (dshApprovalDialog == dlg) {
+                dshApprovalDialog = null;
+                dshApprovalDialogId = null;
+            }
+        });
+        allow.setOnClickListener(v -> {
+            answerDshApproval(approvalId, "allowed-once");
+            dlg.dismiss();
+        });
+        deny.setOnClickListener(v -> {
+            answerDshApproval(approvalId, "rejected");
+            dlg.dismiss();
+        });
+    }
+
+    private void answerDshApproval(String approvalId, String decision) {
+        DshClient c = DshClient.get(this);
+        if (!c.isConnected()) {
+            DshCompanionService.start(this);
+            toast("电脑连接断了，审批没发出去");
+            return;
+        }
+        if (!c.answerApproval(approvalId, decision)) {
+            toast("审批发送失败");
+            return;
+        }
+        DshNotifier.cancelApproval(this, approvalId);
+        toast("allowed-once".equals(decision) ? "已允许这一次" : "已拒绝");
+    }
+
+    private void registerDshReceiver() {
+        if (dshReceiverRegistered) return;
+        dshReceiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                if (intent == null || intent.getAction() == null) return;
+                if (DshClient.ACTION_TASK.equals(intent.getAction())) {
+                    long conv = intent.getLongExtra("conversationId", 0);
+                    String requestId = intent.getStringExtra("requestId");
+                    String status = intent.getStringExtra("status");
+                    if (conv != currentConversationId) return;
+                    long mid = requestId == null ? -1 : db.findDshTaskMessageId(requestId);
+                    boolean terminal = "done".equals(status) || "error".equals(status) || "cancelled".equals(status);
+                    refreshDshChat(conv, terminal ? mid : 0);
+                    return;
+                }
+                if (DshClient.ACTION_APPROVAL.equals(intent.getAction())) {
+                    String raw = intent.getStringExtra("approval");
+                    if (raw != null) {
+                        showDshApprovalDialog(raw);
+                    } else {
+                        String resolved = intent.getStringExtra("resolved");
+                        if (resolved != null && resolved.equals(dshApprovalDialogId)
+                                && dshApprovalDialog != null) {
+                            try { dshApprovalDialog.dismiss(); } catch (Throwable ignored) { }
+                        }
+                    }
+                    return;
+                }
+                if (DshClient.ACTION_STATE.equals(intent.getAction())) {
+                    String state = intent.getStringExtra("state");
+                    String detail = intent.getStringExtra("detail");
+                    if ("revoked".equals(state)) {
+                        toast(detail == null || detail.isEmpty() ? "电脑端配对被移除了，请重新扫码" : detail);
+                    }
+                }
+            }
+        };
+        IntentFilter f = new IntentFilter();
+        f.addAction(DshClient.ACTION_TASK);
+        f.addAction(DshClient.ACTION_APPROVAL);
+        f.addAction(DshClient.ACTION_STATE);
+        try {
+            if (Build.VERSION.SDK_INT >= 33) {
+                registerReceiver(dshReceiver, f, Context.RECEIVER_NOT_EXPORTED);
+            } else {
+                registerReceiver(dshReceiver, f);
+            }
+            dshReceiverRegistered = true;
+        } catch (Throwable t) {
+            android.util.Log.w("VC_DSH", "注册广播失败: " + t.getMessage());
+        }
+    }
+
+    private void unregisterDshReceiver() {
+        if (!dshReceiverRegistered || dshReceiver == null) return;
+        try { unregisterReceiver(dshReceiver); } catch (Throwable ignored) { }
+        dshReceiverRegistered = false;
+    }
+
+    private void handleDshIntent(Intent intent) {
+        if (intent == null) return;
+        long conv = intent.getLongExtra("dshConversationId", 0);
+        String requestId = intent.getStringExtra("dshRequestId");
+        if (conv <= 0) return;
+        if (conv != currentConversationId) {
+            setCurrentConversation(conv);
+            renderAllMessages();
+        }
+        final String req = requestId;
+        callScroll.postDelayed(() -> {
+            if (req == null || req.isEmpty()) {
+                scrollToBottom(callScroll);
+                return;
+            }
+            long mid = db.findDshTaskMessageId(req);
+            if (mid > 0) scrollToMessage(mid);
+        }, 300);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleDshIntent(intent);
+    }
+
+
     private void buildInputPlusPanel() {
         View inputBar = findViewById(R.id.inputBarRow);
         if (inputBar == null) return;
@@ -674,27 +1831,76 @@ public class MainActivity extends Activity {
         page1.addView(row1);
         page1.addView(row2);
 
+        // 2026-10-20 用户要求：一排从 3 个改成 5 个（挤一挤）。每行刚好 5 项才能均分，
+        // 所以第 1 页排满两行 10 项；「连电脑」原是第 2 页的格子，现在单独做成第 2 页顶部整行按钮。
         row1.addView(makePlusOption("📷", "拍照", v -> { hideInputPlusPanel(); launchCamera(); }));
         row1.addView(makePlusOption("🖼", "相册", v -> { hideInputPlusPanel(); openGallery(); }));
         row1.addView(makePlusOption("📄", "文件", v -> { hideInputPlusPanel(); launchDocSendPicker(); }));
-        row2.addView(makePlusOption("＋", "新建对话", v -> { hideInputPlusPanel(); startNewChat(); }));
-        row2.addView(makePlusOption("🕘", "历史对话", v -> { hideInputPlusPanel(); showHistoryPanel(); }));
+        row1.addView(makePlusOption("＋", "新建对话", v -> { hideInputPlusPanel(); startNewChat(); }));
+        row1.addView(makePlusOption("🕘", "历史对话", v -> { hideInputPlusPanel(); showHistoryPanel(); }));
         row2.addView(makePlusOption("📊", "上下文用量", v -> { hideInputPlusPanel(); showTokenUsageDialog(); }));
+        // 主助手加号面板第三页有「感知树」，用户习惯叫它知识树；这里放同一入口（2026-10-20 要求）。
+        row2.addView(makePlusOption("🗺", "感知树", v -> { hideInputPlusPanel(); openPerceptionRecords(); }));
+        row2.addView(makePlusOption("🖼️", "画廊", v -> { hideInputPlusPanel(); openGalleryInSettings(); }));
+        row2.addView(makePlusOption("⏰", "定时任务", v -> { hideInputPlusPanel(); showTaskManager(); }));
+        row2.addView(makePlusOption("🏢", "服务商", v -> { hideInputPlusPanel(); showProviderPicker(); }));
 
-        // 第二页（往右滑）：原先挂在设置页的两个入口（用户 2026-10-14 要求搬过来）
-        LinearLayout page2 = new LinearLayout(this);
-        page2.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout row3 = new LinearLayout(this);
-        row3.setOrientation(LinearLayout.HORIZONTAL);
-        row3.addView(makePlusOption("🖼️", "画廊", v -> { hideInputPlusPanel(); openGalleryInSettings(); }));
-        row3.addView(makePlusOption("⏰", "定时任务", v -> { hideInputPlusPanel(); showTaskManager(); }));
-        row3.addView(makePlusOption("🏢", "服务商", v -> { hideInputPlusPanel(); showProviderPicker(); }));
-        page2.addView(row3);
+        // 第二页（原第三页，2026-10-17 用户需求）：我自己做的网页。
+        // 用户原来把这些网页「添加到手机桌面」，但浏览器给的快捷方式**每次重启就被系统清空**；
+        // 存进 App 自己的库（web_links 表）就不丢，还能进一键备份。
+        // 这一页由 renderPlusWebLinks 动态渲染（助手加了新的会跟着变）。
+        // 限高滚动：网页条目一多，wrap_content 的页会把整个弹窗撑高、把输入条顶出屏幕。
+        // 高度封在 ~5 条，多的自己滚（同 GalleryView 的限高列表做法）。
+        final LinearLayout pageWeb = new LinearLayout(this);
+        pageWeb.setOrientation(LinearLayout.VERTICAL);
 
+        // 「连电脑」整行按钮（2026-10-20）：原来在第 2 页跟画廊/定时任务/服务商挤一格，
+        // 第一页改成 5 列后没它的位置了。用户最早的要求就是放第二/三页，所以挪到这页顶部。
+        TextView connectBtn = new TextView(this);
+        connectBtn.setText("💻 连电脑");
+        connectBtn.setTextSize(12.5F);
+        connectBtn.setTextColor(col(R.color.accent));
+        connectBtn.setGravity(android.view.Gravity.CENTER);
+        connectBtn.setBackgroundResource(R.drawable.btn_secondary);
+        connectBtn.setPadding(dp(12), dp(9), dp(12), dp(9));
+        LinearLayout.LayoutParams cblp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cblp.setMargins(0, 0, 0, dp(6));
+        connectBtn.setLayoutParams(cblp);
+        connectBtn.setOnClickListener(v -> { hideInputPlusPanel(); onDshEntry(); });
+        pageWeb.addView(connectBtn);
+
+        final NestedLimitScrollView webScroll = new NestedLimitScrollView(this);
+        webScroll.setMaxHeightPx(dp(240));
+        final LinearLayout webInner = new LinearLayout(this);
+        webInner.setOrientation(LinearLayout.VERTICAL);
+        webScroll.addView(webInner, new android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        pageWeb.addView(webScroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // 已记住的登录账号（2026-10-18）。放这一页是因为它跟"我做的网页"是同一件事：
+        // 登录过一次的站点会加密记住账号，下次打开自动给一条预填条。
+        // 长按预填条也能删，但用户不一定摸得到 —— 所以这里给一个看得见的入口。
+        loginMgmtRow = new TextView(this);
+        loginMgmtRow.setTextSize(11.5F);
+        loginMgmtRow.setTextColor(col(R.color.accent));
+        loginMgmtRow.setGravity(android.view.Gravity.CENTER);
+        loginMgmtRow.setBackgroundResource(R.drawable.btn_secondary);
+        loginMgmtRow.setPadding(dp(12), dp(8), dp(12), dp(8));
+        LinearLayout.LayoutParams lmlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lmlp.setMargins(0, dp(6), 0, 0);
+        loginMgmtRow.setLayoutParams(lmlp);
+        loginMgmtRow.setOnClickListener(v -> { hideInputPlusPanel(); showSavedLoginsDialog(); });
+        pageWeb.addView(loginMgmtRow);
         pages.addView(page1, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        pages.addView(page2, new ViewGroup.LayoutParams(
+        pages.addView(pageWeb, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        plusWebLinksHost = webInner;
+        renderPlusWebLinks();
 
         final TextView pageMark = new TextView(this);
         pageMark.setTextColor(col(R.color.faint));
@@ -712,6 +1918,391 @@ public class MainActivity extends Activity {
 
         parentP.addView(card, parentP.indexOfChild(inputBar) + 1);
         inputPlusPanel = card;
+    }
+
+    /** 「＋」弹窗第三页的宿主；助手加/删网页后要重画这一页。 */
+    private LinearLayout plusWebLinksHost = null;
+
+    /**
+     * 画「我做的网页」那一页（2026-10-17 用户需求）。
+     *
+     * <p>布局：每行一个网页标签，点一下就在内置浏览器里打开；长按出「改名 / 删除」。
+     * 空的时候给一行说明（告诉用户怎么加：把地址发给助手即可）——
+     * 这不是"教程文字"，是空状态的唯一提示，没有它用户不知道该往哪加。
+     */
+    void renderPlusWebLinks() {
+        LinearLayout host = plusWebLinksHost;
+        if (host == null) return;
+        host.removeAllViews();
+
+        java.util.List<AppDatabase.WebLink> list = new java.util.ArrayList<>();
+        try {
+            if (db == null) db = new AppDatabase(this);
+            list = db.listWebLinks();
+        } catch (Throwable ignored) { }
+
+        if (list.isEmpty()) {
+            TextView empty = new TextView(this);
+            empty.setText("还没有。把你的网页地址发给我，我就加到这里。");
+            empty.setTextColor(col(R.color.muted));
+            empty.setTextSize(11.5F);
+            empty.setLineSpacing(dp(3), 1.0F);
+            empty.setPadding(dp(10), dp(10), dp(10), dp(10));
+            host.addView(empty);
+            // 空列表也要刷新这一行，否则底部只剩一条没有文字的空白按钮（2026-10-20 修）。
+            refreshLoginMgmtRow();
+            return;
+        }
+
+        for (final AppDatabase.WebLink w : list) {
+            TextView row = new TextView(this);
+            row.setText("🌐 " + w.title);
+            row.setTextColor(col(R.color.text));
+            row.setTextSize(12.5F);
+            row.setSingleLine(true);
+            row.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            row.setBackgroundResource(R.drawable.btn_secondary);
+            row.setPadding(dp(12), dp(9), dp(12), dp(9));
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rlp.setMargins(0, 0, 0, dp(6));
+            row.setLayoutParams(rlp);
+            row.setOnClickListener(v -> {
+                hideInputPlusPanel();
+                openWebLink(w.url);
+            });
+            row.setOnLongClickListener(v -> {
+                showWebLinkActions(w);
+                return true;
+            });
+            host.addView(row);
+        }
+
+        refreshLoginMgmtRow();
+
+        TextView hint = new TextView(this);
+        hint.setText("长按可改名或删除 · 发给助手就能继续加");
+        hint.setTextColor(col(R.color.faint));
+        hint.setTextSize(10);
+        hint.setGravity(android.view.Gravity.CENTER);
+        hint.setPadding(0, dp(2), 0, dp(4));
+        host.addView(hint);
+    }
+
+    /** ＋弹窗第三页底部那行「已记住的登录账号」（2026-10-18）。 */
+    private TextView loginMgmtRow = null;
+
+    /** 刷新那一行的文案：没存过就写"没有"，存过就把站点数写出来。 */
+    void refreshLoginMgmtRow() {
+        TextView v = loginMgmtRow;
+        if (v == null) return;
+        int n = 0;
+        try {
+            if (db == null) db = new AppDatabase(this);
+            n = db.listWebLogins().size();
+        } catch (Throwable ignored) { }
+        v.setText(n == 0 ? "🔑 已记住的登录账号：还没有"
+                : "🔑 已记住的登录账号（" + n + "）");
+    }
+
+    /**
+     * 已记住的登录账号：看得到站点、用户名和用过几次，可以逐个删。
+     * 密码本身不显示、也不回填到任何输入框里 —— 只在打开对应网页时由预填条填进表单。
+     */
+    void showSavedLoginsDialog() {
+        java.util.List<AppDatabase.WebLogin> list = new java.util.ArrayList<>();
+        try {
+            if (db == null) db = new AppDatabase(this);
+            list = db.listWebLogins();
+        } catch (Throwable ignored) { }
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(col(R.color.surface));
+        bg.setCornerRadius(dp(20));
+        bg.setStroke(dp(1), col(R.color.border));
+        root.setBackground(bg);
+        root.setPadding(dp(18), dp(16), dp(18), dp(14));
+
+        TextView title = new TextView(this);
+        title.setText("🔑 已记住的登录账号");
+        title.setTextColor(col(R.color.text));
+        title.setTextSize(16);
+        title.setTypeface(null, android.graphics.Typeface.BOLD);
+        root.addView(title);
+
+        TextView sub = new TextView(this);
+        sub.setText("密码用本机密钥加密保存，不上传、不进备份文件。");
+        sub.setTextColor(col(R.color.muted));
+        sub.setTextSize(11.5F);
+        sub.setLineSpacing(dp(3), 1f);
+        sub.setPadding(0, dp(6), 0, 0);
+        root.addView(sub);
+
+        final android.app.Dialog dlg = StyledDialog.show(this, root, 0.88f);
+
+        if (list.isEmpty()) {
+            TextView empty = new TextView(this);
+            empty.setText("还没有。在网页里登录一次就会自动记住。");
+            empty.setTextColor(col(R.color.muted));
+            empty.setTextSize(12.5F);
+            empty.setPadding(0, dp(14), 0, dp(4));
+            root.addView(empty);
+        } else {
+            NestedLimitScrollView sc = new NestedLimitScrollView(this);
+            sc.setMaxHeightPx(dp(300));
+            LinearLayout inner = new LinearLayout(this);
+            inner.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            slp.setMargins(0, dp(12), 0, 0);
+            sc.setLayoutParams(slp);
+            sc.addView(inner, new android.widget.FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+            for (final AppDatabase.WebLogin w : list) {
+                LinearLayout row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                row.setBackgroundResource(R.drawable.btn_secondary);
+                row.setPadding(dp(12), dp(9), dp(8), dp(9));
+                LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                rlp.setMargins(0, 0, 0, dp(6));
+                row.setLayoutParams(rlp);
+
+                TextView info = new TextView(this);
+                String who = (w.username == null || w.username.isEmpty()) ? "(没记用户名)" : w.username;
+                info.setText(w.host + "\n" + who + (w.useCount > 0 ? " · 用过 " + w.useCount + " 次" : ""));
+                info.setTextColor(col(R.color.text));
+                info.setTextSize(12.5F);
+                info.setLineSpacing(dp(2), 1f);
+                LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                info.setLayoutParams(ilp);
+                row.addView(info);
+
+                TextView del = new TextView(this);
+                del.setText("删除");
+                del.setTextColor(col(R.color.danger));
+                del.setTextSize(12);
+                del.setGravity(android.view.Gravity.CENTER);
+                del.setPadding(dp(10), dp(6), dp(10), dp(6));
+                del.setOnClickListener(v -> {
+                    dlg.dismiss();
+                    showStyledConfirm("忘掉这个网站的登录账号？",
+                            w.host + "\n\n删掉之后，这个网站下次就要重新输一次密码。",
+                            "删除", true, () -> {
+                                try {
+                                    if (db == null) db = new AppDatabase(this);
+                                    db.deleteWebLogin(w.id);
+                                } catch (Throwable ignored) { }
+                                refreshLoginMgmtRow();
+                                toast("已删除 " + w.host + " 的登录账号");
+                            });
+                });
+                row.addView(del);
+                inner.addView(row);
+            }
+            root.addView(sc);
+        }
+
+        Button close = StyledDialog.ghostBtn(this, "关闭");
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        clp.setMargins(0, dp(14), 0, 0);
+        close.setLayoutParams(clp);
+        close.setOnClickListener(v -> dlg.dismiss());
+        root.addView(close);
+    }
+
+    /** 点网页标签 → 在内置浏览器里打开（跟助手 browser_open 走同一条路）。 */
+    private void openWebLink(String url) {
+        if (url == null || url.trim().isEmpty()) { toast("这个网页没有地址"); return; }
+        try {
+            if (browserPanel == null) browserPanel = new BrowserPanel(this);
+            browserPanel.openUrl(url, true);
+            primeBrowserIsland();
+            try { PhoneAwareness.noteInAppStep(this, "打开网页"); } catch (Throwable ignored) { }
+        } catch (Throwable t) {
+            android.util.Log.w("VC_WEBLINK", "打开网页失败: " + t);
+            toast("打不开这个网页：" + t.getMessage());
+        }
+    }
+
+    /** 长按网页标签：改名 / 删除。 */
+    private void showWebLinkActions(final AppDatabase.WebLink w) {
+        final android.app.Dialog d = new android.app.Dialog(this);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(col(R.color.surface));
+        bg.setCornerRadius(dp(18));
+        bg.setStroke(dp(1), col(R.color.border));
+        root.setBackground(bg);
+        root.setPadding(dp(16), dp(14), dp(16), dp(12));
+
+        TextView t1 = new TextView(this);
+        t1.setText("🌐 " + w.title);
+        t1.setTextColor(col(R.color.text));
+        t1.setTextSize(15);
+        t1.setTypeface(null, android.graphics.Typeface.BOLD);
+        t1.setSingleLine(true);
+        t1.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        root.addView(t1);
+
+        TextView t2 = new TextView(this);
+        t2.setText(w.url);
+        t2.setTextColor(col(R.color.muted));
+        t2.setTextSize(11);
+        t2.setSingleLine(true);
+        t2.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+        t2.setPadding(0, dp(4), 0, 0);
+        root.addView(t2);
+
+        TextView rename = new TextView(this);
+        rename.setText("改名");
+        rename.setTextColor(col(R.color.accent));
+        rename.setTextSize(13);
+        rename.setGravity(android.view.Gravity.CENTER);
+        rename.setBackgroundResource(R.drawable.btn_secondary);
+        rename.setPadding(dp(12), dp(9), dp(12), dp(9));
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rlp.setMargins(0, dp(14), 0, 0);
+        rename.setLayoutParams(rlp);
+        rename.setOnClickListener(v -> { d.dismiss(); showWebLinkRenameDialog(w); });
+        root.addView(rename);
+
+        TextView del = new TextView(this);
+        del.setText("删除");
+        del.setTextColor(col(R.color.danger));
+        del.setTextSize(13);
+        del.setGravity(android.view.Gravity.CENTER);
+        del.setBackgroundResource(R.drawable.btn_ghost);
+        del.setPadding(dp(12), dp(9), dp(12), dp(9));
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        dlp.setMargins(0, dp(6), 0, 0);
+        del.setLayoutParams(dlp);
+        del.setOnClickListener(v -> {
+            d.dismiss();
+            showStyledConfirm("删除这个网页？", w.title + "\n" + w.url + "\n\n删掉后「＋」里就没有它了。",
+                    "删除", true, () -> {
+                        if (db == null) db = new AppDatabase(this);
+                        db.deleteWebLink(w.id);
+                        renderPlusWebLinks();
+                        toast("已删除：" + w.title);
+                    });
+        });
+        root.addView(del);
+
+        TextView close = new TextView(this);
+        close.setText("关闭");
+        close.setTextColor(col(R.color.muted));
+        close.setTextSize(13);
+        close.setGravity(android.view.Gravity.CENTER);
+        close.setBackgroundResource(R.drawable.btn_ghost);
+        close.setPadding(dp(12), dp(9), dp(12), dp(9));
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        clp.setMargins(0, dp(6), 0, 0);
+        close.setLayoutParams(clp);
+        close.setOnClickListener(v -> d.dismiss());
+        root.addView(close);
+
+        d.setContentView(root);
+        if (d.getWindow() != null) {
+            d.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
+            android.view.WindowManager.LayoutParams lp = d.getWindow().getAttributes();
+            lp.width = dialogWidthPx(0.85F);
+            lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+            d.getWindow().setAttributes(lp);
+        }
+        d.show();
+    }
+
+    /** 改名弹窗（名称和地址都能改）。 */
+    private void showWebLinkRenameDialog(final AppDatabase.WebLink w) {
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(col(R.color.surface));
+        bg.setCornerRadius(dp(22));
+        bg.setStroke(dp(1), col(R.color.border));
+        root.setBackground(bg);
+        root.setPadding(dp(18), dp(18), dp(18), dp(16));
+
+        TextView title = new TextView(this);
+        title.setText("✏️ 编辑网页");
+        title.setTextColor(col(R.color.text));
+        title.setTextSize(16);
+        title.setTypeface(null, android.graphics.Typeface.BOLD);
+        root.addView(title);
+
+        final EditText nameInput = new EditText(this);
+        nameInput.setText(w.title);
+        nameInput.setHint("名称（比如：我的记账页）");
+        nameInput.setBackgroundResource(R.drawable.bg_edit);
+        nameInput.setPadding(dp(12), dp(12), dp(12), dp(12));
+        nameInput.setTextColor(col(R.color.text));
+        nameInput.setHintTextColor(col(R.color.muted));
+        nameInput.setTextSize(14);
+        nameInput.setSingleLine(true);
+        LinearLayout.LayoutParams inLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        inLp.setMargins(0, dp(14), 0, 0);
+        root.addView(nameInput, inLp);
+
+        final EditText urlInput = new EditText(this);
+        urlInput.setText(w.url);
+        urlInput.setHint("网址");
+        urlInput.setBackgroundResource(R.drawable.bg_edit);
+        urlInput.setPadding(dp(12), dp(12), dp(12), dp(12));
+        urlInput.setTextColor(col(R.color.text));
+        urlInput.setHintTextColor(col(R.color.muted));
+        urlInput.setTextSize(13);
+        urlInput.setSingleLine(true);
+        LinearLayout.LayoutParams uLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        uLp.setMargins(0, dp(8), 0, 0);
+        root.addView(urlInput, uLp);
+
+        LinearLayout btnRow = new LinearLayout(this);
+        btnRow.setOrientation(LinearLayout.HORIZONTAL);
+        btnRow.setGravity(android.view.Gravity.END);
+        LinearLayout.LayoutParams btnRowLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        btnRowLp.setMargins(0, dp(18), 0, 0);
+        btnRow.setLayoutParams(btnRowLp);
+
+        Button cancelBtn = ghostBtn("取消");
+        Button saveBtn = primaryBtn("保存", col(R.color.onAccent));
+        btnRow.addView(cancelBtn);
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        slp.setMarginStart(dp(10));
+        btnRow.addView(saveBtn, slp);
+        root.addView(btnRow);
+
+        final android.app.AlertDialog dlg =
+                new android.app.AlertDialog.Builder(this).setView(root).create();
+        if (dlg.getWindow() != null) {
+            dlg.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
+        }
+        cancelBtn.setOnClickListener(v -> dlg.dismiss());
+        saveBtn.setOnClickListener(v -> {
+            String nm = nameInput.getText().toString().trim();
+            String u = urlInput.getText().toString().trim();
+            if (u.isEmpty()) { toast("网址不能为空"); return; }
+            if (db == null) db = new AppDatabase(this);
+            db.updateWebLink(w.id, nm, u);
+            renderPlusWebLinks();
+            toast("已保存");
+            dlg.dismiss();
+        });
+        dlg.show();
     }
 
     /** 附件预览：三格固定（有内容的显示 + ✕，第一个空格点一下继续加）。 */
@@ -869,23 +2460,27 @@ public class MainActivity extends Activity {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(android.view.Gravity.CENTER);
-        box.setPadding(0, dp(9), 0, dp(9));
+        // 2026-10-20：一行 5 格（每格约 65dp），纵向内边距和字号都收紧一档，
+        // 「上下文用量」这种 5 个字刚好一行放得下（单行 + 省略号兜底，避免换行把行高撑歪）。
+        box.setPadding(0, dp(6), 0, dp(6));
         box.setLayoutParams(new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         box.setBackgroundResource(R.drawable.input_plus_item);
 
         TextView ic = new TextView(this);
         ic.setText(icon);
-        ic.setTextSize(18);
+        ic.setTextSize(17);
         ic.setGravity(android.view.Gravity.CENTER);
         TextView lb = new TextView(this);
         lb.setText(label);
-        lb.setTextSize(11);
+        lb.setTextSize(10.5F);
         lb.setTextColor(col(R.color.muted));
         lb.setGravity(android.view.Gravity.CENTER);
+        lb.setSingleLine(true);
+        lb.setEllipsize(android.text.TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        ilp.bottomMargin = dp(3);
+        ilp.bottomMargin = dp(2);
         box.addView(ic, ilp);
         box.addView(lb);
         box.setOnClickListener(listener);
@@ -1124,8 +2719,6 @@ public class MainActivity extends Activity {
         settingsTemperature = findViewById(R.id.settingsTemperature);
         settingsMaxTokens = findViewById(R.id.settingsMaxTokens);
         settingsTopP = findViewById(R.id.settingsTopP);
-        settingsTtsModel = findViewById(R.id.settingsTtsModel);
-        settingsTtsVoice = findViewById(R.id.settingsTtsVoice);
         settingsThinkingSwitch = findViewById(R.id.settingsThinkingSwitch);
         settingsFrequencyPenalty = findViewById(R.id.settingsFrequencyPenalty);
         settingsPresencePenalty = findViewById(R.id.settingsPresencePenalty);
@@ -1160,50 +2753,6 @@ public class MainActivity extends Activity {
         settingsGroupSoundTest = findViewById(R.id.settingsGroupSoundTest);
         settingsChatSoundTest = findViewById(R.id.settingsChatSoundTest);
         settingsSearchKeyPool = findViewById(R.id.settingsSearchKeyPool);
-        settingsTencentTtsSwitch = findViewById(R.id.settingsTencentTtsSwitch);
-        settingsTencentSecretId = findViewById(R.id.settingsTencentSecretId);
-        settingsTencentSecretKey = findViewById(R.id.settingsTencentSecretKey);
-        settingsTencentVoice = findViewById(R.id.settingsTencentVoice);
-        settingsTencentRegion = findViewById(R.id.settingsTencentRegion);
-        settingsTencentSpeed = findViewById(R.id.settingsTencentSpeed);
-
-        Button tcTest = findViewById(R.id.tencentTtsTestButton);
-        if (tcTest != null) {
-            tcTest.setOnClickListener(v -> testTencentTts());
-        }
-        settingsTtsKeyPool = findViewById(R.id.settingsTtsKeyPool);
-        settingsTtsPoolCooldownEdit = findViewById(R.id.settingsTtsPoolCooldownEdit);
-        ttsPoolStatus = findViewById(R.id.ttsPoolStatus);
-
-        Button ttsPoolSaveBtn = findViewById(R.id.ttsPoolSaveButton);
-        if (ttsPoolSaveBtn != null) {
-            ttsPoolSaveBtn.setOnClickListener(v -> {
-                settings.ttsKeyPool = settingsTtsKeyPool == null ? ""
-                        : settingsTtsKeyPool.getText().toString().trim();
-                if (settingsTtsPoolCooldownEdit != null) {
-                    try {
-                        settings.ttsPoolCooldownSec = Math.max(0,
-                                Integer.parseInt(settingsTtsPoolCooldownEdit.getText().toString().trim()));
-                    } catch (Exception ignored) { }
-                }
-                getSharedPreferences(PREFS, MODE_PRIVATE).edit()
-                        .putString("ttsKeyPool", settings.ttsKeyPool)
-                        .putInt("ttsPoolCooldownSec", settings.ttsPoolCooldownSec)
-                        .apply();
-                TtsPool.refresh(settings);
-                refreshTtsPoolStatus();
-                int n = TtsPool.size();
-                toast(n > 0 ? "已保存，池中 " + n + " 个密钥" : "已清空密钥池（将使用单个 TTS 账号）");
-            });
-        }
-        Button ttsPoolResetBtn = findViewById(R.id.ttsPoolResetButton);
-        if (ttsPoolResetBtn != null) {
-            ttsPoolResetBtn.setOnClickListener(v -> {
-                TtsPool.resetDisabled();
-                refreshTtsPoolStatus();
-                toast("已重置：所有密钥重新参与轮询");
-            });
-        }
         settingsPoolCooldown = findViewById(R.id.settingsPoolCooldown);
         settingsPoolStatus = findViewById(R.id.settingsPoolStatus);
         settingsWebSearchApiUrl = findViewById(R.id.settingsWebSearchApiUrl);
@@ -1256,19 +2805,6 @@ public class MainActivity extends Activity {
             callModeButton.setOnClickListener(v -> toggleCall());
         }
 
-        doubaoAppIdEditText = findViewById(R.id.doubaoAppIdEditText);
-        doubaoAccessKeyEditText = findViewById(R.id.doubaoAccessKeyEditText);
-        doubaoApiKeyEditText = findViewById(R.id.doubaoApiKeyEditText);
-        enableDoubaoTtsSwitch = findViewById(R.id.enableDoubaoTtsSwitch);
-        enableDoubaoAsrSwitch = findViewById(R.id.enableDoubaoAsrSwitch);
-        Button doubaoSpeakerButton = findViewById(R.id.doubaoSpeakerButton);
-        if (doubaoSpeakerButton != null) {
-            doubaoSpeakerButton.setOnClickListener(v -> showDoubaoSpeakerPicker(v));
-        }
-        Button doubaoSpeakerProbeButton = findViewById(R.id.doubaoSpeakerProbeButton);
-        if (doubaoSpeakerProbeButton != null) {
-            doubaoSpeakerProbeButton.setOnClickListener(v -> probeDoubaoSpeakers(v));
-        }
 
         Button overlayPermissionButton = findViewById(R.id.overlayPermissionButton);
         if (overlayPermissionButton != null) {
@@ -1313,11 +2849,7 @@ public class MainActivity extends Activity {
                     settingsApiKey,
                     settingsSearchApiKey,
                     settingsSearchKeyPool,
-                    settingsTencentSecretId,
-                    settingsTencentSecretKey,
-                    settingsTtsKeyPool,
                     settingsEmbeddingApiKey,
-                    doubaoAccessKeyEditText,
                     settingsVisionApiKey,
                     settingsAmapApiKey
             };
@@ -1493,20 +3025,49 @@ public class MainActivity extends Activity {
                 if (memoryScanStatus != null) {
                     memoryScanStatus.setText("开始扫描 " + convs.size() + " 个对话（按顺序逐个处理）…");
                 }
+                if (memoryLastErrorView != null) memoryLastErrorView.setVisibility(View.GONE);
                 toast("已开始扫描 " + convs.size() + " 个对话，按顺序来，请稍等");
                 MemoryConsolidator.get(this, db).scanAllHistory(settings, () -> {
                     memoryScanBtn.setEnabled(true);
-                    if (memoryScanStatus != null) memoryScanStatus.setText("扫描完成");
-                    toast("历史对话扫描完成");
+                    String err = MemoryConsolidator.lastErrorText();
+                    if (memoryScanStatus != null) {
+                        memoryScanStatus.setText(err.isEmpty() ? "扫描完成（全部已整理）" : "扫描完成，但有条目失败（原因见下）");
+                    }
+                    showMemoryLastError();
+                    toast(err.isEmpty() ? "历史对话扫描完成" : "扫描完成，但有整理失败——原因已显示在按钮下面");
                 });
             });
         }
 
+        memoryLastErrorView = findViewById(R.id.memoryLastError);
+        showMemoryLastError();
+
         voiceprint = new VoiceprintManager(this);
+        OfflineAsr.init(this);
         updateVrStatusText();
         initCollapseSections();
         initThinkLevelButton();
         waveform = null;
+    }
+
+    /** 设置页里那一行"最近一次整理失败原因"。没有失败就不显示。 */
+    private TextView memoryLastErrorView = null;
+
+    private void showMemoryLastError() {
+        TextView v = memoryLastErrorView;
+        if (v == null) return;
+        String err = MemoryConsolidator.lastErrorText();
+        if (err == null || err.trim().isEmpty()) {
+            v.setVisibility(View.GONE);
+            return;
+        }
+        long at = MemoryConsolidator.lastErrorTime();
+        String when = at > 0
+                ? new SimpleDateFormat("MM-dd HH:mm", java.util.Locale.CHINA).format(new java.util.Date(at))
+                : "";
+        v.setText("上次整理失败（" + when + "）：" + err
+                + "\n—— 修好上面的「记忆整理模型」后，点上面的按钮重新扫描。");
+        v.setVisibility(View.VISIBLE);
     }
 
     private void initCollapseSections() {
@@ -1602,8 +3163,6 @@ public class MainActivity extends Activity {
         settingsTemperature.setText(settings.temperature);
         settingsMaxTokens.setText(settings.maxTokens);
         settingsTopP.setText(settings.topP);
-        settingsTtsModel.setText(settings.ttsModel);
-        settingsTtsVoice.setText(settings.ttsVoice);
         settingsThinkingSwitch.setChecked(settings.enableThinking);
         settingsEmbeddingModel.setText(settings.embeddingModel);
         settingsEmbeddingBaseUrl.setText(settings.embeddingBaseUrl);
@@ -1642,11 +3201,6 @@ public class MainActivity extends Activity {
         View memoryEntry = findViewById(R.id.memoryEntryButton);
         if (memoryEntry != null) {
             memoryEntry.setOnClickListener(v -> openMemoryInSettings());
-        }
-
-        View perceptionEntry = findViewById(R.id.perceptionEntryButton);
-        if (perceptionEntry != null) {
-            perceptionEntry.setOnClickListener(v -> openPerceptionRecords());
         }
 
         View assistantEntry = findViewById(R.id.assistantEntryButton);
@@ -1964,6 +3518,19 @@ public class MainActivity extends Activity {
         SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
         final String FLAG = "memory_dims_v1";
         final String BFLAG = "memory_budget_merge_v1";
+        final String MFLAG = "memory_extract_maxtok_v1";
+        if (!sp.getBoolean(MFLAG, false)) {
+            // 2026-10-18：记忆提取的输出额度原来被兜底成 2000/3000，太小 —— 思考一开就
+            // 把额度吃光、正文交不出 JSON，整理永远失败（用户就是被这个坑到的）。
+            // 只把这两个"已知的老默认值"提到 11 万；用户自己填的其它值不动。
+            int cur = sp.getInt("memoryExtractMaxTokens", 0);
+            if (cur == 2000 || cur == 3000) {
+                sp.edit().putInt("memoryExtractMaxTokens", 110000).apply();
+                if (settings != null) settings.memoryExtractMaxTokens = 110000;
+                android.util.Log.i("VC_MEMCONS", "记忆提取额度 " + cur + " → 110000（老的过小默认值）");
+            }
+            sp.edit().putBoolean(MFLAG, true).apply();
+        }
         if (!sp.getBoolean(BFLAG, false)) {
             // 用户画像那本并进长期记忆后，它原来的 5 万预算也要并过来（老默认值 30万 → 35万），
             // 这样序/事/判 三区平分仍是 15 万，总量守恒。用户自己改过就不动。
@@ -2289,7 +3856,26 @@ public class MainActivity extends Activity {
             // 「记忆」小徽章：该对话**最后一条**消息已被记忆整理模型处理过才显示。
             // 又聊了新消息 → 自动消失；重新被整理 → 再出现。
             // 做得很小（10sp、浅底），只是给个"这段已经进过记忆"的提示。
-            if (db.isLatestMessageProcessed(cid)) {
+            // 整理失败过 → 换成红色「失败 N」（用户 2026-10-19 定：失败要能一眼看见，
+            // 而且要自动重试，不能一次失败就不管）。
+            int failN = MemoryConsolidator.failCount(this, cid);
+            boolean latestDone = db.isLatestMessageProcessed(cid);
+            if (!latestDone && failN > 0) {
+                TextView failBadge = new TextView(this);
+                failBadge.setText("失败 " + failN);
+                failBadge.setTextColor(col(R.color.danger));
+                failBadge.setTextSize(10);
+                GradientDrawable fbg = new GradientDrawable();
+                fbg.setColor(0x22E5484D);   // 淡红底（danger 带透明度）
+                fbg.setCornerRadius(dp(7));
+                failBadge.setBackground(fbg);
+                failBadge.setPadding(dp(7), dp(2), dp(7), dp(2));
+                LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                flp.setMargins(0, dp(5), 0, 0);
+                failBadge.setLayoutParams(flp);
+                body.addView(failBadge);
+            } else if (latestDone) {
                 TextView memBadge = new TextView(this);
                 memBadge.setText("记忆");
                 memBadge.setTextColor(col(R.color.accent));
@@ -3352,7 +4938,8 @@ public class MainActivity extends Activity {
                         return;
                     }
                     toast("已备份：记忆 " + c[0] + " · 知识 " + c[1] + " · 对话 " + c[2] + " · 文档 " + c[3]
-                            + " · 档案 " + c[4] + " · 档案归档 " + c[5]
+                            + " · 档案 " + c[4] + " · 档案归档 " + c[5] + " · 日记 " + c[6]
+                            + " · 网页 " + c[7]
                             + " —— 文件存在你刚选的位置，可直接拷去电脑/硬盘");
                 });
             });
@@ -3381,8 +4968,9 @@ public class MainActivity extends Activity {
                         return;
                     }
                     toast("已恢复：记忆 " + c2[0] + " · 知识 " + c2[1] + " · 对话 " + c2[2] + " · 文档 " + c2[3]
-                            + " · 档案 " + c2[4] + " · 档案归档 " + c2[5]
-                            + "（跳过已存在 " + c2[6] + "，失败 " + c2[7] + "）");
+                            + " · 档案 " + c2[4] + " · 档案归档 " + c2[5] + " · 日记 " + c2[6]
+                            + " · 网页 " + c2[7]
+                            + "（跳过已存在 " + c2[8] + "，失败 " + c2[9] + "）");
                     loadMemoryUi();
                     loadKnowledgeUi();
                 });
@@ -4310,7 +5898,7 @@ public class MainActivity extends Activity {
         liveTranscript.setText("正在转写…");
         bgExecute(() -> {
             try {
-                String text = AiClient.transcribe(settings, audioFile);
+                String text = AiClient.transcribeWav(settings, audioFile);
                 audioFile.delete();
                 runOnUiThread(() -> {
                     if (!text.trim().isEmpty()) {
@@ -5666,7 +7254,7 @@ public class MainActivity extends Activity {
 
         // 点模型名 → 展开"当前服务商的模型清单"（用户 2026-10-15 定）：
         // 切模型不再去加号面板的「服务商」里走两步，那边只切服务商。
-        // 清单由调用方给（主对话 = 全局服务商；助手面板 = 助手服务商，没设过就跟随主对话）；
+        // 清单由调用方给（主对话与助手面板都是全局服务商，没设过就跟随主对话）；
         // 给不出清单（地址没配成服务商）就保持纯文字，不可点。
         final java.util.List<String> modelOpts = src == null ? null : src.models();
         final boolean expandable = modelOpts != null && !modelOpts.isEmpty();
@@ -5862,8 +7450,10 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * 按地址找"当前服务商"：助手面板先看助手服务商，主对话只看全局服务商。
-     * 同一个地址可能挂着好几个服务商，
+     * 按地址找"当前服务商"：只看设置页的全局服务商（主对话与助手面板同一套清单 ——
+     * 用户 2026-10-20 定：「助手服务商」更名「子智能体服务商」后只给子智能体用）。
+     * `asstFirst` 是历史参数，当前没有调用方传 true（子智能体走 AsstProviderStore 自己的路）。
+     * 同一个地址可能挂着好几个服务商（真机上就有这种：面板 / biji 都在 api.websearch.cn 下），
      * 这时优先要"模型清单里含当前模型"的那个，否则档位卡列出来的会是另一套清单、当前模型也高亮不上。
      * 找不到返回 null（= 地址不是从服务商列表里选的，档位卡就不给清单）。
      */
@@ -6011,7 +7601,7 @@ public class MainActivity extends Activity {
     private LinearLayout buildProviderPickRow(final AppDatabase.GmProvider p) {
         boolean current = p.baseUrl != null && settings.baseUrl != null
                 && p.baseUrl.equalsIgnoreCase(settings.baseUrl.trim());
-        // 同一个地址可能挂着两个服务商。
+        // 同一个地址可能挂着两个服务商（真机：面板 / biji 都在 api.websearch.cn 下）。
         // 那种情况下"当前"只算清单里含当前模型的那个，否则两行都标当前，点错一行模型就被换掉了。
         String curModel = settings.model == null ? "" : settings.model.trim();
         if (current && !modelIn(p.modelList(), curModel)) {
@@ -6494,6 +8084,22 @@ public class MainActivity extends Activity {
             try { sb.append(PerceptionStore.skeletonBlock(db)); } catch (Throwable ignored) { }
         }
 
+        if (!assistant && DshStore.isPaired(this)) {
+            DshClient dsh = DshClient.get(this);
+            sb.append("\n【电脑端 dsh 智能体】这台手机已经和用户的笔记本电脑配对（")
+                    .append(DshStore.serverName(this).isEmpty() ? DshStore.baseUrl(this) : DshStore.serverName(this))
+                    .append("），当前连接：").append(dshStateLabel(dsh.state())).append("。\n");
+            sb.append("用户要「在电脑上 / 服务器上 / 笔记本上」做事（建文件、跑命令、改代码、装东西、动 dsh 的设置/模型/插件），"
+                    + "或者要操作电脑端智能体本身时，调用 dsh_computer（action=send_task），不要假装是你自己做的。\n");
+            sb.append("send_task 是异步的：任务卡会插进当前对话，电脑执行完会自动通知用户。不要编造执行结果；"
+                    + "用户问进度或结果时，用 dsh_computer action=task_status 读取真实状态。\n");
+            sb.append("没调用 task_status 之前，不要提任何电脑任务（包括历史任务）的“还在跑 / 完成了 / 结果是什么”；旧信息不算数。\n");
+            sb.append("要看或切换电脑端的模型、思考强度、专家角色时，用 dsh_computer 的 laptop_status / laptop_models / "
+                    + "laptop_set_model / laptop_presets / laptop_set_preset；插件和设置用 laptop_plugins / laptop_settings 查看（只读）。\n");
+            sb.append("电脑端遇到有风险的操作会请求审批，审批只会发到这台手机（弹窗/通知），用户允许一次才执行。\n");
+            sb.append("如果手机还没配对或连接断开：让用户点输入框的「＋」→「连电脑」扫码，不要自己猜配对状态。\n");
+        }
+
         sb.append("\n【Tool call rules】\n");
             sb.append(assistant
                     ? "- When something needs doing (store / change / delete a memory, search the web, control the device), call the matching tool directly and do it at once.\n"
@@ -6647,13 +8253,9 @@ public class MainActivity extends Activity {
                 tools.put(new JSONObject().put("type", "function").put("function", rml));
             }
 
-            // 感知树（用户 2026-10-13 需求）：手机档案树。
-            // 两侧都有，但能力不同：
-            //  · 助手侧 = 全套（增删改查+归档恢复）——它是建档的人；
-            //  · 主对话侧 = 只读查询（tree/read/archive）——用户："主对话也可以查询这里面的档案"。
+            // 感知树（用户 2026-10-13 需求）：手机档案树。两侧都用全套（增删改查+归档恢复）。
             tools.put(new JSONObject().put("type", "function").put("function",
-                    assistant ? PerceptionStore.buildToolSchema()
-                              : PerceptionStore.buildReadOnlyToolSchema()));
+                    PerceptionStore.buildToolSchema()));
 
             JSONObject phf = new JSONObject();
             phf.put("name", "read_phone_history");
@@ -6956,6 +8558,58 @@ public class MainActivity extends Activity {
             lm.put("parameters", new JSONObject().put("type", "object")
                     .put("properties", new JSONObject()).put("required", new JSONArray()));
             tools.put(new JSONObject().put("type", "function").put("function", lm));
+
+            if (!assistant) {
+                // 日记（2026-10-17 用户需求）：用户把自己经历的事讲给主对话，主对话整理成文，
+                // 存进文档库的「日记」页签。只给主对话：用户说的是"发送给主对话"；
+                // 主助手有自己的感知树 + 记忆两件套，再挂一份只会让它更爱自作主张。
+                JSONObject dy = new JSONObject();
+                dy.put("name", "diary");
+                dy.put("description", "The user's own diary - his lived experiences, written up by you and kept in"
+                        + " the document library (文档库) > 日记 tab."
+                        + " action=save: he told you something that happened to him and wants it kept"
+                        + " (\"帮我记一下\" / \"存到日记里\" / \"整理一下我今天的事\")."
+                        + " Write it up first, then save: a short specific title (include the date when the story is dated,"
+                        + " e.g. \"10月17日 杭州出差\"), and a clear account in his own voice -"
+                        + " keep every fact he gave you, invent nothing, add no lesson he did not say."
+                        + " Saving under a title that already exists APPENDS to that entry (that is how you continue"
+                        + " the same day's entry); a new title creates a new entry."
+                        + " action=list shows what is in the diary (titles + dates); action=read returns one entry's full text.");
+                JSONObject dyProps = new JSONObject();
+                dyProps.put("action", new JSONObject().put("type", "string")
+                        .put("description", "save = organize and store / list = titles+dates / read = full text of one entry"));
+                dyProps.put("title", new JSONObject().put("type", "string")
+                        .put("description", "Entry title. save: short and specific (the same title appends). read: the exact title."));
+                dyProps.put("content", new JSONObject().put("type", "string")
+                        .put("description", "save only: the organized diary text you wrote"));
+                dy.put("parameters", new JSONObject().put("type", "object").put("properties", dyProps)
+                        .put("required", new JSONArray().put("action")));
+                tools.put(new JSONObject().put("type", "function").put("function", dy));
+
+                // 我做的网页（2026-10-17 用户需求）：用户把自己网页的地址交给你，你存下来，
+                // 它就会出现在主对话「＋」弹窗的「我做的网页」那一页，点一下直接在 App 里打开。
+                // 只给主对话：这些是"用户自己的入口"，不是助手要去操作的东西。
+                JSONObject wl = new JSONObject();
+                wl.put("name", "web_link");
+                wl.put("description", "Save / list / remove the user's OWN web pages, so he can open them in one tap"
+                        + " from the main chat (＋ panel > 我做的网页) instead of typing the address each time."
+                        + " action=save: he gave you a URL and wants it kept (\"把这个网页存一下\" / \"加到我的网页里\" /"
+                        + " \"这是我的记账页，帮我加进去\"). Give it a short readable title - if he did not name it,"
+                        + " use what the page is about (open it with browser_open first if you need to look)."
+                        + " Saving the same URL twice updates the existing entry instead of duplicating it."
+                        + " action=list shows what is saved; action=remove deletes one by title."
+                        + " Note these pages are NOT knowledge-base material - do not put them there.");
+                JSONObject wlProps = new JSONObject();
+                wlProps.put("action", new JSONObject().put("type", "string")
+                        .put("description", "save = store a page / list = show saved pages / remove = delete one"));
+                wlProps.put("title", new JSONObject().put("type", "string")
+                        .put("description", "Short readable name, e.g. 我的记账页 (save & remove use it)"));
+                wlProps.put("url", new JSONObject().put("type", "string")
+                        .put("description", "The address, e.g. example.com or https://... (save only)"));
+                wl.put("parameters", new JSONObject().put("type", "object").put("properties", wlProps)
+                        .put("required", new JSONArray().put("action")));
+                tools.put(new JSONObject().put("type", "function").put("function", wl));
+            }
         } catch (Exception ignored) {}
         return tools;
     }
@@ -7163,7 +8817,6 @@ public class MainActivity extends Activity {
                     if (!assistant) continue;             // 只读查看记忆库 = 助手专属
                 } else if ("perception".equals(tn)) {
                     // 感知树：两侧都挂，且不受记忆开关影响（它有自己的数据、自己的界面入口）。
-                    // 助手=全套 schema，主对话=只读 schema（上面按侧选好，这里不过滤）。
                 }
                 tools.put((JSONObject) mt);
             }
@@ -7368,10 +9021,10 @@ public class MainActivity extends Activity {
 
             JSONObject ax = new JSONObject();
             ax.put("name", "accessibility");
-            ax.put("description", "Operate any screen on the phone via accessibility: tap=click at screen-percentage coordinates, swipe=swipe, click_text=click the element containing some text, back=go back, home=go to the home screen, notifications=open the notification shade, recents=open recent apps, read_screen=read the visible text on the current screen, copy_clipboard=put text onto the clipboard, paste=simulate a long-press paste of the clipboard into an input field, type=type character by character (like a real human, one character at a time, appending after whatever the field already contains; add send=true to hit send/search right after typing), set_text=replace the field's content instantly in one shot. Call this whenever the user asks you to operate inside another app (e.g. flip a switch in Settings, tap OK/Cancel/Allow, scroll down, go back, type into a search box and search). type/set_text have two built-in channels: accessibility first; when the input field can't be read, it automatically falls back to the \"lin渊打字通道\" IME (apps like 微信 (WeChat) and QQ block accessibility reads — only an IME can type into them). You don't need to manage this fallback yourself; on failure it returns a clear reason. Note: before type/set_text, first tap the target input field with tap/click_text so the cursor appears. About sending: send=true only works on fields that accept a send action (browser search boxes and most search-style apps do); input fields of chat apps like 微信 don't accept it — it truthfully reports that sending failed, and you then need to click the send button on the screen." );
+            ax.put("description", "Operate any screen on the phone via accessibility: tap=click at screen-percentage coordinates, swipe=swipe, click_text=click the element containing some text, back=go back, home=go to the home screen, notifications=open the notification shade, recents=open recent apps, read_screen=read the visible text on the current screen, copy_clipboard=put text onto the clipboard, paste=simulate a long-press paste of the clipboard into an input field, type=type character by character (like a real human, one character at a time, appending after whatever the field already contains; add send=true to hit send/search right after typing), set_text=replace the field's content instantly in one shot, wake=turn the screen on and, if it is a swipe-only (no password) lock screen, swipe it away so you can operate the UI. Call this whenever the user asks you to operate inside another app (e.g. flip a switch in Settings, tap OK/Cancel/Allow, scroll down, go back, type into a search box and search). Use action=wake first whenever the screen is off or locked and you need to work on it. type/set_text have two built-in channels: accessibility first; when the input field can't be read, it automatically falls back to the \"lin渊打字通道\" IME (apps like 微信 (WeChat) and QQ block accessibility reads — only an IME can type into them). You don't need to manage this fallback yourself; on failure it returns a clear reason. Note: before type/set_text, first tap the target input field with tap/click_text so the cursor appears. About sending: send=true only works on fields that accept a send action (browser search boxes and most search-style apps do); input fields of chat apps like 微信 don't accept it — it truthfully reports that sending failed, and you then need to click the send button on the screen." );
             JSONObject axProps = new JSONObject();
 
-            axProps.put("action", new JSONObject().put("type", "string").put("enum", new JSONArray().put("tap").put("swipe").put("click_text").put("back").put("home").put("notifications").put("recents").put("read_screen").put("read_clipboard").put("copy_clipboard").put("paste").put("type").put("set_text")));
+            axProps.put("action", new JSONObject().put("type", "string").put("enum", new JSONArray().put("tap").put("swipe").put("click_text").put("back").put("home").put("notifications").put("recents").put("read_screen").put("read_clipboard").put("copy_clipboard").put("paste").put("type").put("set_text").put("wake")));
             axProps.put("x", new JSONObject().put("type", "number").put("description", "tap/swipe start x (screen percentage 0-100)"));
             axProps.put("y", new JSONObject().put("type", "number").put("description", "tap/swipe start y (screen percentage 0-100)"));
             axProps.put("x2", new JSONObject().put("type", "number").put("description", "swipe end x (percentage)"));
@@ -7422,6 +9075,50 @@ public class MainActivity extends Activity {
             ts.put("parameters", new JSONObject().put("type", "object").put("properties", tsProps)
                     .put("required", new JSONArray().put("action")));
             tools.put(new JSONObject().put("type", "function").put("function", ts));
+
+            if (!assistant) {
+                JSONObject dc = new JSONObject();
+                dc.put("name", DSH_TOOL);
+                dc.put("description", "Talk to the laptop's dsh agent paired with this phone. "
+                        + "action=send_task: dispatch a task that runs on the computer (files, folders, shell, code, installs, or changing dsh itself). "
+                        + "It returns immediately and a live task card is inserted into this conversation; the result arrives later. "
+                        + "NEVER pretend you did the computer work yourself. "
+                        + "action=status: pairing/connection state. "
+                        + "action=task_status: read the latest task in this conversation (or a request_id) — use this when the user asks about progress or the result. "
+                        + "action=cancel_task: cancel a running task. "
+                        + "action=laptop_status: the laptop agent's current model, thinking effort, expert role, plugin count and bound session. "
+                        + "action=laptop_models: list every model and its thinking-effort levels available on the laptop. "
+                        + "action=laptop_set_model: switch the laptop session bound to this conversation to another model; pass provider/model and optionally reasoning_effort. "
+                        + "action=laptop_presets: list the laptop's expert-role presets (agent presets). "
+                        + "action=laptop_set_preset: choose the expert role used by newly created laptop sessions; pass preset. "
+                        + "action=laptop_plugins: list laptop plugins (read-only). "
+                        + "action=laptop_settings: list laptop settings namespaces (read-only; to change one, send a task to the laptop agent). "
+                        + "Use send_task whenever the user asks for something to be done on the computer/server/laptop. "
+                        + "Risky operations are approved only on this phone via a popup/notification.");
+                JSONObject dcProps = new JSONObject();
+                dcProps.put("action", new JSONObject().put("type", "string").put("enum", new JSONArray()
+                        .put("send_task").put("status").put("task_status").put("cancel_task")
+                        .put("laptop_status").put("laptop_models").put("laptop_set_model")
+                        .put("laptop_presets").put("laptop_set_preset")
+                        .put("laptop_plugins").put("laptop_settings")));
+                dcProps.put("title", new JSONObject().put("type", "string")
+                        .put("description", "Short task title (for the card); optional, derived from the task text"));
+                dcProps.put("task", new JSONObject().put("type", "string")
+                        .put("description", "Full instruction for the computer agent, in the user's own words plus any details it needs"));
+                dcProps.put("request_id", new JSONObject().put("type", "string")
+                        .put("description", "For task_status/cancel_task: the task request id; omit for the latest task in this conversation"));
+                dcProps.put("provider", new JSONObject().put("type", "string")
+                        .put("description", "For laptop_set_model: provider id from laptop_models"));
+                dcProps.put("model", new JSONObject().put("type", "string")
+                        .put("description", "For laptop_set_model: model id from laptop_models"));
+                dcProps.put("reasoning_effort", new JSONObject().put("type", "string")
+                        .put("description", "For laptop_set_model: optional thinking level id (e.g. off/low/medium/high) from laptop_models"));
+                dcProps.put("preset", new JSONObject().put("type", "string")
+                        .put("description", "For laptop_set_preset: preset id from laptop_presets"));
+                dc.put("parameters", new JSONObject().put("type", "object").put("properties", dcProps)
+                        .put("required", new JSONArray().put("action")));
+                tools.put(new JSONObject().put("type", "function").put("function", dc));
+            }
 
             JSONObject ac = new JSONObject();
             ac.put("name", "app_control");
@@ -7543,11 +9240,20 @@ public class MainActivity extends Activity {
         if ("app_control".equals(name)) {
             return handleAppControlTool(args);
         }
+        if (DSH_TOOL.equals(name)) {
+            return handleDshTool(args);
+        }
         if ("file_manager".equals(name)) {
             return handleFileManagerTool(args);
         }
         if ("create_task".equals(name) || "list_tasks".equals(name) || "manage_task".equals(name)) {
             return handleTaskTool(name, args);
+        }
+        if ("diary".equals(name)) {
+            return handleDiaryTool(args);
+        }
+        if ("web_link".equals(name)) {
+            return handleWebLinkTool(args);
         }
         if ("schedule_self".equals(name)) {
             return AssistAutoRunner.runScheduleTool(this, args);
@@ -8275,21 +9981,7 @@ public class MainActivity extends Activity {
                 out.put("voice_rate", settings.rate);
 
                 JSONObject basic = new JSONObject();
-                JSONObject tts = new JSONObject();
-                tts.put("base_url", settings.ttsBaseUrl);
-                tts.put("model", settings.ttsModel);
-                tts.put("voice", settings.ttsVoice);
-                tts.put("api_key", maskKey(settings.ttsApiKey));
-                tts.put("tencent_enabled", settings.useTencentTts);
-                tts.put("tencent_secret_id", maskKey(settings.tencentSecretId));
-                tts.put("tencent_voice", settings.tencentTtsVoice);
-                tts.put("tencent_speed", settings.tencentTtsSpeed);
-                basic.put("tts", tts);
-                JSONObject asr = new JSONObject();
-                asr.put("base_url", settings.asrBaseUrl);
-                asr.put("model", settings.asrModel);
-                asr.put("api_key", maskKey(settings.asrApiKey));
-                basic.put("asr", asr);
+
                 JSONObject emb = new JSONObject();
                 emb.put("base_url", settings.embeddingBaseUrl);
                 emb.put("model", settings.embeddingModel);
@@ -8365,33 +10057,7 @@ public class MainActivity extends Activity {
                 case "voice_rate":
                     settings.rate = v; ed.putString("rate", v); break;
 
-                case "tts_base_url": settings.ttsBaseUrl = v; ed.putString("ttsBaseUrl", v); break;
-                case "tts_model": settings.ttsModel = v; ed.putString("ttsModel", v); break;
-                case "tts_voice": settings.ttsVoice = v; ed.putString("ttsVoice", v); break;
-                case "tts_api_key":
-                    if (v.contains("****")) return false;
-                    settings.ttsApiKey = v; ed.putString("ttsApiKey", v); break;
-                case "tts_enabled": {
-                    boolean on = parseBool(v);
-                    settings.useTencentTts = on;
-                    ed.putBoolean("useTencentTts", on);
-                    break;
-                }
-                case "tencent_secret_id":
-                    if (v.contains("****")) return false;
-                    settings.tencentSecretId = v; ed.putString("tencentSecretId", v); break;
-                case "tencent_secret_key":
-                    if (v.contains("****")) return false;
-                    settings.tencentSecretKey = v; ed.putString("tencentSecretKey", v); break;
-                case "tencent_tts_voice": settings.tencentTtsVoice = v; ed.putString("tencentTtsVoice", v); break;
-                case "tencent_tts_speed": settings.tencentTtsSpeed = (int) parseNum(v, settings.tencentTtsSpeed);
-                    ed.putInt("tencentTtsSpeed", settings.tencentTtsSpeed); break;
 
-                case "asr_base_url": settings.asrBaseUrl = v; ed.putString("asrBaseUrl", v); break;
-                case "asr_model": settings.asrModel = v; ed.putString("asrModel", v); break;
-                case "asr_api_key":
-                    if (v.contains("****")) return false;
-                    settings.asrApiKey = v; ed.putString("asrApiKey", v); break;
 
                 case "embedding_base_url": settings.embeddingBaseUrl = v; ed.putString("embeddingBaseUrl", v); break;
                 case "embedding_model": settings.embeddingModel = v; ed.putString("embeddingModel", v); break;
@@ -8470,10 +10136,7 @@ public class MainActivity extends Activity {
 
             hideNode(R.id.settingsWebSearchSwitch);
             hideNode(R.id.settingsMemoryUseVectorSwitch);
-            hideNode(R.id.enableDoubaoTtsSwitch);
-            hideNode(R.id.enableDoubaoAsrSwitch);
 
-            hideSection(R.id.collapseContent_model, "🔊 语音合成（TTS）API 设置", "🎭 人格蒸馏模型设置");
 
             hideSection(R.id.collapseContent_switch, "搜索 API 地址（可选）", "🌀 后台运行");
 
@@ -8603,6 +10266,20 @@ public class MainActivity extends Activity {
                 return AssistantAccessibilityService.openNotifications() ? toolOk("已打开通知栏") : toolErr("打开通知栏失败");
             case "recents":
                 return AssistantAccessibilityService.openRecents() ? toolOk("已打开最近任务") : toolErr("打开最近任务失败");
+            case "wake": {
+                boolean wasOn = AssistantAccessibilityService.isScreenOn(this);
+                boolean wasLocked = AssistantAccessibilityService.isLocked(this);
+                if (AssistantAccessibilityService.isSecureLock(this)) {
+                    return toolErr("屏幕现在是安全锁屏（要密码/图案/指纹）。系统不允许应用解锁安全锁屏 —— "
+                            + "我不会去猜密码（连试会触发系统锁定）。请先手动解锁，或告诉我你想做什么，我等你解锁后再操作。");
+                }
+                boolean ok = AssistantAccessibilityService.unlockIfSlidingLock(this);
+                if (ok) {
+                    String how = (wasOn ? "" : "已点亮屏幕；") + (wasLocked ? "已划开锁屏；" : "");
+                    return toolOk((how.isEmpty() ? "屏幕本来就是亮的、没锁" : how + "现在可以操作界面了"));
+                }
+                return toolErr("解锁失败：无障碍服务未生效（划动手势注入不出去）。请检查系统的无障碍里本应用是否开启");
+            }
             case "read_screen": {
                 String text = AssistantAccessibilityService.getScreenText();
                 return text.isEmpty() ? toolOk("当前屏幕没有可读文字") : toolOk("当前屏幕内容：\n" + text);
@@ -10317,14 +11994,126 @@ public class MainActivity extends Activity {
                     .toString();
         }
 
-        // 感知树（用户 2026-10-13 要求）：手机档案树。
-        // 助手侧 = 全套（建档的人）；主对话侧 = 只读查询（用户："主对话也可以查询这里面的档案"）。
+        // 感知树（用户 2026-10-13 要求）：手机档案树。两侧都用全套。
         if ("perception".equals(name)) {
-            return assistant
-                    ? PerceptionStore.handleTool(db, args)
-                    : PerceptionStore.handleReadOnlyTool(db, args);
+            return PerceptionStore.handleTool(db, args);
         }
         return toolErr("未知工具");
+    }
+
+    /**
+     * 我做的网页（2026-10-17 用户需求）：save = 存地址 / list = 列已存的 / remove = 按名字删。
+     *
+     * <p>存进去的会出现在主对话「＋」弹窗的「我做的网页」那一页，点一下直接在内置浏览器打开。
+     * 存完顺手重画那一页（如果弹窗正开着，用户能立刻看到新的那条）。
+     */
+    private String handleWebLinkTool(JSONObject args) throws Exception {
+        String action = args == null ? "" : args.optString("action", "").trim();
+        if (action.isEmpty()) action = "save";
+        if (db == null) db = new AppDatabase(this);
+
+        if ("save".equals(action)) {
+            String url = args.optString("url", "").trim();
+            if (url.isEmpty()) return toolErr("url 是空的 —— 用户给的地址要放进来");
+            String title = args.optString("title", "").trim();
+            if (title.isEmpty()) title = url;
+            long exist = db.findWebLinkByUrl(url);
+            if (exist > 0) {
+                db.updateWebLink(exist, title, url);
+                renderPlusWebLinks();
+                return new JSONObject().put("success", true).put("updated", true)
+                        .put("message", "这个地址之前就存过，已更新成「" + title + "」（＋ 面板 → 我做的网页 里能看到）").toString();
+            }
+            long id = db.insertWebLink(title, url);
+            if (id <= 0) return toolErr("写入失败");
+            renderPlusWebLinks();
+            return new JSONObject().put("success", true).put("id", id)
+                    .put("message", "已加好「" + title + "」（＋ 面板 → 我做的网页，点一下就能打开）").toString();
+        }
+
+        if ("list".equals(action)) {
+            java.util.List<AppDatabase.WebLink> list = db.listWebLinks();
+            JSONArray arr = new JSONArray();
+            for (AppDatabase.WebLink w : list) {
+                arr.put(new JSONObject().put("title", w.title).put("url", w.url));
+            }
+            return new JSONObject().put("success", true).put("count", list.size()).put("pages", arr).toString();
+        }
+
+        if ("remove".equals(action)) {
+            String title = args.optString("title", "").trim();
+            if (title.isEmpty()) return toolErr("remove 要带上 title（先用 list 看看有哪些）");
+            java.util.List<AppDatabase.WebLink> list = db.listWebLinks();
+            for (AppDatabase.WebLink w : list) {
+                if (w.title.equals(title)) {
+                    db.deleteWebLink(w.id);
+                    renderPlusWebLinks();
+                    return new JSONObject().put("success", true)
+                            .put("message", "已从「我做的网页」里删掉：" + title).toString();
+                }
+            }
+            return toolErr("没有名字正好叫「" + title + "」的网页；先 list 看看");
+        }
+        return toolErr("action 只能是 save / list / remove");
+    }
+
+    /** 日记工具（2026-10-17）：save = 整理成文后存入 / list = 列有哪些 / read = 读一篇全文。 */
+    private String handleDiaryTool(JSONObject args) throws Exception {
+        String action = args == null ? "" : args.optString("action", "").trim();
+        if (action.isEmpty()) action = "save";
+        if (db == null) db = new AppDatabase(this);
+        if ("save".equals(action)) {
+            String content = args.optString("content", "").trim();
+            if (content.isEmpty()) {
+                return toolErr("content 是空的 —— 先把用户讲的事整理成一段正文，放进 content 再存");
+            }
+            String title = args.optString("title", "").trim();
+            if (title.isEmpty()) {
+                title = new SimpleDateFormat("yyyy年M月d日", java.util.Locale.CHINA)
+                        .format(new java.util.Date());
+            }
+            long exist = db.findDiaryIdByTitle(title);
+            if (exist > 0) {
+                db.appendDiaryEntry(exist, content);
+                String full = db.getDiaryContent(exist);
+                return new JSONObject().put("success", true)
+                        .put("appended", true)
+                        .put("message", "已接在日记「" + title + "」后面（这篇现在共 "
+                                + (full == null ? 0 : full.length()) + " 字）").toString();
+            }
+            long id = db.insertDiaryEntry(title, content);
+            if (id <= 0) return toolErr("写入失败");
+            return new JSONObject().put("success", true)
+                    .put("id", id)
+                    .put("message", "已存成日记「" + title + "」（" + content.length()
+                            + " 字，文档库 → 日记 里能看到）").toString();
+        }
+        if ("list".equals(action)) {
+            java.util.List<AppDatabase.DiaryEntry> list = db.listDiaryEntries();
+            JSONArray arr = new JSONArray();
+            SimpleDateFormat fmt = new SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.CHINA);
+            for (AppDatabase.DiaryEntry e : list) {
+                arr.put(new JSONObject().put("title", e.title)
+                        .put("time", fmt.format(new java.util.Date(e.createdAt)))
+                        .put("chars", e.chars));
+            }
+            return new JSONObject().put("success", true).put("count", list.size())
+                    .put("entries", arr).toString();
+        }
+        if ("read".equals(action)) {
+            String title = args.optString("title", "").trim();
+            if (title.isEmpty()) {
+                return toolErr("read 要带上标题（先用 list 看看有哪些）");
+            }
+            long id = db.findDiaryIdByTitle(title);
+            if (id <= 0) {
+                return toolErr("没有标题正好叫「" + title + "」的日记；先 list 看看标题");
+            }
+            String full = db.getDiaryContent(id);
+            return new JSONObject().put("success", true).put("title", title)
+                    .put("content", full == null ? "" : full).toString();
+        }
+        return toolErr("action 只能是 save / list / read");
     }
 
     private String toolErr(String msg) {
@@ -10423,28 +12212,8 @@ public class MainActivity extends Activity {
     }
 
     private boolean hasAnyCloudTts() {
-        if (settings == null) return false;
-
-        if (settings.useTencentTts
-                && !isBlank(settings.tencentSecretId) && !isBlank(settings.tencentSecretKey)) return true;
-
-        if (settings.modelPoolEnabled) {
-            try {
-                if (!ModelPool.available(ModelPool.PURPOSE_TTS, settings).isEmpty()) return true;
-            } catch (Throwable ignored) { }
-        }
-
-        try {
-            TtsPool.refresh(settings);
-            if (!TtsPool.isEmpty()) return true;
-        } catch (Throwable ignored) { }
-
-        if (settings.enableDoubaoTts
-                && !isBlank(settings.doubaoAppId) && !isBlank(settings.doubaoAccessKey)) return true;
-        if (settings.useAliyunTts && !isBlank(settings.aliyunTtsApiKey)) return true;
-        if (settings.useBailianTts && !isBlank(settings.ttsApiKey)) return true;
-        if (!isBlank(settings.ttsApiKey)) return true;
-        return false;
+        // 只剩 Edge-TTS（免费云端）一个通道，永远可用；不再是"语音未配置"的拦截点。
+        return settings != null;
     }
 
     private final java.util.ArrayDeque<String> speakTextQueue = new java.util.ArrayDeque<>();
@@ -11598,6 +13367,10 @@ public class MainActivity extends Activity {
     }
 
     private void addMessageView(LinearLayout container, AppDatabase.MessageItem item, String backfillText) {
+        if (item.kind == AppDatabase.MSG_KIND_DSH_TASK) {
+            addDshTaskCard(container, item);
+            return;
+        }
         LinearLayout wrapper = new LinearLayout(this);
         wrapper.setTag("msg_" + item.id);
         wrapper.setOrientation(LinearLayout.VERTICAL);
@@ -12960,23 +14733,6 @@ public class MainActivity extends Activity {
         });
     }
 
-    private void bumpTtsSpeedOnce() {
-        final String FLAG = "tts_speed_bump_v1";
-        SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
-        if (sp.getBoolean(FLAG, false)) return;
-        try {
-
-            if (sp.contains("tencentTtsSpeed") && sp.getInt("tencentTtsSpeed", 0) == 0) {
-                sp.edit().putInt("tencentTtsSpeed", 1).apply();
-                settings.tencentTtsSpeed = 1;
-                if (settingsTencentSpeed != null) settingsTencentSpeed.setText("1");
-                android.util.Log.i("VC_TTS", "腾讯云语速由旧默认 0 抬到 1（用户要求快一点）");
-            }
-            sp.edit().putBoolean(FLAG, true).apply();
-        } catch (Exception e) {
-            android.util.Log.w("VC_TTS", "抬升 TTS 语速失败: " + e.getMessage());
-        }
-    }
 
     /**
      * 通话结束：不再需要"攒队列然后批量提取"了。
@@ -14813,7 +16569,10 @@ public class MainActivity extends Activity {
         hideInputPlusPanel();
         settingsPanel.setVisibility(tab == 1 ? View.VISIBLE : View.GONE);
 
-        if (tab == 1) collapseAllSections();
+        if (tab == 1) {
+            collapseAllSections();
+            syncToolIterationsFromPrefs();
+        }
 
         if (tab != 0 && scrollDownArrow != null) scrollDownArrow.setVisibility(View.GONE);
         if (settingsBackBar != null) settingsBackBar.setVisibility(tab == 1 ? View.VISIBLE : View.GONE);
@@ -14925,8 +16684,25 @@ public class MainActivity extends Activity {
         if (headerTitle != null) headerTitle.setText("画廊");
     }
 
-    /** 感知树（用户 2026-10-13 要求：设置页里的一个弹窗，知识图谱式档案树）。 */
-    private void openPerceptionRecords() {
+    /**
+     * 面板里改了「工具轮数」之后，把内存副本也同步过来（2026-10-17 补）。
+     *
+     * <p>用户 2026-10-17 定：这个值只留一处可配。但盘上改了不等于内存里改了 ——
+     * 主对话、设置页那个输入框、群聊手里的 `settings` 都是启动时加载的同一份内存副本；
+     * 只写 prefs 的话，用户得重启才作数，正是他反复说的"我设了也不作数"。
+     * 面板保存时调这里；磁盘仍是唯一事实来源（下次启动从它加载）。
+     */
+    void syncToolIterationsFromPrefs() {
+        int itersNow = SubAgentRunner.maxIters(this);
+        if (settings != null) settings.maxToolIterations = itersNow;
+        if (settingsMaxToolIterations != null) {
+            settingsMaxToolIterations.setText(String.valueOf(itersNow));
+        }
+    }
+
+    /** 感知树（用户 2026-10-13 要求，知识图谱式档案树）。
+     *  2026-10-17 用户要求：入口从设置页搬到助手加号弹窗第三页，所以改成包级可见（AssistantPanel 要调）。 */
+    void openPerceptionRecords() {
         try { PhoneAwareness.noteInAppStep(this, "感知树"); } catch (Throwable ignored) { }
         try {
             new PerceptionView(this, db).show();
@@ -14956,6 +16732,11 @@ public class MainActivity extends Activity {
             tabKb.setTag("wired");
             tabKb.setOnClickListener(v -> { docsTab = 2; paintDocsTabs(); renderDocsUi(); });
         }
+        Button tabDiary = findViewById(R.id.docsTabDiary);
+        if (tabDiary != null && tabDiary.getTag() == null) {
+            tabDiary.setTag("wired");
+            tabDiary.setOnClickListener(v -> { docsTab = 3; paintDocsTabs(); renderDocsUi(); });
+        }
         paintDocsTabs();
     }
 
@@ -14963,9 +16744,11 @@ public class MainActivity extends Activity {
         Button tabMain = findViewById(R.id.docsTabMain);
         Button tabGroup = findViewById(R.id.docsTabGroup);
         Button tabKb = findViewById(R.id.docsTabKnowledge);
+        Button tabDiary = findViewById(R.id.docsTabDiary);
         styleDocsTab(tabMain, docsTab == 0);
         styleDocsTab(tabGroup, docsTab == 1);
         styleDocsTab(tabKb, docsTab == 2);
+        styleDocsTab(tabDiary, docsTab == 3);
     }
 
     private void styleDocsTab(Button b, boolean active) {
@@ -14983,6 +16766,7 @@ public class MainActivity extends Activity {
         container.removeAllViews();
         if (docsTab == 1) { renderGmDocsUi(container); return; }
         if (docsTab == 2) { renderKnowledgeDocsUi(container); return; }
+        if (docsTab == 3) { renderDiaryUi(container); return; }
         java.util.List<AppDatabase.UserDoc> docs;
         try {
             docs = db.listUserDocs();
@@ -15151,6 +16935,11 @@ public class MainActivity extends Activity {
     }
 
     private void showDocContent(final String title, final String text) {
+        showDocContent("📄", title, text);
+    }
+
+    /** icon 由调用方给（知识库文档=📄，日记=📖），标题行不再写死。 */
+    private void showDocContent(final String icon, final String title, final String text) {
         final android.app.Dialog d = new android.app.Dialog(this);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -15162,7 +16951,7 @@ public class MainActivity extends Activity {
         root.setPadding(dp(16), dp(12), dp(16), dp(10));
 
         TextView t = new TextView(this);
-        t.setText("📄 " + title);
+        t.setText(icon + " " + title);
         t.setTextColor(col(R.color.text));
         t.setTextSize(15);
         t.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -15290,6 +17079,142 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 final String msg = e.getMessage();
                 runOnUiThread(() -> toast("发送失败：" + msg));
+            }
+        }).start();
+    }
+
+    @SuppressWarnings("SetTextI18n")
+    private void renderDiaryUi(ViewGroup container) {
+        java.util.List<AppDatabase.DiaryEntry> list;
+        try {
+            list = db.listDiaryEntries();
+        } catch (Exception e) {
+            list = new java.util.ArrayList<>();
+        }
+        if (list.isEmpty()) {
+            TextView empty = new TextView(this);
+            empty.setText("还没有日记。");
+            empty.setTextColor(col(R.color.muted));
+            empty.setTextSize(12.5F);
+            empty.setLineSpacing(dp(3), 1.0F);
+            empty.setPadding(dp(4), dp(20), dp(4), dp(4));
+            container.addView(empty);
+            return;
+        }
+        TextView sum = new TextView(this);
+        sum.setText("共 " + list.size() + " 篇。你在对话里讲自己的经历、让我整理保存的，都在这儿。");
+        sum.setTextColor(col(R.color.muted));
+        sum.setTextSize(11.5F);
+        sum.setPadding(dp(4), dp(2), dp(4), dp(10));
+        container.addView(sum);
+        for (AppDatabase.DiaryEntry e : list) {
+            View card = buildDiaryCard(e);
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            clp.setMargins(0, 0, 0, dp(10));
+            card.setLayoutParams(clp);
+            container.addView(card);
+        }
+    }
+
+    @SuppressWarnings("SetTextI18n")
+    private View buildDiaryCard(final AppDatabase.DiaryEntry e) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackgroundResource(R.drawable.card);
+        card.setPadding(dp(14), dp(12), dp(14), dp(12));
+
+        TextView titleView = new TextView(this);
+        titleView.setText("📖 " + e.title);
+        titleView.setTextColor(col(R.color.text));
+        titleView.setTextSize(14.0F);
+        titleView.setTypeface(null, android.graphics.Typeface.BOLD);
+        card.addView(titleView);
+
+        TextView meta = new TextView(this);
+        String when = new SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.CHINA)
+                .format(new java.util.Date(e.createdAt));
+        meta.setText(when + " · " + e.chars + " 字");
+        meta.setTextColor(col(R.color.muted));
+        meta.setTextSize(11.0F);
+        meta.setPadding(0, dp(4), 0, 0);
+        card.addView(meta);
+
+        TextView peek = new TextView(this);
+        String pv = e.preview == null ? "" : e.preview.replace('\n', ' ').trim();
+        if (pv.length() >= 140) pv = pv + "…";
+        peek.setText(pv);
+        peek.setTextColor(col(R.color.text2));
+        peek.setTextSize(12.0F);
+        peek.setLineSpacing(dp(2), 1.1F);
+        peek.setPadding(0, dp(6), 0, 0);
+        card.addView(peek);
+
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(android.view.Gravity.END);
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rlp.setMargins(0, dp(10), 0, 0);
+        row.setLayoutParams(rlp);
+
+        Button del = ghostBtn("删除");
+        del.setTextColor(col(R.color.danger));
+        shrinkDocBtn(del);
+        del.setOnClickListener(v -> showStyledConfirm("删除这篇日记？",
+                e.title + "\n共 " + e.chars + " 字\n\n删除后无法恢复。",
+                "删除", true, () -> {
+                    db.deleteDiaryEntry(e.id);
+                    renderDocsUi();
+                    toast("已删除日记：" + e.title);
+                }));
+        row.addView(del);
+
+        Button peekBtn = ghostBtn("查看全文");
+        peekBtn.setTextColor(col(R.color.accent));
+        shrinkDocBtn(peekBtn);
+        peekBtn.setOnClickListener(v -> showDocContent("📖", e.title, db.getDiaryContent(e.id)));
+        LinearLayout.LayoutParams p0 = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        p0.setMarginStart(dp(6));
+        row.addView(peekBtn, p0);
+
+        Button export = primaryBtn("导出文档", col(R.color.onAccent));
+        shrinkDocBtn(export);
+        LinearLayout.LayoutParams p1 = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        p1.setMarginStart(dp(6));
+        export.setOnClickListener(v -> saveDiaryToDownloads(e));
+        row.addView(export, p1);
+
+        card.addView(row);
+        return card;
+    }
+
+    private void saveDiaryToDownloads(final AppDatabase.DiaryEntry e) {
+        toast("正在生成「" + e.title + "」…");
+        new Thread(() -> {
+            try {
+                String body = db.getDiaryContent(e.id);
+                String head = e.title + "\n"
+                        + new SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.CHINA)
+                        .format(new java.util.Date(e.createdAt)) + "\n\n";
+                String content = head + (body == null ? "" : body);
+                String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.CHINA)
+                        .format(new java.util.Date());
+                String safe = e.title.replaceAll("[\\\\/:*?\"<>|#]", "_");
+                String fileName = safe + "_" + stamp + ".txt";
+                File out = saveTextToDownloads(fileName, content);
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (out == null) {
+                        toast("保存失败，请检查存储权限");
+                    } else {
+                        toast("已保存到 手机存储/Download/" + fileName + "（" + content.length() + " 字）");
+                    }
+                });
+            } catch (Exception ex) {
+                final String msg = ex.getMessage();
+                runOnUiThread(() -> toast("保存失败：" + msg));
             }
         }).start();
     }
@@ -15811,8 +17736,6 @@ public class MainActivity extends Activity {
         settingsTemperature.setText(settings.temperature);
         settingsMaxTokens.setText(settings.maxTokens);
         settingsTopP.setText(settings.topP);
-        settingsTtsModel.setText(settings.ttsModel);
-        settingsTtsVoice.setText(settings.ttsVoice);
         settingsThinkingSwitch.setChecked(settings.enableThinking);
         settingsEmbeddingModel.setText(settings.embeddingModel);
         settingsEmbeddingBaseUrl.setText(settings.embeddingBaseUrl);
@@ -15855,19 +17778,6 @@ public class MainActivity extends Activity {
 
             buildWorkSoundUi();
 
-            if (settingsTencentTtsSwitch != null) settingsTencentTtsSwitch.setChecked(settings.useTencentTts);
-            if (settingsTencentSecretId != null) settingsTencentSecretId.setText(settings.tencentSecretId == null ? "" : settings.tencentSecretId);
-            if (settingsTencentSecretKey != null) settingsTencentSecretKey.setText(settings.tencentSecretKey == null ? "" : settings.tencentSecretKey);
-            if (settingsTencentVoice != null) settingsTencentVoice.setText(settings.tencentTtsVoice == null ? "" : settings.tencentTtsVoice);
-            if (settingsTencentRegion != null) settingsTencentRegion.setText(settings.tencentTtsRegion == null ? "" : settings.tencentTtsRegion);
-            if (settingsTencentSpeed != null) settingsTencentSpeed.setText(String.valueOf(settings.tencentTtsSpeed));
-            if (settingsTtsKeyPool != null) {
-                settingsTtsKeyPool.setText(settings.ttsKeyPool == null ? "" : settings.ttsKeyPool);
-            }
-            if (settingsTtsPoolCooldownEdit != null) {
-                settingsTtsPoolCooldownEdit.setText(String.valueOf(settings.ttsPoolCooldownSec));
-            }
-            refreshTtsPoolStatus();
             if (settingsSearchKeyPool != null) {
                 settingsSearchKeyPool.setText(settings.searchKeyPool == null ? "" : settings.searchKeyPool);
             }
@@ -15891,11 +17801,6 @@ public class MainActivity extends Activity {
         if (settingsSearchMinGap != null) settingsSearchMinGap.setText(String.valueOf(settings.searchMinGapSec));
         if (settingsSearchPerMinute != null) settingsSearchPerMinute.setText(String.valueOf(settings.searchPerMinute));
 
-        doubaoAppIdEditText.setText(settings.doubaoAppId);
-        doubaoAccessKeyEditText.setText(settings.doubaoAccessKey);
-        if (doubaoApiKeyEditText != null) doubaoApiKeyEditText.setText(settings.doubaoApiKey);
-        enableDoubaoTtsSwitch.setChecked(settings.enableDoubaoTts);
-        enableDoubaoAsrSwitch.setChecked(settings.enableDoubaoAsr);
 
         settingsVisionBaseUrl.setText(settings.visionBaseUrl);
         settingsVisionModel.setText(settings.visionModel);
@@ -15936,8 +17841,6 @@ public class MainActivity extends Activity {
         next.temperature = settingsTemperature.getText().toString().trim();
         next.maxTokens = settingsMaxTokens.getText().toString().trim();
         next.topP = settingsTopP.getText().toString().trim();
-        next.ttsModel = settingsTtsModel.getText().toString().trim();
-        next.ttsVoice = settingsTtsVoice.getText().toString().trim();
         next.enableThinking = settingsThinkingSwitch.isChecked();
 
         {
@@ -15973,7 +17876,9 @@ public class MainActivity extends Activity {
         next.memoryUseLlmExtract = settingsMemoryUseLlmExtractSwitch.isChecked();
         next.entityEnabled = settingsEntityEnabledSwitch.isChecked();
         try { next.memoryTimeDecay = Double.parseDouble(settingsMemoryTimeDecay.getText().toString().trim()); } catch (Exception e) { next.memoryTimeDecay = 0.9; }
-        try { next.memoryExtractMaxTokens = Integer.parseInt(settingsMemoryExtractMaxTokens.getText().toString().trim()); } catch (Exception e) { next.memoryExtractMaxTokens = 2000; }
+        // 输出额度默认 11 万（用户 2026-10-18 定）。原来这里兜底成 2000，
+        // 配合思考档位一开，正文会被思考吃光、交不出 JSON，整理必然失败。
+        try { next.memoryExtractMaxTokens = Integer.parseInt(settingsMemoryExtractMaxTokens.getText().toString().trim()); } catch (Exception e) { next.memoryExtractMaxTokens = 110000; }
         try { next.memoryExtractTemperature = Double.parseDouble(settingsMemoryExtractTemperature.getText().toString().trim()); } catch (Exception e) { next.memoryExtractTemperature = 0.1; }
         try { next.memoryWeightImportance = Double.parseDouble(settingsMemoryWeightImportance.getText().toString().trim()); } catch (Exception e) { next.memoryWeightImportance = 0.3; }
         try { next.memoryWeightVector = Double.parseDouble(settingsMemoryWeightVector.getText().toString().trim()); } catch (Exception e) { next.memoryWeightVector = 0.5; }
@@ -15985,7 +17890,7 @@ public class MainActivity extends Activity {
         } catch (Exception e) { next.contextBudgetTokens = 1000000; }
         try {
             int v = Integer.parseInt(settingsMemoryStoreBudgetTokens.getText().toString().trim());
-            next.memoryStoreBudgetTokens = v <= 0 ? 350000 : Math.min(v, 2000000);
+            next.memoryStoreBudgetTokens = v <= 0 ? 350000 : Math.min(v, 1000000);
         } catch (Exception e) { next.memoryStoreBudgetTokens = 350000; }
         try {
             int v = Integer.parseInt(settingsShortTermBudgetTokens.getText().toString().trim());
@@ -16015,22 +17920,6 @@ public class MainActivity extends Activity {
         next.searchApiKey = settingsSearchApiKey == null ? settings.searchApiKey
                 : settingsSearchApiKey.getText().toString().trim();
 
-        if (settingsTencentTtsSwitch != null) next.useTencentTts = settingsTencentTtsSwitch.isChecked();
-        if (settingsTencentSecretId != null) next.tencentSecretId = settingsTencentSecretId.getText().toString().trim();
-        if (settingsTencentSecretKey != null) next.tencentSecretKey = settingsTencentSecretKey.getText().toString().trim();
-        if (settingsTencentVoice != null) next.tencentTtsVoice = settingsTencentVoice.getText().toString().trim();
-        if (settingsTencentRegion != null) next.tencentTtsRegion = settingsTencentRegion.getText().toString().trim();
-        if (settingsTencentSpeed != null) {
-            try { next.tencentTtsSpeed = (int) Double.parseDouble(settingsTencentSpeed.getText().toString().trim()); }
-            catch (Exception e) { next.tencentTtsSpeed = 0; }
-        }
-        if (settingsTtsKeyPool != null) {
-            next.ttsKeyPool = settingsTtsKeyPool.getText().toString().trim();
-        }
-        if (settingsTtsPoolCooldownEdit != null) {
-            try { next.ttsPoolCooldownSec = Math.max(0, Integer.parseInt(settingsTtsPoolCooldownEdit.getText().toString().trim())); }
-            catch (Exception e) { next.ttsPoolCooldownSec = 10; }
-        }
         if (settingsSearchKeyPool != null) {
             next.searchKeyPool = settingsSearchKeyPool.getText().toString().trim();
         }
@@ -16068,26 +17957,13 @@ public class MainActivity extends Activity {
         next.embeddingBaseUrl = settingsEmbeddingBaseUrl.getText().toString().trim();
         next.embeddingApiKey = settingsEmbeddingApiKey.getText().toString().trim();
 
-        next.doubaoAppId = doubaoAppIdEditText.getText().toString().trim();
-        next.doubaoAccessKey = doubaoAccessKeyEditText.getText().toString().trim();
-        if (doubaoApiKeyEditText != null)
-            next.doubaoApiKey = doubaoApiKeyEditText.getText().toString().trim();
-        next.doubaoSpeakerId = settings.doubaoSpeakerId;
-        next.enableDoubaoTts = enableDoubaoTtsSwitch.isChecked();
-        next.enableDoubaoAsr = enableDoubaoAsrSwitch.isChecked();
-
         next.visionBaseUrl = settingsVisionBaseUrl.getText().toString().trim();
         if (next.visionBaseUrl.isEmpty()) next.visionBaseUrl = "https://dashscope.aliyuncs.com/compatible-mode/v1";
         next.visionModel = settingsVisionModel.getText().toString().trim();
         next.visionApiKey = settingsVisionApiKey.getText().toString().trim();
 
-        if (settingsAmapApiKey != null) next.amapApiKey = settingsAmapApiKey.getText().toString().trim();
         next.visionUseMainModel = settingsVisionUseMain != null && settingsVisionUseMain.isChecked();
 
-        next.useAliyunTts = settings.useAliyunTts;
-        next.aliyunTtsBaseUrl = settings.aliyunTtsBaseUrl;
-        next.aliyunTtsApiKey = settings.aliyunTtsApiKey;
-        next.aliyunTtsModel = settings.aliyunTtsModel;
 
         next.personaDistillEnabled = settings.personaDistillEnabled;
         next.personaModel = settings.personaModel;
@@ -16111,7 +17987,6 @@ public class MainActivity extends Activity {
         next.memoryThinkLevel = settings.memoryThinkLevel;
         next.compactThinkLevel = settings.compactThinkLevel;
 
-        next.ttsPoolDisableMin = settings.ttsPoolDisableMin;
         next.personaProfile = settings.personaProfile;
         next.personaDistilledMsgCount = settings.personaDistilledMsgCount;
         next.personaLastDistillAt = settings.personaLastDistillAt;
@@ -16125,16 +18000,7 @@ public class MainActivity extends Activity {
         next.voiceprintEnrolled = settings.voiceprintEnrolled;
         next.voiceprintEmbedding = settings.voiceprintEmbedding;
 
-        next.asrBaseUrl = settings.asrBaseUrl;
-        next.asrModel = settings.asrModel;
-        next.asrApiKey = settings.asrApiKey;
-        next.ttsBaseUrl = settings.ttsBaseUrl;
-        next.ttsApiKey = settings.ttsApiKey;
-        next.useBailianAsr = settings.useBailianAsr;
-        next.useBailianTts = settings.useBailianTts;
 
-        next.modelPoolState = settings.modelPoolState;
-        next.modelPoolEnabled = settings.modelPoolEnabled;
         SharedPreferences.Editor editor = getSharedPreferences(PREFS, MODE_PRIVATE).edit();
         editor.putString("mode", next.mode);
         editor.putString("baseUrl", next.baseUrl);
@@ -16150,19 +18016,8 @@ public class MainActivity extends Activity {
         editor.putString("temperature", next.temperature);
         editor.putString("maxTokens", next.maxTokens);
         editor.putString("topP", next.topP);
-        editor.putString("ttsModel", next.ttsModel);
-        editor.putString("ttsVoice", next.ttsVoice);
 
-        editor.putString("asrBaseUrl", next.asrBaseUrl);
-        editor.putString("asrModel", next.asrModel);
-        editor.putString("asrApiKey", next.asrApiKey);
-        editor.putString("ttsBaseUrl", next.ttsBaseUrl);
-        editor.putString("ttsApiKey", next.ttsApiKey);
-        editor.putBoolean("useBailianAsr", next.useBailianAsr);
-        editor.putBoolean("useBailianTts", next.useBailianTts);
 
-        editor.putString("modelPoolState", next.modelPoolState);
-        editor.putBoolean("modelPoolEnabled", next.modelPoolEnabled);
         editor.putBoolean("enableThinking", next.enableThinking);
         editor.putBoolean("enableDeepThinking", next.enableDeepThinking);
         editor.putInt("thinkLevel5", next.thinkLevel);
@@ -16203,33 +18058,14 @@ public class MainActivity extends Activity {
         editor.putInt("searchMinGapSec", next.searchMinGapSec);
         editor.putInt("searchPerMinute", next.searchPerMinute);
         editor.putString("searchKeyPool", next.searchKeyPool);
-        editor.putBoolean("useTencentTts", next.useTencentTts);
-        editor.putString("tencentSecretId", next.tencentSecretId);
-        editor.putString("tencentSecretKey", next.tencentSecretKey);
-        editor.putString("tencentTtsVoice", next.tencentTtsVoice);
-        editor.putString("tencentTtsRegion", next.tencentTtsRegion);
-        editor.putInt("tencentTtsSpeed", next.tencentTtsSpeed);
-        editor.putString("ttsKeyPool", next.ttsKeyPool);
-        editor.putInt("ttsPoolCooldownSec", next.ttsPoolCooldownSec);
-        editor.putInt("ttsPoolDisableMin", next.ttsPoolDisableMin);
         editor.putInt("searchPoolCooldownSec", next.searchPoolCooldownSec);
 
-        editor.putString("doubaoAppId", next.doubaoAppId);
-        editor.putString("doubaoAccessKey", next.doubaoAccessKey);
-        editor.putString("doubaoApiKey", next.doubaoApiKey);
-        editor.putString("doubaoSpeakerId", next.doubaoSpeakerId);
-        editor.putBoolean("enableDoubaoTts", next.enableDoubaoTts);
-        editor.putBoolean("enableDoubaoAsr", next.enableDoubaoAsr);
 
         editor.putString("visionBaseUrl", next.visionBaseUrl);
         editor.putString("visionModel", next.visionModel);
         editor.putString("visionApiKey", next.visionApiKey);
         editor.putString("amapApiKey", next.amapApiKey);
         editor.putBoolean("visionUseMainModel", next.visionUseMainModel);
-        editor.putBoolean("useAliyunTts", next.useAliyunTts);
-        editor.putString("aliyunTtsBaseUrl", next.aliyunTtsBaseUrl);
-        editor.putString("aliyunTtsApiKey", next.aliyunTtsApiKey);
-        editor.putString("aliyunTtsModel", next.aliyunTtsModel);
         editor.putBoolean("personaDistillEnabled", next.personaDistillEnabled);
         editor.putString("personaModel", next.personaModel);
         editor.putString("personaBaseUrl", next.personaBaseUrl);
@@ -16257,6 +18093,9 @@ public class MainActivity extends Activity {
 
         if (groupChat != null) groupChat.setSettings(next);
 
+        // 让自动重试用最新配置（换了记忆模型/密钥后，下一轮重试就按新配置走）。
+        try { MemoryConsolidator.get(this, db).updateSettings(next); } catch (Throwable ignored) { }
+
         try {
             AmapHolder.init(this, next.amapApiKey);
             if (mapPanel != null) mapPanel.setApiKey(next.amapApiKey);
@@ -16276,82 +18115,8 @@ public class MainActivity extends Activity {
         toast("设置已保存");
     }
 
-    private void showDoubaoSpeakerPicker(View anchor) {
-        String[][] speakers = AppSettings.DOUBAO_SPEAKERS;
-        String current = isBlank(settings.doubaoSpeakerId) ? "zh_female_vv_uranus_bigtts" : settings.doubaoSpeakerId;
-        String[] items = new String[speakers.length];
-        int checked = 0;
-        for (int i = 0; i < speakers.length; i++) {
-            String id = speakers[i][0], name = speakers[i][1];
-            items[i] = id.equals(current) ? "● " + name + "（当前）" : "  " + name;
-            if (id.equals(current)) checked = i;
-        }
-        showStyledListPicker(anchor, "选择音色", items, null, checked,
-                which -> applyDoubaoSpeaker(speakers[which][0]));
-    }
 
-    private void applyDoubaoSpeaker(String speakerId) {
-        if (isBlank(speakerId)) return;
-        settings.doubaoSpeakerId = speakerId.trim();
-        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("doubaoSpeakerId", settings.doubaoSpeakerId).apply();
-        statusText.setText("音色已切换，试听中…");
-        toast("已切换音色，试听中");
-        String probeText = "你好，我是lin渊，这是我新的声音。";
-        File out = new File(getFilesDir(), "speaker_probe.mp3");
-        bgExecute(() -> {
-            try {
-                String path = AiClient.synthesize(settings, probeText, out);
-                runOnUiThread(() -> {
-                    if (isFinishing() || isDestroyed()) return;
-                    statusText.setText("试听中");
-                    playAudioFile(path, -1);
-                });
-            } catch (Exception e) {
-                out.delete();
-                runOnUiThread(() -> {
-                    if (isFinishing() || isDestroyed()) return;
-                    statusText.setText("该音色不可用：" + e.getMessage());
-                    toast("该音色不可用：" + e.getMessage());
-                });
-            }
-        });
-    }
 
-    private void probeDoubaoSpeakers(View anchor) {
-        if (isBlank(settings.doubaoAppId) || isBlank(settings.doubaoAccessKey)) {
-            toast("请先填写 Doubao 应用 ID 和 Access Key");
-            return;
-        }
-        final String[][] speakers = AppSettings.DOUBAO_SPEAKERS;
-        statusText.setText("正在探测音色…");
-        toast("正在逐个试合成探测音色，请稍等");
-        bgExecute(() -> {
-            final String[] labels = new String[speakers.length];
-            final boolean[] usable = new boolean[speakers.length];
-            for (int i = 0; i < speakers.length; i++) {
-                try {
-                    String err = AiClient.probeDoubaoSpeaker(settings, speakers[i][0]);
-                    usable[i] = (err == null);
-                    labels[i] = (err == null ? "✅ " : "❌ ") + speakers[i][1] + (err != null ? "（" + err + "）" : "");
-                } catch (Exception e) {
-                    usable[i] = false;
-                    labels[i] = "❌ " + speakers[i][1] + "（" + e.getMessage() + "）";
-                }
-            }
-            runOnUiThread(() -> {
-
-                if (isFinishing() || isDestroyed()) return;
-                statusText.setText("音色探测完成");
-                int usableCount = 0;
-                for (boolean u : usable) if (u) usableCount++;
-                showStyledListPicker(anchor, "可用音色 " + usableCount + "/" + speakers.length,
-                        labels, null, -1, which -> {
-                            if (usable[which]) applyDoubaoSpeaker(speakers[which][0]);
-                            else toast("该音色当前账号不可用");
-                        });
-            });
-        });
-    }
 
     private void testSearchService() {
         final String base = settingsSearchBaseUrl == null ? "" : settingsSearchBaseUrl.getText().toString().trim();
@@ -16644,10 +18409,7 @@ public class MainActivity extends Activity {
     private void updateSettingsHint() {
         StringBuilder sb = new StringBuilder();
         sb.append("OpenAI 兼容服务：填写 API 地址、模型名和 Key 即可使用。\n");
-        sb.append("语音：默认用火山引擎(Doubao) TTS，音色 ")
-                .append(isBlank(settings.doubaoSpeakerId) ? "zh_female_vv_uranus_bigtts" : settings.doubaoSpeakerId)
-                .append("（App 内已内置 AppId/AccessKey，可直接用）。\n");
-        sb.append("额度切换：代码 AppSettings.DOUBAO_PROFILES 内置第二套服务器账号（TTS+ASR 均可用），可轮换使用。\n");
+        sb.append("语音：语音合成用免费的 Edge-TTS（晓晓音色）；语音转文字用端上离线 SenseVoice，都不消耗付费额度。\n");
         sb.append(settings.visionUseMainModel
                 ? "图片识别：用主模型识图（图片直接发给 "
                         + (settings.chatModel == null || settings.chatModel.trim().isEmpty()
@@ -16757,10 +18519,26 @@ public class MainActivity extends Activity {
                 return toolOk(SubAgentRunner.jobsText());
             }
             if ("stop".equals(action)) {
+                // 回报**实际状态**，不是"我发过叫停"（用户 2026-10-20 要求：要有感知反馈）。
+                // 起因：助手说"已经叫停了"、实际没停 —— 那一轮它压根没调这个动作；而且旧回执
+                // 只给一个数字，就算调了它也无从知道到底停掉了谁、现在还剩什么。
+                java.util.List<SubAgentRunner.Job> before = SubAgentRunner.jobs();
                 int n = SubAgentRunner.stopJobs(who, false);
-                return toolOk(n == 0
-                        ? "现在没有在跑的子智能体活儿" + (who.isEmpty() ? "" : "（" + who + "）")
-                        : "已叫停 " + n + " 个在跑的活儿" + (who.isEmpty() ? "" : "（" + who + "）"));
+                StringBuilder sb = new StringBuilder();
+                sb.append(n == 0 ? "没有匹配的活儿可以叫停" : ("已发出叫停（" + n + " 个）"));
+                if (!who.isEmpty()) sb.append("，筛选：").append(who);
+                sb.append("。实际状态：\n");
+                boolean any = false;
+                for (SubAgentRunner.Job j : before) {
+                    if (j.sub == null) continue;
+                    if (!who.isEmpty() && !who.equals(j.sub.name) && !who.equals(j.sub.id)) continue;
+                    sb.append("· ").append(j.sub.name).append(" job ").append(j.id)
+                            .append(" → ").append(j.state).append("\n");
+                    any = true;
+                }
+                if (!any) sb.append("（没有匹配的活儿）\n");
+                sb.append("现在系统里的活儿：\n").append(SubAgentRunner.jobsText());
+                return toolOk(sb.toString());
             }
             if ("create".equals(action)) {
                 String nm = args.optString("name", "").trim();
@@ -16795,14 +18573,14 @@ public class MainActivity extends Activity {
                         pick = AsstProviderStore.byBaseUrl(this, panelBase);
                     }
                     if (pick == null) {
-                        return toolErr("要指定 provider 才能用助手服务商里的模型。可选的："
+                        return toolErr("要指定 provider 才能用子智能体服务商里的模型。可选的："
                                 + AsstProviderStore.namesText(this));
                     }
                     s.baseUrl = pick.baseUrl;
                     s.apiKey = pick.apiKey;
                     List<String> models = pick.modelList();
                     if (models.isEmpty()) {
-                        return toolErr("「" + pick.name + "」还没有模型列表，让用户先到「助手服务商」里补上，你不能自己编一个模型名");
+                        return toolErr("「" + pick.name + "」还没有模型列表，让用户先到「子智能体服务商」里补上，你不能自己编一个模型名");
                     }
                     if (!wantModel.isEmpty()) {
                         if (!models.contains(wantModel)) {
@@ -17148,7 +18926,8 @@ public class MainActivity extends Activity {
                 else if (AssistantMemory.STORE_EPISODE.equals(m.store)) episode += t;
                 else order += t;
             }
-            for (AppDatabase.MessageItem m : db.listMessagesInConversation(convId)) {
+            // 这个会话里的消息全是 asst=1；默认那个重载只查 asst=0，所以「这段对话」一直是 0
+            for (AppDatabase.MessageItem m : db.listMessagesInConversation(convId, true)) {
                 shortTerm += estimateTokens(m.content);
             }
         } catch (Throwable t) {
@@ -17191,7 +18970,7 @@ public class MainActivity extends Activity {
         List<AppDatabase.GmProvider> provs = db.listGmProviders();
         if (provs.isEmpty()) {
             showStyledConfirm("还没有服务商",
-                    "去「设置 → 群聊 → 服务商管理」里加一个服务商（地址 + 密钥 + 模型列表），"
+                    "去「设置 → 🏢 服务商」里加一个服务商（地址 + 密钥 + 模型列表），"
                             + "回来就能给这个助手选模型了。",
                     "知道了", false, null);
             return;
@@ -17217,7 +18996,7 @@ public class MainActivity extends Activity {
                     if (p == null) return;
                     List<String> models = p.modelList();
                     if (models.isEmpty()) {
-                        toast("这个服务商还没填模型列表，先去「服务商管理」补上");
+                        toast("这个服务商还没填模型列表，先去「设置 → 🏢 服务商」补上");
                         return;
                     }
                     int mcur = models.indexOf(modelOut[0]);
@@ -17232,6 +19011,12 @@ public class MainActivity extends Activity {
                 });
     }
 
+    /**
+     * 子智能体编辑弹窗的「服务商 / 模型」：清单来自**子智能体服务商**（原「助手服务商」，
+     * 2026-10-20 更名）。这套是给子智能体专用的：主助手建子智能体时从这里挑。
+     * 主助手自己用哪个大模型**不走这里** —— 加号面板那个按钮调的是 `showProviderModelPicker`
+     * （设置页的全局服务商，用户 2026-10-20 定；此前"助手独立一套"是更早一轮的要求，已反转）。
+     */
     void showAsstProviderModelPicker(final String[] modelOut, final String[] baseOut,
                                      final String[] keyOut, final Runnable onDone) {
         List<AsstProviderStore.Prov> provs = AsstProviderStore.list(this);
@@ -17245,9 +19030,9 @@ public class MainActivity extends Activity {
             provs = AsstProviderStore.list(this);
         }
         if (provs.isEmpty()) {
-            showStyledConfirm("还没有助手服务商",
-                    "这个助手只能用「主动式助手 → 设置 → 🏢 助手服务商」里的服务商，"
-                            + "跟设置里的那套是分开的。先去那里加一个（地址 + 密钥 + 模型列表）。",
+            showStyledConfirm("还没有子智能体服务商",
+                    "子智能体只能用「主动式助手 → 设置 → 🏢 子智能体服务商」里的服务商，"
+                            + "跟设置里的全局那套是分开的。先去那里加一个（地址 + 密钥 + 模型列表）。",
                     "知道了", false, null);
             return;
         }
@@ -17266,13 +19051,13 @@ public class MainActivity extends Activity {
                 if (p != null && baseOut[0].equals(p.baseUrl)) { cur = i; break; }
             }
         }
-        showStyledListPicker(null, "选择服务商（助手专用）",
+        showStyledListPicker(null, "选择服务商（子智能体专用）",
                 names.toArray(new String[0]), subs.toArray(new String[0]), cur, which -> {
                     AsstProviderStore.Prov p = ordered.get(which);
                     if (p == null) return;
                     List<String> models = p.modelList();
                     if (models.isEmpty()) {
-                        toast("这个服务商还没填模型列表，先去「助手服务商」补上");
+                        toast("这个服务商还没填模型列表，先去「子智能体服务商」补上");
                         return;
                     }
                     int mcur = models.indexOf(modelOut[0]);
@@ -17350,15 +19135,6 @@ public class MainActivity extends Activity {
         result.searchFreshness = pref(sp, "searchFreshness", d.searchFreshness);
         result.searchMinGapSec = sp.getInt("searchMinGapSec", d.searchMinGapSec);
         result.searchKeyPool = pref(sp, "searchKeyPool", d.searchKeyPool);
-        result.useTencentTts = sp.getBoolean("useTencentTts", d.useTencentTts);
-        result.tencentSecretId = pref(sp, "tencentSecretId", d.tencentSecretId);
-        result.tencentSecretKey = pref(sp, "tencentSecretKey", d.tencentSecretKey);
-        result.tencentTtsVoice = pref(sp, "tencentTtsVoice", d.tencentTtsVoice);
-        result.tencentTtsRegion = pref(sp, "tencentTtsRegion", d.tencentTtsRegion);
-        result.tencentTtsSpeed = prefInt(sp, "tencentTtsSpeed", d.tencentTtsSpeed);
-        result.ttsKeyPool = pref(sp, "ttsKeyPool", d.ttsKeyPool);
-        result.ttsPoolCooldownSec = prefInt(sp, "ttsPoolCooldownSec", d.ttsPoolCooldownSec);
-        result.ttsPoolDisableMin = prefInt(sp, "ttsPoolDisableMin", d.ttsPoolDisableMin);
         result.searchPoolCooldownSec = sp.getInt("searchPoolCooldownSec", d.searchPoolCooldownSec);
         result.searchPerMinute = sp.getInt("searchPerMinute", d.searchPerMinute);
         result.memoryPinnedNotes = pref(sp, "memoryPinnedNotes", d.memoryPinnedNotes);
@@ -17368,34 +19144,13 @@ public class MainActivity extends Activity {
         result.chatBaseUrl = pref(sp, "chatBaseUrl", d.chatBaseUrl);
         result.chatModel = pref(sp, "chatModel", d.chatModel);
         result.chatApiKey = pref(sp, "chatApiKey", d.chatApiKey);
-        result.asrBaseUrl = pref(sp, "asrBaseUrl", d.asrBaseUrl);
-        result.asrModel = pref(sp, "asrModel", d.asrModel);
-        result.asrApiKey = pref(sp, "asrApiKey", d.asrApiKey);
 
-        result.modelPoolState = sp.getString("modelPoolState", d.modelPoolState);
-        result.modelPoolEnabled = sp.getBoolean("modelPoolEnabled", d.modelPoolEnabled);
-        result.ttsBaseUrl = pref(sp, "ttsBaseUrl", d.ttsBaseUrl);
-        result.ttsModel = pref(sp, "ttsModel", d.ttsModel);
-        result.ttsVoice = pref(sp, "ttsVoice", d.ttsVoice);
-        result.ttsApiKey = pref(sp, "ttsApiKey", d.ttsApiKey);
-        result.useBailianAsr = sp.getBoolean("useBailianAsr", d.useBailianAsr);
-        result.useBailianTts = sp.getBoolean("useBailianTts", d.useBailianTts);
 
-        result.doubaoAppId = pref(sp, "doubaoAppId", d.doubaoAppId);
-        result.doubaoAccessKey = pref(sp, "doubaoAccessKey", d.doubaoAccessKey);
-        result.doubaoApiKey = pref(sp, "doubaoApiKey", d.doubaoApiKey);
-        result.doubaoSpeakerId = pref(sp, "doubaoSpeakerId", d.doubaoSpeakerId);
-        result.enableDoubaoTts = sp.getBoolean("enableDoubaoTts", d.enableDoubaoTts);
-        result.enableDoubaoAsr = sp.getBoolean("enableDoubaoAsr", d.enableDoubaoAsr);
 
         result.visionBaseUrl = pref(sp, "visionBaseUrl", d.visionBaseUrl);
         result.visionModel = pref(sp, "visionModel", d.visionModel);
         result.visionApiKey = pref(sp, "visionApiKey", d.visionApiKey);
         result.visionUseMainModel = sp.getBoolean("visionUseMainModel", d.visionUseMainModel);
-        result.useAliyunTts = sp.getBoolean("useAliyunTts", d.useAliyunTts);
-        result.aliyunTtsBaseUrl = pref(sp, "aliyunTtsBaseUrl", d.aliyunTtsBaseUrl);
-        result.aliyunTtsApiKey = pref(sp, "aliyunTtsApiKey", d.aliyunTtsApiKey);
-        result.aliyunTtsModel = pref(sp, "aliyunTtsModel", d.aliyunTtsModel);
         result.personaDistillEnabled = sp.getBoolean("personaDistillEnabled", d.personaDistillEnabled);
         result.personaModel = pref(sp, "personaModel", d.personaModel);
         result.personaBaseUrl = pref(sp, "personaBaseUrl", d.personaBaseUrl);
@@ -17435,76 +19190,7 @@ public class MainActivity extends Activity {
         try { return sp.getInt(key, fallback); } catch (Exception e) { return fallback; }
     }
 
-    private void testTencentTts() {
 
-        AppSettings probe = new AppSettings();
-        probe.useTencentTts = settingsTencentTtsSwitch == null || settingsTencentTtsSwitch.isChecked();
-        probe.tencentSecretId = settingsTencentSecretId == null ? ""
-                : settingsTencentSecretId.getText().toString().trim();
-        probe.tencentSecretKey = settingsTencentSecretKey == null ? ""
-                : settingsTencentSecretKey.getText().toString().trim();
-        probe.tencentTtsVoice = settingsTencentVoice == null ? "101006"
-                : settingsTencentVoice.getText().toString().trim();
-        probe.tencentTtsRegion = settingsTencentRegion == null ? "ap-guangzhou"
-                : settingsTencentRegion.getText().toString().trim();
-        try { probe.tencentTtsSpeed = (int) Double.parseDouble(settingsTencentSpeed.getText().toString().trim()); }
-        catch (Exception ignored) { probe.tencentTtsSpeed = 0; }
-
-        final String sample = "好的，我已经帮你把明天上午十点的会议记下来了。现在语音用的是腾讯云智言音色。";
-        toast("正在合成试听音频…");
-        bgExecute(() -> {
-            try {
-                File out = new File(getCacheDir(), "tts_tc_test.mp3");
-                String path = TencentTts.synthesize(probe.tencentSecretId, probe.tencentSecretKey,
-                        probe.tencentTtsRegion, probe.tencentTtsVoice, probe.tencentTtsSpeed, sample, out);
-                File f = new File(path);
-                runOnUiThread(() -> {
-                    toast("合成成功（" + f.length() + " 字节），正在播放");
-                    playAudioFile(f.getAbsolutePath(), -1L);
-                });
-            } catch (Exception e) {
-                String msg = String.valueOf(e.getMessage());
-                String hint = "";
-
-                if (msg.contains("AuthFailure")) {
-                    hint = "\n→ 密钥错误/被禁用：检查 SecretId 与 SecretKey 是否配对";
-                } else if (msg.contains("MissingParameter") || msg.contains("InvalidParameter")) {
-                    hint = "\n→ 参数问题（密钥本身是对的，别换密钥）";
-                } else if (msg.contains("FailedOperation") || msg.contains("未开通")) {
-                    hint = "\n→ 可能未开通语音合成服务，或未领免费资源包";
-                } else if (msg.contains("InvalidAction")) {
-
-                    hint = "\n→ 接口名/版本号不对（不是密钥问题）。正确应为 Action=TextToVoice、Version=2019-08-23";
-                }
-                final String finalHint = hint;
-                runOnUiThread(() -> toast("腾讯云 TTS 失败：" + msg + finalHint));
-            }
-        });
-    }
-
-    private void refreshTtsPoolStatus() {
-        if (ttsPoolStatus == null) return;
-        try {
-            TtsPool.refresh(settings);
-            int total = TtsPool.size();
-            if (total == 0) {
-                ttsPoolStatus.setText("池子为空 —— 当前使用上面配置的单个 TTS 账号。");
-                return;
-            }
-            int ready = TtsPool.readyCount();
-            int disabled = TtsPool.disabledCount();
-            StringBuilder sb = new StringBuilder();
-            sb.append("已加载 ").append(total).append(" 个密钥");
-            sb.append(" · 可立即使用 ").append(ready).append(" 个");
-            if (disabled > 0) sb.append(" · 已停用 ").append(disabled).append(" 个（额度用尽/鉴权失败）");
-            if (ready == 0 && disabled == total) {
-                sb.append("\n⚠️ 全部不可用，请补充新平台的密钥，或点「重试所有密钥」");
-            }
-            ttsPoolStatus.setText(sb.toString());
-        } catch (Exception e) {
-            ttsPoolStatus.setText("池状态读取失败：" + e.getMessage());
-        }
-    }
 
     private void updateVrStatusText() {
         if (vrStatusText == null) return;
@@ -18486,7 +20172,8 @@ public class MainActivity extends Activity {
         LinearLayout content = (LinearLayout) sv;
         try {
 
-            int[] entryIds = {R.id.memoryEntryButton, R.id.perceptionEntryButton, R.id.docsEntryButton,
+            // 感知树按钮 2026-10-17 搬去助手加号弹窗第三页，这里少了一个入口（5 → 4）。
+            int[] entryIds = {R.id.memoryEntryButton, R.id.docsEntryButton,
                     R.id.gmEntryButton, R.id.providerEntryButton};
             java.util.List<View> entries = new java.util.ArrayList<>();
             java.util.Set<View> claimed = new java.util.HashSet<>();
@@ -18515,7 +20202,7 @@ public class MainActivity extends Activity {
             View save = content.findViewById(R.id.saveSettingsButton);
             if (save != null && save.getParent() == content) claimed.add(save);
 
-            if (entries.size() < 5 || sections.size() < 5 || save == null) return;
+            if (entries.size() < 4 || sections.size() < 5 || save == null) return;
 
             java.util.List<View> others = new java.util.ArrayList<>();
             for (int i = 0; i < content.getChildCount(); i++) {
@@ -18958,6 +20645,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        unregisterDshReceiver();
 
         AutoReply.setUserInMainChat(false);
 
@@ -19029,6 +20717,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         sCurrent = new java.lang.ref.WeakReference<>(this);
+        registerDshReceiver();
         bindMemoryStoreBanner();
 
         AutoReply.setUserInMainChat(true);
@@ -19046,10 +20735,14 @@ public class MainActivity extends Activity {
         buildOrRefreshPhoneAwarenessUi();
 
         try { if (mapPanel != null) mapPanel.onResume(); } catch (Throwable ignored) { }
+
+        // 回前台就补一轮未整理的（含之前失败的），不用等 2 分钟计时器。
+        try { MemoryConsolidator.get(this, db).retrySweep(settings); } catch (Throwable ignored) { }
     }
 
     @Override
     protected void onDestroy() {
+        unregisterDshReceiver();
 
         try { if (browserPanel != null) browserPanel.destroy(); } catch (Throwable ignored) { }
 

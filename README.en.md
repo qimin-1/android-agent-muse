@@ -1,12 +1,12 @@
 # linyuan-muse
 
-The open-source edition of **lin渊** ("lin-yuan"): a native Android AI assistant that lives on your phone — not a web page, and no server of your own required. Once installed it is a resident AI that can listen, speak, read the screen, operate the phone, go online, and convene a whole room of experts for a discussion — plus a "proactive assistant" that schedules its own wake-ups to get work done.
+The open-source edition of **lin渊** ("lin-yuan"): a native Android AI assistant that lives on your phone — not a web page, and no server of your own required. Once installed it is a resident AI that can listen, speak, read the screen, operate the phone, go online, and convene a whole room of experts for a discussion — plus a "proactive assistant" that schedules its own wake-ups to get work done. Pair it with a **dsh** agent running on your computer and it can also hand work over to the PC and approve or reject the risky operations that agent wants to perform there.
 
 > Why the name: the early version was called "Voice Companion", but the app had long outgrown voice chat, and that name made anyone picking up the project file it away as a "voice-companion app". It was renamed **lin渊** on 2026-10-06.
 > The public release uses the name **linyuan-muse**; the app's display name on the phone stays **lin渊**.
 > The project folder, project name, source package (`com.linyuan.app`) and display name are all renamed. Only `applicationId` and the database/preferences file names keep their historical values, for **data compatibility** — see "Internal identifiers" below.
 
-Current version: `0.1.0` (minSdk 26 / targetSdk 35, ~74k lines of Java, **no androidx**).
+Current version: `0.1.0` (minSdk 26 / targetSdk 35, ~79k lines of Java across 96 source files, **no androidx**).
 
 [中文说明 → README.md](README.md)
 
@@ -57,30 +57,36 @@ Current version: `0.1.0` (minSdk 26 / targetSdk 35, ~74k lines of Java, **no and
 - **Input bar**: tapping "＋" rotates it into "×" and opens a two-page swipeable panel (page 2 holds the **gallery** and **scheduled tasks**). The 📷 button carries three attachments in one (camera / image / file); attachments can be previewed and withdrawn.
 - **Context-usage sheet**: it measures a **real request** along the actual send path (system prompt / memory / tools / conversation, in tokens) — the card and skeleton appear first, then the measured numbers.
 - Long conversations are compacted automatically; repeated-output degeneration is detected; reply latency and token usage are tracked.
+- **Search key pool**: fill in several "endpoint|key" lines and they are rotated with individual cooldowns, spreading concurrent searches across multiple keys. It loads at startup (you don't have to open the settings page first).
 - Conversation history: height-capped list (buttons can't be pushed off-screen), editable note badges, and an image gallery.
 
 ### Group discussion
 
 - **Role library**: experts / engineering roles / famous-minds / your own templates — pick any set to form a room. The discussion can search a **material pool** and a **user archive**; subagents can be pulled in to do work.
 - **Member management**: an admin (the AI side) can propose adding / removing members or changing their configuration; changes apply after you confirm.
-- **Four phases**: explore → deepen → converge → finalize, advanced automatically by the confirmation ratio of members.
+- **Four phases**: explore → deepen → converge → finalize, advanced automatically by the **confirmation ratio** of members (not by round count).
+- **Convergence ends it**: there is no round cap — the discussion runs until every member confirms. It also counts as converged if 90% have confirmed and the rest stay silent for two consecutive rounds.
 - **Budget guard**: default 1,000,000-token context budget; at 95% the discussion is forced to wrap up (it suggests exporting the plan and opening a new room).
-- **Goal mode**: run unlimited rounds (cap 9999) until every member confirms.
-- Questions that need your call are collected in one place; the whole discussion can be **exported as a plan document** into the app's document library.
+- **Message numbering `#N`**: every message is numbered so the AI can cite or look one up by number.
+- **Question sheet**: questions that need your call accumulate into one table; you answer them inline and tap "✓ save and continue" to resume the discussion.
+- **Stop / resume at any time** — the button sits in the bottom toolbar of the input row; leaving the group screen lets the discussion **keep running in the background** (foreground service + wake lock) and it notifies you when done.
+- Each role can have its own thinking level, and multiple roles can be set in one batch.
+- The whole discussion can be **exported as a plan document** into the app's document library.
 
 ### Tools (the AI calls them as needed)
 
-**90 tools** in total, handed out per scenario rather than all at once:
+**93 tools** in total, handed out per scenario rather than all at once:
 
 | Scenario | Tools | Categories |
 | --- | --- | --- |
-| Main chat | 56 | system control 16, in-app browser 8, Amap 9, communications 5, files/photos/calendar 5, tasks 3, image generation 2, memory & history 4, group chat 2, web 2 |
-| Group chat · admin | 22 | expert library, member proposals, discussion / plans / usage / progress, error retries, archives, web |
+| Main chat | 58 (59 when a PC is paired) | system control, in-app browser 8, Amap 9, communications, files/photos/calendar, tasks, image generation, memory & history, group chat, web, perception lookups (read-only) |
+| Group chat · admin | 20 | expert library, member proposals, discussion / plans / usage / progress, error retries, archives, web |
 | Group chat · member | up to 13 | questions, agreements & convergence, material pool, user archive, reports, pulling in experts |
-| Assistant panel / subagents | up to 61 | the whole main-chat set filtered by a grant list (59 by default) + 2 subagent tools |
-| Unattended runs | 6–8 | scheduling, memory writing, perception, history lookups (no hands-on tools) |
+| Assistant panel | up to 50 | whatever you granted in the panel, plus the two dispatch / manage tools |
+| Subagents | 2 by default, up to 51 grantable | defaults to web search and page fetching; the rest is opt-in |
+| Scheduled tasks / self-activation | **the same set as the assistant panel** | ⚠️ nothing is stripped: a scheduled wake-up has the same capabilities as talking face-to-face, hands-on accessibility tools included (see "Current limits") |
 
-Covered: flashlight / volume / brightness / DND / alarms / media, launching and stopping apps, accessibility automation (tap, swipe, back, read screen, clipboard, typing), tap-script recording and replay, screenshots, contacts CRUD, phone calls, SMS send/read, call log, file browsing and editing, photos, calendar read/write, the in-app browser (open / search / click / type / read article / list links / back / close), Amap (find places / routes / navigation / locate / traffic & satellite layers / weather), image generation, web search and page fetching, memory and history search.
+Covered: flashlight / volume / brightness / DND / alarms / media, launching and stopping apps, accessibility automation (tap, swipe, back, read screen, clipboard, typing), tap-script recording and replay, screenshots, contacts CRUD, phone calls, SMS send/read, call log, file browsing and editing, photos, calendar read/write, the in-app browser (open / search / click / type / read article / list links / back / close), Amap (find places / routes / navigation / locate / traffic & satellite layers / weather), image generation, web search and page fetching, memory and history search, and PC hand-off (handing work to a **dsh** agent on your computer — see below).
 
 ### Memory and knowledge
 
@@ -97,21 +103,36 @@ Covered: flashlight / volume / brightness / DND / alarms / media, launching and 
 - When injected into context it carries **only the title skeleton** (`#id` plus indentation per line); the AI fetches the body by id with the `perception` tool — cheap in tokens, and irrelevant content never pollutes the conversation.
 - A built-in "Perception Archive Universal Framework" node seeds the skeleton.
 
-### Voice
+### Voice (since 2026-10-20: recognition is fully offline, synthesis is Edge-TTS only)
 
 - **Call**: tap "📞 Call" at the bottom for a **hands-free continuous call** (no push-to-talk) with automatic voice-activity segmentation; tap again to hang up. In a call the AI **speaks its reply automatically** (streamed), and you can **interrupt** it simply by talking.
 - Replies outside a call are **not synthesized automatically**: tap the play button on a bubble to synthesize; the audio is cached, so a second tap costs nothing.
-- **Speech recognition**: microphone audio goes to the speech service you configure (an Aliyun Bailian / DashScope ASR channel). The Volcano/Doubao ASR branches remain in the code but are currently **disabled** (off by default, entry hidden).
-- **Multi-channel TTS fallback**: Doubao bidirectional streaming → Tencent Cloud → Aliyun model pool → Aliyun key pool → single-account → generic; any level failing drops to the next, so a dead channel doesn't mean silence.
+- **Speech recognition is fully on-device**: sherpa-onnx + **SenseVoice Small** (model under `app/src/main/assets/sensevoice/`). Audio never leaves the phone, needs no network and burns no quota; Chinese output comes with punctuation. Measured on an older device: ~0.7 s cold model load, ~0.2 s per recognition.
+- **Speech synthesis is Edge-TTS only** (Microsoft Edge's "read aloud" WebSocket interface), default voice `zh-CN-XiaoxiaoNeural` at 1.5× rate.
+- ⚠️ **Both paths fail loudly instead of degrading silently**: if recognition finds nothing it raises an error rather than quietly falling back to some cloud service and spending your quota.
+- ⚠️ Edge-TTS is an **unofficial interface**: when Microsoft rotates the signing algorithm it stops working, and the app will say so explicitly ("signature or version expired") — updating `EdgeTtsDrm` or the Chromium version in `SEC_MS_GEC_VERSION` is then required.
 - **On-device voiceprint** (off by default): sherpa-onnx + CAM++ (`app/src/main/assets/voiceprint.onnx`), fully local, audio never uploaded. When enabled, a call first checks "is this the owner's voice" and ignores other segments (if the model or analysis errors out, audio is let through — it will never lock you out).
-- **Free quota pools**: CosyVoice 10k characters/month, Sambert 30k characters/month, restored automatically across months; the key pool rotates and disables a failing key for 30 minutes; dates are network-time-verified (so changing the phone clock can't farm quota).
+- **On-device screen wake**: if the screen is off when a scheduled task or self-activation fires, the app lights it up first (`ScreenWake`) so the screen-operator subagent can work. **It gives up on a secure (password-protected) lock screen rather than guessing a password.**
+
+### PC hand-off (pairing with a dsh agent on your computer)
+
+The phone can pair with a **dsh** agent running on your computer. After that you can hand tasks to the PC from the main chat, watch them run, and **approve or reject the risky operations the PC-side agent wants to perform**.
+
+- **Pairing**: "💻 connect to PC" in the main chat's "＋" panel → scan the QR code on the dsh settings page (or paste the pairing string by hand). The computer shows an "allow" prompt; approving it there completes pairing. The device token is stored encrypted with AndroidKeyStore (AES-GCM) and never logged.
+- **Your QR code decides the server**: both the base URL and the pairing code live inside the `dsh1://pair?u=...&c=...` string, so **the app bundles no server at all** (the public build leaves the default address empty). Point it at whichever server you like.
+- **Once connected**: a low-priority persistent notification shows the link state (connected / reconnecting / pairing revoked); task completion, cancellation and failure on the PC each raise a notification.
+- **Approval of risky operations**: before running a sensitive tool, the PC-side agent sends an approval request. The phone shows a **full-screen approval page** (tool name, human-readable reason, raw arguments) and also offers "✅ allow once / ⛔ reject" buttons right in the notification. Requests are **valid for 30 minutes and time out as a rejection**; approval is one-shot and the permission is withdrawn when the task ends.
+- **Remote control of the PC agent**: check its status, list and switch models / presets, inspect plugins and settings.
+
+> The computer side must run a service exposing `/companion/public/pair/*` and `/companion/ws`. This repository contains **only the phone client, not the server implementation**.
 
 ### Proactive assistant and automation
 
 - **Proactive assistant**: the top entry on the settings page, a panel built like the main chat but with its own model, thinking level, role prompt and memory (stored under the `assistant_panel` preferences, isolated from the main chat). It has a "📊 usage" button (token report) and three real attachment actions (camera / gallery / file).
-- **Scheduled self-activation**: the assistant can schedule its own wake-ups (`schedule_self`; minimum 5 minutes, maximum 15 days, at most one every 5 minutes). Unattended runs only get scheduling, memory, perception and history tools — no hands-on tools.
+- **Scheduled self-activation**: the assistant can schedule its own wake-ups (`schedule_self`; minimum 5 minutes, maximum 15 days, at most one every 5 minutes). ⚠️ **Unattended runs do not get a reduced tool set** — they use exactly the grant list you configured in the assistant panel, so a scheduled wake-up *is* able to act on the phone (accessibility taps, screenshots and so on). Only schedule work you trust.
 - **Subagents**: create named subagents, each with its own granted tools, context and thinking level; the main chat or assistant dispatches work with `call_subagent` and the subagent reports back. Built-in subagents cannot be modified.
-- **Scheduled tasks**: AlarmManager exact alarms (falling back automatically if the exact-alarm permission is denied), with edit / pause / resume / delete; results are written back into the conversation and a notification is posted if enabled.
+- **Scheduled tasks**: AlarmManager exact alarms (falling back automatically if the exact-alarm permission is denied), with edit / pause / resume / delete; results are written back into the conversation and a notification is posted if enabled. If the screen is off when a task fires, it is woken first (see the screen-wake note under "Voice").
+- **Time awareness**: the main chat, every group-chat role, and the summary / export prompts all receive the **current date and time** (to the minute, read live from the system clock).
 - **WX auto-reply** (WX = the widely-used messenger app; used throughout this document): input bar "＋" panel page 2 → ⏰ scheduled tasks → "📱 WX auto-reply". Supports daily or weekday time windows (crossing midnight, e.g. Mon & Wed 23:00–03:00, with a live preview in the form), a master switch and per-window pause. It injects user memory / AI self-notes / entities / knowledge-base snippets (not the assistant's memory set). The prompt does one thing only — reply to WX messages: anything uncertain or sensitive (money, promises, privacy, arguments) is left unanswered, and it never makes commitments on your behalf.
 - **Accessibility automation**: the AI can simulate taps, swipes, back / home / notifications / recents, read the screen, write the clipboard, type text and take screenshots. "Tap script" lets you tap coordinates on a full-screen recording overlay, drag and undo, then have `tap_script` replay it.
 - **Phone-awareness tools**: location, weather, step count, battery and system status, notifications, usage time.
@@ -143,15 +164,19 @@ Install on a connected phone:
 adb install -r app\build\outputs\apk\debug\app-debug.apk
 ```
 
-**Dependencies.** The repo ships `sherpa-onnx-1.13.6-slim.aar` (Apache-2.0). The Amap (Gaode) navigation SDK (`amap-navi-map-loc-search-11.3.100.jar`, ~106 MB) is **proprietary and its licence does not allow redistribution**, so download it yourself from the [Amap open platform](https://lbs.amap.com/) and put it in `app/libs/` (see `app/build.gradle` for the exact file name and version). The Amap key is configured at runtime in the app's settings, never in source.
+**Dependencies (three).** (1) The repo ships `sherpa-onnx-1.13.6-slim.aar` (Apache-2.0) — nothing to do. (2) The Amap (Gaode) navigation SDK (`amap-navi-map-loc-search-11.3.100.jar`, ~106 MB) is **proprietary and its licence does not allow redistribution**, so download it yourself from the [Amap open platform](https://lbs.amap.com/) and put it in `app/libs/` (see `app/build.gradle` for the exact file name and version). The Amap key is configured at runtime in the app's settings, never in source. (3) The **SenseVoice offline model (~239 MB) is not shipped** — it exceeds GitHub's 100 MB per-file limit, and `.gitignore` excludes `app/src/main/assets/sensevoice/`. To use offline speech recognition, download the SenseVoice Small int8 ONNX model and its token list yourself and place them at `app/src/main/assets/sensevoice/model.int8.onnx` and `.../tokens.txt`. **The build works without it** — call transcription just reports "offline model not ready".
+
+> Packaging note: `app/build.gradle` disables aapt compression for `.onnx` (`aaptOptions { noCompress 'onnx' }`). Without it the 239 MB model is compressed into the APK and both packaging and installation take about twice as long.
 
 ## Configuring the AI
 
 **Two ways: fill it in on the settings page, or just tell the AI.**
 
-Settings-page UI (under *Settings → ② Model & API*): speech synthesis (Doubao / Tencent Cloud, with a key pool and voice preview), Embedding, image recognition (Vision), built-in maps (Amap, including the signing SHA1). Under *Settings → ① Basic switches → Web search* you'll find the search endpoint, key, key pool and rate limits.
+Settings-page UI (under *Settings → ② Model & API*): Embedding, image recognition (Vision), built-in maps (Amap, including the signing SHA1). Under *Settings → ① Basic switches → Web search* you'll find the search endpoint, key, key pool and rate limits.
 
-**Core items such as the chat model, ASR and image generation deliberately have no UI** — just tell the AI "set the image endpoint and key to xxx" and it writes them through `app_control(set_setting)`; `get_settings` reads them back for verification. Writable keys include: LLM (`api_key` / `model` / `base_url` / `system_prompt` / `max_tokens` / `temperature` / `top_p`), toggles (thinking / memory / web), TTS, ASR, Embedding, search (including `search_key_pool`), image generation (`image_base_url` / `image_model` / `image_key_pool` / `image_concurrency`) and the Amap key. **Deletions are impossible for the AI** — conversations, memories and settings can only be deleted by you, by hand.
+**Core items such as the chat model and image generation deliberately have no UI** — just tell the AI "set the image endpoint and key to xxx" and it writes them through `app_control(set_setting)`; `get_settings` reads them back for verification. Writable keys include: LLM (`api_key` / `model` / `base_url` / `system_prompt` / `max_tokens` / `temperature` / `top_p`), toggles (thinking / memory / web), Embedding, search (including `search_key_pool`), image generation (`image_base_url` / `image_model` / `image_key_pool` / `image_concurrency`) and the Amap key. **Deletions are impossible for the AI** — conversations, memories and settings can only be deleted by you, by hand.
+
+> **Speech has no configurable keys at all**: recognition is on-device and synthesis is fixed to Edge-TTS, so neither needs an endpoint or a key (the cloud speech channels were removed entirely on 2026-10-20).
 
 You need at least one chat model (Aliyun Bailian / Volcano Ark / any OpenAI-compatible service):
 
@@ -159,9 +184,9 @@ You need at least one chat model (Aliyun Bailian / Volcano Ark / any OpenAI-comp
 - Volcano Ark: base `https://ark.cn-beijing.volces.com/api/v3`, model = the endpoint ID you created in the console
 - OpenAI-compatible: the service's compatible base URL, model name and API key
 
-Everything else is optional and simply unavailable when left blank: vector search needs an Embedding key (the address and model already default to the public SiliconFlow + `Qwen/Qwen3-Embedding-0.6B`, but you must supply the key); memory consolidation can use its own model (blank = the main chat model); call transcription uses Aliyun Bailian ASR; search and image generation each need an "endpoint + key" pool.
+Everything else is optional and simply unavailable when left blank: vector search needs an Embedding key (the address and model already default to the public SiliconFlow + `Qwen/Qwen3-Embedding-0.6B`, but you must supply the key); memory consolidation can use its own model (blank = the main chat model); search and image generation each need an "endpoint + key" pool.
 
-API keys are stored only in the app's private preferences file (inside the app sandbox, **with no extra encryption**) and never written into source; the phone data collected by "perception records" is additionally encrypted at rest with a system key (AndroidKeyStore, AES-GCM). **The public build ships with the built-in search / image key pools emptied** — supply your own endpoint and key; without a key the relevant tool simply reports "not configured" and nothing else breaks.
+API keys are stored only in the app's private preferences file (inside the app sandbox, **with no extra encryption**) and never written into source; the phone data collected by "perception records", and the PC-pairing token, are additionally encrypted at rest with a system key (AndroidKeyStore, AES-GCM). **The public build ships with the built-in search / image key pools emptied** — supply your own endpoint and key; without a key the relevant tool simply reports "not configured" and nothing else breaks.
 
 ## Internal identifiers (what was renamed, and what was **deliberately** kept)
 
@@ -181,9 +206,12 @@ New images are saved to `Pictures/lin渊/`; images in the old `Pictures/VoiceCom
 
 ## Current limits
 
-- **Not WebRTC full-duplex audio.** A call is turn-based: voice-activity segmentation → recognition → streamed answer → streamed speech. Latency is not that of Doubao/ChatGPT-style continuous audio. Reaching that would mean integrating a vendor's realtime voice SDK or a WebSocket/WebRTC interface.
-- **No keys are bundled.** Chat, search, image generation, speech, embeddings and maps all need your own configuration; anything unconfigured reports itself as unavailable rather than pretending to work.
-- **Speech recognition depends on the service you configure**; the Volcano/Doubao ASR branches are currently disabled, and call transcription goes through the DashScope channel.
+- **Not WebRTC full-duplex audio.** A call is turn-based: voice-activity segmentation → offline recognition → streamed answer → streamed speech. Latency is not that of Doubao/ChatGPT-style continuous audio. Reaching that would mean integrating a vendor's realtime voice SDK or a WebSocket/WebRTC interface.
+- **No keys are bundled.** Chat, search, image generation, embeddings and maps all need your own configuration (speech needs none); anything unconfigured reports itself as such.
+- ⚠️ **When the API call fails, the main chat inserts a canned local reply.** If the chat model call fails (network down / wrong key / quota exhausted) the app puts a **hard-coded fallback line** into the conversation — not something the model generated — while the status line shows `⚠️ request failed: <reason>` and a toast says "AI interface failed, used a local demo reply". It **does tell you plainly that this was not the model**; but that line stays in the conversation history as an assistant message, so don't mistake it later for a real answer.
+- ⚠️ **Unattended runs are not a "reduced-privilege mode"**: scheduled tasks and self-activation use exactly the tool grants you configured in the assistant panel, hands-on accessibility tools included. To limit what they can do, un-grant those tools in the assistant panel.
+- **Offline speech recognition needs the model downloaded first**: the repo does not contain the 239 MB SenseVoice model (over GitHub's per-file limit), so without it you only get text chat.
+- **Edge-TTS is an unofficial interface**: it stops working when Microsoft rotates the signing algorithm (it will report the failure explicitly rather than silently going mute).
 - **The document library only reads text-based PDFs and plain text** — no docx, no scanned documents, no text-in-images.
 - **Android only** (minSdk 26, developed on ColorOS), no iOS or desktop version.
 - **Token-hungry features deserve supervision**: group discussions, the proactive assistant and unattended tasks keep spending quota. Group chat has a 95% budget stop; the others have no hard cap.
@@ -192,7 +220,7 @@ New images are saved to `Pictures/lin渊/`; images in the old `Pictures/VoiceCom
 ## Development conventions
 
 - **Framework-only project**: `android.useAndroidX=false`; androidx dependencies are not allowed (Markdown is span-ified by hand with commonmark, and FileProvider is home-grown).
-- **Dependencies are local jars/aars**: Amap SDK and sherpa-onnx, not from Maven (the Amap jar must be downloaded as described above).
+- **Dependencies come in two kinds**: local jars/aars (Amap SDK, sherpa-onnx) plus a few **Maven packages that don't drag in androidx** — `kotlin-stdlib` (needed by sherpa-onnx), `commonmark` (Markdown rendering), `okhttp` (Edge-TTS WebSocket), `zxing core` (pairing QR decoding). Before adding a Maven dependency, check that it does not pull androidx in.
 - **No unit tests**: verification = successful build + real-device testing.
 - **Development logs stay out of the repo**: internal development logs and troubleshooting handbooks are the author's private documents and are not distributed; code changes are documented by the commit history.
 
@@ -213,5 +241,6 @@ Most of the built-in group-chat role prompts (engineering roles, famous-minds, e
 - The key difference from GPL (section 13): **even if you only run it as a network service for others without distributing a single byte, you must offer the complete source to your users**;
 - Commercial use is not forbidden, but commercial users are bound by the same "must stay open" rule.
 
-> Third-party components shipped in this repo: sherpa-onnx (Apache-2.0), commonmark (BSD-2-Clause), kotlin-stdlib (Apache-2.0), and the on-device voiceprint model voiceprint.onnx (3D-Speaker CAM++, distributed via sherpa-onnx, Apache-2.0; see [CREDITS.md](CREDITS.md)).
-> The Amap SDK is proprietary and is not distributed with this repo (download it yourself; it is additionally governed by Amap's own terms).
+> Third-party components shipped in this repo: sherpa-onnx (Apache-2.0), commonmark (BSD-2-Clause), kotlin-stdlib (Apache-2.0), okhttp (Apache-2.0), zxing core (Apache-2.0), and the on-device voiceprint model voiceprint.onnx (3D-Speaker CAM++, distributed via sherpa-onnx, Apache-2.0); see [CREDITS.md](CREDITS.md).
+> **Not shipped**: the Amap SDK (proprietary — download it yourself; it is additionally governed by Amap's own terms) and the SenseVoice Small offline model (download it yourself).
+> Speech synthesis uses Microsoft Edge's "read aloud" **unofficial interface** (not authorised by Microsoft and liable to stop working at any time); the implementation follows the public `edge-tts` community work.

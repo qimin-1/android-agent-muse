@@ -10,6 +10,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -33,12 +34,44 @@ public class BrowserPanel {
         dlogStatic(activity, msg);
     }
 
+    /**
+     * 把关键步骤写进文件（2026-10-18 加）。
+     * 为什么：ColorOS 的 logcat 几十秒就被清空，登录记忆这条链路的失败
+     * 在日志里完全看不到（设备上的既有教训）。写文件才查得动。
+     */
+    void dbg(String msg) {
+        try {
+            java.io.File f = new java.io.File(activity.getApplicationContext().getFilesDir(),
+                    "web_login_debug.txt");
+            if (f.length() > 200000) f.delete();
+            java.io.FileWriter w = new java.io.FileWriter(f, true);
+            w.write(new java.text.SimpleDateFormat("MM-dd HH:mm:ss", java.util.Locale.CHINA)
+                    .format(new java.util.Date()) + "  " + msg + "\n");
+            w.close();
+        } catch (Throwable ignored) { }
+    }
+
     private final Activity activity;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private FrameLayout panel;
     private WebView web;
     private ProgressBar progress;
     private TextView statusText;
+
+    // ==== 网页登录账号记忆（2026-10-18 用户要求）====
+    // 为什么自己实现：WebSettings.setSavePassword 自 API 18 起废弃、且在该版本以上不再弹
+    // 保存密码框；现代 Android 把这件事交给系统自动填充，而本机（ColorOS）的「密码本」实测
+    // 接管不了我们这个 WebView（登录成功、无保存提示、重开无预填）。所以只能在 App 自己做：
+    //   · 页面出现可见的登录表单时，装一个 submit/click 钩子，把账号密码交给原生；
+    //   · 原生按**当前页面 URL 的 host** 归属、用 SecretBox 加密后落 web_logins 表；
+    //   · 下次再打开这个站点，底部浮一条「🔑 用「xxx」登录」，点一下就把账号密码填进表单
+    //     （不自动提交 —— 用户自己点页面上的登录按钮，跟正常浏览器一样）。
+    //
+    // 安全边界：JavascriptInterface 只暴露 save（只写不读），host 由原生在调用时用
+    // web.getUrl() 取，页面无法冒充别的站点，也读不回已存的密码。
+    private TextView loginBar;
+    private volatile String loginHost = "";
+    private AppDatabase loginDb;
 
     private BrowserIslandView island;
     private volatile boolean visible = false;
@@ -137,6 +170,28 @@ public class BrowserPanel {
         ws.setSupportMultipleWindows(false);
         ws.setJavaScriptCanOpenWindowsAutomatically(false);
         ws.setUserAgentString(ws.getUserAgentString());
+
+        // 表单/密码保存（2026-10-18 用户要求）。这两行**实测无效**，留着只是无害的显式声明：
+        //  · setSavePassword 自 API 18 起废弃，且在该版本以上不再弹"保存密码"框；
+        //  · 现代 Android 把这件事交给系统自动填充服务，而本机的「密码本」
+        //    （com.coloros.codebook）实测接管不了我们的 WebView
+        //    （在 saucedemo.com 完整登录过：无保存提示、重开无预填、app_webview 里搜不到）。
+        // 所以真正的"记住密码"由本类自己实现：见下面的 LoginBridge + 底部预填条。
+        // （WebViewDatabase.setFormDataSaved 在 API 35 已移除，这里不调用。）
+        try {
+            ws.setSaveFormData(true);
+            ws.setSavePassword(true);
+            dlog("表单/密码保存已开启（saveFormData/savePassword）");
+        } catch (Throwable t) {
+            dlog("开启表单/密码保存失败（不影响浏览）: " + t);
+        }
+
+        try {
+            web.addJavascriptInterface(new LoginBridge(), "vcLogin");
+        } catch (Throwable t) {
+            dlog("注册登录账号 JS 桥失败（不影响浏览）: " + t);
+        }
+
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
@@ -156,6 +211,7 @@ public class BrowserPanel {
                     progress.setProgress(5);
                 }
                 pageLoading = true;
+                hideLoginBar();
 
                 ui.post(() -> {
                     if (statusText != null) {
@@ -213,6 +269,10 @@ public class BrowserPanel {
                 ui.post(() -> {
                     if (statusText != null) statusText.setVisibility(View.GONE);
                 });
+
+                // 页面加载完了：看看有没有登录表单，有已存账号就浮出预填条。
+                // 注意要放到别的线程 —— evalSync 会阻塞等回调，在主线程上会卡住 UI。
+                startLoginDetect();
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
@@ -270,6 +330,23 @@ public class BrowserPanel {
         blp.setMargins(dp(10), 0, 0, dp(14));
         panel.addView(back, blp);
 
+        loginBar = new TextView(activity);
+        loginBar.setTextSize(12f);
+        loginBar.setTextColor(color(R.color.text));
+        loginBar.setBackgroundResource(R.drawable.btn_secondary);
+        loginBar.setPadding(dp(14), dp(8), dp(14), dp(8));
+        loginBar.setSingleLine(true);
+        loginBar.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        loginBar.setAlpha(0.94f);
+        loginBar.setVisibility(View.GONE);
+        loginBar.setOnClickListener(v -> fillSavedLoginAsync());
+        loginBar.setOnLongClickListener(v -> { confirmForgetLogin(); return true; });
+        FrameLayout.LayoutParams glp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        glp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+        glp.setMargins(dp(60), 0, dp(60), dp(16));
+        panel.addView(loginBar, glp);
+
         ViewGroup rootContent = (ViewGroup) activity.findViewById(android.R.id.content);
 
         rootContent.addView(panel, new FrameLayout.LayoutParams(
@@ -279,6 +356,228 @@ public class BrowserPanel {
         setTouchable(false);
         dlog("ensurePanel done: idx=" + rootContent.indexOfChild(panel)
                 + " sib=" + rootContent.getChildCount() + " parentOk=" + (panel.getParent() == rootContent));
+    }
+
+    private AppDatabase loginDb() {
+        if (loginDb == null) {
+            try { loginDb = new AppDatabase(activity.getApplicationContext()); }
+            catch (Throwable ignored) { }
+        }
+        return loginDb;
+    }
+
+    /** JS 桥：页面提交登录表单时把账号密码交过来。**只写不读**。 */
+    private class LoginBridge {
+        @JavascriptInterface
+        public void save(String json) {
+            dbg("LoginBridge.save 被调用 json长度=" + (json == null ? -1 : json.length()));
+            try {
+                if (json == null || json.length() > 4000) return;
+                org.json.JSONObject o = new org.json.JSONObject(json);
+                final String u0 = o.optString("u", "");
+                final String p0 = o.optString("p", "");
+                dbg("  解析：用户名长度=" + u0.length() + " 密码长度=" + p0.length());
+                if (p0.isEmpty() || p0.length() > 512) return;
+                final String u = u0.length() > 256 ? u0.substring(0, 256) : u0;
+
+                // host 由原生取（不信页面报的），且必须回到主线程读 WebView 的当前地址
+                ui.post(() -> {
+                    final String host = AppDatabase.hostOf(currentUrlSafe());
+                    dbg("  当前地址=" + currentUrlSafe() + " → host=" + host);
+                    if (host.isEmpty()) return;
+                    Thread t = new Thread(() -> {
+                        try {
+                            AppDatabase d = loginDb();
+                            long row = d == null ? -1 : d.saveWebLogin(host, u, p0);
+                            dbg("  写库结果 rowId=" + row);
+                            dlog("登录账号已保存 host=" + host
+                                    + " 用户名=" + (u.isEmpty() ? "(空)" : "(有)")
+                                    + " 密码长度=" + p0.length());
+                            ui.post(() -> Toast.makeText(activity,
+                                    "已记住 " + host + " 的登录账号（加密存在本机）",
+                                    Toast.LENGTH_SHORT).show());
+                        } catch (Throwable ex) {
+                            dbg("  保存失败: " + ex);
+                            dlog("保存登录账号失败: " + ex);
+                        }
+                    }, "vc-login-save");
+                    t.setDaemon(true);
+                    t.start();
+                });
+            } catch (Throwable t) {
+                dbg("  解析失败: " + t);
+                dlog("解析登录表单数据失败: " + t);
+            }
+        }
+    }
+
+    private String currentUrlSafe() {
+        try { return web == null ? "" : web.getUrl(); } catch (Throwable t) { return ""; }
+    }
+
+    private void startLoginDetect() {
+        try {
+            Thread t = new Thread(this::detectLoginForm, "vc-login-detect");
+            t.setDaemon(true);
+            t.start();
+        } catch (Throwable ignored) { }
+    }
+
+    private void hideLoginBar() {
+        ui.post(() -> { if (loginBar != null) loginBar.setVisibility(View.GONE); });
+    }
+
+    private void showLoginBar(final String who) {
+        ui.post(() -> {
+            if (loginBar == null) return;
+            loginBar.setText("🔑 用「" + who + "」登录");
+            loginBar.setVisibility(View.VISIBLE);
+        });
+    }
+
+    /**
+     * 检测当前页面有没有可见的登录表单；顺手装好"提交时把账号密码交过来"的钩子。
+     * 有表单 + 这个站点存过账号 → 浮出预填条。**必须在非主线程调用**（evalSync 会阻塞）。
+     */
+    private void detectLoginForm() {
+        if (web == null) return;
+        final String host = AppDatabase.hostOf(lastUrl == null ? "" : lastUrl);
+        final String js = "(function(){try{"
+                + "function vis(el){var r=el.getBoundingClientRect();"
+                + "if(r.width<1||r.height<1)return false;var s=getComputedStyle(el);"
+                + "return s.visibility!=='hidden'&&s.display!=='none'&&s.opacity!=='0';}"
+                + "var all=document.querySelectorAll('input'),pws=[],users=[];"
+                + "for(var i=0;i<all.length;i++){var el=all[i];if(el.disabled||!vis(el))continue;"
+                + "var t=(el.type||'text').toLowerCase();"
+                + "if(t==='password')pws.push(el);"
+                + "else if(t==='text'||t==='email'||t==='tel')users.push(el);}"
+                + "if(!pws.length)return 'none';"
+                + "var pw=pws[0],u=null,scope=pw.form?pw.form.querySelectorAll('input'):all;"
+                + "for(var j=0;j<scope.length;j++){var el=scope[j];var t=(el.type||'text').toLowerCase();"
+                + "if(t==='password'){if(el===pw)break;continue;}"
+                + "if((t==='text'||t==='email'||t==='tel')&&vis(el))u=el;}"
+                + "if(!u&&users.length)u=users[0];"
+                + "window.__vcLoginPw=pw;window.__vcLoginUser=u;"
+                + "if(!window.__vcLoginHook){window.__vcLoginHook=1;"
+                + "var grab=function(){try{var uv=window.__vcLoginUser?window.__vcLoginUser.value:'';"
+                + "var pv=window.__vcLoginPw?window.__vcLoginPw.value:'';"
+                + "if(pv&&window.vcLogin)window.vcLogin.save(JSON.stringify({u:uv,p:pv}));"
+                + "}catch(e){}};"
+                + "if(pw.form){pw.form.addEventListener('submit',grab,true);"
+                + "var bs=pw.form.querySelectorAll('button,input[type=submit]');"
+                + "for(var k=0;k<bs.length;k++)bs[k].addEventListener('click',"
+                + "function(){setTimeout(grab,60);},true);}}"
+                + "return JSON.stringify({has:true,user:!!u});"
+                + "}catch(e){return 'none';}})()";
+        String raw = evalSync(js, 4000);
+        String bridge = evalSync("(typeof window.vcLogin)", 3000);
+        dbg("detectLoginForm host=" + host + " 结果=" + raw + " 桥=" + bridge);
+        if (raw == null || raw.startsWith("none")) { hideLoginBar(); return; }
+
+        AppDatabase.WebLogin w = null;
+        try {
+            AppDatabase d = loginDb();
+            if (d != null) w = d.findWebLoginByHost(host);
+        } catch (Throwable ignored) { }
+        boolean usable = w != null && ((w.username != null && !w.username.isEmpty())
+                || (w.password != null && !w.password.isEmpty()));
+        if (!usable) { hideLoginBar(); return; }
+        loginHost = host;
+        showLoginBar(w.username == null || w.username.isEmpty() ? "已存的账号" : w.username);
+    }
+
+    private void fillSavedLoginAsync() {
+        final String host = loginHost;
+        if (host.isEmpty()) return;
+        try {
+            Thread t = new Thread(() -> fillSavedLogin(host), "vc-login-fill");
+            t.setDaemon(true);
+            t.start();
+        } catch (Throwable ignored) { }
+    }
+
+    /** 把已存的账号密码填进当前页面的登录表单。**不自动提交**。非主线程调用。 */
+    private void fillSavedLogin(String host) {
+        AppDatabase.WebLogin w = null;
+        try {
+            AppDatabase d = loginDb();
+            if (d != null) w = d.findWebLoginByHost(host);
+        } catch (Throwable ignored) { }
+        if (w == null || w.password == null || w.password.isEmpty()) { hideLoginBar(); return; }
+        final String ju = w.username == null ? "" : w.username;
+        final String jp = w.password;
+
+        final String js = "(function(){try{"
+                + "function vis(el){var r=el.getBoundingClientRect();"
+                + "if(r.width<1||r.height<1)return false;var s=getComputedStyle(el);"
+                + "return s.visibility!=='hidden'&&s.display!=='none'&&s.opacity!=='0';}"
+                + "function set(el,v){if(!el)return false;el.focus();"
+                + "var proto=(el.tagName==='TEXTAREA')?window.HTMLTextAreaElement.prototype"
+                + ":window.HTMLInputElement.prototype;"
+                + "var d=Object.getOwnPropertyDescriptor(proto,'value');"
+                + "if(d&&d.set)d.set.call(el,v);else el.value=v;"
+                + "el.dispatchEvent(new Event('input',{bubbles:true}));"
+                + "el.dispatchEvent(new Event('change',{bubbles:true}));return true;}"
+                + "var pw=null,all=document.querySelectorAll('input');"
+                + "for(var i=0;i<all.length;i++){var el=all[i];"
+                + "if((el.type||'').toLowerCase()==='password'&&vis(el)&&!el.disabled){pw=el;break;}}"
+                + "if(!pw)return JSON.stringify({ok:false,why:'nopw'});"
+                // 用户名框现场再找一次：不能只靠检测那一趟缓存的 __vcLoginUser
+                // （页面可能已经重绘/换过表单，那个引用会失效）。
+                + "var u=window.__vcLoginUser||null;"
+                + "if(!u||!u.isConnected){u=null;var sc=pw.form?pw.form.querySelectorAll('input'):all;"
+                + "for(var j=0;j<sc.length;j++){var e2=sc[j];var t2=(e2.type||'text').toLowerCase();"
+                + "if(t2==='password'){if(e2===pw)break;continue;}"
+                + "if((t2==='text'||t2==='email'||t2==='tel')&&vis(e2)&&!e2.disabled){u=e2;break;}}"
+                + "if(!u&&!pw.form){for(var k=0;k<all.length;k++){var e3=all[k];"
+                + "var t3=(e3.type||'text').toLowerCase();"
+                + "if((t3==='text'||t3==='email'||t3==='tel')&&vis(e3)&&!e3.disabled){u=e3;break;}}}}"
+                + "if(" + (ju.isEmpty() ? "false" : "true") + "&&u)set(u," + jsString(ju) + ");"
+                + "set(pw," + jsString(jp) + ");"
+                + "return JSON.stringify({ok:true,user:!!u});"
+                + "}catch(e){return JSON.stringify({ok:false,why:'err'});}})()";
+        String raw = evalSync(js, 5000);
+        boolean ok = false;
+        if (raw != null) {
+            try { ok = new org.json.JSONObject(raw).optBoolean("ok"); } catch (Throwable ignored) { }
+        }
+        if (!ok) {
+            ui.post(() -> Toast.makeText(activity,
+                    "没找到登录框（页面可能还没加载完，或登录框在弹层里）",
+                    Toast.LENGTH_SHORT).show());
+            return;
+        }
+        try {
+            AppDatabase d = loginDb();
+            if (d != null) d.bumpWebLoginUse(host);
+        } catch (Throwable ignored) { }
+        hideLoginBar();
+        ui.post(() -> Toast.makeText(activity, "账号密码已填入，点页面上的登录按钮即可",
+                Toast.LENGTH_SHORT).show());
+        dlog("已填入登录账号 host=" + host);
+    }
+
+    /** 长按预填条 → 忘掉这个站点的登录账号。 */
+    private void confirmForgetLogin() {
+        final String host = loginHost.isEmpty()
+                ? AppDatabase.hostOf(lastUrl == null ? "" : lastUrl) : loginHost;
+        if (host.isEmpty()) return;
+        try {
+            StyledDialog.confirm(activity, "忘掉这个网站的登录账号？",
+                    host + "\n\n密码是加密存在本机的，删掉之后就只剩这一次登录要重输。",
+                    "删除", true, () -> {
+                        try {
+                            AppDatabase d = loginDb();
+                            if (d != null) d.deleteWebLoginByHost(host);
+                        } catch (Throwable ignored) { }
+                        loginHost = "";
+                        hideLoginBar();
+                        Toast.makeText(activity, "已删除 " + host + " 的登录账号",
+                                Toast.LENGTH_SHORT).show();
+                    });
+        } catch (Throwable t) {
+            dlog("删除登录账号弹窗失败: " + t);
+        }
     }
 
     public void openUrl(final String url) {
@@ -457,6 +756,8 @@ public class BrowserPanel {
         } catch (Throwable ignored) { }
 
         if (bar != null) bar.setVisibility(View.GONE);
+
+        if (hasPage()) startLoginDetect();
     }
 
     public void close() {

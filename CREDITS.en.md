@@ -46,6 +46,20 @@ Licence text: [`app/src/main/assets/licenses/personas-MIT.txt`](app/src/main/ass
 - Distribution source: [k2-fsa/sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0); the upstream [3D-Speaker](https://github.com/modelscope/3D-Speaker) project is also Apache-2.0
 - Purpose: on-device voiceprint verification ("is this the owner's voice?"), no network access, audio never uploaded
 
+### 4. On-device offline speech-recognition model (SenseVoice Small)
+
+- Files: `app/src/main/assets/sensevoice/` (`model.int8.onnx`, ~239 MB, plus `tokens.txt`)
+- ⚠️ **Not distributed in this repository**: the single file is 239 MB, over GitHub's 100 MB per-file limit, so `.gitignore` excludes the directory — download it yourself as described in the [README](README.en.md)
+- Model: **SenseVoice Small** (multilingual speech recognition, int8 quantised)
+- Distribution source: the model package published by [k2-fsa/sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx); upstream is [FunAudioLLM/SenseVoice](https://github.com/FunAudioLLM/SenseVoice) (Apache-2.0)
+- Purpose: fully on-device speech-to-text; no network access, audio never uploaded
+
+### 5. Speech synthesis (Edge-TTS)
+
+- Implementation: calls the WebSocket interface behind Microsoft Edge's "read aloud" feature (`speech.platform.bing.com`); the signing approach follows the public [rany2/edge-tts](https://github.com/rany2/edge-tts) community work
+- ⚠️ This is an **unofficial Microsoft interface**. This project is not authorised by Microsoft and it may stop working at any time. No Microsoft code or models are distributed with this repository.
+- Purpose: text-to-speech (default voice `zh-CN-XiaoxiaoNeural`, rate 1.5×)
+
 ## Parts whose origin could not be traced (honest disclosure)
 
 The following could **not** be traced to an original source (mostly gathered or distilled while filling out the roster, from various places):
@@ -63,7 +77,7 @@ If you recognise any of these prompts as coming from your project, please tell u
 ## What this project *did* originate
 
 - All app code (native Android / Java, zero androidx dependencies);
-- The engineering: group-chat orchestration (role scheduling, convergence, budget guard, goal mode), the memory system, the typing channel, on-device voiceprint, the voice pipeline, 90 tools, and so on;
+- The engineering: group-chat orchestration (role scheduling, convergence detection, budget guard), the memory system, the typing channel, on-device voiceprint, the offline voice pipeline, PC hand-off (dsh pairing and approval), 93 tools, and so on;
 - The organisation of the role library and how it is wired in.
 
 ---

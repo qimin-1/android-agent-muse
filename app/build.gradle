@@ -24,6 +24,12 @@ android {
             minifyEnabled false
         }
     }
+
+    // SenseVoice 离线转写模型（assets/sensevoice/model.int8.onnx，239MB）必须原样打包：
+    // 被 aapt 压缩的话，打包要几分钟、装到手机也要多花一倍时间，而且首次读取还得解压。
+    aaptOptions {
+        noCompress 'onnx'
+    }
 }
 
 dependencies {
@@ -35,4 +41,8 @@ dependencies {
     implementation files('libs/amap-navi-map-loc-search-11.3.100.jar')
     // Markdown 渲染（纯框架工程接不进 androidx 库，用 commonmark 解析后自己 span 化）
     implementation 'org.commonmark:commonmark:0.24.0'
+    // Edge-TTS 的 WebSocket 客户端（4.12.0 不依赖 androidx，安全；本工程不用 androidx）
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    // 扫码连电脑：只做二维码解码（相机用系统 Camera2，不引 androidx）
+    implementation 'com.google.zxing:core:3.5.3'
 }

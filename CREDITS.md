@@ -46,6 +46,20 @@ App 里用于群聊讨论的**专家 / 开发角色 / 名人思维 / 工程师�
 - 分发来源：[k2-fsa/sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)（Apache-2.0）；上游 [3D-Speaker](https://github.com/modelscope/3D-Speaker) 项目同为 Apache-2.0
 - 用途：端侧声纹验证（判断"是不是机主的声音"），不联网、不上传音频
 
+### 4. 端侧离线语音识别模型（SenseVoice Small）
+
+- 文件：`app/src/main/assets/sensevoice/`（`model.int8.onnx` 约 239MB + `tokens.txt`）
+- ⚠️ **本仓库不分发**：单文件 239MB 超过 GitHub 的 100MB 上限，`.gitignore` 已忽略该目录，请按 [README](README.md) 自行下载
+- 模型：**SenseVoice Small**（多语言语音识别，int8 量化版）
+- 分发来源：[k2-fsa/sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) 提供的模型包；上游为 [FunAudioLLM/SenseVoice](https://github.com/FunAudioLLM/SenseVoice)（Apache-2.0）
+- 用途：端上离线语音转文字，不联网、不上传音频
+
+### 5. 语音合成（Edge-TTS）
+
+- 实现：调用微软 Edge 浏览器「大声朗读」功能的 WebSocket 接口（`speech.platform.bing.com`），签名算法思路参考公开的 [rany2/edge-tts](https://github.com/rany2/edge-tts) 社区实现
+- ⚠️ 该接口是微软的**非官方接口**，本项目未获得微软授权，可能随时失效；仓库不分发任何微软的代码或模型
+- 用途：文字转语音（默认音色 `zh-CN-XiaoxiaoNeural`，语速 1.5×）
+
 ## 无法追溯来源的部分（诚实说明）
 
 以下内容**未能确认原始出处**（多为补齐角色班底时收集或蒸馏生成，散落自多方）：
@@ -63,7 +77,7 @@ App 里用于群聊讨论的**专家 / 开发角色 / 名人思维 / 工程师�
 ## 本项目原创的部分
 
 - 全部 App 代码（Java / Android 原生，零 androidx 依赖）；
-- 群聊协同机制（角色调度、收敛、预算守卫、目标模式）、记忆系统、打字通道、端侧声纹、语音链路、90 个工具等工程实现；
+- 群聊协同机制（角色调度、收敛判定、预算守卫）、记忆系统、打字通道、端侧声纹、离线语音链路、电脑联动（dsh 配对与审批）、93 个工具等工程实现；
 - 角色库的组织方式与接入方式。
 
 ---

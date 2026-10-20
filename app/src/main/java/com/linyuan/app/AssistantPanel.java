@@ -821,13 +821,15 @@ public class AssistantPanel {
 
     /**
      * 思考档位滑杆：与主对话同一个弹窗（用户 2026-10-15 定）。
-     * 卡片里点模型名展开的清单 = 这个助手当前生效的服务商：面板自己设过就用面板的，
-     * 没设过就跟随主对话；两边都从"已知服务商"里找模型。
+     *
+     * <p>模型清单来源（用户 2026-10-19 定）：**主助手只看设置页的全局服务商**
+     * （`asstFirst=false`）。「子智能体服务商」（原「助手服务商」，2026-10-20 更名）
+     * 是**子智能体专用**的，不该出现在主助手这里 —— 加号面板的「选模型」同样只列全局服务商。
      */
     private void pickThinkLevel() {
         final String effBase = notBlank(baseUrl) ? baseUrl.trim() : act.currentChatBaseUrl();
         final String effModel = notBlank(model) ? model.trim() : act.currentChatModelLabel();
-        final MainActivity.ProviderRef ref = act.providerByBaseUrl(effBase, true, effModel);
+        final MainActivity.ProviderRef ref = act.providerByBaseUrl(effBase, false, effModel);
         final MainActivity.ModelSource src = (ref == null || ref.models.isEmpty())
                 ? null : new MainActivity.ModelSource() {
             @Override public java.util.List<String> models() { return ref.models; }
@@ -1562,11 +1564,12 @@ public class AssistantPanel {
     private void buildAgentGrid(LinearLayout grid, final Runnable refresh) {
         grid.removeAllViews();
         List<View> cells = new ArrayList<>();
-        for (String[] a : AGENTS) cells.add(agentCell(a, refresh));
+        // 「主助手」卡搬去第一页那个按钮了（用户 2026-10-20 定），这个位置让给「感知树」
+        // （感知树原来在第三页）；「助手的工具」并进「主助手」弹窗，不再单独一张卡。
+        cells.add(perceptionCell());
         cells.add(subAgentsCell(refresh));
         cells.add(rolePromptCell(refresh));
         cells.add(asstProviderCell(refresh));
-        cells.add(subAgentToolsCell(refresh));
         cells.add(timerCell(refresh));
 
         final int cols = 2;
@@ -1590,6 +1593,83 @@ public class AssistantPanel {
             rlp.setMargins(0, 0, 0, act.dp(6));
             grid.addView(row, rlp);
         }
+    }
+
+    /** 感知树（原来在第三页的按钮；用户 2026-10-20 让挪到第二页原来「主助手」卡的位置）。 */
+    private View perceptionCell() {
+        View card = mkAgentCard("🗺 感知树", "点一下打开", false, true);
+        card.setOnClickListener(v -> {
+            hideAsstPlusPanel();
+            act.openPerceptionRecords();
+        });
+        return card;
+    }
+
+    /**
+     * 「主助手」弹窗（用户 2026-10-20 定）：点第一页那个按钮弹出来，里面两件事 ——
+     * 「服务商 / 模型」和「助手的工具授权」。点哪一行再弹它自己的弹窗，
+     * 返回时只退一层（都是 Dialog，系统天然一层一层退）。
+     */
+    private void showAsstHubDialog() {
+        final Dialog d = new Dialog(act);
+        LinearLayout root = new LinearLayout(act);
+        root.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(act.col(R.color.surface));
+        bg.setCornerRadius(act.dp(18));
+        bg.setStroke(act.dp(1), act.col(R.color.border));
+        root.setBackground(bg);
+        root.setPadding(act.dp(14), act.dp(12), act.dp(14), act.dp(10));
+
+        TextView title = new TextView(act);
+        title.setText("主助手");                       // 不带机器人表情（用户 2026-10-20 定）
+        title.setTextColor(act.col(R.color.text));
+        title.setTextSize(15);
+        title.setTypeface(null, Typeface.BOLD);
+        root.addView(title);
+
+        // ① 服务商 / 模型（从第一页那个位置搬进来）
+        final String[] mo = {model}, bo = {baseUrl}, ko = {apiKey};
+        View provCard = mkAgentCard("服务商 / 模型",
+                notBlank(model) ? shortModel(model) : "跟随主对话", false, true);
+        provCard.setOnClickListener(v -> act.showProviderModelPicker(mo, bo, ko, () -> {
+            model = mo[0]; baseUrl = bo[0]; apiKey = ko[0];
+            saveConfig();
+            refreshThinkLabel();
+            refreshModelLine();
+            act.toast("这个助手将使用：" + model);
+        }));
+        LinearLayout.LayoutParams c1 = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, act.dp(48));
+        c1.setMargins(0, act.dp(10), 0, 0);
+        root.addView(provCard, c1);
+
+        // ② 助手的工具授权（原来第二页那张单独的卡，并进来）
+        View toolCard = mkAgentCard("助手的工具",
+                mainGrantedTools().size() + " 个 · 点一下改", false, true);
+        toolCard.setOnClickListener(v -> showMainToolPicker(null));
+        LinearLayout.LayoutParams c2 = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, act.dp(48));
+        c2.setMargins(0, act.dp(6), 0, 0);
+        root.addView(toolCard, c2);
+
+        TextView close = mkSheetBtn("关闭");
+        close.setOnClickListener(v -> d.dismiss());
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        clp.setMargins(0, act.dp(10), 0, 0);
+        clp.gravity = Gravity.END;
+        root.addView(close, clp);
+
+        d.setContentView(root);
+        if (d.getWindow() != null) {
+            d.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
+            WindowManager.LayoutParams lp = d.getWindow().getAttributes();
+            lp.width = act.dialogWidthPx(0.88F);
+            lp.height = WindowManager.LayoutParams.WRAP_CONTENT;
+            d.getWindow().setAttributes(lp);
+        }
+        d.show();
     }
 
     private View mkAgentCard(String title, String sub, boolean current, boolean action) {
@@ -1661,7 +1741,7 @@ public class AssistantPanel {
     private View asstProviderCell(final Runnable refresh) {
         int n = AsstProviderStore.list(act).size();
         String sub = n > 0 ? (n + " 个 · 点一下管理") : "还没有 · 点一下加";
-        View card = mkAgentCard("🏢 助手服务商", sub, false, true);
+        View card = mkAgentCard("🏢 子智能体服务商", sub, false, true);
         card.setOnClickListener(v -> showAsstProviderManager(refresh));
         return card;
     }
@@ -1778,6 +1858,9 @@ public class AssistantPanel {
         final boolean[] on = {AssistTimerStore.enabled(act)};
         final List<String> times = new ArrayList<>(AssistTimerStore.times(act));
         final String[] days = {AssistTimerStore.daysRaw(act) == null ? "" : AssistTimerStore.daysRaw(act)};
+        // 用户给每个时间点写的「任务内容」（到点让助手干什么）。跟 times 平行，保存时一起落盘。
+        final java.util.Map<String, String> notes =
+                new java.util.LinkedHashMap<>(AssistTimerStore.notesMap(act));
 
         // ===== 1) 总开关 =====
         LinearLayout swRow = new LinearLayout(act);
@@ -1832,6 +1915,7 @@ public class AssistantPanel {
             java.util.Collections.sort(times);
             for (int i = 0; i < times.size(); i++) {
                 final String t = times.get(i);
+                final String note = notes.get(t) == null ? "" : notes.get(t);
                 LinearLayout row = new LinearLayout(act);
                 row.setGravity(Gravity.CENTER_VERTICAL);
                 GradientDrawable rb = new GradientDrawable();
@@ -1847,19 +1931,45 @@ public class AssistantPanel {
 
                 row.addView(ownerTag("用户", false));
 
+                LinearLayout col = new LinearLayout(act);
+                col.setOrientation(LinearLayout.VERTICAL);
                 TextView tv = new TextView(act);
                 tv.setText("🕐 " + t);
                 tv.setTextColor(act.col(R.color.text));
                 tv.setTextSize(14);
                 tv.setTypeface(null, Typeface.BOLD);
-                tv.setPadding(act.dp(6), 0, 0, 0);
-                row.addView(tv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                col.addView(tv);
+                if (!note.trim().isEmpty()) {
+                    TextView nt = new TextView(act);
+                    nt.setText(note.trim());
+                    nt.setTextColor(act.col(R.color.faint));
+                    nt.setTextSize(10.5f);
+                    nt.setMaxLines(2);
+                    nt.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                    col.addView(nt);
+                }
+                row.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+                TextView edit = mkSheetBtn("编辑");
+                edit.setTextColor(act.col(R.color.accent));
+                edit.setBackgroundResource(R.drawable.btn_ghost);
+                edit.setOnClickListener(v -> editUserTimeEntry(t, note, (newTm, newNote) -> {
+                    times.remove(t);
+                    notes.remove(t);
+                    String nt = AssistTimerStore.norm(newTm);
+                    if (!times.contains(nt)) times.add(nt);
+                    notes.put(nt, newNote);
+                    java.util.Collections.sort(times);
+                    refreshTimes[0].run();
+                }));
+                row.addView(edit);
 
                 TextView del = mkSheetBtn("删除");
                 del.setTextColor(act.col(R.color.danger));
                 del.setBackgroundResource(R.drawable.btn_ghost);
                 del.setOnClickListener(v -> {
                     times.remove(t);
+                    notes.remove(t);
                     refreshTimes[0].run();
                 });
                 row.addView(del);
@@ -1873,9 +1983,12 @@ public class AssistantPanel {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             alp.setMargins(0, act.dp(2), 0, act.dp(10));
             add.setLayoutParams(alp);
-            add.setOnClickListener(v -> pickTime(t -> {
-                String nt = AssistTimerStore.norm(t);
-                if (!times.contains(nt)) times.add(nt);
+            add.setOnClickListener(v -> editUserTimeEntry("", "", (tm, note) -> {
+                String nt = AssistTimerStore.norm(tm);
+                times.remove(nt);
+                times.add(nt);
+                notes.put(nt, note);
+                java.util.Collections.sort(times);
                 refreshTimes[0].run();
             }));
             timesBox[0].addView(add);
@@ -1946,6 +2059,98 @@ public class AssistantPanel {
                     });
                     row.addView(rm);
                     timesBox[0].addView(row);
+                }
+            }
+        };
+
+        // ===== 2.5) 子智能体的活儿（用户 2026-10-20 定）=====
+        // 背景：那天 22:44 用户看到手机自己在跑，以为"取消了"，其实他撤掉的是唤醒定时，
+        // 而真正在跑的是 `call_subagent(delay_minutes=…)` 派出去的活儿 —— 它只在内存里，
+        // 面板上看不见、也撤不掉。这一节就是把它们摊出来：看得见 + 撤得掉。
+        final LinearLayout[] jobsBox = new LinearLayout[1];
+        final Runnable[] refreshJobs = new Runnable[1];
+        refreshJobs[0] = () -> {
+            if (jobsBox[0] == null) return;
+            jobsBox[0].removeAllViews();
+
+            TextView jh = new TextView(act);
+            jh.setText("子智能体的活儿（到点自己开工 · 你可以撤）");
+            jh.setTextColor(act.col(R.color.muted));
+            jh.setTextSize(10.5f);
+            jh.setPadding(act.dp(2), 0, 0, act.dp(4));
+            jobsBox[0].addView(jh);
+
+            List<SubAgentRunner.Job> jobs = SubAgentRunner.jobs();
+            if (jobs.isEmpty()) {
+                TextView e = new TextView(act);
+                e.setText("现在没有。派了活儿（含「过会儿再做」那种）会在这里显示。");
+                e.setTextColor(act.col(R.color.faint));
+                e.setTextSize(11.5f);
+                e.setPadding(act.dp(2), 0, 0, 0);
+                jobsBox[0].addView(e);
+            } else {
+                java.text.SimpleDateFormat jf =
+                        new java.text.SimpleDateFormat("HH:mm", java.util.Locale.CHINA);
+                for (final SubAgentRunner.Job j : jobs) {
+                    LinearLayout row = new LinearLayout(act);
+                    row.setGravity(Gravity.CENTER_VERTICAL);
+                    GradientDrawable rb = new GradientDrawable();
+                    rb.setColor(act.col(R.color.bg));
+                    rb.setCornerRadius(act.dp(10));
+                    rb.setStroke(act.dp(1), act.col(R.color.border));
+                    row.setBackground(rb);
+                    row.setPadding(act.dp(10), act.dp(8), act.dp(8), act.dp(8));
+                    LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    rlp.setMargins(0, 0, 0, act.dp(5));
+                    row.setLayoutParams(rlp);
+
+                    // 专属标签：只有两个字，塞得下（用户 2026-10-20：长标签会把文字挤掉）
+                    row.addView(ownerTag("活儿", false));
+
+                    LinearLayout col = new LinearLayout(act);
+                    col.setOrientation(LinearLayout.VERTICAL);
+                    TextView tv = new TextView(act);
+                    String who = j.sub == null ? "?" : j.sub.name;
+                    long nowMs = System.currentTimeMillis();
+                    String when;
+                    if (j.dueAt > 0) {
+                        long leftMin = Math.max(0, (j.dueAt - nowMs + 59_999L) / 60_000L);
+                        when = "等时间到（约 " + leftMin + " 分钟后开工）";
+                    } else {
+                        when = "已跑 " + Math.max(0, (nowMs - j.startedAt) / 1000) + " 秒";
+                    }
+                    tv.setText("🧩 " + who + " · " + when);
+                    tv.setTextColor(act.col(R.color.text));
+                    tv.setTextSize(13.5f);
+                    tv.setTypeface(null, Typeface.BOLD);
+                    tv.setSingleLine(true);
+                    tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                    col.addView(tv);
+                    TextView st = new TextView(act);
+                    String brief = j.task == null ? "" : j.task.trim();
+                    if (brief.length() > 40) brief = brief.substring(0, 40) + "…";
+                    st.setText(j.state + (brief.isEmpty() ? "" : " · " + brief));
+                    st.setTextColor(act.col(R.color.faint));
+                    st.setTextSize(10.5f);
+                    st.setMaxLines(2);
+                    st.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                    col.addView(st);
+                    LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                    clp.setMarginStart(act.dp(6));
+                    row.addView(col, clp);
+
+                    TextView rm = mkSheetBtn("撤掉");
+                    rm.setTextColor(act.col(R.color.danger));
+                    rm.setBackgroundResource(R.drawable.btn_ghost);
+                    rm.setOnClickListener(v -> {
+                        int n = SubAgentRunner.stopJobs(who, false);
+                        act.toast(n == 0 ? "这个活儿已经不在了" : "已叫停：" + who);
+                        refreshJobs[0].run();
+                    });
+                    row.addView(rm);
+                    jobsBox[0].addView(row);
                 }
             }
         };
@@ -2082,6 +2287,14 @@ public class AssistantPanel {
         timesBox[0].setOrientation(LinearLayout.VERTICAL);
         refreshTimes[0].run();
 
+        body.addView(jobsBox[0] = new LinearLayout(act));
+        jobsBox[0].setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams jlp2 = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        jlp2.setMargins(0, act.dp(12), 0, 0);
+        jobsBox[0].setLayoutParams(jlp2);
+        refreshJobs[0].run();
+
         body.addView(daysBox[0] = new LinearLayout(act));
         daysBox[0].setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams dlp2 = new LinearLayout.LayoutParams(
@@ -2121,6 +2334,7 @@ public class AssistantPanel {
             boolean want = sw.isChecked();
             AssistTimerStore.setEnabled(act, want);
             AssistTimerStore.setTimes(act, times);
+            AssistTimerStore.saveNotes(act, times, notes);
             AssistTimerStore.setDays(act, days[0]);
             AssistTimerStore.clearFailUnseen(act);
             AssistTimer.reschedule(act);
@@ -2193,6 +2407,108 @@ public class AssistantPanel {
      * <p>分钟 **00–59 自由选**（用户 2026-10-13 澄清：5 分钟是**助手自己创建**时的节流，
      * 不是选择器的档位限制）。
      */
+    /**
+     * 添加 / 编辑用户时间点：选时间 + 写「到点让助手干什么」（可留空）。
+     * isNew 时 initTime 传 ""。
+     */
+    private void editUserTimeEntry(String initTime, String initNote,
+                                   final java.util.function.BiConsumer<String, String> onDone) {
+        final Dialog d = new Dialog(act);
+        LinearLayout root = new LinearLayout(act);
+        root.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(act.col(R.color.surface));
+        bg.setCornerRadius(act.dp(18));
+        bg.setStroke(act.dp(1), act.col(R.color.border));
+        root.setBackground(bg);
+        root.setPadding(act.dp(16), act.dp(14), act.dp(16), act.dp(12));
+
+        TextView title = new TextView(act);
+        title.setText(initTime == null || initTime.isEmpty() ? "添加时间" : "编辑时间点");
+        title.setTextColor(act.col(R.color.text));
+        title.setTextSize(15);
+        title.setTypeface(null, Typeface.BOLD);
+        root.addView(title);
+
+        final String[] cur = {initTime == null ? "" : initTime};
+        final TextView timeBtn = new TextView(act);
+        final Runnable refreshTime = () -> timeBtn.setText("🕐 "
+                + (cur[0].isEmpty() ? "点这里选时间" : cur[0]) + "  ▾");
+        refreshTime.run();
+        timeBtn.setTextColor(act.col(R.color.text));
+        timeBtn.setTextSize(13);
+        timeBtn.setBackgroundResource(R.drawable.bg_edit);
+        timeBtn.setPadding(act.dp(12), act.dp(12), act.dp(12), act.dp(12));
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tlp.setMargins(0, act.dp(12), 0, 0);
+        timeBtn.setLayoutParams(tlp);
+        timeBtn.setOnClickListener(v -> pickTime(t -> { cur[0] = AssistTimerStore.norm(t); refreshTime.run(); }));
+        root.addView(timeBtn);
+
+        TextView contentLabel = new TextView(act);
+        contentLabel.setText("到点让助手干什么（可留空 = 走通用自我激活）");
+        contentLabel.setTextColor(act.col(R.color.muted));
+        contentLabel.setTextSize(11);
+        LinearLayout.LayoutParams cllp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cllp.setMargins(0, act.dp(10), 0, act.dp(2));
+        contentLabel.setLayoutParams(cllp);
+        root.addView(contentLabel);
+
+        android.widget.EditText contentEt = new android.widget.EditText(act);
+        contentEt.setText(initNote == null ? "" : initNote);
+        contentEt.setHint("如：搜一下 AI 短剧最新消息，给我 3 条");
+        contentEt.setHintTextColor(act.col(R.color.faint));
+        contentEt.setTextColor(act.col(R.color.text));
+        contentEt.setBackgroundResource(R.drawable.bg_edit);
+        contentEt.setMinLines(2);
+        contentEt.setGravity(Gravity.TOP);
+        contentEt.setPadding(act.dp(10), act.dp(8), act.dp(10), act.dp(8));
+        root.addView(contentEt, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        LinearLayout btnRow = new LinearLayout(act);
+        btnRow.setGravity(Gravity.END);
+        LinearLayout.LayoutParams brlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        brlp.setMargins(0, act.dp(12), 0, 0);
+        btnRow.setLayoutParams(brlp);
+
+        TextView cancel = mkSheetBtn("取消");
+        cancel.setTextColor(act.col(R.color.muted));
+        cancel.setBackgroundResource(R.drawable.btn_ghost);
+        cancel.setOnClickListener(v -> d.dismiss());
+
+        TextView ok = mkSheetBtn("确定");
+        ok.setTextColor(act.col(R.color.onAccent));
+        ok.setTypeface(null, Typeface.BOLD);
+        ok.setBackgroundResource(R.drawable.btn_primary);
+        LinearLayout.LayoutParams oklp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        oklp.setMarginStart(act.dp(8));
+        ok.setLayoutParams(oklp);
+        ok.setOnClickListener(v -> {
+            String tm = cur[0];
+            if (tm.isEmpty()) { act.toast("先选时间"); return; }
+            String note = contentEt.getText().toString().trim();
+            d.dismiss();
+            onDone.accept(tm, note);
+        });
+        btnRow.addView(cancel);
+        btnRow.addView(ok);
+        root.addView(btnRow);
+
+        d.setContentView(root);
+        if (d.getWindow() != null) {
+            d.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
+            WindowManager.LayoutParams lp = d.getWindow().getAttributes();
+            lp.width = act.dialogWidthPx(0.86F);
+            d.getWindow().setAttributes(lp);
+        }
+        d.show();
+    }
+
     private void pickTime(final java.util.function.Consumer<String> onPicked) {
         pickTime(onPicked, 0, 0);
     }
@@ -2392,7 +2708,7 @@ public class AssistantPanel {
         LinearLayout head = new LinearLayout(act);
         head.setGravity(Gravity.CENTER_VERTICAL);
         TextView title = new TextView(act);
-        title.setText("🏢 助手服务商");
+        title.setText("🏢 子智能体服务商");
         title.setTextColor(act.col(R.color.text));
         title.setTextSize(15);
         title.setTypeface(null, Typeface.BOLD);
@@ -2431,7 +2747,7 @@ public class AssistantPanel {
             List<AsstProviderStore.Prov> provs = AsstProviderStore.list(act);
             if (provs.isEmpty()) {
                 TextView empty = new TextView(act);
-                empty.setText("还没有。加几个只有这个助手能用的服务商，它建子智能体时也从这里挑模型。");
+                empty.setText("还没有。这里加的服务商只给子智能体用 —— 主助手自己用设置页的全局服务商，它建子智能体时从这里挑。");
                 empty.setTextColor(act.col(R.color.muted));
                 empty.setTextSize(11.5f);
                 empty.setLineSpacing(act.dp(2), 1f);
@@ -2529,7 +2845,7 @@ public class AssistantPanel {
         root.setPadding(act.dp(16), act.dp(12), act.dp(16), act.dp(10));
 
         TextView t = new TextView(act);
-        t.setText(existing == null ? "新建助手服务商" : ("编辑：" + cur.name));
+        t.setText(existing == null ? "新建子智能体服务商" : ("编辑：" + cur.name));
         t.setTextColor(act.col(R.color.text));
         t.setTextSize(15);
         t.setTypeface(null, Typeface.BOLD);
@@ -2939,7 +3255,8 @@ public class AssistantPanel {
     /**
      * 加号面板（2026-10-14，与主对话同构）：输入框为空时右侧是「＋」，点它从输入框下方展开。
      * 第一页：拍照 / 相册 / 文件 + 新建对话 / 历史对话 + 用量 / 模型；
-     * 第二页：智能体与角色提示词等（原「设置」弹窗的全部内容）。两页可左右滑动。
+     * 第二页：智能体与角色提示词等（原「设置」弹窗的全部内容）；
+     * 第三页（2026-10-17 用户要求）：感知树入口（从设置页搬来）+ 工具轮数。三页可左右滑动。
      */
     private void buildAsstPlusPanel(LinearLayout root, final View inputBar) {
         final SwipePages pages = new SwipePages(act);
@@ -2999,10 +3316,8 @@ public class AssistantPanel {
         };
         refreshPlusConv.run();
 
-        newConv.setLayoutParams(new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        LinearLayout.LayoutParams half2 = new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        newConv.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout.LayoutParams half2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         half2.setMarginStart(act.dp(6));
         histConv.setLayoutParams(half2);
         convRow.addView(newConv);
@@ -3020,34 +3335,39 @@ public class AssistantPanel {
             hideAsstPlusPanel();
             showUsageSheet();
         });
-        final TextView modelBtn = mkSheetBtn("");
-        modelBtn.setSingleLine(true);
-        refreshPlusModel = () -> modelBtn.setText(
-                (notBlank(model) ? shortModel(model) : "选模型") + "  ▾");
-        refreshPlusModel.run();
-        modelBtn.setTextColor(act.col(R.color.text));
-        modelBtn.setBackgroundResource(R.drawable.bg_edit);
-        modelBtn.setOnClickListener(v -> {
-            final String[] mo = {model}, bo = {baseUrl}, ko = {apiKey};
-            act.showAsstProviderModelPicker(mo, bo, ko, () -> {
-                model = mo[0]; baseUrl = bo[0]; apiKey = ko[0];
-                saveConfig();
-                if (refreshPlusModel != null) refreshPlusModel.run();
-                refreshModelLine();
-                act.toast("这个助手将使用：" + model);
-            });
-        });
+        // 第一页这个位置 = 「主助手」（用户 2026-10-20 定）：服务商/模型、助手的工具授权
+        // 都收进它的弹窗；按钮本身不再回显模型名（模型在输入框上方那张档位卡上看得到）。
+        final TextView asstBtn = mkSheetBtn("主助手");
+        asstBtn.setSingleLine(true);
+        refreshPlusModel = () -> { };     // 保留这个钩子（别处还在调），按钮不再显示模型名
+        asstBtn.setTextColor(act.col(R.color.text));
+        asstBtn.setBackgroundResource(R.drawable.bg_edit);
+        asstBtn.setOnClickListener(v -> showAsstHubDialog());
         usageBtn.setLayoutParams(new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         mlp.setMarginStart(act.dp(6));
         toolRow.addView(usageBtn);
-        toolRow.addView(modelBtn, mlp);
+        toolRow.addView(asstBtn, mlp);
         pageTalk.addView(toolRow, toolLp);
 
-        // 工具轮数（2026-10-17 加）：以前这个值只在设置页深处，助手面板还额外夹在 20，
-        // 用户「8 轮哪来的」的疑问就是这么来的。放到这里，跟模型/用量并排。
+        // ---- 第二页：智能体 / 角色提示词等（原「设置」弹窗内容）----
+        final LinearLayout grid = new LinearLayout(act);
+        grid.setOrientation(LinearLayout.VERTICAL);
+        pageAgent.addView(grid, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        final Runnable[] refreshAgent = new Runnable[1];
+        refreshAgent[0] = () -> buildAgentGrid(grid, refreshAgent[0]);
+        refreshAgent[0].run();
+
+        // ---- 第三页：工具轮数 ----
+        // 感知树 2026-10-20 挪到第二页（原来「主助手」卡的位置），这一页只剩工具轮数。
+        LinearLayout pageMore = new LinearLayout(act);
+        pageMore.setOrientation(LinearLayout.VERTICAL);
+        pages.addView(pageMore, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
         final LinearLayout iterRow = new LinearLayout(act);
         iterRow.setOrientation(LinearLayout.HORIZONTAL);
         iterRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -3065,11 +3385,15 @@ public class AssistantPanel {
         iterEdit.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
         iterEdit.setTextSize(12.5F);
         iterEdit.setSingleLine(true);
+        iterEdit.setGravity(Gravity.CENTER);
         iterEdit.setBackgroundResource(R.drawable.bg_edit);
-        iterEdit.setPadding(act.dp(8), act.dp(4), act.dp(8), act.dp(4));
+        iterEdit.setTextColor(act.col(R.color.text));      // 之前没设、跟着主题默认走成白色看不清
+        iterEdit.setHintTextColor(act.col(R.color.faint));
+        iterEdit.setPadding(act.dp(4), act.dp(4), act.dp(4), act.dp(4));
         iterEdit.setText(String.valueOf(SubAgentRunner.maxIters(act)));
-        LinearLayout.LayoutParams ielp = new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        // 四位数的框，给个够用的固定宽度就行（用户 2026-10-17：「不要搞这么大的输入框」）
+        LinearLayout.LayoutParams ielp = new LinearLayout.LayoutParams(act.dp(72),
+                ViewGroup.LayoutParams.WRAP_CONTENT);
         ielp.setMarginStart(act.dp(8));
         iterRow.addView(iterEdit, ielp);
 
@@ -3091,20 +3415,15 @@ public class AssistantPanel {
             if (val > 9999) val = 9999;
             act.getSharedPreferences("voice_companion", Context.MODE_PRIVATE)
                     .edit().putInt("maxToolIterations", val).apply();
+            act.syncToolIterationsFromPrefs();   // 内存副本 + 设置页那个框一起对齐：不重启就作数
             iterEdit.setText(String.valueOf(val));
             act.toast("工具轮数已设为 " + val + "（主对话、助手、定时激活、子智能体都按这个来）");
         });
         iterRow.addView(iterSave, islp);
-        pageTalk.addView(iterRow, iterLp);
+        View iterSpacer = new View(act);
+        iterRow.addView(iterSpacer, new LinearLayout.LayoutParams(0, 1, 1f));
+        pageMore.addView(iterRow, iterLp);
 
-        // ---- 第二页：智能体 / 角色提示词等（原「设置」弹窗内容）----
-        final LinearLayout grid = new LinearLayout(act);
-        grid.setOrientation(LinearLayout.VERTICAL);
-        pageAgent.addView(grid, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        final Runnable[] refreshAgent = new Runnable[1];
-        refreshAgent[0] = () -> buildAgentGrid(grid, refreshAgent[0]);
-        refreshAgent[0].run();
 
         final TextView pageMark = new TextView(act);
         pageMark.setTextColor(act.col(R.color.faint));
@@ -3490,29 +3809,7 @@ public class AssistantPanel {
         tpl.setMargins(0, act.dp(3), 0, 0);
         root.addView(toolBtn, tpl);
 
-        if (cur.fixed) {
-            TextView fix = new TextView(act);
-            fix.setText(locked
-                    ? "🧩 内置子智能体 · 助手改不了也删不了。提示词正文只读（随代码版本升级），"
-                            + "但你可以往下追加要求；其余字段都由你调"
-                    : "这个是你固定下来的，助手改不了也删不了。提示词随代码版本升级；你改过之后就锁住不动了");
-            fix.setTextColor(act.col(R.color.muted));
-            fix.setTextSize(11);
-            fix.setPadding(0, act.dp(6), 0, 0);
-            root.addView(fix);
-        }
-
         root.addView(mkFieldLabel(locked ? "提示词正文（代码内置 · 只读）" : "提示词"));
-        if (locked) {
-            TextView lk = new TextView(act);
-            lk.setText("这段正文由代码提供，随版本升级，谁都改不了它 —— "
-                    + "要改只能改代码重新编译。你要加自己的要求，写在下面的「追加要求」里。");
-            lk.setTextColor(act.col(R.color.searchAccent));
-            lk.setTextSize(11);
-            lk.setLineSpacing(act.dp(2), 1f);
-            lk.setPadding(0, 0, 0, act.dp(6));
-            root.addView(lk);
-        }
 
         FrameLayout promptWrap = new FrameLayout(act);
         final EditText promptEd = mkEditor(cur.prompt,
@@ -3556,17 +3853,32 @@ public class AssistantPanel {
         promptWrap.addView(promptExpand, pelp);
         root.addView(promptWrap);
 
-        final EditText appendEd = mkEditor(cur.promptAppend,
-                "你额外要它遵守的要求（可选）。和上面的正文同等效力，冲突时以这里为准；"
-                        + "代码升级正文时，这里一个字都不会动。", 2, true);
+        final EditText appendEd = mkEditor(cur.promptAppend, "", 2, true);
         root.addView(mkFieldLabel("追加要求"));
         root.addView(appendEd);
+
+        // 表单放进 ScrollView，保存/取消固定在底部 —— 内容多时不再把按钮挤出屏幕
+        // （用户 2026-10-19 报：子智能体编辑弹窗内容过多时底部两个按钮看不到字）。
+        // 圆角背景挪到 outer（含按钮行），root 只是纯表单内容。
+        root.setBackground(null);
+        root.setPadding(0, 0, 0, 0);
+        LinearLayout outer = new LinearLayout(act);
+        outer.setOrientation(LinearLayout.VERTICAL);
+        outer.setBackground(bg);
+        ScrollView formScroll = new ScrollView(act);
+        formScroll.setFillViewport(true);
+        formScroll.addView(root, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+        scrollLp.setMargins(act.dp(16), act.dp(12), act.dp(16), 0);
+        outer.addView(formScroll, scrollLp);
 
         LinearLayout row = new LinearLayout(act);
         row.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rlp.setMargins(0, act.dp(12), 0, 0);
+        rlp.setMargins(act.dp(16), act.dp(10), act.dp(16), act.dp(10));
         row.setLayoutParams(rlp);
         TextView cancel = mkSheetBtn("取消");
         cancel.setOnClickListener(v -> d.dismiss());
@@ -3578,14 +3890,15 @@ public class AssistantPanel {
         save.setBackgroundResource(R.drawable.btn_primary);
         save.setPadding(act.dp(18), act.dp(6), act.dp(18), act.dp(6));
         row.addView(save);
-        root.addView(row);
+        outer.addView(row);
 
-        d.setContentView(root);
+        d.setContentView(outer);
         if (d.getWindow() != null) {
             d.getWindow().setBackgroundDrawable(new ColorDrawable(0));
             WindowManager.LayoutParams lp = d.getWindow().getAttributes();
             lp.width = act.dialogWidthPx(0.92F);
-            lp.height = WindowManager.LayoutParams.WRAP_CONTENT;
+            // 给死高度（屏高 0.88）：不再 WRAP_CONTENT —— 否则内容多时窗口比屏幕还高、按钮看不见。
+            lp.height = (int) (act.getResources().getDisplayMetrics().heightPixels * 0.88f);
             d.getWindow().setAttributes(lp);
         }
         save.setOnClickListener(v -> {

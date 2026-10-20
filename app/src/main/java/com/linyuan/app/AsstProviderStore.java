@@ -75,7 +75,7 @@ public class AsstProviderStore {
                 if (!p.id.isEmpty()) out.add(p);
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_ASSTPROV", "助手服务商读不出来，当成还没有: " + e.getMessage());
+            android.util.Log.w("VC_ASSTPROV", "子智能体服务商读不出来，当成还没有: " + e.getMessage());
         }
         return out;
     }
@@ -150,7 +150,7 @@ public class AsstProviderStore {
                 arr.put(o);
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_ASSTPROV", "助手服务商写不进去: " + e.getMessage());
+            android.util.Log.w("VC_ASSTPROV", "子智能体服务商写不进去: " + e.getMessage());
         }
         prefs(c).edit().putString(KEY, arr.toString()).apply();
     }

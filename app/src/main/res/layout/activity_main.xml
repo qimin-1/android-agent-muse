@@ -664,7 +664,18 @@
                     android:layout_marginStart="8dp"
                     android:layout_weight="1"
                     android:background="@drawable/btn_secondary"
-                    android:text="📚 知识库文档"
+                    android:text="📚 知识库"
+                    android:textColor="@color/text"
+                    android:textSize="12sp" />
+
+                <Button
+                    android:id="@+id/docsTabDiary"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/btn_secondary"
+                    android:text="📖 日记"
                     android:textColor="@color/text"
                     android:textSize="12sp" />
             </LinearLayout>
@@ -790,20 +801,6 @@
                         android:paddingStart="14dp"
                         android:paddingEnd="14dp"
                         android:text="🧠 记忆库 ›"
-                        android:textColor="@color/text"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/perceptionEntryButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="52dp"
-                        android:layout_marginTop="8dp"
-                        android:background="@drawable/card"
-                        android:gravity="center_vertical"
-                        android:paddingStart="14dp"
-                        android:paddingEnd="14dp"
-                        android:text="🗺 感知树 ›"
                         android:textColor="@color/text"
                         android:textSize="14sp"
                         android:textStyle="bold" />
@@ -937,22 +934,6 @@
                                                 android:text="实体记忆"
                                                 android:textColor="@color/text"
                                                 android:textSize="13sp" />
-                                                <Switch
-                                                    android:id="@+id/enableDoubaoTtsSwitch"
-                                                    android:layout_width="match_parent"
-                                                    android:layout_height="48dp"
-                                                    android:layout_marginTop="10dp"
-                                                    android:text="启用 Doubao TTS"
-                                                    android:textColor="@color/text"
-                                                    android:textSize="13sp" />
-                                                <Switch
-                                                    android:id="@+id/enableDoubaoAsrSwitch"
-                                                    android:layout_width="match_parent"
-                                                    android:layout_height="48dp"
-                                                    android:layout_marginTop="10dp"
-                                                    android:text="启用 Doubao ASR"
-                                                    android:textColor="@color/text"
-                                                    android:textSize="13sp" />
                                                 <Switch
                                                     android:id="@+id/settingsUseMemoryToolsSwitch"
                                                     android:layout_width="match_parent"
@@ -1170,7 +1151,7 @@
                                                     android:layout_height="48dp"
                                                     android:layout_marginTop="4dp"
                     android:background="@drawable/bg_edit"
-                                                    android:hint="例如 https://my-search-api.example.com"
+                                                    android:hint="例如 "
                                                     android:inputType="textUri"
                                                     android:paddingStart="12dp"
                                                     android:paddingEnd="12dp"
@@ -1215,7 +1196,7 @@
                                                     android:visibility="gone"
                                                     android:background="@drawable/bg_edit"
                                                     android:gravity="top|start"
-                                                    android:hint="https://my-search-api.example.com|sk-xxxx&#10;sk-yyyy&#10;https://其他地址/v1|sk-zzzz"
+                                                    android:hint="|sk-xxxx&#10;sk-yyyy&#10;https://其他地址/v1|sk-zzzz"
                                                     android:inputType="textMultiLine"
                                                     android:minLines="3"
                                                     android:maxLines="8"
@@ -1423,256 +1404,6 @@
 
                                             
 
-                                                                                        <TextView
-                                                android:layout_width="match_parent"
-                                                android:layout_height="wrap_content"
-                                                android:layout_marginTop="26dp"
-                                                android:paddingTop="10dp"
-                                                android:paddingBottom="8dp"
-                                                android:text="🔊 语音合成（TTS）API 设置"
-                                                android:textColor="@color/accent"
-                                                android:textSize="15sp"
-                                                android:textStyle="bold" />
-                                            <TextView
-                                                android:layout_width="match_parent"
-                                                android:layout_height="wrap_content"
-                                                android:layout_marginTop="10dp"
-                                                android:text="语音合成模型"
-                                                android:textColor="@color/muted"
-                                                android:textSize="11sp" />
-                                            <EditText
-                                                android:id="@+id/settingsTtsModel"
-                                                android:layout_width="match_parent"
-                                                android:layout_height="48dp"
-                                                android:layout_marginTop="4dp"
-                    android:background="@drawable/bg_edit"
-                                                android:hint="例如 tts-1 / cosyvoice-v1"
-                                                android:inputType="text"
-                                                android:paddingStart="12dp"
-                                                android:paddingEnd="12dp"
-                                                android:textColor="@color/text"
-                                                android:textColorHint="@color/muted"
-                                                android:textSize="13sp" />
-                                            <TextView
-                                                android:layout_width="match_parent"
-                                                android:layout_height="wrap_content"
-                                                android:layout_marginTop="10dp"
-                                                android:text="语音合成音色"
-                                                android:textColor="@color/muted"
-                                                android:textSize="11sp" />
-                                            <EditText
-                                                android:id="@+id/settingsTtsVoice"
-                                                android:layout_width="match_parent"
-                                                android:layout_height="48dp"
-                                                android:layout_marginTop="4dp"
-                    android:background="@drawable/bg_edit"
-                                                android:hint="例如 alloy / cherry"
-                                                android:inputType="text"
-                                                android:paddingStart="12dp"
-                                                android:paddingEnd="12dp"
-                                                android:textColor="@color/text"
-                                                android:textColorHint="@color/muted"
-                                                android:textSize="13sp" />
-
-                                            <TextView
-                                                android:layout_width="match_parent"
-                                                android:layout_height="wrap_content"
-                                                android:layout_marginTop="14dp"
-                                                android:text="腾讯云语音合成"
-                                                android:textColor="@color/muted"
-                                                android:textSize="11sp" />
-                                            <Switch
-                                                android:id="@+id/settingsTencentTtsSwitch"
-                                                android:layout_width="match_parent"
-                                                android:layout_height="wrap_content"
-                                                android:layout_marginTop="6dp"
-                                                android:text="启用腾讯云 TTS"
-                                                android:textColor="@color/text"
-                                                android:textSize="13sp" />
-                                            <TextView
-                                                android:layout_width="match_parent"
-                                                android:layout_height="wrap_content"
-                                                android:layout_marginTop="8dp"
-                                                android:text="SecretId"
-                                                android:textColor="@color/muted"
-                                                android:textSize="11sp" />
-                                            <EditText
-                                                android:id="@+id/settingsTencentSecretId"
-                                                android:layout_width="match_parent"
-                                                android:layout_height="48dp"
-                                                android:layout_marginTop="4dp"
-                    android:background="@drawable/bg_edit"
-                                                android:hint="AKID…"
-                                                android:inputType="text"
-                                                android:paddingStart="12dp"
-                                                android:paddingEnd="12dp"
-                                                android:textColor="@color/text"
-                                                android:textColorHint="@color/muted"
-                                                android:textSize="13sp" />
-                                            <TextView
-                                                android:layout_width="match_parent"
-                                                android:layout_height="wrap_content"
-                                                android:layout_marginTop="8dp"
-                                                android:text="SecretKey"
-                                                android:textColor="@color/muted"
-                                                android:textSize="11sp" />
-                                            <EditText
-                                                android:id="@+id/settingsTencentSecretKey"
-                                                android:layout_width="match_parent"
-                                                android:layout_height="48dp"
-                                                android:layout_marginTop="4dp"
-                    android:background="@drawable/bg_edit"
-                                                android:hint="SecretKey"
-                                                android:inputType="textPassword"
-                                                android:paddingStart="12dp"
-                                                android:paddingEnd="12dp"
-                                                android:textColor="@color/text"
-                                                android:textColorHint="@color/muted"
-                                                android:textSize="13sp" />
-                                            <TextView
-                                                android:layout_width="match_parent"
-                                                android:layout_height="wrap_content"
-                                                android:layout_marginTop="8dp"
-                                                android:text="音色 ID"
-                                                android:textColor="@color/muted"
-                                                android:textSize="11sp" />
-                                            <EditText
-                                                android:id="@+id/settingsTencentVoice"
-                                                android:layout_width="match_parent"
-                                                android:layout_height="48dp"
-                                                android:layout_marginTop="4dp"
-                    android:background="@drawable/bg_edit"
-                                                android:hint="101006"
-                                                android:inputType="number"
-                                                android:paddingStart="12dp"
-                                                android:paddingEnd="12dp"
-                                                android:textColor="@color/text"
-                                                android:textColorHint="@color/muted"
-                                                android:textSize="13sp" />
-                                            <TextView
-                                                android:layout_width="match_parent"
-                                                android:layout_height="wrap_content"
-                                                android:layout_marginTop="8dp"
-                                                android:text="地域 / 语速"
-                                                android:textColor="@color/muted"
-                                                android:textSize="11sp" />
-                                            <LinearLayout
-                                                android:layout_width="match_parent"
-                                                android:layout_height="wrap_content"
-                                                android:layout_marginTop="4dp"
-                                                android:orientation="horizontal">
-                                                <EditText
-                                                    android:id="@+id/settingsTencentRegion"
-                                                    android:layout_width="0dp"
-                                                    android:layout_height="48dp"
-                                                    android:layout_weight="1"
-                    android:background="@drawable/bg_edit"
-                                                    android:hint="ap-guangzhou"
-                                                    android:inputType="text"
-                                                    android:paddingStart="12dp"
-                                                    android:paddingEnd="12dp"
-                                                    android:textColor="@color/text"
-                                                    android:textColorHint="@color/muted"
-                                                    android:textSize="13sp" />
-                                                <EditText
-                                                    android:id="@+id/settingsTencentSpeed"
-                                                    android:layout_width="0dp"
-                                                    android:layout_height="48dp"
-                                                    android:layout_marginStart="8dp"
-                                                    android:layout_weight="1"
-                    android:background="@drawable/bg_edit"
-                                                    android:hint="语速 0"
-                                                    android:inputType="numberSigned|numberDecimal"
-                                                    android:paddingStart="12dp"
-                                                    android:paddingEnd="12dp"
-                                                    android:textColor="@color/text"
-                                                    android:textColorHint="@color/muted"
-                                                    android:textSize="13sp" />
-                                            </LinearLayout>
-                                            <Button
-                                                android:id="@+id/tencentTtsTestButton"
-                                                android:layout_width="match_parent"
-                                                android:layout_height="42dp"
-                                                android:layout_marginTop="8dp"
-                                                android:background="@drawable/btn_secondary"
-                                                android:text="试听腾讯云音色"
-                                                android:textColor="@color/accent"
-                                                android:textSize="13sp" />
-
-                                            <TextView
-                                                android:layout_width="match_parent"
-                                                android:layout_height="wrap_content"
-                                                android:layout_marginTop="12dp"
-                                                android:text="TTS 密钥池"
-                                                android:textColor="@color/muted"
-                                                android:textSize="11sp" />
-                                            <EditText
-                                                android:id="@+id/settingsTtsKeyPool"
-                                                android:layout_width="match_parent"
-                                                android:layout_height="120dp"
-                                                android:layout_marginTop="4dp"
-                    android:background="@drawable/bg_edit"
-                                                android:gravity="top|start"
-                                                android:hint="# 每行一个，例如：&#10;dashscope|sk-xxxx&#10;doubao|appid:accesskey&#10;openai|https://api.siliconflow.cn/v1|sk-xxxx|模型名|音色"
-                                                android:inputType="textMultiLine"
-                                                android:paddingStart="12dp"
-                                                android:paddingEnd="12dp"
-                                                android:paddingTop="10dp"
-                                                android:textColor="@color/text"
-                                                android:textColorHint="@color/muted"
-                                                android:textSize="12sp" />
-                                            <TextView
-                                                android:id="@+id/ttsPoolStatus"
-                                                android:layout_width="match_parent"
-                                                android:layout_height="wrap_content"
-                                                android:layout_marginTop="6dp"
-                                                android:textColor="@color/accent"
-                                                android:textSize="11sp" />
-                                                                                        <LinearLayout
-                                                android:layout_width="match_parent"
-                                                android:layout_height="wrap_content"
-                                                android:layout_marginTop="6dp"
-                                                android:orientation="horizontal">
-                                                <Button
-                                                    android:id="@+id/ttsPoolSaveButton"
-                                                    android:layout_width="0dp"
-                                                    android:layout_height="42dp"
-                                                    android:layout_weight="1"
-                                                    android:background="@drawable/btn_secondary"
-                                                    android:text="保存密钥池"
-                                                    android:textColor="@color/accent"
-                                                    android:textSize="13sp" />
-                                                <Button
-                                                    android:id="@+id/ttsPoolResetButton"
-                                                    android:layout_width="0dp"
-                                                    android:layout_height="42dp"
-                                                    android:layout_marginStart="8dp"
-                                                    android:layout_weight="1"
-                                                    android:background="@drawable/btn_secondary"
-                                                    android:text="重试所有密钥"
-                                                    android:textColor="@color/accent"
-                                                    android:textSize="13sp" />
-                                            </LinearLayout>
-                                            <TextView
-                                                android:layout_width="match_parent"
-                                                android:layout_height="wrap_content"
-                                                android:layout_marginTop="10dp"
-                                                android:text="池内冷却（秒）"
-                                                android:textColor="@color/muted"
-                                                android:textSize="11sp" />
-                                            <EditText
-                                                android:id="@+id/settingsTtsPoolCooldownEdit"
-                                                android:layout_width="match_parent"
-                                                android:layout_height="48dp"
-                                                android:layout_marginTop="4dp"
-                    android:background="@drawable/bg_edit"
-                                                android:hint="10"
-                                                android:inputType="number"
-                                                android:paddingStart="12dp"
-                                                android:paddingEnd="12dp"
-                                                android:textColor="@color/text"
-                                                android:textColorHint="@color/muted"
-                                                android:textSize="13sp" />
                                             <TextView
                                                 android:layout_width="match_parent"
                                                 android:layout_height="wrap_content"
@@ -1753,101 +1484,6 @@
                                                 android:textColor="@color/text"
                                                 android:textColorHint="@color/muted"
                                                 android:textSize="13sp" />
-                                                <TextView
-                                                    android:layout_width="match_parent"
-                                                    android:layout_height="wrap_content"
-                                                    android:layout_marginTop="10dp"
-                                                    android:text="音色"
-                                                    android:textColor="@color/muted"
-                                                    android:textSize="11sp" />
-
-                                                <Button
-                                                    android:id="@+id/doubaoSpeakerButton"
-                                                    android:layout_width="match_parent"
-                                                    android:layout_height="wrap_content"
-                                                    android:layout_marginTop="4dp"
-                    android:background="@drawable/btn_secondary"
-                    android:minHeight="44dp"
-                                                    android:paddingStart="14dp"
-                                                    android:paddingEnd="14dp"
-                                                    android:text="🎙 切换音色"
-                                                    android:textColor="@color/text"
-                                                    android:textSize="13sp" />
-
-                                                <Button
-                                                    android:id="@+id/doubaoSpeakerProbeButton"
-                                                    android:layout_width="match_parent"
-                                                    android:layout_height="wrap_content"
-                                                    android:layout_marginTop="6dp"
-                    android:background="@drawable/btn_secondary"
-                    android:minHeight="44dp"
-                                                    android:paddingStart="14dp"
-                                                    android:paddingEnd="14dp"
-                                                    android:text="🔍 自动探测可用音色"
-                                                    android:textColor="@color/text"
-                                                    android:textSize="13sp" />
-
-                                                <TextView
-                                                    android:layout_width="match_parent"
-                                                    android:layout_height="wrap_content"
-                                                    android:layout_marginTop="10dp"
-                                                    android:text="应用 ID"
-                                                    android:textColor="@color/muted"
-                                                    android:textSize="11sp" />
-                                                <EditText
-                                                    android:id="@+id/doubaoAppIdEditText"
-                                                    android:layout_width="match_parent"
-                                                    android:layout_height="48dp"
-                                                    android:layout_marginTop="4dp"
-                    android:background="@drawable/bg_edit"
-                                                    android:hint="例如 1234567890"
-                                                    android:inputType="number"
-                                                    android:paddingStart="12dp"
-                                                    android:paddingEnd="12dp"
-                                                    android:textColor="@color/text"
-                                                    android:textColorHint="@color/muted"
-                                                    android:textSize="13sp" />
-                                                <TextView
-                                                    android:layout_width="match_parent"
-                                                    android:layout_height="wrap_content"
-                                                    android:layout_marginTop="10dp"
-                                                    android:text="Access Key"
-                                                    android:textColor="@color/muted"
-                                                    android:textSize="11sp" />
-                                                <EditText
-                                                    android:id="@+id/doubaoAccessKeyEditText"
-                                                    android:layout_width="match_parent"
-                                                    android:layout_height="48dp"
-                                                    android:layout_marginTop="4dp"
-                    android:background="@drawable/bg_edit"
-                                                    android:hint="Access Token"
-                                                    android:inputType="textPassword"
-                                                    android:paddingStart="12dp"
-                                                    android:paddingEnd="12dp"
-                                                    android:textColor="@color/text"
-                                                    android:textColorHint="@color/muted"
-                                                    android:textSize="13sp" />
-
-                                                <TextView
-                                                    android:layout_width="match_parent"
-                                                    android:layout_height="wrap_content"
-                                                    android:layout_marginTop="10dp"
-                                                    android:text="API Key（新版控制台 · 填了就走双向流式，首字更快）"
-                                                    android:textColor="@color/muted"
-                                                    android:textSize="11sp" />
-                                                <EditText
-                                                    android:id="@+id/doubaoApiKeyEditText"
-                                                    android:layout_width="match_parent"
-                                                    android:layout_height="48dp"
-                                                    android:layout_marginTop="4dp"
-                    android:background="@drawable/bg_edit"
-                                                    android:hint="X-Api-Key（留空则用上面的 AppId + Access Key 走单向 HTTP）"
-                                                    android:inputType="textPassword"
-                                                    android:paddingStart="12dp"
-                                                    android:paddingEnd="12dp"
-                                                    android:textColor="@color/text"
-                                                    android:textColorHint="@color/muted"
-                                                    android:textSize="13sp" />
                                                 <TextView
                                                     android:layout_width="match_parent"
                                                     android:layout_height="wrap_content"
@@ -2175,6 +1811,25 @@ android:hint="蒸馏模型接口地址"
                         android:layout_marginTop="6dp"
                         android:textColor="@color/muted"
                         android:textSize="11sp" />
+
+                        <!-- 最近一次整理失败的原因（2026-10-18 加）。
+                             原来失败只写 logcat，而 ColorOS 几十秒就清掉日志 ——
+                             用户只看到"历史对话一直没有记忆徽章"，完全不知道是整理失败了。
+                             真实案例：整理模型配成 trae 平台的模型、密钥是 codebuddy 平台的，
+                             服务端回 403，每次整理都失败。失败原因必须看得见。 -->
+                        <TextView
+                        android:id="@+id/memoryLastError"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/bg_edit"
+                        android:paddingStart="10dp"
+                        android:paddingEnd="10dp"
+                        android:paddingTop="8dp"
+                        android:paddingBottom="8dp"
+                        android:textColor="@color/danger"
+                        android:textSize="11sp"
+                        android:visibility="gone" />
                     </LinearLayout>
 
                         <TextView
@@ -2425,7 +2080,7 @@ android:hint="压缩模型请求地址"
                                                 android:layout_height="48dp"
                                                 android:layout_marginTop="4dp"
                     android:background="@drawable/bg_edit"
-                                                android:hint="例如 4000"
+                                                android:hint="例如 110000"
                                                 android:inputType="number"
                                                 android:paddingStart="12dp"
                                                 android:paddingEnd="12dp"
@@ -2546,7 +2201,7 @@ android:hint="例如 120000"
                                                 android:layout_height="48dp"
                                                 android:layout_marginTop="4dp"
                     android:background="@drawable/bg_edit"
-                                                android:hint="例如 2000"
+                                                android:hint="例如 110000"
                                                 android:inputType="number"
                                                 android:paddingStart="12dp"
                                                 android:paddingEnd="12dp"
@@ -2674,7 +2329,7 @@ android:hint="例如 120000"
                                                     android:layout_height="48dp"
                                                     android:layout_marginTop="4dp"
                     android:background="@drawable/bg_edit"
-                                                    android:hint="例如 400000"
+                                                    android:hint="例如 1000000"
                                                     android:inputType="number"
                                                     android:paddingStart="12dp"
                                                     android:paddingEnd="12dp"
@@ -2694,7 +2349,7 @@ android:hint="例如 120000"
                                                     android:layout_height="48dp"
                                                     android:layout_marginTop="4dp"
                     android:background="@drawable/bg_edit"
-                                                    android:hint="例如 400000"
+                                                    android:hint="例如 1000000"
                                                     android:inputType="number"
                                                     android:paddingStart="12dp"
                                                     android:paddingEnd="12dp"
