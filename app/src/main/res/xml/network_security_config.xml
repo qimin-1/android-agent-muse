@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  让 App 信任「用户自己安装的 CA 证书」。
+  配对走的是电脑端自签的 TLS（局域网 https 端口，见 companion-plugin/lib/lan-tls.js）：
+  Android 7 起默认只信系统根证书，用户自己装的 CA 不在信任链里，请求会直接抛证书错误。
+  这里把 user trust anchor 显式打开，用户扫 CA 二维码装完证书即可直连 ——
+  每个用户的自签 CA 各不相同，这样做就不必为每个人重编 App。
+  明文流量仍然关闭：CA 下载二维码是给手机浏览器扫的（浏览器不受本配置约束），App 只走 TLS。
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

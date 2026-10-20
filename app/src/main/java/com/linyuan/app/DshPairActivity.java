@@ -82,6 +82,11 @@ public class DshPairActivity extends Activity {
     private final MultiFormatReader zxing = new MultiFormatReader();
     private volatile boolean scanning = true;
     private volatile long lastDecodeAt = 0;
+    /** 正在尝试的那串二维码内容（失败后要拿它去挡自动重试）。 */
+    private volatile String pendingText = "";
+    /** 刚刚失败过的那串内容：同一个码不再自动重试，得用户点「重试」才放行。 */
+    private volatile String lastFailedPayload = "";
+    private volatile long lastBadToastAt = 0;
     private boolean claiming;
     private boolean pendingFinish;
     private DshPairing.Payload pendingPayload;
@@ -412,12 +417,52 @@ public class DshPairActivity extends Activity {
 
     private void onQrText(String text) {
         if (claiming) return;
-        DshPairing.Payload p = DshPairing.parse(text);
-        if (p == null) {
-            scanning = true;
-            toast("这不是 lin渊 的配对二维码，或地址不是 HTTPS");
+        final String raw = text == null ? "" : text;
+        // 同一个码已经失败过就别再自动重试：摄像头一直对着它，等于每 220ms 发一次请求，
+        // 服务端配对接口按 IP 限速 10 次/分，几下就撞上（用户 2026-10-21 反馈的现象）。
+        if (!raw.isEmpty() && raw.equals(lastFailedPayload)) return;
+        // 用 App 扫了「CA 证书」那个码：它是证书下载地址，不是配对码。
+        // 以前会被当成裸配对码发出去，换来一句「二维码已过期或已被使用」（用户 2026-10-21 反馈）。
+        // App 自己装不了系统证书，所以这里只负责用浏览器把地址打开。
+        if (DshPairing.isCaDownloadUrl(raw)) {
+            scanning = false;
+            lastFailedPayload = raw;
+            setStatus("这是证书下载码，要用浏览器打开");
+            new AlertDialog.Builder(this)
+                    .setTitle("这个码要用浏览器打开")
+                    .setMessage("这是「CA 证书」的下载地址，不是配对码。\n\n"
+                            + "点下面的按钮用浏览器打开它，下载并安装证书；"
+                            + "装完把本 App 完全退掉（后台划掉）再打开，然后扫「局域网直连」那个码。")
+                    .setPositiveButton("用浏览器打开", (d, w) -> {
+                        try {
+                            startActivity(new android.content.Intent(
+                                    android.content.Intent.ACTION_VIEW, android.net.Uri.parse(raw)));
+                        } catch (Throwable t) {
+                            toast("这台手机没有能打开网址的应用");
+                        }
+                        scanning = true;
+                    })
+                    .setNegativeButton("继续扫", (d, w) -> {
+                        lastFailedPayload = "";
+                        scanning = true;
+                        setStatus("对准电脑上的配对二维码");
+                    })
+                    .setCancelable(true)
+                    .setOnDismissListener(d -> { scanning = true; })
+                    .show();
             return;
         }
+        DshPairing.Payload p = DshPairing.parse(raw);
+        if (p == null) {
+            // 认不出来的码不发请求，可以继续扫；但别每 220ms 弹一次提示
+            long now = System.currentTimeMillis();
+            if (now - lastBadToastAt > 2000) {
+                lastBadToastAt = now;
+                toast("这不是 lin渊 的配对二维码，或地址不是 HTTPS");
+            }
+            return;
+        }
+        pendingText = raw;
         startClaim(p);
     }
 
@@ -433,15 +478,24 @@ public class DshPairActivity extends Activity {
         DshPairing.claim(this, p, (ok, error, result) -> {
             if (isFinishing() || isDestroyed()) return;
             if (!ok) {
+                // 弹窗期间不再扫：以前这里立刻把 scanning 打开，摄像头还对着那个码就会
+                // 220ms 后再发一次请求，形成死循环（并撞上频率限制）。要重试得点弹窗按钮。
                 claiming = false;
-                scanning = true;
+                scanning = false;
+                lastFailedPayload = pendingText;
                 setStatus("配对失败");
                 new AlertDialog.Builder(this)
                         .setTitle("配对没有完成")
                         .setMessage(error == null ? "未知错误" : error)
-                        .setPositiveButton("重试", (d, w) -> { claiming = false; scanning = true; setStatus("对准电脑上的配对二维码"); })
+                        .setPositiveButton("重试", (d, w) -> {
+                            lastFailedPayload = "";
+                            claiming = false;
+                            scanning = true;
+                            setStatus("对准电脑上的配对二维码");
+                        })
                         .setNegativeButton("手动输入", (d, w) -> showManualInput())
                         .setCancelable(true)
+                        .setOnDismissListener(d -> { claiming = false; scanning = true; })
                         .show();
                 return;
             }

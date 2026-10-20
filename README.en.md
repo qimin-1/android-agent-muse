@@ -130,6 +130,8 @@ The phone can pair with a **dsh** agent running on your computer. After that you
 
 > The computer side must run a service exposing `/companion/public/pair/*` and `/companion/ws`. That service is the dsh plugin **dsh-companion**; its source and setup guide live in this repository under [`deepseek/`](deepseek/README.md) (install deps → wire into the dsh profile → set the public base URL → restart).
 
+> **No domain?** Or you would rather keep pairing traffic off the internet: use direct LAN pairing (phone and computer on the same Wi-Fi; the plugin brings its own TLS port, so neither the pairing code nor the long-lived connection leaves your network). The phone needs a one-time self-signed CA install first — the click-by-click walkthrough, per-vendor menu differences and a troubleshooting table are in [**the LAN pairing guide**](deepseek/教程-局域网配对.md) (Chinese).
+
 ### Proactive assistant and automation
 
 - **Proactive assistant**: the top entry on the settings page, a panel built like the main chat but with its own model, thinking level, role prompt and memory (stored under the `assistant_panel` preferences, isolated from the main chat). It has a "📊 usage" button (token report) and three real attachment actions (camera / gallery / file).

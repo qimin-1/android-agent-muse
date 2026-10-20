@@ -1,6 +1,7 @@
 import { hostname } from "node:os";
+import { join } from "node:path";
 import QRCode from "qrcode";
-import { ensureStoreReady } from "./store.js";
+import { ensureStoreReady, DIR } from "./store.js";
 import {
   createPairCode,
   beginPairClaim,
@@ -13,6 +14,7 @@ import {
   revokeDevice,
 } from "./pairing.js";
 import { CompanionHub } from "./hub.js";
+import { startLanAccess } from "./lan-tls.js";
 
 export const name = "dsh-companion";
 export const inject = ["webServer", "connection", "sessionController", "workspaceRegistry"];
@@ -24,6 +26,15 @@ const PUBLIC_BASE_URL_ENV = "DSH_COMPANION_PUBLIC_URL";
 const CLAIM_LIMIT = 10;
 const STATUS_LIMIT = 120;
 const CLAIM_WINDOW_MS = 60_000;
+
+/** 局域网直连的默认值（配置项同名，见 apply）。 */
+const LAN_ENABLED_DEFAULT = true;
+const LAN_HTTPS_PORT_DEFAULT = 3083;
+const LAN_HTTP_PORT_DEFAULT = 3084;
+const LAN_UPSTREAM_PORT_DEFAULT = 3081;
+
+/** 三个二维码（公网配对 / 局域网配对 / CA 下载）共用一套参数，扫出来的观感一致。 */
+const QR_OPTIONS = { type: "svg", margin: 1, width: 240, errorCorrectionLevel: "M" };
 
 const claimBuckets = new Map();
 const statusBuckets = new Map();
@@ -116,6 +127,32 @@ function allowStatus(ip) {
   return allowRate(statusBuckets, ip, STATUS_LIMIT);
 }
 
+/** 端口配置：非正整数一律回落到默认值，免得 0/NaN 让 listen 抛错。 */
+function portConfig(value, fallback) {
+  const port = Number(value);
+  return Number.isInteger(port) && port > 0 && port < 65536 ? port : fallback;
+}
+
+/**
+ * 从网卡列表里挑一个手机连得上的地址。
+ * 优先级 192.168.* > 10.* > 其它私有段（172.16-172.31）。
+ * docker 网桥（172.17.*）永远排除 —— 装了 docker 的机器上它是第一个地址，
+ * 发出去手机根本连不上。挑不到就返回空串（= 不发局域网二维码）。
+ */
+function pickPrimaryIp(ips) {
+  const list = (Array.isArray(ips) ? ips : [])
+    .filter((ip) => typeof ip === "string" && ip !== "")
+    .filter((ip) => !ip.startsWith("172.17."));
+  const isOtherPrivate = (ip) => {
+    const [a, b] = ip.split(".").map(Number);
+    return a === 172 && b >= 16 && b <= 31;
+  };
+  return list.find((ip) => ip.startsWith("192.168."))
+    ?? list.find((ip) => ip.startsWith("10."))
+    ?? list.find(isOtherPrivate)
+    ?? "";
+}
+
 export function apply(ctx, config) {
   console.log(`[dsh-companion] applying v${VERSION}`);
   const configuredBaseUrl = normalizeBaseUrl(config?.[PUBLIC_BASE_URL_CONFIG_KEY])
@@ -128,6 +165,57 @@ export function apply(ctx, config) {
       + ` (set ${PUBLIC_BASE_URL_ENV} or config.${PUBLIC_BASE_URL_CONFIG_KEY} to pin it)`);
   }
   const hub = new CompanionHub(ctx, resolveBaseUrl);
+
+  // 局域网直连：手机和电脑同一个 WiFi 时走自签 TLS 直连，配对码和长连接都不出局域网。
+  const lanEnabled = config?.lanEnabled ?? LAN_ENABLED_DEFAULT;
+  const lanHttpsPort = portConfig(config?.lanHttpsPort, LAN_HTTPS_PORT_DEFAULT);
+  const lanHttpPort = portConfig(config?.lanHttpPort, LAN_HTTP_PORT_DEFAULT);
+  const lanUpstreamPort = portConfig(config?.lanUpstreamPort, LAN_UPSTREAM_PORT_DEFAULT);
+  let lan = null;
+  let lanIp = "";
+
+  ctx.effect(() => {
+    if (!lanEnabled) {
+      console.log("[dsh-companion] LAN access disabled by config");
+      return () => {};
+    }
+    let disposed = false;
+    // 证书是纯 JS 现签的（要跑 RSA），端口也可能被占 —— 所以异步起、失败只记日志，
+    // 局域网起不来绝不能拖垮插件本体和公网那条路。
+    try {
+      startLanAccess({
+        dir: join(DIR, "lan"),
+        upstreamPort: lanUpstreamPort,
+        httpsPort: lanHttpsPort,
+        httpPort: lanHttpPort,
+        log: (message) => console.log(message),
+      }).then((handle) => {
+        if (disposed) {
+          try { handle.stop(); } catch { /* ignore */ }
+          return;
+        }
+        lan = handle;
+        lanIp = pickPrimaryIp(handle.ips);
+        if (lanIp === "") {
+          console.error(`[dsh-companion] LAN access up but no usable private ip`
+            + ` (seen: ${handle.ips.join(", ") || "none"}); LAN QR stays disabled`);
+        } else {
+          console.log(`[dsh-companion] LAN pairing url: ${handle.lanBaseUrl(lanIp)}`);
+        }
+      }).catch((error) => {
+        console.error("[dsh-companion] LAN access failed:", error);
+      });
+    } catch (error) {
+      console.error("[dsh-companion] LAN access failed:", error);
+    }
+    return () => {
+      disposed = true;
+      const handle = lan;
+      lan = null;
+      lanIp = "";
+      try { handle?.stop(); } catch { /* ignore */ }
+    };
+  }, "dsh-companion: lan access");
 
   ctx.effect(() => {
     const disposers = [];
@@ -182,13 +270,18 @@ export function apply(ctx, config) {
         await ensureStoreReady();
         const { code, expiresAt } = createPairCode();
         const url = `dsh1://pair?u=${encodeURIComponent(baseUrl)}&c=${code}&n=${encodeURIComponent(hostname())}`;
-        const svg = await QRCode.toString(url, {
-          type: "svg",
-          margin: 1,
-          width: 240,
-          errorCorrectionLevel: "M",
-        });
-        json(res, 200, { ok: true, code, url, svg, expiresAt });
+        const svg = await QRCode.toString(url, QR_OPTIONS);
+
+        // 局域网那条：同一段 dsh1:// 深链，只把 u 换成局域网 TLS 地址；
+        // CA 那条给的是明文端口上的证书下载地址（装证书前走 https 必然报证书错误）。
+        const lanBase = lan !== null && lanIp !== "" ? lan.lanBaseUrl(lanIp) : "";
+        const lanUrl = lanBase === "" ? null
+          : `dsh1://pair?u=${encodeURIComponent(lanBase)}&c=${code}&n=${encodeURIComponent(hostname())}`;
+        const caUrl = lanBase === "" ? null : lan.caUrl(lanIp);
+        const lanSvg = lanUrl === null ? null : await QRCode.toString(lanUrl, QR_OPTIONS);
+        const caSvg = caUrl === null ? null : await QRCode.toString(caUrl, QR_OPTIONS);
+
+        json(res, 200, { ok: true, code, url, svg, expiresAt, lanUrl, lanSvg, caUrl, caSvg });
       },
     }));
 
