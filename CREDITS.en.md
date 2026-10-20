@@ -57,11 +57,13 @@ Licence text: [`app/src/main/assets/licenses/personas-MIT.txt`](app/src/main/ass
 - ⚠️ If you redistribute the model files yourself, include the upstream licence text and keep the model name. This repository only explains **how to obtain** them; it does **not** distribute the weights.
 - Purpose: fully on-device speech-to-text; no network access, audio never uploaded
 
-### 5. Speech synthesis (Edge-TTS)
+### 5. Speech synthesis (no implementation is included in this repository)
 
-- Implementation: calls the WebSocket interface behind Microsoft Edge's "read aloud" feature (`speech.platform.bing.com`); the signing approach follows the public [rany2/edge-tts](https://github.com/rany2/edge-tts) community work
-- ⚠️ This is an **unofficial Microsoft interface**. This project is not authorised by Microsoft and it may stop working at any time. No Microsoft code or models are distributed with this repository.
-- Purpose: text-to-speech (default voice `zh-CN-XiaoxiaoNeural`, rate 1.5×)
+This repository **contains no speech-synthesis implementation**, and no third-party speech endpoint, credential or signing algorithm.
+
+`Tts.java` provides only an **empty socket** (`Tts.Provider` interface + `Tts.install()`). Whoever builds the app plugs in their own: Aliyun, Tencent Cloud, Volcano, any OpenAI-compatible `POST /v1/audio/speech`, or any other approach. See the "Voice" section of the [README](README.en.md).
+
+> The author's own private build connects to some unofficial interface, but that part is **not in this repository** and is not distributed with it. The split is deliberate: an unauthorised third-party interface should not ship as a working implementation inside an open-source product.
 
 ## Parts whose origin could not be traced (honest disclosure)
 

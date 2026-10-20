@@ -103,14 +103,18 @@ Covered: flashlight / volume / brightness / DND / alarms / media, launching and 
 - When injected into context it carries **only the title skeleton** (`#id` plus indentation per line); the AI fetches the body by id with the `perception` tool — cheap in tokens, and irrelevant content never pollutes the conversation.
 - A built-in "Perception Archive Universal Framework" node seeds the skeleton.
 
-### Voice (since 2026-10-20: recognition is fully offline, synthesis is Edge-TTS only)
+### Voice (recognition is offline; synthesis must be plugged in by you)
 
 - **Call**: tap "📞 Call" at the bottom for a **hands-free continuous call** (no push-to-talk) with automatic voice-activity segmentation; tap again to hang up. In a call the AI **speaks its reply automatically** (streamed), and you can **interrupt** it simply by talking.
 - Replies outside a call are **not synthesized automatically**: tap the play button on a bubble to synthesize; the audio is cached, so a second tap costs nothing.
 - **Speech recognition is fully on-device**: sherpa-onnx + **SenseVoice Small** (model under `app/src/main/assets/sensevoice/`). Audio never leaves the phone, needs no network and burns no quota; Chinese output comes with punctuation. Measured on an older device: ~0.7 s cold model load, ~0.2 s per recognition.
-- **Speech synthesis is Edge-TTS only** (Microsoft Edge's "read aloud" WebSocket interface), default voice `zh-CN-XiaoxiaoNeural` at 1.5× rate.
-- ⚠️ **Both paths fail loudly instead of degrading silently**: if recognition finds nothing it raises an error rather than quietly falling back to some cloud service and spending your quota.
-- ⚠️ Edge-TTS is an **unofficial interface**: when Microsoft rotates the signing algorithm it stops working, and the app will say so explicitly ("signature or version expired") — updating `EdgeTtsDrm` or the Chromium version in `SEC_MS_GEC_VERSION` is then required.
+- **Speech synthesis: this repository ships NO implementation.** `Tts.java` contains only an empty socket — the `Tts.Provider` interface plus `Tts.install()`. To make the app speak you must write and install your own implementation: Aliyun, Tencent Cloud, Volcano, any OpenAI-compatible `POST /v1/audio/speech`, or any other approach you work out yourself. With nothing installed, tapping play reports "speech synthesis not connected" — it does not degrade silently and does not contact any third-party service.
+- **Why you have to plug it in yourself**: shipping the complete call path of an unauthorised third-party interface inside an open-source product is not appropriate. This project therefore **ships the interface, not an implementation**, and contains no third-party speech endpoint, credential or signing algorithm.
+- **Three steps to plug in**:
+  1. Implement `Tts.Provider` — it receives `(text, voice, out)`, writes audio into `out` and returns the file path (mp3 / wav / ogg all fine, as long as `MediaPlayer` can play it);
+  2. Call `Tts.install(yourImpl)` at app start (in a custom `Application.onCreate()`, or early enough inside `MainActivity`);
+  3. Build and install. From then on the bubble play button and call mode use your implementation.
+- ⚠️ **The recognition path fails loudly instead of degrading silently**: if it finds nothing it raises an error rather than quietly falling back to some cloud service and spending your quota.
 - **On-device voiceprint** (off by default): sherpa-onnx + CAM++ (`app/src/main/assets/voiceprint.onnx`), fully local, audio never uploaded. When enabled, a call first checks "is this the owner's voice" and ignores other segments (if the model or analysis errors out, audio is let through — it will never lock you out).
 - **On-device screen wake**: if the screen is off when a scheduled task or self-activation fires, the app lights it up first (`ScreenWake`) so the screen-operator subagent can work. **It gives up on a secure (password-protected) lock screen rather than guessing a password.**
 
@@ -176,7 +180,7 @@ Settings-page UI (under *Settings → ② Model & API*): Embedding, image recogn
 
 **Core items such as the chat model and image generation deliberately have no UI** — just tell the AI "set the image endpoint and key to xxx" and it writes them through `app_control(set_setting)`; `get_settings` reads them back for verification. Writable keys include: LLM (`api_key` / `model` / `base_url` / `system_prompt` / `max_tokens` / `temperature` / `top_p`), toggles (thinking / memory / web), Embedding, search (including `search_key_pool`), image generation (`image_base_url` / `image_model` / `image_key_pool` / `image_concurrency`) and the Amap key. **Deletions are impossible for the AI** — conversations, memories and settings can only be deleted by you, by hand.
 
-> **Speech has no configurable keys at all**: recognition is on-device and synthesis is fixed to Edge-TTS, so neither needs an endpoint or a key (the cloud speech channels were removed entirely on 2026-10-20).
+> **Speech has no configurable keys at all**: recognition is on-device and needs neither endpoint nor key; synthesis has **no built-in implementation** — plug one in per the "Voice" section above (the cloud speech channels were removed entirely on 2026-10-20, and this repository no longer ships any third-party speech call path).
 
 You need at least one chat model (Aliyun Bailian / Volcano Ark / any OpenAI-compatible service):
 
@@ -211,7 +215,7 @@ New images are saved to `Pictures/lin渊/`; images in the old `Pictures/VoiceCom
 - ⚠️ **When the API call fails, the main chat inserts a canned local reply.** If the chat model call fails (network down / wrong key / quota exhausted) the app puts a **hard-coded fallback line** into the conversation — not something the model generated — while the status line shows `⚠️ request failed: <reason>` and a toast says "AI interface failed, used a local demo reply". It **does tell you plainly that this was not the model**; but that line stays in the conversation history as an assistant message, so don't mistake it later for a real answer.
 - ⚠️ **Unattended runs are not a "reduced-privilege mode"**: scheduled tasks and self-activation use exactly the tool grants you configured in the assistant panel, hands-on accessibility tools included. To limit what they can do, un-grant those tools in the assistant panel.
 - **Offline speech recognition needs the model downloaded first**: the repo does not contain the 239 MB SenseVoice model (over GitHub's per-file limit), so without it you only get text chat.
-- **Edge-TTS is an unofficial interface**: it stops working when Microsoft rotates the signing algorithm (it will report the failure explicitly rather than silently going mute).
+- **Speech synthesis is unavailable out of the box**: this repository ships no implementation. You must implement `Tts.Provider` and call `Tts.install()` (see "Voice"), otherwise tapping play only reports "speech synthesis not connected". This is deliberate — an unauthorised third-party interface is not distributed with an open-source product.
 - **The document library only reads text-based PDFs and plain text** — no docx, no scanned documents, no text-in-images.
 - **Android only** (minSdk 26, developed on ColorOS), no iOS or desktop version.
 - **Token-hungry features deserve supervision**: group discussions, the proactive assistant and unattended tasks keep spending quota. Group chat has a 95% budget stop; the others have no hard cap.
@@ -220,7 +224,8 @@ New images are saved to `Pictures/lin渊/`; images in the old `Pictures/VoiceCom
 ## Development conventions
 
 - **Framework-only project**: `android.useAndroidX=false`; androidx dependencies are not allowed (Markdown is span-ified by hand with commonmark, and FileProvider is home-grown).
-- **Dependencies come in two kinds**: local jars/aars (Amap SDK, sherpa-onnx) plus a few **Maven packages that don't drag in androidx** — `kotlin-stdlib` (needed by sherpa-onnx), `commonmark` (Markdown rendering), `okhttp` (Edge-TTS WebSocket), `zxing core` (pairing QR decoding). Before adding a Maven dependency, check that it does not pull androidx in.
+- **Dependencies come in two kinds**: local jars/aars (Amap SDK, sherpa-onnx) plus a few **Maven packages that don't drag in androidx** — `kotlin-stdlib` (needed by sherpa-onnx), `commonmark` (Markdown rendering), `okhttp` (the PC-hand-off dsh WebSocket), `zxing core` (pairing QR decoding). Before adding a Maven dependency, check that it does not pull androidx in.
+- **Speech synthesis is not implemented in the repo**: only the `Tts.Provider` socket ships; no third-party speech endpoint, credential or signing algorithm is committed.
 - **No unit tests**: verification = successful build + real-device testing.
 - **Development logs stay out of the repo**: internal development logs and troubleshooting handbooks are the author's private documents and are not distributed; code changes are documented by the commit history.
 
@@ -243,4 +248,4 @@ Most of the built-in group-chat role prompts (engineering roles, famous-minds, e
 
 > Third-party components shipped in this repo: sherpa-onnx (Apache-2.0), commonmark (BSD-2-Clause), kotlin-stdlib (Apache-2.0), okhttp (Apache-2.0), zxing core (Apache-2.0), and the on-device voiceprint model voiceprint.onnx (3D-Speaker CAM++, distributed via sherpa-onnx, Apache-2.0); see [CREDITS.md](CREDITS.md).
 > **Not shipped**: the Amap SDK (proprietary — download it yourself; it is additionally governed by Amap's own terms) and the SenseVoice Small offline model (download it yourself).
-> Speech synthesis uses Microsoft Edge's "read aloud" **unofficial interface** (not authorised by Microsoft and liable to stop working at any time); the implementation follows the public `edge-tts` community work.
+> **This repository contains no speech-synthesis implementation**, and no third-party speech endpoint, credential or signing algorithm. Speech synthesis must be plugged in by whoever builds the app (see `Tts.java` and the "Voice" section above).

@@ -12212,8 +12212,8 @@ public class MainActivity extends Activity {
     }
 
     private boolean hasAnyCloudTts() {
-        // 只剩 Edge-TTS（免费云端）一个通道，永远可用；不再是"语音未配置"的拦截点。
-        return settings != null;
+        // 本开源版不内置任何语音合成实现：只有上层装了 Tts.Provider 才谈得上"能合成"。
+        return Tts.isAvailable();
     }
 
     private final java.util.ArrayDeque<String> speakTextQueue = new java.util.ArrayDeque<>();
@@ -12615,7 +12615,11 @@ public class MainActivity extends Activity {
             return;
         }
 
-        if (!hasAnyCloudTts()) { toast("语音未配置（TTS），请先在设置里配置 TTS 或开启额度池"); return; }
+        if (!hasAnyCloudTts()) {
+            toast("语音合成未接入：本开源版不内置任何语音合成实现，请自行接入（见 README「语音」一节）");
+            statusText.setText("语音合成未接入");
+            return;
+        }
         statusText.setText("正在合成语音…");
         File out = cached;
         bgExecute(() -> {

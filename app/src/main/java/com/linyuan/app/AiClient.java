@@ -624,13 +624,14 @@ public class AiClient {
     }
 
     public static String synthesize(AppSettings settings, String text, File outputFile) throws Exception {
-        // 只用 Edge-TTS（免费，用户 2026-10-20 定案）：腾讯云/豆包/阿里云/密钥池等付费通道已整体移除。
+        // 本开源版不内置任何语音合成实现：这里只把请求转交给上层用 Tts.install() 装进来的实现。
+        // 没有装就会抛「语音合成未接入」，不会静默降级、也不会去连任何第三方接口。
         File mp3 = new File(outputFile.getParentFile(),
                 outputFile.getName().replaceAll("\\.[A-Za-z0-9]+$", "") + ".mp3");
         try {
-            return EdgeTts.synthesize(text, null, mp3);
+            return Tts.synthesize(text, null, mp3);
         } catch (Throwable t) {
-            throw new RuntimeException("Edge-TTS 失败：" + t.getMessage(), t);
+            throw new RuntimeException(t.getMessage() == null ? "语音合成失败" : t.getMessage(), t);
         }
     }
 
