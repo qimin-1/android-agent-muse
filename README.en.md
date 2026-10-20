@@ -128,7 +128,7 @@ The phone can pair with a **dsh** agent running on your computer. After that you
 - **Approval of risky operations**: before running a sensitive tool, the PC-side agent sends an approval request. The phone shows a **full-screen approval page** (tool name, human-readable reason, raw arguments) and also offers "✅ allow once / ⛔ reject" buttons right in the notification. Requests are **valid for 30 minutes and time out as a rejection**; approval is one-shot and the permission is withdrawn when the task ends.
 - **Remote control of the PC agent**: check its status, list and switch models / presets, inspect plugins and settings.
 
-> The computer side must run a service exposing `/companion/public/pair/*` and `/companion/ws`. This repository contains **only the phone client, not the server implementation**.
+> The computer side must run a service exposing `/companion/public/pair/*` and `/companion/ws`. That service is the dsh plugin **dsh-companion**; its source and setup guide live in this repository under [`deepseek/`](deepseek/README.md) (install deps → wire into the dsh profile → set the public base URL → restart).
 
 ### Proactive assistant and automation
 

@@ -21,3 +21,6 @@ app/libs/amap*.jar
 
 # SenseVoice 离线转写模型（239MB，超过 GitHub 单文件 100MB 上限，按 README 自行下载整目录）
 app/src/main/assets/sensevoice/
+
+# 插件依赖（deepseek/ 下 pnpm install 会生成，几十万文件，绝不入库）
+node_modules/
