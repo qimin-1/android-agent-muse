@@ -51,7 +51,10 @@ Licence text: [`app/src/main/assets/licenses/personas-MIT.txt`](app/src/main/ass
 - Files: `app/src/main/assets/sensevoice/` (`model.int8.onnx`, ~239 MB, plus `tokens.txt`)
 - ⚠️ **Not distributed in this repository**: the single file is 239 MB, over GitHub's 100 MB per-file limit, so `.gitignore` excludes the directory — download it yourself as described in the [README](README.en.md)
 - Model: **SenseVoice Small** (multilingual speech recognition, int8 quantised)
-- Distribution source: the model package published by [k2-fsa/sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx); upstream is [FunAudioLLM/SenseVoice](https://github.com/FunAudioLLM/SenseVoice) (Apache-2.0)
+- Author / upstream: [FunAudioLLM / SenseVoice](https://github.com/FunAudioLLM/SenseVoice) (Alibaba Tongyi Lab)
+- **Model licence: the FunASR Model Open Source License Agreement** ([MODEL_LICENSE](https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE)) — **note: the weights are NOT Apache-2.0** (the upstream code repository is MIT; the weights are governed separately by this agreement). **§2.2** requires that, when using, copying, modifying or sharing, you **attribute the source and author and retain the relevant model names**. This document and the model name "SenseVoice Small" kept inside the app satisfy that clause. **§3** is a responsibility and risk disclaimer (for reference and learning only; you assume all risk).
+- Conversion / distribution source: the int8 ONNX model package published by [k2-fsa/sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (converted from ModelScope's SenseVoiceSmall)
+- ⚠️ If you redistribute the model files yourself, include the upstream licence text and keep the model name. This repository only explains **how to obtain** them; it does **not** distribute the weights.
 - Purpose: fully on-device speech-to-text; no network access, audio never uploaded
 
 ### 5. Speech synthesis (Edge-TTS)

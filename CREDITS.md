@@ -51,7 +51,10 @@ App 里用于群聊讨论的**专家 / 开发角色 / 名人思维 / 工程师�
 - 文件：`app/src/main/assets/sensevoice/`（`model.int8.onnx` 约 239MB + `tokens.txt`）
 - ⚠️ **本仓库不分发**：单文件 239MB 超过 GitHub 的 100MB 上限，`.gitignore` 已忽略该目录，请按 [README](README.md) 自行下载
 - 模型：**SenseVoice Small**（多语言语音识别，int8 量化版）
-- 分发来源：[k2-fsa/sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) 提供的模型包；上游为 [FunAudioLLM/SenseVoice](https://github.com/FunAudioLLM/SenseVoice)（Apache-2.0）
+- 作者 / 上游：[FunAudioLLM / SenseVoice](https://github.com/FunAudioLLM/SenseVoice)（阿里巴巴通义实验室）
+- **模型许可：FunASR 模型开源许可协议**（[MODEL_LICENSE](https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE)）——**注意：权重不是 Apache-2.0**（上游代码仓库是 MIT，权重另按该协议）。该协议 **§2.2** 要求：使用、复制、修改和分享时必须**注明出处与作者信息，并保留相关模型名称**。本文档与本 App 内保留的模型名「SenseVoice Small」即用于满足该条；**§3** 为责任与风险免除条款（仅作参考学习使用，风险自担）。
+- 转换 / 分发来源：[k2-fsa/sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) 提供的 int8 ONNX 模型包（由 ModelScope 的 SenseVoiceSmall 转换而来）
+- ⚠️ 若你自行重新分发该模型文件，请一并随附上游协议文本并保留模型名称；本仓库只提供"如何获取"的说明，**不分发权重文件**。
 - 用途：端上离线语音转文字，不联网、不上传音频
 
 ### 5. 语音合成（Edge-TTS）
