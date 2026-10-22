@@ -10,42 +10,10 @@
 
 当前版本：`0.1.0`（minSdk 26 / targetSdk 35，约 7.9 万行 Java / 96 个源文件，**不使用 androidx**）。
 
-## 界面预览 · Screenshots
+## 界面预览
 
-<table>
-<tr>
-<td><img src="screenshots/01-main-chat.jpg" width="240"></td>
-<td><img src="screenshots/02-group-templates.jpg" width="240"></td>
-<td><img src="screenshots/03-group-members.jpg" width="240"></td>
-</tr>
-<tr>
-<td><img src="screenshots/04-group-discussion.jpg" width="240"></td>
-<td><img src="screenshots/05-group-list.jpg" width="240"></td>
-<td><img src="screenshots/06-group-plans.jpg" width="240"></td>
-</tr>
-<tr>
-<td><img src="screenshots/07-docs.jpg" width="240"></td>
-<td><img src="screenshots/08-settings.jpg" width="240"></td>
-<td><img src="screenshots/09-image-gen.jpg" width="240"></td>
-</tr>
-<tr>
-<td><img src="screenshots/10-image-generating.jpg" width="240"></td>
-<td><img src="screenshots/11-web-search.jpg" width="240"></td>
-<td><img src="screenshots/12-history.jpg" width="240"></td>
-</tr>
-<tr>
-<td><img src="screenshots/13-input-panel.jpg" width="240"></td>
-<td><img src="screenshots/14-context-usage.jpg" width="240"></td>
-<td><img src="screenshots/15-thinking-level.jpg" width="240"></td>
-</tr>
-<tr>
-<td><img src="screenshots/16-image-gen-dark.jpg" width="240"></td>
-<td><img src="screenshots/17-group-usage.jpg" width="240"></td>
-<td></td>
-</tr>
-</table>
-
-> 真机截图（OPPO 手机，含深/浅两套主题）。全部截图文件见 [`screenshots/`](screenshots/) 目录。
+本仓库**不附带界面截图**（原真机截图已移除，见 [TRADEMARK.md](TRADEMARK.md) 的说明）。
+界面请自行构建安装后查看；各功能的行为与交互细节见下方「能力概览」。
 
 ## 能力概览
 
@@ -255,6 +223,16 @@ App 内置的群聊角色提示词库（开发角色 / 名人思维 / 工程师�
 - **第 1 节 · 自动化操作的风险** —— 屏幕操作员能操作任何 App（含购物 / 支付类）；无人值守运行在你不看着的时候**同样能动手**；WX 自动回复会**以你的身份**发消息。这些操作**大多不可撤销**。
 - **第 2 节 · 账号与平台条款** —— 用无障碍 / 输入法去自动化别的 App，很可能违反那个 App 的条款，可能导致你的账号被限制或封禁；本项目不负责，也无法替你申诉。
 - **第 4 节 · 数据与隐私** —— App 申请了无障碍、输入法、通知监听、全部文件访问等 Android 最高一档权限；**你配置了哪个模型服务，就等价于把对话、记忆、屏幕内容交给它**。
+
+## 商标与图标
+
+代码采用 **AGPL-3.0**，但**该许可只授权代码，不授权名称和图标**。
+
+- **「lin渊」/「linyuan-muse」名称与作者图标为作者所有**，未经许可不得在衍生作品、发行版或商业产品中继续使用
+- 本仓库**不含作者的品牌素材**：`mipmap-*` 下的启动图标是中性占位图；原真机截图已全部移除，README 不再引用
+- 二次分发请换成你自己的应用名称和图标，步骤见下方文档
+
+完整条款见 **[TRADEMARK.md](TRADEMARK.md)**（英文版：[TRADEMARK.en.md](TRADEMARK.en.md)）。
 
 ## 许可证
 

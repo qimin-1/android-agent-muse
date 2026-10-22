@@ -12,40 +12,9 @@ Current version: `0.1.0` (minSdk 26 / targetSdk 35, ~79k lines of Java across 96
 
 ## Screenshots
 
-<table>
-<tr>
-<td><img src="screenshots/01-main-chat.jpg" width="240"></td>
-<td><img src="screenshots/02-group-templates.jpg" width="240"></td>
-<td><img src="screenshots/03-group-members.jpg" width="240"></td>
-</tr>
-<tr>
-<td><img src="screenshots/04-group-discussion.jpg" width="240"></td>
-<td><img src="screenshots/05-group-list.jpg" width="240"></td>
-<td><img src="screenshots/06-group-plans.jpg" width="240"></td>
-</tr>
-<tr>
-<td><img src="screenshots/07-docs.jpg" width="240"></td>
-<td><img src="screenshots/08-settings.jpg" width="240"></td>
-<td><img src="screenshots/09-image-gen.jpg" width="240"></td>
-</tr>
-<tr>
-<td><img src="screenshots/10-image-generating.jpg" width="240"></td>
-<td><img src="screenshots/11-web-search.jpg" width="240"></td>
-<td><img src="screenshots/12-history.jpg" width="240"></td>
-</tr>
-<tr>
-<td><img src="screenshots/13-input-panel.jpg" width="240"></td>
-<td><img src="screenshots/14-context-usage.jpg" width="240"></td>
-<td><img src="screenshots/15-thinking-level.jpg" width="240"></td>
-</tr>
-<tr>
-<td><img src="screenshots/16-image-gen-dark.jpg" width="240"></td>
-<td><img src="screenshots/17-group-usage.jpg" width="240"></td>
-<td></td>
-</tr>
-</table>
-
-> Real-device screenshots (OPPO phone; light and dark themes). All files are in [`screenshots/`](screenshots/).
+This repository **ships no screenshots** (the original device screenshots were removed — see
+[TRADEMARK.en.md](TRADEMARK.en.md) for why). Build and install the app to see the UI;
+behaviour and interaction details are described under "What it does" below.
 
 ## What it does
 
@@ -249,6 +218,20 @@ Before downloading or using it, please read **[DISCLAIMER.en.md](DISCLAIMER.en.m
 - **Section 1 · The risk of automation** — the screen operator can drive any app (including shopping and payment apps); unattended runs are **just as hands-on** while you are not watching; WX auto-reply sends messages **as you**. Most of these actions **cannot be undone**.
 - **Section 2 · Accounts and platform terms** — automating other apps through accessibility or an input method very likely violates those apps' terms and can get your account restricted or banned. This project accepts no responsibility and cannot appeal for you.
 - **Section 4 · Data and privacy** — the app requests top-tier Android capabilities (accessibility, input method, notification listener, all-files access). **Whichever model service you configure is effectively handed your conversations, your memory and your screen contents.**
+
+## Trademark & icon
+
+The code is licensed under **AGPL-3.0**, but **that license covers the code only — not the
+name or the icon**.
+
+- **The "lin渊" / "linyuan-muse" names and the author's icon are owned by the author** and may
+  not be carried over into a derivative, a distribution or a commercial product without permission
+- **This repository contains no brand assets**: the launcher icons under `mipmap-*` are neutral
+  placeholders, and the original device screenshots have all been removed and are no longer
+  referenced by this README
+- If you redistribute, replace the app name and icon with your own — steps are in the document below
+
+Full terms: **[TRADEMARK.en.md](TRADEMARK.en.md)** (Chinese original: [TRADEMARK.md](TRADEMARK.md)).
 
 ## License
 
