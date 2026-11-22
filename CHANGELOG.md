@@ -9,7 +9,7 @@ First public collaboration snapshot.
 
 - Adopted the package layout (`core/`, `data/`, `ai/`, `voice/`, `groupchat/`,
   `ui/`, `tools/`, `assistant/`, `dsh/`, `perception/`, `chat/`).
-- Added 2,379 JVM unit tests and the `ArchitectureMethodBudgetTest` guard.
+- Added 2,385 JVM unit tests and the `ArchitectureMethodBudgetTest` guard.
 - Extracted the historical-search backfill rule from `MainActivity` into the
   pure `core/SearchBackfill` helper, with behavior and structure tests.
 - Extracted the call-mode spoken-style rules and shopping method from
@@ -39,6 +39,8 @@ First public collaboration snapshot.
   pure `core/KnowledgeBudget` helper, with fallback/division/floor tests.
 - Extracted the short model display label from `MainActivity` into the pure
   `core/ModelLabel` helper, with prefix/trim/lowercase tests.
+- Extracted the group-discussion start gates from `GroupChatManager` into
+  `groupchat/GmStartGate`, with wait/parallel-limit boundary tests.
 - Added the Gradle 8.7 wrapper and one-command local check (`scripts/verify.sh`).
 - Added CI for unit tests + static analysis + `assembleDebug` with the no-AMAP stubs.
 - Added Android Lint and Checkstyle baseline gates: existing findings are frozen

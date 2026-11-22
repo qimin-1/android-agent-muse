@@ -1920,7 +1920,7 @@ public class GroupChatManager {
       if (roomId <= 0L) return;
       if (this.currentRoomId != roomId) return;
       if (this.isRoomRunning(roomId)) return;
-      if (this.roomRuns.size() >= MAX_PARALLEL_ROOMS) return;
+      if (GmStartGate.atLimit(this.roomRuns.size(), MAX_PARALLEL_ROOMS)) return;
       AppDatabase.GmRoom r = this.db.getGmRoom(roomId);
       if (r == null || !r.started) return;
       if (r.lastRound <= 0) return;
@@ -2426,12 +2426,12 @@ public class GroupChatManager {
    private boolean admitDiscussionStart(long roomId) {
       RoomRun priorRun = this.roomRuns.get(roomId);
       if (priorRun != null && !priorRun.stop.get()) {
-         this.showToast("这个群正在讨论中");
+         this.showToast(GmStartGate.busy());
          return false;
       }
       if (priorRun != null) {
          int tries = this.pendingStartTries.merge(roomId, 1, Integer::sum);
-         if (tries <= 20) {
+         if (GmStartGate.shouldWait(tries)) {
             this.ui.postDelayed(this::startDiscussion, 300L);
             return false;
          }
@@ -2441,8 +2441,8 @@ public class GroupChatManager {
       }
       this.pendingStartTries.remove(roomId);
 
-      if (this.roomRuns.size() >= MAX_PARALLEL_ROOMS) {
-         this.showToast("已有 " + this.roomRuns.size() + " 个群在同时讨论（上限 " + MAX_PARALLEL_ROOMS + "），请先停一个再开");
+      if (GmStartGate.atLimit(this.roomRuns.size(), MAX_PARALLEL_ROOMS)) {
+         this.showToast(GmStartGate.limitMessage(this.roomRuns.size(), MAX_PARALLEL_ROOMS));
          return false;
       }
       return true;

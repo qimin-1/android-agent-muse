@@ -146,14 +146,14 @@ public class GroupChatManagerStartDiscussionStructureTest {
         String b = bodyText(SIG_ADMIT);
         assertTrue(b.contains("RoomRun priorRun = this.roomRuns.get(roomId);"));
         assertTrue(b.contains("if (priorRun != null && !priorRun.stop.get()) {"));
-        assertTrue(b.contains("this.showToast(\"这个群正在讨论中\");"));
+        assertTrue(b.contains("this.showToast(GmStartGate.busy());"));
         assertTrue(b.contains("int tries = this.pendingStartTries.merge(roomId, 1, Integer::sum);"));
-        assertTrue(b.contains("if (tries <= 20) {"));
+        assertTrue(b.contains("if (GmStartGate.shouldWait(tries)) {"));
         assertTrue(b.contains("this.ui.postDelayed(this::startDiscussion, 300L);"));
         assertTrue(b.contains("上一场讨论迟迟未收尾，强制接管重启"));
         assertTrue(b.contains("this.roomRuns.remove(roomId);"));
-        assertTrue(b.contains("if (this.roomRuns.size() >= MAX_PARALLEL_ROOMS) {"));
-        assertTrue(b.contains("请先停一个再开"));
+        assertTrue(b.contains("if (GmStartGate.atLimit(this.roomRuns.size(), MAX_PARALLEL_ROOMS)) {"));
+        assertTrue(b.contains("GmStartGate.limitMessage("));
         assertTrue(b.contains("return true;"));
         assertEquals("admit must have three false exits", 3,
                 b.split("return false;", -1).length - 1);
