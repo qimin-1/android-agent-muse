@@ -1,5 +1,8 @@
 package com.linyuan.app;
 
+import com.linyuan.app.dsh.DshClient;
+import com.linyuan.app.dsh.DshStore;
+import com.linyuan.app.dsh.DshNotifier;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;

@@ -1,0 +1,47 @@
+package com.linyuan.app.groupchat;
+
+import org.junit.Test;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
+
+public class GmPhantomClaimTest {
+
+   @Test
+   public void ignoresAnswersWithoutDoneWords() {
+      assertNull(GmPhantomClaim.detect("我看看", null, false, false, false));
+      assertNull(GmPhantomClaim.detect(null, null, false, false, false));
+      assertNull(GmPhantomClaim.detect("", null, false, false, false));
+   }
+
+   @Test
+   public void ignoresWhenProposalToolWasCalled() {
+      assertNull(GmPhantomClaim.detect("已提交提案", "🔧 propose_member_config()", false, false, false));
+   }
+
+   @Test
+   public void ignoresWhenMatchingPendingProposalExists() {
+      assertNull(GmPhantomClaim.detect("已排好发言顺序", null, true, true, false));
+      assertNull(GmPhantomClaim.detect("已切换服务商", null, true, false, true));
+   }
+
+   @Test
+   public void detectsProposalClaimWithoutPending() {
+      assertEquals("提案", GmPhantomClaim.detect("我已经提交提案了", null, false, false, false));
+   }
+
+   @Test
+   public void detectsOrderClaimWithoutOrderProposal() {
+      assertEquals("发言顺序", GmPhantomClaim.detect("发言顺序已调整", null, true, false, false));
+   }
+
+   @Test
+   public void detectsConfigClaimWithoutConfigProposal() {
+      assertEquals("服务商/配置", GmPhantomClaim.detect("服务商已切换", null, false, false, false));
+   }
+
+   @Test
+   public void orderClaimIsSilentWhenOrderProposalExists() {
+      assertNull(GmPhantomClaim.detect("发言顺序已调整", null, true, true, false));
+   }
+}

@@ -1,5 +1,8 @@
 package com.linyuan.app;
 
+import com.linyuan.app.dsh.DshClient;
+import com.linyuan.app.dsh.DshPairing;
+import com.linyuan.app.dsh.DshStore;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -134,6 +137,18 @@ public class DshPairActivity extends Activity {
         root.addView(overlay, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
+        root.addView(buildTopBar(), new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        root.addView(buildBottomBar(), new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM));
+
+        setContentView(root);
+    }
+
+    /** 顶栏：返回「←」+ 标题 + 右侧「手动输入」。 */
+    private LinearLayout buildTopBar() {
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
@@ -159,9 +174,11 @@ public class DshPairActivity extends Activity {
         manual.setPadding(dp(12), dp(8), dp(6), dp(8));
         manual.setOnClickListener(v -> showManualInput());
         top.addView(manual);
-        root.addView(top, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return top;
+    }
 
+    /** 底栏：状态行（statusView）+ 两行操作提示。 */
+    private LinearLayout buildBottomBar() {
         LinearLayout bottom = new LinearLayout(this);
         bottom.setOrientation(LinearLayout.VERTICAL);
         bottom.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -182,11 +199,7 @@ public class DshPairActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         hlp.topMargin = dp(8);
         bottom.addView(hint, hlp);
-        root.addView(bottom, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.BOTTOM));
-
-        setContentView(root);
+        return bottom;
     }
 
     private void startCamera() {

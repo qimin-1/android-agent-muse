@@ -1,5 +1,7 @@
 package com.linyuan.app;
 
+import com.linyuan.app.core.ScreenWake;
+import com.linyuan.app.groupchat.PhoneAwareness;
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.GestureDescription;
 import android.content.ClipData;
@@ -541,34 +543,4 @@ public class AssistantAccessibilityService extends AccessibilityService {
         } catch (Throwable ignored) { }
     }
 
-    private String phoneEventText(AccessibilityEvent event) {
-        StringBuilder sb = new StringBuilder();
-        AccessibilityNodeInfo src = null;
-        try {
-            java.util.List<CharSequence> txt = event.getText();
-            if (txt != null) {
-                for (CharSequence cs : txt) {
-                    if (cs == null) continue;
-                    String x = cs.toString().trim();
-                    if (x.isEmpty()) continue;
-                    if (sb.length() > 0) sb.append(" ");
-                    sb.append(x);
-                    if (sb.length() >= 30) break;
-                }
-            }
-            src = event.getSource();
-            if (src != null && src.isPassword()) return null;
-            if (sb.length() == 0 && src != null) {
-                CharSequence cd = src.getContentDescription();
-                if (cd != null) sb.append(cd.toString().trim());
-                if (sb.length() == 0 && src.getText() != null) sb.append(src.getText().toString().trim());
-            }
-        } catch (Throwable ignored) {
-        } finally {
-            if (src != null) {
-                try { src.recycle(); } catch (Throwable ignored) { }
-            }
-        }
-        return sb.toString();
-    }
 }

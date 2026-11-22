@@ -1,5 +1,7 @@
 package com.linyuan.app;
 
+import com.linyuan.app.dsh.DshClient;
+import com.linyuan.app.dsh.DshNotifier;
 import android.app.Activity;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -48,11 +50,27 @@ public class DshApprovalActivity extends Activity {
     }
 
     private void buildUi() {
+        LinearLayout page = createPage();
+        LinearLayout card = createCard(page);
+        addHeader(card);
+        addArgsSection(card);
+        addCountdown(card);
+        addButtons(card);
+        addNote(card);
+        attachPage(page);
+    }
+
+    /** 深色整页。 */
+    private LinearLayout createPage() {
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
         page.setBackgroundColor(0xFF0D1220);
         page.setPadding(dp(18), dp(48), dp(18), dp(24));
+        return page;
+    }
 
+    /** 卡片底（20dp 圆角、描边），并挂到页面上。 */
+    private LinearLayout createCard(LinearLayout page) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable bg = new GradientDrawable();
@@ -62,7 +80,11 @@ public class DshApprovalActivity extends Activity {
         card.setBackground(bg);
         card.setPadding(dp(18), dp(16), dp(18), dp(14));
         page.addView(card);
+        return card;
+    }
 
+    /** 标题 + 操作名 + 审批理由（理由为空就不加）。 */
+    private void addHeader(LinearLayout card) {
         TextView title = new TextView(this);
         title.setText("🛡 电脑端请求审批");
         title.setTextColor(0xFFEAF0FB);
@@ -87,7 +109,10 @@ public class DshApprovalActivity extends Activity {
             r.setPadding(0, dp(8), 0, 0);
             card.addView(r);
         }
+    }
 
+    /** 参数区（等宽字体、可选中、高 220dp），没有参数就整段省略。 */
+    private void addArgsSection(LinearLayout card) {
         JSONObject detail = approval.optJSONObject("detail");
         String args = detail == null ? "" : detail.optString("arguments", "");
         if (!args.isEmpty()) {
@@ -115,13 +140,19 @@ public class DshApprovalActivity extends Activity {
                     ViewGroup.LayoutParams.MATCH_PARENT, dp(220));
             card.addView(scroll, slp);
         }
+    }
 
+    /** 倒计时行（每秒由 tick 刷新）。 */
+    private void addCountdown(LinearLayout card) {
         countdown = new TextView(this);
         countdown.setTextColor(0xFF8C9CB5);
         countdown.setTextSize(11.5f);
         countdown.setPadding(0, dp(14), 0, 0);
         card.addView(countdown);
+    }
 
+    /** 拒绝 / 允许一次两个按钮。 */
+    private void addButtons(LinearLayout card) {
         LinearLayout buttons = new LinearLayout(this);
         buttons.setOrientation(LinearLayout.HORIZONTAL);
         buttons.setGravity(Gravity.CENTER_VERTICAL);
@@ -149,7 +180,10 @@ public class DshApprovalActivity extends Activity {
         alp.leftMargin = dp(10);
         allow.setOnClickListener(v -> answer("allowed-once"));
         buttons.addView(allow, alp);
+    }
 
+    /** 底部说明。 */
+    private void addNote(LinearLayout card) {
         TextView note = new TextView(this);
         note.setText("只允许这一次；任务结束后权限自动收回。手机不在线时，电脑端会一直等到超时。");
         note.setTextColor(0xFF6B7C96);
@@ -157,7 +191,10 @@ public class DshApprovalActivity extends Activity {
         note.setLineSpacing(dp(2), 1f);
         note.setPadding(0, dp(12), 0, 0);
         card.addView(note);
+    }
 
+    /** 包一层滚动容器并设为内容视图。 */
+    private void attachPage(LinearLayout page) {
         ScrollView pageScroll = new ScrollView(this);
         pageScroll.setBackgroundColor(0xFF0D1220);
         pageScroll.addView(page, new ScrollView.LayoutParams(

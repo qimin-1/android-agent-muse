@@ -6,6 +6,16 @@ local.properties
 *.iml
 .idea/
 
+# 内部记录 / 私有部署信息，不随仓库分发
+CHANGELOG_DEV.md
+DEPLOY_STATUS.md
+
+# 密钥与环境文件
+.env
+.env.*
+*.jks
+*.keystore
+
 # ZCode 工作目录（我的测试/备份产物，不进仓库）
 .zcode/
 *.bak_before_merge

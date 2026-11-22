@@ -14,3 +14,13 @@ allprojects {
         mavenCentral()
     }
 }
+
+// Windows 下工程路径含中文时，Gradle 8.x 通过 @argfile 传 classpath，JVM 按本地编码读取，
+// 测试类会 ClassNotFoundException（gradle/gradle#30304，官方 9.7 才修）。
+// 加 -PasciiBuildDir 可把构建输出临时放到纯 ASCII 目录；只影响本次调用。
+if (providers.gradleProperty('asciiBuildDir').isPresent()) {
+    def asciiRoot = new File(gradle.gradleUserHomeDir, 'linyuan-ascii-build')
+    allprojects {
+        layout.buildDirectory.set(new File(asciiRoot, project.name))
+    }
+}

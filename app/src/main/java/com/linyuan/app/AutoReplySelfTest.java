@@ -1,5 +1,6 @@
 package com.linyuan.app;
 
+import com.linyuan.app.groupchat.AutoReply;
 import android.content.Context;
 
 public class AutoReplySelfTest extends android.content.BroadcastReceiver {

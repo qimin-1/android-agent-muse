@@ -120,33 +120,39 @@
 
 ## 生成 APK
 
-需要 JDK 17（Android Studio 自带的 JBR 即可）和 Gradle 8.7（仓库不含 gradle wrapper，用你本机安装的即可）。设置好环境后执行：
+需要 JDK 17+ 和 Android SDK 35。仓库自带 Gradle 8.7 wrapper，不需要本机安装 Gradle：
 
-```powershell
-$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
-$env:ANDROID_HOME = '<你的 Android SDK 路径>'
-& "<Gradle 8.7 路径>\bin\gradle.bat" assembleDebug
+```bash
+# 首次构建前：写入 Android SDK 路径（该文件已被 .gitignore 忽略）
+echo "sdk.dir=<你的 Android SDK 路径>" > local.properties
+
+./gradlew :app:assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-> 首次构建前先在仓库根目录建一个 `local.properties`，写入 `sdk.dir=<你的 Android SDK 路径>`（该文件已被 .gitignore 忽略）。
+没有高德 SDK 时会自动使用 `noAmap` 桩（地图工具返回「未启用」），其余功能照常编译；把高德 jar 放进 `app/libs/` 后自动使用真实地图实现。也可以显式加 `-PnoAmap`。
 
 APK 输出在：
 
 `app/build/outputs/apk/debug/app-debug.apk`
 
-安装到已连接的手机：
-
-```powershell
-adb install -r app\build\outputs\apk\debug\app-debug.apk
-```
-
-**前置依赖（三件）**：
+**可选依赖**：
 
 1. `sherpa-onnx-1.13.6-slim.aar`（Apache-2.0）—— **已随仓库分发**，无需处理。
-2. 高德地图 SDK（`amap-navi-map-loc-search-11.3.100.jar`，约 106MB）—— **专有 SDK，版本协议不允许随仓库分发**。构建前请自行到[高德开放平台](https://lbs.amap.com/)下载并放入 `app/libs/`（文件名与版本号见 `app/build.gradle`）。高德 Key 在 App「设置」里运行时配置，不接触源码。
-3. **SenseVoice 离线转写模型（约 239MB）—— 不入库**：超过 GitHub 单文件 100MB 上限，`.gitignore` 已忽略 `app/src/main/assets/sensevoice/`。要用离线语音识别，请自行下载 SenseVoice Small 的 int8 ONNX 模型与词表，放到 `app/src/main/assets/sensevoice/`，文件名必须是 `model.int8.onnx` 与 `tokens.txt`。**不放也能编译**，只是通话转写会明确报「离线转写模型未就绪」。
+2. 高德地图 SDK（`amap-navi-map-loc-search-11.3.100.jar`，约 106MB）—— **专有 SDK，版本协议不允许随仓库分发**。需要地图时自行到[高德开放平台](https://lbs.amap.com/)下载并放入 `app/libs/`（文件名与版本号见 `app/build.gradle`）。不下载也能编译、跑单测，地图工具会明确提示未启用。
+3. **SenseVoice 离线转写模型（约 239MB）—— 不入库**：要用离线语音识别，请自行下载 SenseVoice Small 的 int8 ONNX 模型与词表，放到 `app/src/main/assets/sensevoice/`，文件名必须是 `model.int8.onnx` 与 `tokens.txt`。**不放也能编译**，只是通话转写会明确报「离线转写模型未就绪」。
 
 > 打包注意：`app/build.gradle` 对 `.onnx` 关掉了 aapt 压缩（`aaptOptions { noCompress 'onnx' }`）。不关的话这 239MB 模型会被压进 APK，打包与安装都要多花一倍时间。
+
+## 测试与贡献
+
+```bash
+./gradlew :app:testDebugUnitTest   # 2,260 个 JVM 单测
+bash scripts/verify.sh             # 构建 + 单测（推荐的一条命令）
+bash scripts/check-repo.sh         # 仓库卫生 / 密钥 / 私有地址检查
+```
+
+贡献流程、代码边界和 PR 要求见 [CONTRIBUTING.md](CONTRIBUTING.md)；架构与包边界见 [ARCHITECTURE.md](ARCHITECTURE.md)；真机回归清单见 [docs/REGRESSION.md](docs/REGRESSION.md)；CI 与本地门禁见 [docs/CI.md](docs/CI.md)。公开仓库：<https://gitee.com/linyuan-ai1/linyuan-muse>。安全问题见 [SECURITY.md](SECURITY.md)，行为准则见 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。
 
 ## 真实 AI 设置
 
@@ -195,14 +201,14 @@ API Key 只写在手机 App 私有的偏好文件里（应用沙箱内，**没�
 - **文档库只吃文字型 PDF 与纯文本**，不支持 docx / 扫描件 / 图片文字。
 - **只在 Android 上**（minSdk 26，实测机型 ColorOS），没有 iOS 版、没有桌面版。
 - **耗 token 的功能要看着用**：群聊讨论、主动式助手、无人值守任务都会持续消耗额度，群聊有 95% 预算硬停，其余没有硬上限。
-- **没有单元测试**：验证方式 = 构建成功 + 真机实测。
+- **有 JVM 单测，但系统集成仍需真机**：2,260 个单测覆盖纯逻辑、结构守卫与拆分回归；相机、无障碍、输入法、通知监听、电话/短信、地图、dsh 配对仍以真机回归为准。
 
 ## 开发约定
 
 - **纯框架工程**：`android.useAndroidX=false`，不能引 androidx 依赖（Markdown 用 commonmark 自己 span 化，FileProvider 是自研的）。
 - **依赖两类**：本地 jar/aar（高德 SDK、sherpa-onnx）+ 少量**不拖 androidx 的 Maven 包**——`kotlin-stdlib`（sherpa-onnx 需要）、`commonmark`（Markdown 渲染）、`okhttp`（电脑联动 dsh 的 WebSocket）、`zxing core`（配对二维码解码）。加 Maven 依赖前务必先确认它不会把 androidx 带进来。
 - **语音合成不随仓库实现**：只提供 `Tts.Provider` 插座，任何第三方语音接口的地址/凭据/签名算法都不入库。
-- **没有单元测试**：验证方式 = 构建成功 + 真机实测。
+- **测试与门禁**：`./gradlew :app:testDebugUnitTest`（2,260 个用例）+ `bash scripts/verify.sh`；CI 配置见 `.github/workflows/ci.yml`。
 - **开发记录不进仓库**：内部的开发日志与问题手册属于作者私有文档，不随仓库分发；代码改动留痕看 commit 历史。
 
 界面上的两条硬约定（改按钮 / 弹窗前先读）：

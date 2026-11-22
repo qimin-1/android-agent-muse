@@ -1,5 +1,7 @@
 package com.linyuan.app;
 
+import com.linyuan.app.groupchat.AutoReply;
+import com.linyuan.app.groupchat.PhoneAwareness;
 import android.app.Notification;
 import android.content.ComponentName;
 import android.content.Context;

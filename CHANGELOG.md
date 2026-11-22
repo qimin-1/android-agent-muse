@@ -1,0 +1,30 @@
+# Changelog
+
+This is the public, user-facing changelog. It is separate from the maintainer's
+private development log, which is not distributed with this repository.
+
+## 0.1.0 — 2026-11-22
+
+First public collaboration snapshot.
+
+- Adopted the package layout (`core/`, `data/`, `ai/`, `voice/`, `groupchat/`,
+  `ui/`, `tools/`, `assistant/`, `dsh/`, `perception/`, `chat/`).
+- Added 2,260 JVM unit tests and the `ArchitectureMethodBudgetTest` guard.
+- Added the Gradle 8.7 wrapper and one-command local check (`scripts/verify.sh`).
+- Added CI for unit tests + `assembleDebug` with the no-AMAP stubs.
+- Added `noAmap` build path: the proprietary AMAP SDK is optional; map tools
+  report a clear "not enabled" error when it is absent.
+- Public tree uses the `Tts.Provider` socket; no third-party speech
+  implementation, private endpoint, or built-in key is shipped.
+- Added contribution docs, issue/PR templates, security policy, code of conduct.
+- Sanitized private endpoints, built-in key pools, and internal development
+  records from the public tree.
+
+### Upgrade notes
+
+- Existing users keep the same `applicationId`, database name, and preference
+  names, so upgrading does not lose data or granted permissions.
+- Map features require downloading the AMAP SDK into `app/libs/`; everything
+  else builds and tests without it.
+- Offline speech recognition requires the SenseVoice model; it is optional for
+  compiling and testing.

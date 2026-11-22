@@ -1,5 +1,15 @@
 package com.linyuan.app;
 
+import com.linyuan.app.core.AppSettings;
+import com.linyuan.app.perception.MemoryDim;
+import com.linyuan.app.groupchat.AutoReply;
+import com.linyuan.app.groupchat.AutoReplyNotice;
+import com.linyuan.app.groupchat.AutoReplyRule;
+import com.linyuan.app.voice.ImeTypingChannel;
+import com.linyuan.app.voice.WorkSound;
+import com.linyuan.app.ai.AiClient;
+import com.linyuan.app.data.EmbeddingClient;
+import com.linyuan.app.data.AppDatabase;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -154,7 +164,18 @@ public class AutoReplyService extends Service {
 
     private static String buildAutoReplyPrompt(Context ctx, AppDatabase db, AppSettings settings) {
         StringBuilder sb = new StringBuilder();
+        appendAutoReplyRole(sb);
+        appendAutoReplyWorkSteps(sb);
+        appendAutoReplyTypingGuide(sb);
+        appendAutoReplyFrugality(sb);
+        appendAutoReplyIronRules(sb);
+        injectLongTermMemory(sb, db, settings);
+        sb.append("[Current time] See the time line at the very top. For late-night/early-morning messages, think about whether replying immediately is appropriate.\n");
+        return sb.toString();
+    }
 
+    /** 第一段：时间线 + 你现在是谁 + 为什么被唤醒 + 你的活是什么。 */
+    private static void appendAutoReplyRole(StringBuilder sb) {
         sb.append(AiClient.timeLineForPrompt());
 
         sb.append("[Who you are right now] You are lin渊, **running automatically in the background** as the 微信 (WeChat) auto-reply assistant.\n");
@@ -162,7 +183,10 @@ public class AutoReplyService extends Service {
 
         sb.append("[Your job]\n");
         sb.append("Go into 微信, see clearly which conversations need a reply, then **decide for yourself** whether to reply and what to say, and send the replies that are warranted.\n\n");
+    }
 
+    /** 第二段：六步工作流程（开微信→截图→看上下文→先查记忆→判断要不要回→收尾复原）。 */
+    private static void appendAutoReplyWorkSteps(StringBuilder sb) {
         sb.append("[How to work]\n");
         sb.append("1. Open 微信 first: open_app (微信).\n");
         sb.append("2. Use take_screenshot to see the current screen (微信 blocks accessibility screen reading, so **you must rely on screenshots**).\n");
@@ -176,7 +200,10 @@ public class AutoReplyService extends Service {
         sb.append("   - **Already answered**, or just a notification/ad/system message -> **do not reply**; back out and check the next one.\n");
         sb.append("   - Uncertain or sensitive (money, promises, meeting plans, privacy, arguments) -> **do not answer on the user's behalf**; leave it for them.\n");
         sb.append("6. When everything that needs handling is handled, restore the original state (back to the home screen or exit 微信), and finish.\n\n");
+    }
 
+    /** 第三段：怎么打字怎么发（点输入框 → IME 兜底 → 点「发送」→ 截图确认）。 */
+    private static void appendAutoReplyTypingGuide(StringBuilder sb) {
         sb.append("[How to type and send]\n");
         sb.append("- First tap the input box (so the cursor appears), then type via the accessibility type action.\n");
         sb.append("- 微信's input boxes block accessibility reading; the system automatically falls back to the IME channel to get the text in - that path works.\n");
@@ -190,14 +217,20 @@ public class AutoReplyService extends Service {
         sb.append("  if it fails, switch to tapping the send button immediately - do not keep retrying the same path.\n");
         sb.append("- ☠️ **After sending, you must take_screenshot to confirm the message really appears in the chat**.\n");
         sb.append("  A message counts as sent only when you see it in the screenshot - a tool saying \"clicked\" does not mean it was sent.\n\n");
+    }
 
+    /** 第四段：别打转（同一动作不超 3 次、看过就动手、一次唤醒 ≤10 步）。 */
+    private static void appendAutoReplyFrugality(StringBuilder sb) {
         sb.append("[Be frugal (avoid spinning your wheels)]\n");
         sb.append("- ☠️ **Never repeat the same action more than 3 times**. If one path fails 3 times in a row, the approach is wrong -\n");
         sb.append("  switch paths (different tap coordinates -> click_text -> send=true).\n");
         sb.append("- Act on a screenshot once you have seen it; do not screenshot the same screen over and over - what you already saw needs no second look.\n");
         sb.append("- One wake-up should take **10 steps or fewer**. If you notice you are already twenty or thirty steps in,\n");
         sb.append("  you are definitely stuck: **stop and state honestly where you are stuck** - far more useful than spinning on.\n\n");
+    }
 
+    /** 第五段：铁律（只回消息、不替用户答应、宁可不回、说人话、别停在计划句）。 */
+    private static void appendAutoReplyIronRules(StringBuilder sb) {
         sb.append("[Iron rules]\n");
         sb.append("- Do the one thing only: reply to 微信 messages. **Do not** change settings, post moments, delete anything, transfer money, or open links.\n");
         sb.append("- ☠️ **When the other person asks the user to do something else (buy things, look things up, post something, etc.), do not agree on the user's behalf and do not do it**:\n");
@@ -211,12 +244,6 @@ public class AutoReplyService extends Service {
         sb.append("  a plan sentence means nothing was done. You must **call the tool and actually execute in the same turn**,\n");
         sb.append("  finish one step and move to the next, and only output the summary when everything is done.\n");
         sb.append("- ☠️ Always speak **in Chinese** (both the running commentary and the final summary); do not use English.\n\n");
-
-        injectLongTermMemory(sb, db, settings);
-
-        sb.append("[Current time] See the time line at the very top. For late-night/early-morning messages, think about whether replying immediately is appropriate.\n");
-
-        return sb.toString();
     }
 
     private static void injectLongTermMemory(StringBuilder sb, AppDatabase db, AppSettings settings) {
@@ -230,61 +257,73 @@ public class AutoReplyService extends Service {
     private static void injectLongTermMemoryImpl(StringBuilder sb, AppDatabase db, AppSettings settings) {
         if (!settings.memoryEnabled) return;
         try {
-
-            int ltBudget = settings.memoryStoreBudgetTokens > 0 ? settings.memoryStoreBudgetTokens : 350000;
-            appendStore(sb, db, "memory", "[Long-term memory] (about the user: " + java.util.Arrays.toString(MemoryDim.USER_DIMS)
-                            .replace("[", "").replace("]", "") + ")",
-                    "(Facts and conclusions you normally keep for the user. When replying you must draw on his speaking style, forms of address and relationships - "
-                            + "e.g. recognizing that a person is someone he often mentions tells you how to respond.)",
-                    ltBudget);
-
-            appendStore(sb, db, "self", "[Your own notes]",
-                    "(About yourself. Only you will read this.)",
-                    settings.selfStoreBudgetTokens > 0 ? settings.selfStoreBudgetTokens : 100000);
-
-            if (settings.entityEnabled) {
-                try {
-                    List<AppDatabase.EntityItem> entities = db.listEntities(80);
-                    if (entities != null && !entities.isEmpty()) {
-                        sb.append("[Entity memory (people / places / projects you know)]\n");
-                        int used = 0;
-                        for (AppDatabase.EntityItem e : entities) {
-                            String attrs = (e.attributes != null && !e.attributes.isEmpty()
-                                    && !"null".equals(e.attributes)) ? " — " + e.attributes : "";
-                            String line = "- [" + e.type + "] " + e.name + attrs + "\n";
-                            int t = line.length() / 2;
-                            if (used + t > 12000 && used > 0) break;
-                            sb.append(line);
-                            used += t;
-                        }
-                        sb.append("\n");
-                    }
-                } catch (Throwable t) {
-                    android.util.Log.w(TAG, "注入实体记忆失败: " + t);
-                }
-            }
-
-            try {
-                int total = db.countKnowledge();
-                if (total > 0) {
-
-                    List<AppDatabase.KnowledgeItem> docs = db.listKnowledgeChunks(6);
-                    if (docs != null && !docs.isEmpty()) {
-                        sb.append("[Knowledge base excerpts (background material; mostly irrelevant - consult only when clearly related)]\n");
-                        for (AppDatabase.KnowledgeItem k : docs) {
-                            String txt = k.chunk == null ? "" : k.chunk.trim();
-                            if (txt.isEmpty()) continue;
-                            if (txt.length() > 300) txt = txt.substring(0, 300) + "…";
-                            sb.append("- ").append(k.title == null ? "" : k.title).append(": ").append(txt).append("\n");
-                        }
-                        sb.append("\n");
-                    }
-                }
-            } catch (Throwable t) {
-                android.util.Log.w(TAG, "注入知识库失败: " + t);
-            }
+            appendMemoryStores(sb, db, settings);
+            appendEntityMemory(sb, db, settings);
+            appendKnowledgeExcerpts(sb, db);
         } catch (Throwable t) {
             android.util.Log.w(TAG, "注入长期记忆失败: " + t);
+        }
+    }
+
+    /** 两个记忆库：用户长期记忆（默认 350000 预算）与自己的笔记（默认 100000 预算）。 */
+    private static void appendMemoryStores(StringBuilder sb, AppDatabase db, AppSettings settings) {
+        int ltBudget = settings.memoryStoreBudgetTokens > 0 ? settings.memoryStoreBudgetTokens : 350000;
+        appendStore(sb, db, "memory", "[Long-term memory] (about the user: " + java.util.Arrays.toString(MemoryDim.USER_DIMS)
+                        .replace("[", "").replace("]", "") + ")",
+                "(Facts and conclusions you normally keep for the user. When replying you must draw on his speaking style, forms of address and relationships - "
+                        + "e.g. recognizing that a person is someone he often mentions tells you how to respond.)",
+                ltBudget);
+
+        appendStore(sb, db, "self", "[Your own notes]",
+                "(About yourself. Only you will read this.)",
+                settings.selfStoreBudgetTokens > 0 ? settings.selfStoreBudgetTokens : 100000);
+    }
+
+    /** 实体记忆：最多 80 条、按字数折半记预算、12000 封顶；失败只记日志不影响回包。 */
+    private static void appendEntityMemory(StringBuilder sb, AppDatabase db, AppSettings settings) {
+        if (settings.entityEnabled) {
+            try {
+                List<AppDatabase.EntityItem> entities = db.listEntities(80);
+                if (entities != null && !entities.isEmpty()) {
+                    sb.append("[Entity memory (people / places / projects you know)]\n");
+                    int used = 0;
+                    for (AppDatabase.EntityItem e : entities) {
+                        String attrs = (e.attributes != null && !e.attributes.isEmpty()
+                                && !"null".equals(e.attributes)) ? " — " + e.attributes : "";
+                        String line = "- [" + e.type + "] " + e.name + attrs + "\n";
+                        int t = line.length() / 2;
+                        if (used + t > 12000 && used > 0) break;
+                        sb.append(line);
+                        used += t;
+                    }
+                    sb.append("\n");
+                }
+            } catch (Throwable t) {
+                android.util.Log.w(TAG, "注入实体记忆失败: " + t);
+            }
+        }
+    }
+
+    /** 知识库摘录：取 6 段、每段截 300 字；失败只记日志。 */
+    private static void appendKnowledgeExcerpts(StringBuilder sb, AppDatabase db) {
+        try {
+            int total = db.countKnowledge();
+            if (total > 0) {
+
+                List<AppDatabase.KnowledgeItem> docs = db.listKnowledgeChunks(6);
+                if (docs != null && !docs.isEmpty()) {
+                    sb.append("[Knowledge base excerpts (background material; mostly irrelevant - consult only when clearly related)]\n");
+                    for (AppDatabase.KnowledgeItem k : docs) {
+                        String txt = k.chunk == null ? "" : k.chunk.trim();
+                        if (txt.isEmpty()) continue;
+                        if (txt.length() > 300) txt = txt.substring(0, 300) + "…";
+                        sb.append("- ").append(k.title == null ? "" : k.title).append(": ").append(txt).append("\n");
+                    }
+                    sb.append("\n");
+                }
+            }
+        } catch (Throwable t) {
+            android.util.Log.w(TAG, "注入知识库失败: " + t);
         }
     }
 
@@ -433,105 +472,15 @@ public class AutoReplyService extends Service {
             java.util.Set<String> seen = new java.util.HashSet<>();
             String vecNote;
 
-            try {
-                List<AppDatabase.MemoryItem> memHits = db.listMemoriesFiltered(q, false, null, limit);
-                for (AppDatabase.MemoryItem m : memHits) {
-                    String key = "m" + m.id;
-                    if (!seen.add(key)) continue;
-                    out.put(new JSONObject()
-                            .put("来源", "memory · " + storeLabel(m.store))
-                            .put("内容", m.content));
-                }
-            } catch (Throwable t) {
-                android.util.Log.w(TAG, "关键词搜记忆失败: " + t);
-            }
+            searchMemoryKeyword(db, q, limit, out, seen);
+            searchKnowledgeKeyword(db, q, out, seen);
 
-            try {
-                List<AppDatabase.KnowledgeItem> kHits = db.searchKnowledgeLike(q, 8);
-                for (AppDatabase.KnowledgeItem k : kHits) {
-                    String key = "k" + k.id;
-                    if (!seen.add(key)) continue;
-                    String txt = k.chunk == null ? "" : k.chunk.trim();
-                    if (txt.length() > 400) txt = txt.substring(0, 400) + "…";
-                    out.put(new JSONObject()
-                            .put("来源", "knowledge base · " + (k.title == null ? "document" : k.title))
-                            .put("内容", txt));
-                }
-            } catch (Throwable t) {
-                android.util.Log.w(TAG, "关键词搜知识库失败: " + t);
-            }
-
-            float[] qv = null;
-            if (st.memoryUseVector) {
-                try {
-                    qv = EmbeddingClient.embed(st, q);
-                } catch (Throwable t) {
-                    android.util.Log.w(TAG, "向量检索不可用（将只用关键词）: " + t);
-                }
-            }
+            float[] qv = embedQuery(st, q);
             if (qv != null) {
                 final float[] query = qv;
 
-                try {
-                    List<AppDatabase.MemoryItem> all = db.listAllMemoriesWithEmbeddings(2000);
-                    List<AppDatabase.MemoryItem> scored = new java.util.ArrayList<>();
-                    for (AppDatabase.MemoryItem m : all) {
-                        if (m.embedding == null) continue;
-                        scored.add(m);
-                    }
-                    scored.sort((a, b) -> {
-                        double sa = EmbeddingClient.cosineSimilarity(query, EmbeddingClient.bytesToFloats(a.embedding));
-                        double sb = EmbeddingClient.cosineSimilarity(query, EmbeddingClient.bytesToFloats(b.embedding));
-                        return Double.compare(sb, sa);
-                    });
-                    int n = Math.min(limit, scored.size());
-                    for (int i = 0; i < n; i++) {
-                        AppDatabase.MemoryItem m = scored.get(i);
-                        String key = "m" + m.id;
-                        if (seen.contains(key)) continue;
-                        double sim = EmbeddingClient.cosineSimilarity(query, EmbeddingClient.bytesToFloats(m.embedding));
-
-                        if (sim < 0.35d) continue;
-                        seen.add(key);
-                        out.put(new JSONObject()
-                                .put("来源", "memory · " + storeLabel(m.store) + " (relevance "
-                                        + String.format(java.util.Locale.CHINA, "%.2f", sim) + ")")
-                                .put("内容", m.content));
-                    }
-                } catch (Throwable t) {
-                    android.util.Log.w(TAG, "向量搜记忆失败: " + t);
-                }
-
-                try {
-                    List<AppDatabase.KnowledgeItem> all = db.listKnowledgeWithEmbeddings(1000);
-                    List<AppDatabase.KnowledgeItem> scored = new java.util.ArrayList<>();
-                    for (AppDatabase.KnowledgeItem k : all) {
-                        if (k.embedding == null) continue;
-                        scored.add(k);
-                    }
-                    scored.sort((a, b) -> {
-                        double sa = EmbeddingClient.cosineSimilarity(query, EmbeddingClient.bytesToFloats(a.embedding));
-                        double sb = EmbeddingClient.cosineSimilarity(query, EmbeddingClient.bytesToFloats(b.embedding));
-                        return Double.compare(sb, sa);
-                    });
-                    int n = Math.min(5, scored.size());
-                    for (int i = 0; i < n; i++) {
-                        AppDatabase.KnowledgeItem k = scored.get(i);
-                        String key = "k" + k.id;
-                        if (seen.contains(key)) continue;
-                        double sim = EmbeddingClient.cosineSimilarity(query, EmbeddingClient.bytesToFloats(k.embedding));
-                        if (sim < 0.35d) continue;
-                        seen.add(key);
-                        String txt = k.chunk == null ? "" : k.chunk.trim();
-                        if (txt.length() > 400) txt = txt.substring(0, 400) + "…";
-                        out.put(new JSONObject()
-                                .put("来源", "knowledge base · " + (k.title == null ? "document" : k.title)
-                                        + " (relevance " + String.format(java.util.Locale.CHINA, "%.2f", sim) + ")")
-                                .put("内容", txt));
-                    }
-                } catch (Throwable t) {
-                    android.util.Log.w(TAG, "向量搜知识库失败: " + t);
-                }
+                searchMemoryVector(db, query, limit, out, seen);
+                searchKnowledgeVector(db, query, out, seen);
                 vecNote = "Both keyword and vector search were used.";
             } else {
                 vecNote = st.memoryUseVector
@@ -559,6 +508,124 @@ public class AutoReplyService extends Service {
             return err("Search failed: " + t.getMessage());
         } finally {
             if (db != null) try { db.close(); } catch (Throwable ignored) { }
+        }
+    }
+
+    /** 第一段：关键词搜记忆。 */
+    private static void searchMemoryKeyword(AppDatabase db, String q, int limit, JSONArray out,
+                                            java.util.Set<String> seen) {
+        try {
+            List<AppDatabase.MemoryItem> memHits = db.listMemoriesFiltered(q, false, null, limit);
+            for (AppDatabase.MemoryItem m : memHits) {
+                String key = "m" + m.id;
+                if (!seen.add(key)) continue;
+                out.put(new JSONObject()
+                        .put("来源", "memory · " + storeLabel(m.store))
+                        .put("内容", m.content));
+            }
+        } catch (Throwable t) {
+            android.util.Log.w(TAG, "关键词搜记忆失败: " + t);
+        }
+    }
+
+    /** 第二段：关键词搜知识库片段（最多 8 条，正文截 400 字）。 */
+    private static void searchKnowledgeKeyword(AppDatabase db, String q, JSONArray out,
+                                               java.util.Set<String> seen) {
+        try {
+            List<AppDatabase.KnowledgeItem> kHits = db.searchKnowledgeLike(q, 8);
+            for (AppDatabase.KnowledgeItem k : kHits) {
+                String key = "k" + k.id;
+                if (!seen.add(key)) continue;
+                String txt = k.chunk == null ? "" : k.chunk.trim();
+                if (txt.length() > 400) txt = txt.substring(0, 400) + "…";
+                out.put(new JSONObject()
+                        .put("来源", "knowledge base · " + (k.title == null ? "document" : k.title))
+                        .put("内容", txt));
+            }
+        } catch (Throwable t) {
+            android.util.Log.w(TAG, "关键词搜知识库失败: " + t);
+        }
+    }
+
+    /** 向量检索可用时把查询文本嵌入；不可用（开关关掉或 embedding 失败）返回 null。 */
+    private static float[] embedQuery(AppSettings st, String q) {
+        float[] qv = null;
+        if (st.memoryUseVector) {
+            try {
+                qv = EmbeddingClient.embed(st, q);
+            } catch (Throwable t) {
+                android.util.Log.w(TAG, "向量检索不可用（将只用关键词）: " + t);
+            }
+        }
+        return qv;
+    }
+
+    /** 第三段：向量搜记忆（余弦 ≥ 0.35，最多 limit 条）。 */
+    private static void searchMemoryVector(AppDatabase db, final float[] query, int limit, JSONArray out,
+                                           java.util.Set<String> seen) {
+        try {
+            List<AppDatabase.MemoryItem> all = db.listAllMemoriesWithEmbeddings(2000);
+            List<AppDatabase.MemoryItem> scored = new java.util.ArrayList<>();
+            for (AppDatabase.MemoryItem m : all) {
+                if (m.embedding == null) continue;
+                scored.add(m);
+            }
+            scored.sort((a, b) -> {
+                double sa = EmbeddingClient.cosineSimilarity(query, EmbeddingClient.bytesToFloats(a.embedding));
+                double sb = EmbeddingClient.cosineSimilarity(query, EmbeddingClient.bytesToFloats(b.embedding));
+                return Double.compare(sb, sa);
+            });
+            int n = Math.min(limit, scored.size());
+            for (int i = 0; i < n; i++) {
+                AppDatabase.MemoryItem m = scored.get(i);
+                String key = "m" + m.id;
+                if (seen.contains(key)) continue;
+                double sim = EmbeddingClient.cosineSimilarity(query, EmbeddingClient.bytesToFloats(m.embedding));
+
+                if (sim < 0.35d) continue;
+                seen.add(key);
+                out.put(new JSONObject()
+                        .put("来源", "memory · " + storeLabel(m.store) + " (relevance "
+                                + String.format(java.util.Locale.CHINA, "%.2f", sim) + ")")
+                        .put("内容", m.content));
+            }
+        } catch (Throwable t) {
+            android.util.Log.w(TAG, "向量搜记忆失败: " + t);
+        }
+    }
+
+    /** 第四段：向量搜知识库片段（余弦 ≥ 0.35，最多 5 条）。 */
+    private static void searchKnowledgeVector(AppDatabase db, final float[] query, JSONArray out,
+                                              java.util.Set<String> seen) {
+        try {
+            List<AppDatabase.KnowledgeItem> all = db.listKnowledgeWithEmbeddings(1000);
+            List<AppDatabase.KnowledgeItem> scored = new java.util.ArrayList<>();
+            for (AppDatabase.KnowledgeItem k : all) {
+                if (k.embedding == null) continue;
+                scored.add(k);
+            }
+            scored.sort((a, b) -> {
+                double sa = EmbeddingClient.cosineSimilarity(query, EmbeddingClient.bytesToFloats(a.embedding));
+                double sb = EmbeddingClient.cosineSimilarity(query, EmbeddingClient.bytesToFloats(b.embedding));
+                return Double.compare(sb, sa);
+            });
+            int n = Math.min(5, scored.size());
+            for (int i = 0; i < n; i++) {
+                AppDatabase.KnowledgeItem k = scored.get(i);
+                String key = "k" + k.id;
+                if (seen.contains(key)) continue;
+                double sim = EmbeddingClient.cosineSimilarity(query, EmbeddingClient.bytesToFloats(k.embedding));
+                if (sim < 0.35d) continue;
+                seen.add(key);
+                String txt = k.chunk == null ? "" : k.chunk.trim();
+                if (txt.length() > 400) txt = txt.substring(0, 400) + "…";
+                out.put(new JSONObject()
+                        .put("来源", "knowledge base · " + (k.title == null ? "document" : k.title)
+                                + " (relevance " + String.format(java.util.Locale.CHINA, "%.2f", sim) + ")")
+                        .put("内容", txt));
+            }
+        } catch (Throwable t) {
+            android.util.Log.w(TAG, "向量搜知识库失败: " + t);
         }
     }
 
@@ -592,92 +659,112 @@ public class AutoReplyService extends Service {
             return err("The accessibility service is not enabled; the phone cannot be operated.");
         }
         switch (action) {
-            case "tap": {
-                float x = (float) args.optDouble("x", 50);
-                float y = (float) args.optDouble("y", 50);
-                boolean okTap = AssistantAccessibilityService.tap(x, y);
-                if (okTap) Thread.sleep(900);
-                return okTap ? ok("Tapped " + Math.round(x) + "%," + Math.round(y) + "%") : err("Tap failed");
-            }
-            case "swipe": {
-                float x1 = (float) args.optDouble("x", 50), y1 = (float) args.optDouble("y", 80);
-                float x2 = (float) args.optDouble("x2", 50), y2 = (float) args.optDouble("y2", 20);
-                int dur = args.optInt("duration", 300);
-                boolean okSw = AssistantAccessibilityService.swipe(x1, y1, x2, y2, dur);
-                if (okSw) Thread.sleep(700);
-                return okSw ? ok("Swiped") : err("Swipe failed");
-            }
-            case "click_text": {
-                String text = args.optString("text", "").trim();
-                if (text.isEmpty()) return err("click_text needs text");
-                boolean okC = AssistantAccessibilityService.clickByText(text);
-                if (okC) Thread.sleep(900);
-                return okC ? ok("Tapped \"" + text + "\"")
-                        : err("No element found containing \"" + text + "\" (微信 screens expose no nodes to accessibility; in that case use take_screenshot to get coordinates and tap)");
-            }
-            case "back": {
-                boolean okB = AssistantAccessibilityService.goBack();
-                if (okB) Thread.sleep(900);
-                return okB ? ok("Went back") : err("Back failed");
-            }
-            case "home": {
-                boolean okH = AssistantAccessibilityService.goHome();
-                if (okH) Thread.sleep(800);
-                return okH ? ok("Went home") : err("Home failed");
-            }
-            case "read_screen": {
-                String t = AssistantAccessibilityService.getScreenText();
-                if (t == null || t.trim().isEmpty()) {
-                    return ok("(No text can be read from this screen - 微信 blocks accessibility reading; use take_screenshot to see it instead)");
-                }
-                return ok(t.length() > 3000 ? t.substring(0, 3000) + "…" : t);
-            }
-            case "type": {
-                String input = args.optString("input", "");
-                if (input.isEmpty()) return err("type needs input");
-                int speed = args.optInt("speed", 0);
-                boolean wantSend = args.optBoolean("send", false);
-
-                int done = AssistantAccessibilityService.typeGradually(input, speed);
-                if (done >= input.length()) {
-                    return wantSend
-                            ? ok("Typed: " + input + " (not sent - tap the send button)")
-                            : ok("Typed: " + input);
-                }
-
-                AppSettings st = loadSettingsHeadless(this);
-                String viaIme = ImeTypingChannel.type(this, st, input, speed, wantSend);
-                if (viaIme != null) return viaIme;
-                if (done > 0) return err("Only the first " + done + " characters got typed");
-                return err("Could not type: tap the input box once so the cursor appears, then try again");
-            }
-            case "set_text": {
-                String value = args.optString("value", "").trim();
-                if (value.isEmpty()) return err("set_text needs value");
-                if (AssistantAccessibilityService.isEnabled() && AssistantAccessibilityService.setText(value)) {
-                    return ok("Filled in: \"" + value + "\"");
-                }
-                AppSettings st2 = loadSettingsHeadless(this);
-                String viaIme2 = ImeTypingChannel.type(this, st2, value, 1, false);
-                if (viaIme2 != null && viaIme2.contains("\"success\":true")) {
-                    return ok("Filled in: \"" + value + "\" (via the IME channel)");
-                }
-                return err("Could not fill in: tap the input box first so the cursor appears");
-            }
-            case "copy_clipboard": {
-                String v = args.optString("value", "").trim();
-                if (v.isEmpty()) return err("copy_clipboard needs value");
-                AssistantAccessibilityService.copyToClipboard(v);
-                return ok("Copied to clipboard");
-            }
-            case "paste": {
-                boolean okP = AssistantAccessibilityService.paste();
-                if (okP) Thread.sleep(600);
-                return okP ? ok("Pasted") : err("Paste failed: no input box found");
-            }
+            case "tap": return accessibilityTap(args);
+            case "swipe": return accessibilitySwipe(args);
+            case "click_text": return accessibilityClickText(args);
+            case "back": return accessibilityBack();
+            case "home": return accessibilityHome();
+            case "read_screen": return accessibilityReadScreen();
+            case "type": return accessibilityType(args);
+            case "set_text": return accessibilitySetText(args);
+            case "copy_clipboard": return accessibilityCopyClipboard(args);
+            case "paste": return accessibilityPaste();
             default:
                 return err("Unsupported action: " + action);
         }
+    }
+
+    private String accessibilityTap(JSONObject args) throws Exception {
+        float x = (float) args.optDouble("x", 50);
+        float y = (float) args.optDouble("y", 50);
+        boolean okTap = AssistantAccessibilityService.tap(x, y);
+        if (okTap) Thread.sleep(900);
+        return okTap ? ok("Tapped " + Math.round(x) + "%," + Math.round(y) + "%") : err("Tap failed");
+    }
+
+    private String accessibilitySwipe(JSONObject args) throws Exception {
+        float x1 = (float) args.optDouble("x", 50), y1 = (float) args.optDouble("y", 80);
+        float x2 = (float) args.optDouble("x2", 50), y2 = (float) args.optDouble("y2", 20);
+        int dur = args.optInt("duration", 300);
+        boolean okSw = AssistantAccessibilityService.swipe(x1, y1, x2, y2, dur);
+        if (okSw) Thread.sleep(700);
+        return okSw ? ok("Swiped") : err("Swipe failed");
+    }
+
+    private String accessibilityClickText(JSONObject args) throws Exception {
+        String text = args.optString("text", "").trim();
+        if (text.isEmpty()) return err("click_text needs text");
+        boolean okC = AssistantAccessibilityService.clickByText(text);
+        if (okC) Thread.sleep(900);
+        return okC ? ok("Tapped \"" + text + "\"")
+                : err("No element found containing \"" + text + "\" (微信 screens expose no nodes to accessibility; in that case use take_screenshot to get coordinates and tap)");
+    }
+
+    private String accessibilityBack() throws Exception {
+        boolean okB = AssistantAccessibilityService.goBack();
+        if (okB) Thread.sleep(900);
+        return okB ? ok("Went back") : err("Back failed");
+    }
+
+    private String accessibilityHome() throws Exception {
+        boolean okH = AssistantAccessibilityService.goHome();
+        if (okH) Thread.sleep(800);
+        return okH ? ok("Went home") : err("Home failed");
+    }
+
+    private String accessibilityReadScreen() {
+        String t = AssistantAccessibilityService.getScreenText();
+        if (t == null || t.trim().isEmpty()) {
+            return ok("(No text can be read from this screen - 微信 blocks accessibility reading; use take_screenshot to see it instead)");
+        }
+        return ok(t.length() > 3000 ? t.substring(0, 3000) + "…" : t);
+    }
+
+    private String accessibilityType(JSONObject args) {
+        String input = args.optString("input", "");
+        if (input.isEmpty()) return err("type needs input");
+        int speed = args.optInt("speed", 0);
+        boolean wantSend = args.optBoolean("send", false);
+
+        int done = AssistantAccessibilityService.typeGradually(input, speed);
+        if (done >= input.length()) {
+            return wantSend
+                    ? ok("Typed: " + input + " (not sent - tap the send button)")
+                    : ok("Typed: " + input);
+        }
+
+        AppSettings st = loadSettingsHeadless(this);
+        String viaIme = ImeTypingChannel.type(this, st, input, speed, wantSend);
+        if (viaIme != null) return viaIme;
+        if (done > 0) return err("Only the first " + done + " characters got typed");
+        return err("Could not type: tap the input box once so the cursor appears, then try again");
+    }
+
+    private String accessibilitySetText(JSONObject args) {
+        String value = args.optString("value", "").trim();
+        if (value.isEmpty()) return err("set_text needs value");
+        if (AssistantAccessibilityService.isEnabled() && AssistantAccessibilityService.setText(value)) {
+            return ok("Filled in: \"" + value + "\"");
+        }
+        AppSettings st2 = loadSettingsHeadless(this);
+        String viaIme2 = ImeTypingChannel.type(this, st2, value, 1, false);
+        if (viaIme2 != null && viaIme2.contains("\"success\":true")) {
+            return ok("Filled in: \"" + value + "\" (via the IME channel)");
+        }
+        return err("Could not fill in: tap the input box first so the cursor appears");
+    }
+
+    private String accessibilityCopyClipboard(JSONObject args) {
+        String v = args.optString("value", "").trim();
+        if (v.isEmpty()) return err("copy_clipboard needs value");
+        AssistantAccessibilityService.copyToClipboard(v);
+        return ok("Copied to clipboard");
+    }
+
+    private String accessibilityPaste() throws Exception {
+        boolean okP = AssistantAccessibilityService.paste();
+        if (okP) Thread.sleep(600);
+        return okP ? ok("Pasted") : err("Paste failed: no input box found");
     }
 
     private String toolScreenshot(JSONObject args) {
@@ -725,7 +812,7 @@ public class AutoReplyService extends Service {
         } catch (Throwable ignored) { }
     }
 
-    static AppSettings loadSettingsHeadless(Context ctx) {
+    public static AppSettings loadSettingsHeadless(Context ctx) {
         android.content.SharedPreferences sp =
                 ctx.getSharedPreferences("voice_companion", Context.MODE_PRIVATE);
         AppSettings s = new AppSettings();

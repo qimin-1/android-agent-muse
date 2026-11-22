@@ -121,27 +121,33 @@ The phone can pair with a **dsh** agent running on your computer. After that you
 
 ## Building the APK
 
-You need JDK 17 (Android Studio's bundled JBR is fine) and Gradle 8.7 (the repo ships no gradle wrapper; use your locally installed one):
+You need JDK 17+ and Android SDK 35. The repo ships the Gradle 8.7 wrapper, so you do not need a local Gradle install:
 
-```powershell
-$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
-$env:ANDROID_HOME = '<your Android SDK path>'
-& "<path to Gradle 8.7>\bin\gradle.bat" assembleDebug
+```bash
+# Before the first build: point at your Android SDK (this file is git-ignored)
+echo "sdk.dir=<your Android SDK path>" > local.properties
+
+./gradlew :app:assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-> Before the first build, create `local.properties` in the repo root containing `sdk.dir=<your Android SDK path>` (already git-ignored).
+When the Amap jar is absent the build automatically uses the `noAmap` stubs (map tools report "not enabled") and everything else still compiles; put the jar into `app/libs/` to build the real map implementation. You can also pass `-PnoAmap` explicitly.
 
 The APK lands in `app/build/outputs/apk/debug/app-debug.apk`.
 
-Install on a connected phone:
-
-```powershell
-adb install -r app\build\outputs\apk\debug\app-debug.apk
-```
-
-**Dependencies (three).** (1) The repo ships `sherpa-onnx-1.13.6-slim.aar` (Apache-2.0) — nothing to do. (2) The Amap (Gaode) navigation SDK (`amap-navi-map-loc-search-11.3.100.jar`, ~106 MB) is **proprietary and its licence does not allow redistribution**, so download it yourself from the [Amap open platform](https://lbs.amap.com/) and put it in `app/libs/` (see `app/build.gradle` for the exact file name and version). The Amap key is configured at runtime in the app's settings, never in source. (3) The **SenseVoice offline model (~239 MB) is not shipped** — it exceeds GitHub's 100 MB per-file limit, and `.gitignore` excludes `app/src/main/assets/sensevoice/`. To use offline speech recognition, download the SenseVoice Small int8 ONNX model and its token list yourself and place them at `app/src/main/assets/sensevoice/model.int8.onnx` and `.../tokens.txt`. **The build works without it** — call transcription just reports "offline model not ready".
+**Optional dependencies.** (1) The repo ships `sherpa-onnx-1.13.6-slim.aar` (Apache-2.0) — nothing to do. (2) The Amap (Gaode) navigation SDK (`amap-navi-map-loc-search-11.3.100.jar`, ~106 MB) is **proprietary and its licence does not allow redistribution**; download it yourself from the [Amap open platform](https://lbs.amap.com/) and put it in `app/libs/` if you need maps. The build and unit tests work without it. The Amap key is configured at runtime in the app's settings, never in source. (3) The **SenseVoice offline model (~239 MB) is not shipped**. To use offline speech recognition, download the SenseVoice Small int8 ONNX model and its token list yourself and place them at `app/src/main/assets/sensevoice/model.int8.onnx` and `.../tokens.txt`. **The build works without it** — call transcription just reports "offline model not ready".
 
 > Packaging note: `app/build.gradle` disables aapt compression for `.onnx` (`aaptOptions { noCompress 'onnx' }`). Without it the 239 MB model is compressed into the APK and both packaging and installation take about twice as long.
+
+## Tests and contributing
+
+```bash
+./gradlew :app:testDebugUnitTest   # 2,260 JVM unit tests
+bash scripts/verify.sh             # build + unit tests (recommended single command)
+bash scripts/check-repo.sh         # repo hygiene / secret / private-endpoint checks
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the contribution flow and PR requirements, [ARCHITECTURE.md](ARCHITECTURE.md) for package boundaries, and [docs/REGRESSION.md](docs/REGRESSION.md) for the device regression checklist. Public repository: <https://gitee.com/linyuan-ai1/linyuan-muse>.
 
 ## Configuring the AI
 
@@ -190,14 +196,14 @@ New images are saved to `Pictures/lin渊/`; images in the old `Pictures/VoiceCom
 - **The document library only reads text-based PDFs and plain text** — no docx, no scanned documents, no text-in-images.
 - **Android only** (minSdk 26, developed on ColorOS), no iOS or desktop version.
 - **Token-hungry features deserve supervision**: group discussions, the proactive assistant and unattended tasks keep spending quota. Group chat has a 95% budget stop; the others have no hard cap.
-- **No unit tests**: verification means a successful build plus real-device testing.
+- **JVM tests exist, but system integration still needs a device**: 2,260 unit tests cover pure logic, structure guards and refactor regressions; camera, accessibility, IME, notification listening, telephony/SMS, maps and dsh pairing still rely on device regression.
 
 ## Development conventions
 
 - **Framework-only project**: `android.useAndroidX=false`; androidx dependencies are not allowed (Markdown is span-ified by hand with commonmark, and FileProvider is home-grown).
 - **Dependencies come in two kinds**: local jars/aars (Amap SDK, sherpa-onnx) plus a few **Maven packages that don't drag in androidx** — `kotlin-stdlib` (needed by sherpa-onnx), `commonmark` (Markdown rendering), `okhttp` (the PC-hand-off dsh WebSocket), `zxing core` (pairing QR decoding). Before adding a Maven dependency, check that it does not pull androidx in.
 - **Speech synthesis is not implemented in the repo**: only the `Tts.Provider` socket ships; no third-party speech endpoint, credential or signing algorithm is committed.
-- **No unit tests**: verification = successful build + real-device testing.
+- **Tests and gates**: `./gradlew :app:testDebugUnitTest` (2,260 cases) plus `bash scripts/verify.sh`; CI lives in `.github/workflows/ci.yml`.
 - **Development logs stay out of the repo**: internal development logs and troubleshooting handbooks are the author's private documents and are not distributed; code changes are documented by the commit history.
 
 Two hard UI conventions (read before touching buttons or dialogs):

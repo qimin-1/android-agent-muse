@@ -1,5 +1,6 @@
 package com.linyuan.app;
 
+import com.linyuan.app.core.AppSettings;
 import android.content.Context;
 import android.inputmethodservice.InputMethodService;
 import android.os.Build;

@@ -6,6 +6,8 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
+
+import com.linyuan.app.assistant.AssistAutoRunner;
 import android.os.Build;
 import android.os.IBinder;
 

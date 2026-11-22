@@ -1,12 +1,19 @@
 apply plugin: 'com.android.application'
 
+def amapJar = file('libs/amap-navi-map-loc-search-11.3.100.jar')
+// The proprietary AMAP SDK is not redistributed.  When it is absent (or when
+// -PnoAmap is passed) the build compiles against the prebuilt stubs in
+// app/libs/noamap-stub.jar and still tests the rest of the app.
+def noAmap = project.hasProperty('noAmap') || !amapJar.exists()
+
 android {
     namespace 'com.linyuan.app'
     compileSdk 35
 
     defaultConfig {
-        // 历史 applicationId，**故意不改**：改掉等于换成另一个 App —— 老用户的记忆/对话/设置（含 API Key）、
-        // 已授予的运行时权限与无障碍/通知使用权开关全部要重新来一遍。对外显示名走 @string/app_name（lin渊）。
+        // Historical applicationId, intentionally unchanged: changing it would
+        // turn this into a different app and lose existing users' data and
+        // granted permissions.  The display name comes from @string/app_name.
         applicationId 'com.voicecompanion.app'
         minSdk 26
         targetSdk 35
@@ -25,24 +32,46 @@ android {
         }
     }
 
-    // SenseVoice 离线转写模型（assets/sensevoice/model.int8.onnx，239MB）必须原样打包：
-    // 被 aapt 压缩的话，打包要几分钟、装到手机也要多花一倍时间，而且首次读取还得解压。
+    sourceSets {
+        main {
+            if (noAmap) {
+                // Replace the two AMAP-coupled classes with the prebuilt stubs.
+                java.exclude '**/ui/AmapMapPanel.java'
+                java.exclude '**/core/AmapHolder.java'
+            }
+        }
+    }
+
+    // The 239MB SenseVoice model (assets/sensevoice/model.int8.onnx) must be
+    // stored uncompressed when present; the model itself is not in the repo.
     aaptOptions {
         noCompress 'onnx'
+    }
+
+    // JVM unit tests: android.util.Log etc. return defaults instead of throwing.
+    testOptions {
+        unitTests.returnDefaultValues = true
     }
 }
 
 dependencies {
-    // 端上声纹识别：sherpa-onnx（自带与 CAM++ 模型匹配的 fbank 前端 + ONNX 推理），仅保留 arm64/armv7 两个手机 ABI
+    // On-device speaker verification: sherpa-onnx (Apache-2.0, arm64/armv7).
     implementation files('libs/sherpa-onnx-1.13.6-slim.aar')
-    // sherpa-onnx 的 Java/Kotlin 包装类引用了 kotlin-stdlib 运行时
     implementation 'org.jetbrains.kotlin:kotlin-stdlib:1.9.24'
-    // 高德地图/导航/定位/搜索 四合一内置 SDK（本地 jar，非 Maven 坐标）
-    implementation files('libs/amap-navi-map-loc-search-11.3.100.jar')
-    // Markdown 渲染（纯框架工程接不进 androidx 库，用 commonmark 解析后自己 span 化）
+
+    if (noAmap) {
+        // Prebuilt stubs (source in app/src/noAmap/).  Keeps the rest of the
+        // app compilable and testable without the proprietary AMAP SDK.
+        implementation files('libs/noamap-stub.jar')
+    } else {
+        // Proprietary AMAP SDK; download it yourself (see README).
+        implementation files('libs/amap-navi-map-loc-search-11.3.100.jar')
+    }
+
     implementation 'org.commonmark:commonmark:0.24.0'
-    // 电脑联动（dsh）的 WebSocket + HTTP 客户端（4.12.0 不依赖 androidx，安全；本工程不用 androidx）
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
-    // 扫码连电脑：只做二维码解码（相机用系统 Camera2，不引 androidx）
     implementation 'com.google.zxing:core:3.5.3'
+
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
 }

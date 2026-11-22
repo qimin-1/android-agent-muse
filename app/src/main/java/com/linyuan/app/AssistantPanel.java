@@ -1,5 +1,27 @@
 package com.linyuan.app;
 
+import com.linyuan.app.tools.AssistantToolHandler;
+import com.linyuan.app.tools.SubAgentToolCatalog;
+import com.linyuan.app.ui.SubAgentLog;
+import com.linyuan.app.ui.AsstDialogs;
+import com.linyuan.app.ui.AsstPlusSheet;
+import com.linyuan.app.ui.AsstHistoryDialog;
+import com.linyuan.app.core.AppSettings;
+import com.linyuan.app.ui.MarkdownRenderer;
+import com.linyuan.app.ui.MaxHeightScrollView;
+import com.linyuan.app.ui.MaxWidthLinearLayout;
+import com.linyuan.app.ui.SwipePages;
+import com.linyuan.app.ui.WheelView;
+import com.linyuan.app.ui.ThinkLevelPicker;
+import com.linyuan.app.assistant.AssistTimer;
+import com.linyuan.app.assistant.AsstProviderStore;
+import com.linyuan.app.assistant.SubAgentRunner;
+import com.linyuan.app.ai.AiClient;
+import com.linyuan.app.ai.ReasoningNegotiator;
+import com.linyuan.app.data.AssistTimerStore;
+import com.linyuan.app.data.SubAgentStore;
+import com.linyuan.app.data.AppDatabase;
+import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -24,11 +46,11 @@ import org.json.JSONArray;
 import java.util.ArrayList;
 import java.util.List;
 
-public class AssistantPanel {
+public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
 
     private static final String TAG = "VC_ASSISTANT";
 
-    static final String PREFS = "assistant_panel";
+    public static final String PREFS = "assistant_panel";
 
     private static final String AGENT_MAIN = "main";
 
@@ -40,6 +62,40 @@ public class AssistantPanel {
 
     private final MainActivity act;
     private final Dialog dlg;
+
+    private com.linyuan.app.ui.SubAgentManagerPanel subAgentUi;
+
+    private com.linyuan.app.ui.SubAgentManagerPanel subAgentUi() {
+        if (subAgentUi == null) subAgentUi = new com.linyuan.app.ui.SubAgentManagerPanel(act, new SubAgentUiHost());
+        return subAgentUi;
+    }
+
+    private final class SubAgentUiHost implements com.linyuan.app.ui.SubAgentManagerPanel.Host {
+        @Override public int dp(int value) { return act.dp(value); }
+        @Override public int col(int resId) { return act.col(resId); }
+        @Override public void toast(String message) { act.toast(message); }
+        @Override public int dialogWidthPx(float fraction) { return act.dialogWidthPx(fraction); }
+        @Override public void showStyledConfirm(String title, String message, String confirmText,
+                                                boolean danger, Runnable onConfirm) {
+            act.showStyledConfirm(title, message, confirmText, danger, onConfirm);
+        }
+        @Override public void showAsstProviderModelPicker(String[] mo, String[] bo, String[] ko,
+                                                          Runnable onDone) {
+            act.showAsstProviderModelPicker(mo, bo, ko, onDone);
+        }
+        @Override public void showStyledListPicker(View anchor, String title, String[] items,
+                                                   String[] subs, int currentIndex,
+                                                   java.util.function.IntConsumer onPick) {
+            act.showStyledListPicker(anchor, title, items, subs, currentIndex, onPick);
+        }
+        @Override public String agentName(String id) { return AssistantPanel.this.agentName(id); }
+        @Override public String callerName(String id) { return AssistantPanel.this.callerName(id); }
+        @Override public String[][] toolCatalog() { return SubAgentToolCatalog.TOOL_CATALOG; }
+        @Override public boolean asstOnly(String tool) { return SubAgentToolCatalog.asstOnly(tool); }
+        @Override public boolean isMainChatOnly(String tool) { return SubAgentToolCatalog.isMainChatOnly(tool); }
+        @Override public String toolLabel(String tool) { return SubAgentToolCatalog.toolLabel(tool); }
+        @Override public int defaultCtxTokens() { return SubAgentRunner.DEFAULT_CTX_TOKENS; }
+    }
 
     private String model = "";
     private String baseUrl = "";
@@ -148,73 +204,22 @@ public class AssistantPanel {
     }
 
     private void parseStored(ChatMsg m, String stored) {
-        String s = stored == null ? "" : stored;
-        int ti = s.indexOf("@@THINKING:");
-        if (ti >= 0) {
-            int next = s.indexOf("@@", ti + 11);
-            m.thinking = (next < 0 ? s.substring(ti + 11) : s.substring(ti + 11, next)).trim();
-            s = s.substring(0, ti) + (next < 0 ? "" : s.substring(next));
-        }
-        int oi = s.indexOf("@@TOOLS:");
-        if (oi >= 0) {
-            int next = s.indexOf("@@", oi + 8);
-            m.toolLog = (next < 0 ? s.substring(oi + 8) : s.substring(oi + 8, next)).trim();
-            s = s.substring(0, oi) + (next < 0 ? "" : s.substring(next));
-        }
-        int mi = s.indexOf("@@MEMORY:");
-        if (mi >= 0) {
-            int next = s.indexOf("@@", mi + 9);
-            m.memoryLog = (next < 0 ? s.substring(mi + 9) : s.substring(mi + 9, next)).trim();
-            s = s.substring(0, mi) + (next < 0 ? "" : s.substring(next));
-        }
-        int ui = s.indexOf("@@MEMUSE:");
-        if (ui >= 0) {
-            int nl = s.indexOf('\n', ui);
-            int next = s.indexOf("@@", ui + 9);
-            if (next < 0) next = s.length();
-            if (nl >= 0 && nl < next) next = nl;
-            m.memUse = s.substring(ui + 9, next).trim();
-            s = s.substring(0, ui) + (next < 0 ? "" : s.substring(next));
-        }
-        int di = s.indexOf("@@DOC:");
-        if (di >= 0) {
-            int next = s.indexOf("@@", di + 6);
-            m.docBody = (next < 0 ? s.substring(di + 6) : s.substring(di + 6, next)).trim();
-            s = s.substring(0, di) + (next < 0 ? "" : s.substring(next));
-        }
-        int ii = s.indexOf("@@IMG:");
-        if (ii >= 0) {
-            int nl = s.indexOf('\n', ii);
-            int next = s.indexOf("@@", ii + 6);
-            if (next < 0) next = s.length();
-            if (nl >= 0 && nl < next) next = nl;
-            String p = s.substring(ii + 6, next).trim();
-            if (!p.isEmpty()) {
-                if (m.imgPaths == null) m.imgPaths = new ArrayList<>();
-                m.imgPaths.add(p);
-            }
-            s = s.substring(0, ii) + (next < 0 ? "" : s.substring(next));
-        }
-        int ei = s.indexOf("@@ERR:");
-        if (ei >= 0) {
-            int nl = s.indexOf('\n', ei);
-            s = s.substring(0, ei) + (nl < 0 ? "" : s.substring(nl));
-        }
-        m.text = s.trim();
+        com.linyuan.app.core.AssistantStoredText.Parts p =
+                com.linyuan.app.core.AssistantStoredText.decode(stored);
+        m.text = p.text;
+        m.thinking = p.thinking;
+        m.toolLog = p.toolLog;
+        m.memoryLog = p.memoryLog;
+        m.memUse = p.memUse;
+        m.docBody = p.docBody;
+        m.imgPaths = p.imgPaths.isEmpty() ? null : new ArrayList<>(p.imgPaths);
     }
 
     private void persist(ChatMsg m) {
         if (db == null) return;
         try {
-            String stored = m.text == null ? "" : m.text;
-            if (m.docBody != null) stored += "\n@@DOC:" + m.docBody;
-            if (m.imgPaths != null) {
-                for (String p : m.imgPaths) stored += "\n@@IMG:" + p;
-            }
-            if (notBlank(m.thinking)) stored += "\n@@THINKING:" + m.thinking;
-            if (notBlank(m.toolLog)) stored += "\n@@TOOLS:" + m.toolLog;
-            if (notBlank(m.memoryLog)) stored += "\n@@MEMORY:" + m.memoryLog;
-            if (notBlank(m.memUse)) stored += "\n@@MEMUSE:" + m.memUse;
+            String stored = com.linyuan.app.core.AssistantStoredText.encode(
+                    m.text, m.docBody, m.imgPaths, m.thinking, m.toolLog, m.memoryLog, m.memUse);
             long id = db.insertMessage(m.role, stored, m.audioPath,
                     "assistant".equals(m.role) ? effectiveModelName() : null,
                     0, convId, true);
@@ -227,7 +232,7 @@ public class AssistantPanel {
         }
     }
 
-    private SharedPreferences prefs() {
+    @Override public SharedPreferences prefs() {
         return act.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
@@ -258,6 +263,24 @@ public class AssistantPanel {
     }
 
     private void buildUi() {
+        LinearLayout root = buildAsstRoot();
+        addModelLine(root);
+        addMessageArea(root);
+        addThinkBar(root);
+        LinearLayout inputBar = addInputBar(root);
+
+        buildAsstPlusPanel(root, inputBar);
+
+        refillInputWidth();
+
+        dlg.setContentView(root);
+        applyAsstWindow();
+        refreshModelLine();
+        renderMsgs();
+        updateSendBtnMode();
+    }
+
+    private LinearLayout buildAsstRoot() {
         LinearLayout root = new LinearLayout(act);
         root.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable bg = new GradientDrawable();
@@ -265,17 +288,21 @@ public class AssistantPanel {
         bg.setCornerRadius(act.dp(20));
         root.setBackground(bg);
         root.setPadding(act.dp(10), act.dp(12), act.dp(10), act.dp(8));
-
         // 顶部整块不要了：标题对用户没信息量，✕ 也不需要（手机返回键就能关）。
         // 这一整行的高度全部让给下面的对话区。
+        return root;
+    }
 
+    private void addModelLine(LinearLayout root) {
         modelLine = new TextView(act);
         modelLine.setTextColor(act.col(R.color.searchAccent));
         modelLine.setTextSize(12);
         modelLine.setPadding(act.dp(4), act.dp(2), 0, act.dp(2));
         modelLine.setVisibility(View.GONE);
         root.addView(modelLine);
+    }
 
+    private void addMessageArea(LinearLayout root) {
         scroll = new ScrollView(act);
         msgContainer = new LinearLayout(act);
         msgContainer.setOrientation(LinearLayout.VERTICAL);
@@ -288,7 +315,9 @@ public class AssistantPanel {
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
         root.addView(downLayer, slp);
         bindScrollWatcher(root);
+    }
 
+    private void addThinkBar(LinearLayout root) {
         LinearLayout thinkBar = new LinearLayout(act);
         thinkBar.setGravity(Gravity.CENTER_VERTICAL);
         thinkBar.setMinimumHeight(act.dp(48));
@@ -311,7 +340,23 @@ public class AssistantPanel {
 
         root.addView(thinkBar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
 
+    /** 输入条（输入框 + 发送/＋ 圆钮）挂到 root 上，返回 inputBar 供「＋」面板定位。 */
+    private LinearLayout addInputBar(LinearLayout root) {
+        LinearLayout inputBar = buildInputBarShell();
+        input = buildAsstInput();
+        inputBar.addView(input, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        wireAsstInput();
+        Button send = buildAsstSendButton();
+        sendBtn = send;
+        inputBar.addView(send, new LinearLayout.LayoutParams(act.dp(32), act.dp(32)));
+        attachInputBar(root, inputBar);
+        return inputBar;
+    }
+
+    private LinearLayout buildInputBarShell() {
         LinearLayout inputBar = new LinearLayout(act);
         inputBar.setOrientation(LinearLayout.HORIZONTAL);
         inputBar.setGravity(Gravity.CENTER_VERTICAL);
@@ -323,7 +368,10 @@ public class AssistantPanel {
         // 主对话那边是 layout minHeight=46dp，这里原来是 58dp，视觉上明显更大。
         inputBar.setMinimumHeight(act.dp(46));
         inputBar.setPadding(act.dp(16), act.dp(5), act.dp(6), act.dp(5));
+        return inputBar;
+    }
 
+    private EditText buildAsstInput() {
         input = new EditText(act);
         input.setHint("输入消息");
         input.setTextColor(act.col(R.color.text));
@@ -345,9 +393,10 @@ public class AssistantPanel {
             }
             return false;
         });
-        inputBar.addView(input, new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        return input;
+    }
 
+    private void wireAsstInput() {
         input.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void afterTextChanged(android.text.Editable e) {
                 updateSendBtnMode();
@@ -359,7 +408,9 @@ public class AssistantPanel {
         input.setOnFocusChangeListener((v, hasFocus) -> {
             if (hasFocus) hideAsstPlusPanel();
         });
+    }
 
+    private Button buildAsstSendButton() {
         Button send = new Button(act);
         send.setText("");
         send.setTextColor(act.col(R.color.onAccent));
@@ -375,19 +426,17 @@ public class AssistantPanel {
             else if (input.getText().toString().trim().isEmpty()) toggleAsstPlusPanel();
             else onSend();
         });
-        sendBtn = send;
-        inputBar.addView(send, new LinearLayout.LayoutParams(act.dp(32), act.dp(32)));
+        return send;
+    }
 
+    private void attachInputBar(LinearLayout root, LinearLayout inputBar) {
         LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         ilp.setMargins(0, act.dp(6), 0, act.dp(4));
         root.addView(inputBar, ilp);
+    }
 
-        buildAsstPlusPanel(root, inputBar);
-
-        refillInputWidth();
-
-        dlg.setContentView(root);
+    private void applyAsstWindow() {
         if (dlg.getWindow() != null) {
             dlg.getWindow().setBackgroundDrawable(new ColorDrawable(0));
             WindowManager.LayoutParams lp = dlg.getWindow().getAttributes();
@@ -395,9 +444,6 @@ public class AssistantPanel {
             lp.height = (int) (act.getResources().getDisplayMetrics().heightPixels * 0.88f);
             dlg.getWindow().setAttributes(lp);
         }
-        refreshModelLine();
-        renderMsgs();
-        updateSendBtnMode();
     }
 
     private void refillInputWidth() {
@@ -407,90 +453,26 @@ public class AssistantPanel {
     private void showEditAndResendDialog(final ChatMsg target) {
         if (target == null) return;
         if (busy) { act.toast("助手正在思考…"); return; }
+        AsstDialogs.showEditAndResend(asstDialogUi(), target.text, () -> busy,
+                newText -> deleteFromAndResend(target, newText));
+    }
 
-        LinearLayout root = new LinearLayout(act);
-        root.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(act.col(R.color.surface));
-        bg.setCornerRadius(act.dp(20));
-        bg.setStroke(act.dp(1), act.col(R.color.border));
-        root.setBackground(bg);
-        root.setPadding(act.dp(18), act.dp(18), act.dp(18), act.dp(14));
+    private AsstDialogs.Ui asstDialogUi() {
+        return new AsstDialogs.Ui() {
+            @Override public android.app.Activity activity() { return act; }
 
-        TextView title = new TextView(act);
-        title.setText("✏️ 编辑并重新发送");
-        title.setTextColor(act.col(R.color.text));
-        title.setTextSize(16);
-        title.setTypeface(null, Typeface.BOLD);
-        root.addView(title);
+            @Override public int dp(int value) { return act.dp(value); }
 
-        TextView warn = new TextView(act);
-        warn.setText("重发后，这条消息和它之后的回复会被删除。");
-        warn.setTextColor(act.col(R.color.muted));
-        warn.setTextSize(12);
-        warn.setLineSpacing(act.dp(3), 1f);
-        LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        wlp.topMargin = act.dp(8);
-        root.addView(warn, wlp);
+            @Override public int col(int colorRes) { return act.col(colorRes); }
 
-        final EditText editor = new EditText(act);
-        editor.setText(target.text == null ? "" : target.text);
-        editor.setSelection(editor.getText().length());
-        editor.setTextColor(act.col(R.color.text));
-        editor.setTextSize(14);
-        editor.setBackgroundResource(R.drawable.bg_edit);
-        editor.setPadding(act.dp(12), act.dp(10), act.dp(12), act.dp(10));
-        editor.setMinLines(3);
-        editor.setGravity(Gravity.TOP | Gravity.START);
-        LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        elp.topMargin = act.dp(12);
-        root.addView(editor, elp);
+            @Override public int dialogWidthPx(float fraction) { return act.dialogWidthPx(fraction); }
 
-        LinearLayout row = new LinearLayout(act);
-        row.setGravity(Gravity.END);
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rlp.topMargin = act.dp(14);
-        row.setLayoutParams(rlp);
+            @Override public TextView mkSheetBtn(String text) {
+                return AssistantPanel.this.mkSheetBtn(text);
+            }
 
-        final Dialog d = new Dialog(act);
-        TextView cancel = mkSheetBtn("取消");
-        cancel.setTextColor(act.col(R.color.muted));
-        cancel.setBackgroundResource(R.drawable.btn_ghost);
-        cancel.setOnClickListener(v -> d.dismiss());
-        row.addView(cancel);
-
-        TextView resend = mkSheetBtn("重新发送");
-        resend.setTextColor(act.col(R.color.onAccent));
-        resend.setBackgroundResource(R.drawable.btn_primary);
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        slp.setMarginStart(act.dp(8));
-        row.addView(resend, slp);
-        root.addView(row);
-
-        d.setContentView(root);
-        if (d.getWindow() != null) {
-            d.getWindow().setBackgroundDrawable(new ColorDrawable(0));
-            WindowManager.LayoutParams lp = d.getWindow().getAttributes();
-            lp.width = act.dialogWidthPx(0.9F);
-            lp.height = WindowManager.LayoutParams.WRAP_CONTENT;
-            d.getWindow().setAttributes(lp);
-            d.getWindow().setSoftInputMode(
-                    WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-        }
-
-        resend.setOnClickListener(v -> {
-            String newText = editor.getText().toString().trim();
-            if (newText.isEmpty()) { act.toast("内容不能为空"); return; }
-            if (busy) { act.toast("助手正在思考…"); return; }
-            d.dismiss();
-            deleteFromAndResend(target, newText);
-        });
-
-        d.show();
+            @Override public void toast(String msg) { act.toast(msg); }
+        };
     }
 
     private void deleteFromAndResend(ChatMsg target, String newText) {
@@ -510,274 +492,54 @@ public class AssistantPanel {
     }
 
     private void showHistoryList() {
-        final Dialog d = new Dialog(act);
-        LinearLayout root = new LinearLayout(act);
-        root.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(act.col(R.color.surface));
-        bg.setCornerRadius(act.dp(20));
-        bg.setStroke(act.dp(1), act.col(R.color.border));
-        root.setBackground(bg);
-        root.setPadding(act.dp(16), act.dp(16), act.dp(16), act.dp(12));
-
-        final LinearLayout listBox = new LinearLayout(act);
-        listBox.setOrientation(LinearLayout.VERTICAL);
-        MaxHeightScrollView sc = new MaxHeightScrollView(act);
-        sc.setMaxHeightPx((int) (act.getResources().getDisplayMetrics().heightPixels * 0.72f)
-                - act.dp(120));
-        sc.addView(listBox);
-        root.addView(sc, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        LinearLayout row = new LinearLayout(act);
-        row.setGravity(Gravity.END);
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rlp.setMargins(0, act.dp(10), 0, 0);
-        row.setLayoutParams(rlp);
-        TextView close = mkSheetBtn("关闭");
-        close.setTextColor(act.col(R.color.muted));
-        close.setBackgroundResource(R.drawable.btn_ghost);
-        close.setMinimumHeight(act.dp(34));   // 不许被压扁（主对话那张历史弹窗同一处坑）
-        close.setOnClickListener(v -> d.dismiss());
-        row.addView(close);
-        root.addView(row);
-
-        final Runnable[] refresh = new Runnable[1];
-        refresh[0] = () -> buildHistoryList(listBox, refresh[0], d);
-        refresh[0].run();
-
-        d.setContentView(root);
-        if (d.getWindow() != null) {
-            d.getWindow().setBackgroundDrawable(new ColorDrawable(0));
-            WindowManager.LayoutParams lp = d.getWindow().getAttributes();
-            lp.width = act.dialogWidthPx(0.92F);
-            lp.height = WindowManager.LayoutParams.WRAP_CONTENT;
-            d.getWindow().setAttributes(lp);
-        }
-        d.show();
+        AsstHistoryDialog.show(asstHistoryHost());
     }
 
-    private void buildHistoryList(LinearLayout list, final Runnable refresh, final Dialog dlg) {
-        list.removeAllViews();
-        if (db == null) db = new AppDatabase(act);
-        final List<AppDatabase.ConversationSummary> convs;
-        try {
-            convs = db.listAssistantConversations();
-        } catch (Throwable t) {
-            act.toast("读取历史失败：" + t.getMessage());
-            return;
-        }
+    private AsstHistoryDialog.Host asstHistoryHost() {
+        return new AsstHistoryDialog.Host() {
+            @Override public android.app.Activity activity() { return act; }
 
-        TextView title = new TextView(act);
-        title.setText("历史对话");
-        title.setTextColor(act.col(R.color.text));
-        title.setTextSize(17);
-        title.setTypeface(null, Typeface.BOLD);
-        title.setPadding(act.dp(4), 0, 0, act.dp(10));
-        list.addView(title);
+            @Override public int dp(int value) { return act.dp(value); }
 
-        if (convs.isEmpty()) {
-            TextView empty = new TextView(act);
-            empty.setText("还没有历史对话");
-            empty.setTextColor(act.col(R.color.faint));
-            empty.setTextSize(13);
-            empty.setPadding(act.dp(4), act.dp(8), act.dp(4), act.dp(12));
-            list.addView(empty);
-            return;
-        }
+            @Override public int col(int colorRes) { return act.col(colorRes); }
 
-        java.text.SimpleDateFormat fmt =
-                new java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.CHINA);
-        for (int i = 0; i < convs.size(); i++) {
-            final AppDatabase.ConversationSummary sum = convs.get(i);
-            final long cid = sum.conversationId;
-            final int no = i + 1;
+            @Override public int dialogWidthPx(float fraction) { return act.dialogWidthPx(fraction); }
 
-            String preview = sum.preview == null ? "" : sum.preview;
-            int mk = preview.length();
-            for (String marker : new String[]{"@@THINKING:", "@@DOC:", "@@IMG:", "@@MEMUSE:",
-                    "@@TOOLS:", "@@MEMORY:", "@@UPTO:", "@@DUR:", "@@ERR:"}) {
-                int mi = preview.indexOf(marker);
-                if (mi >= 0 && mi < mk) mk = mi;
+            @Override public boolean busy() { return busy; }
+
+            @Override public long currentConversationId() { return convId; }
+
+            @Override public List<AppDatabase.ConversationSummary> listConversations() {
+                if (db == null) db = new AppDatabase(act);
+                return db.listAssistantConversations();
             }
-            preview = preview.substring(0, mk).replace("\n", " ").trim();
-            if (preview.isEmpty()) preview = "（图片/文档消息）";
-            if (preview.length() > 40) preview = preview.substring(0, 40) + "…";
-            String time = sum.firstCreatedAt > 0
-                    ? fmt.format(new java.util.Date(sum.firstCreatedAt)) : "";
 
-            boolean current = (cid == convId);
-            LinearLayout card = new LinearLayout(act);
-            card.setOrientation(LinearLayout.HORIZONTAL);
-            card.setGravity(Gravity.CENTER_VERTICAL);
-            GradientDrawable cardBg = new GradientDrawable();
-            cardBg.setColor(act.col(R.color.bg));
-            cardBg.setCornerRadius(act.dp(16));
-            cardBg.setStroke(act.dp(current ? 2 : 1),
-                    act.col(current ? R.color.accent : R.color.border));
-            card.setBackground(cardBg);
-            card.setPadding(act.dp(12), act.dp(10), act.dp(8), act.dp(10));
-            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            cp.setMargins(0, 0, 0, act.dp(8));
-            card.setLayoutParams(cp);
-
-            LinearLayout body = new LinearLayout(act);
-            body.setOrientation(LinearLayout.VERTICAL);
-            body.setLayoutParams(new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-            LinearLayout headRow = new LinearLayout(act);
-            headRow.setGravity(Gravity.CENTER_VERTICAL);
-            TextView head = new TextView(act);
-            head.setText("对话" + no + (current ? "（当前）" : "") + "  ·  " + sum.count + " 条");
-            head.setTextColor(act.col(R.color.text));
-            head.setTextSize(13);
-            head.setTypeface(null, Typeface.BOLD);
-            headRow.addView(head);
-            if (notBlank(sum.note)) {
-                TextView badge = new TextView(act);
-                badge.setText(sum.note.trim());
-                badge.setTextColor(act.col(R.color.accent));
-                badge.setTextSize(11);
-                badge.setTypeface(null, Typeface.BOLD);
-                GradientDrawable badgeBg = new GradientDrawable();
-                badgeBg.setColor(act.col(R.color.accentSoft));
-                badgeBg.setCornerRadius(act.dp(9));
-                badge.setBackground(badgeBg);
-                badge.setPadding(act.dp(8), act.dp(2), act.dp(8), act.dp(2));
-                badge.setMaxLines(1);
-                badge.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                blp.setMarginStart(act.dp(6));
-                badge.setLayoutParams(blp);
-                headRow.addView(badge);
+            @Override public void switchConversation(long conversationId) {
+                setConversation(conversationId);
             }
-            body.addView(headRow);
 
-            TextView sub = new TextView(act);
-            sub.setText(time + "   " + preview);
-            sub.setTextColor(act.col(R.color.muted));
-            sub.setTextSize(11);
-            sub.setPadding(0, act.dp(3), 0, 0);
-            body.addView(sub);
-            card.addView(body);
-            card.setOnClickListener(v -> {
-                if (busy) { act.toast("正在生成回复，稍后再切对话"); return; }
-                setConversation(cid);
-                act.toast("已切换到对话 " + no);
-                dlg.dismiss();
-            });
+            @Override public void confirmDelete(AppDatabase.ConversationSummary s,
+                                                Runnable refresh, Dialog dlg) {
+                confirmDeleteConversation(s, refresh, dlg);
+            }
 
-            Button del = mkRowBtn("删除", act.col(R.color.danger));
-            del.setOnClickListener(v -> confirmDeleteConversation(sum, refresh, dlg));
-            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            dlp.setMarginStart(act.dp(6));
-            card.addView(del, dlp);
+            @Override public void editNote(AppDatabase.ConversationSummary s, Runnable refresh) {
+                showEditNoteDialog(s, refresh);
+            }
 
-            Button noteBtn = mkRowBtn("备注", act.col(R.color.accent));
-            noteBtn.setOnClickListener(v -> showEditNoteDialog(sum, refresh));
-            LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            nlp.setMarginStart(act.dp(4));
-            card.addView(noteBtn, nlp);
-
-            list.addView(card);
-        }
-    }
-
-    private Button mkRowBtn(String text, int color) {
-        Button b = new Button(act);
-        b.setText(text);
-        b.setTextColor(color);
-        b.setTextSize(12);
-        b.setAllCaps(false);
-        b.setBackgroundResource(R.drawable.btn_ghost);
-        b.setMinWidth(0);
-        b.setMinHeight(0);
-        b.setMinimumWidth(0);
-        b.setMinimumHeight(0);
-        b.setPadding(act.dp(10), act.dp(6), act.dp(10), act.dp(6));
-        return b;
+            @Override public void toast(String msg) { act.toast(msg); }
+        };
     }
 
     private void showEditNoteDialog(final AppDatabase.ConversationSummary s, final Runnable onSaved) {
-        LinearLayout root = new LinearLayout(act);
-        root.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(act.col(R.color.surface));
-        bg.setCornerRadius(act.dp(20));
-        bg.setStroke(act.dp(1), act.col(R.color.border));
-        root.setBackground(bg);
-        root.setPadding(act.dp(18), act.dp(18), act.dp(18), act.dp(14));
-
-        TextView title = new TextView(act);
-        title.setText("✏️ 编辑备注");
-        title.setTextColor(act.col(R.color.text));
-        title.setTextSize(16);
-        title.setTypeface(null, Typeface.BOLD);
-        root.addView(title);
-
-        final EditText editor = new EditText(act);
-        editor.setText(notBlank(s.note) ? s.note : "");
-        editor.setSelection(editor.getText().length());
-        editor.setTextColor(act.col(R.color.text));
-        editor.setTextSize(14);
-        editor.setHint("比如：买手机那次");
-        editor.setHintTextColor(act.col(R.color.muted));
-        editor.setBackgroundResource(R.drawable.bg_edit);
-        editor.setPadding(act.dp(12), act.dp(10), act.dp(12), act.dp(10));
-        LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        elp.topMargin = act.dp(12);
-        root.addView(editor, elp);
-
-        LinearLayout row = new LinearLayout(act);
-        row.setGravity(Gravity.END);
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rlp.topMargin = act.dp(14);
-        row.setLayoutParams(rlp);
-
-        final Dialog d = new Dialog(act);
-        TextView cancel = mkSheetBtn("取消");
-        cancel.setTextColor(act.col(R.color.muted));
-        cancel.setBackgroundResource(R.drawable.btn_ghost);
-        cancel.setOnClickListener(v -> d.dismiss());
-        row.addView(cancel);
-
-        TextView save = mkSheetBtn("保存");
-        save.setTextColor(act.col(R.color.onAccent));
-        save.setBackgroundResource(R.drawable.btn_primary);
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        slp.setMarginStart(act.dp(8));
-        row.addView(save, slp);
-        root.addView(row);
-
-        d.setContentView(root);
-        if (d.getWindow() != null) {
-            d.getWindow().setBackgroundDrawable(new ColorDrawable(0));
-            WindowManager.LayoutParams lp = d.getWindow().getAttributes();
-            lp.width = act.dialogWidthPx(0.9F);
-            lp.height = WindowManager.LayoutParams.WRAP_CONTENT;
-            d.getWindow().setAttributes(lp);
-        }
-        save.setOnClickListener(v -> {
-            String note = editor.getText().toString().trim();
+        AsstDialogs.showEditNote(asstDialogUi(), s.note, note -> {
             try {
                 db.updateConversationNote(s.conversationId, note, true);
                 act.toast(note.isEmpty() ? "已清空备注" : "备注已保存");
             } catch (Throwable t) {
                 act.toast("保存失败：" + t.getMessage());
             }
-            d.dismiss();
-            if (onSaved != null) onSaved.run();
-        });
-        d.show();
+        }, onSaved);
     }
 
     private void confirmDeleteConversation(final AppDatabase.ConversationSummary s,
@@ -830,8 +592,8 @@ public class AssistantPanel {
         final String effBase = notBlank(baseUrl) ? baseUrl.trim() : act.currentChatBaseUrl();
         final String effModel = notBlank(model) ? model.trim() : act.currentChatModelLabel();
         final MainActivity.ProviderRef ref = act.providerByBaseUrl(effBase, false, effModel);
-        final MainActivity.ModelSource src = (ref == null || ref.models.isEmpty())
-                ? null : new MainActivity.ModelSource() {
+        final ThinkLevelPicker.ModelSource src = (ref == null || ref.models.isEmpty())
+                ? null : new ThinkLevelPicker.ModelSource() {
             @Override public java.util.List<String> models() { return ref.models; }
 
             @Override public String current() {
@@ -909,7 +671,13 @@ public class AssistantPanel {
     }
 
     private void bindScrollWatcher(LinearLayout root) {
+        attachScrollTouchWatcher();
+        createScrollDownButton();
+        attachScrollDownVisibilityWatcher();
+    }
 
+    /** 手指按住期间不自动贴底；松手/取消 1.2 秒后才恢复贴底。 */
+    private void attachScrollTouchWatcher() {
         scroll.setOnTouchListener((v, e) -> {
             if (e.getAction() == android.view.MotionEvent.ACTION_DOWN) userTouching = true;
             else if (e.getAction() == android.view.MotionEvent.ACTION_UP
@@ -918,7 +686,10 @@ public class AssistantPanel {
             }
             return false;
         });
+    }
 
+    /** 右下角「↓」悬浮按钮：点了就取消触摸态、直接贴底并自我隐藏。 */
+    private void createScrollDownButton() {
         scrollDownBtn = new Button(act);
         scrollDownBtn.setText("↓");
         scrollDownBtn.setTextColor(act.col(R.color.text));
@@ -939,7 +710,10 @@ public class AssistantPanel {
         blp.gravity = Gravity.BOTTOM | Gravity.END;
         blp.setMargins(0, 0, act.dp(10), act.dp(10));
         downLayer.addView(scrollDownBtn, blp);
+    }
 
+    /** 滚离底部超过 80dp 才显示「↓」，回到附近就收起。 */
+    private void attachScrollDownVisibilityWatcher() {
         scroll.getViewTreeObserver().addOnScrollChangedListener(() -> {
             if (scrollDownBtn == null) return;
             View child = scroll.getChildAt(0);
@@ -951,15 +725,46 @@ public class AssistantPanel {
 
     private View buildMsgView(ChatMsg m) {
         boolean isUser = "user".equals(m.role);
-
         boolean live = (m == streamingMsg);
 
+        LinearLayout row = buildMsgRow(isUser);
+        MaxWidthLinearLayout bubble = buildMsgBubble(isUser);
+
+        final String tagBase = "asst" + m.seq + "_";
+        final boolean hasThinking = notBlank(m.thinking);
+        final String timeText = timeTextOf(m);
+
+        LinearLayout headerInfoCard = null;
+        if (!isUser && hasThinking) {
+            headerInfoCard = act.buildInfoCard(timeText, tokenTextOf(m));
+        }
+
+        addMsgSections(bubble, m, tagBase, isUser, live, headerInfoCard);
+        addMsgBody(bubble, m, tagBase, isUser, live);
+
+        makeToolLogClickable(bubble, tagBase + "tools");
+
+        if (isUser && m.dbId > 0 && m.dbId == lastUserMsgIdForEdit) {
+            bubble.setOnClickListener(v -> showEditAndResendDialog(m));
+        }
+
+        row.addView(bubble);
+        addMsgFooter(bubble, m, isUser, live, hasThinking, timeText);
+        return wrapMsgRow(row);
+    }
+
+    /** 一条消息的横向行：用户靠右、助手靠左。 */
+    private LinearLayout buildMsgRow(boolean isUser) {
         LinearLayout row = new LinearLayout(act);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         row.setGravity(isUser ? Gravity.END : Gravity.START);
+        return row;
+    }
 
+    /** 气泡本体：限宽、圆角背景、内边距。 */
+    private MaxWidthLinearLayout buildMsgBubble(boolean isUser) {
         MaxWidthLinearLayout bubble = new MaxWidthLinearLayout(act);
         bubble.setMaxWidthPx(bubbleMaxWidthPx());
         bubble.setLayoutParams(new LinearLayout.LayoutParams(
@@ -968,18 +773,28 @@ public class AssistantPanel {
         bubble.setBackgroundResource(isUser ? R.drawable.bubble_user : R.drawable.bubble_ai);
         bubble.setElevation(act.dp(1));
         bubble.setPadding(act.dp(15), act.dp(11), act.dp(15), act.dp(11));
+        return bubble;
+    }
 
-        final String tagBase = "asst" + m.seq + "_";
+    /** 外层竖向容器：整行下方留 10dp。 */
+    private LinearLayout wrapMsgRow(LinearLayout row) {
+        LinearLayout wrapper = new LinearLayout(act);
+        wrapper.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        wlp.setMargins(0, 0, 0, act.dp(10));
+        wrapper.setLayoutParams(wlp);
+        wrapper.addView(row);
+        return wrapper;
+    }
+
+    /** 气泡上半部分：流式状态、思考/工具/记忆折叠区、记忆用量与模型条。 */
+    private void addMsgSections(LinearLayout bubble, ChatMsg m, String tagBase,
+                              boolean isUser, boolean live, LinearLayout headerInfoCard) {
         final boolean hasThinking = notBlank(m.thinking);
         final boolean hasTools = notBlank(m.toolLog);
         final boolean hasMemory = notBlank(m.memoryLog);
-        final String timeText = timeTextOf(m);
         final boolean hasMemUse = notBlank(m.memUse);
-
-        LinearLayout headerInfoCard = null;
-        if (!isUser && hasThinking) {
-            headerInfoCard = act.buildInfoCard(timeText, tokenTextOf(m));
-        }
 
         if (live && !isUser) {
             TextView st = new TextView(act);
@@ -1019,54 +834,55 @@ public class AssistantPanel {
 
         boolean hasUpper = !isUser && (hasThinking || hasTools || hasMemory);
         if (hasUpper) {
-            LinearLayout replyHead = new LinearLayout(act);
-            replyHead.setOrientation(LinearLayout.HORIZONTAL);
-            replyHead.setGravity(Gravity.CENTER_VERTICAL);
-            replyHead.setLayoutParams(new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            View bar = new View(act);
-            bar.setBackgroundColor(act.col(R.color.accent));
-            LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(act.dp(3), act.dp(14));
-            barLp.setMarginEnd(act.dp(8));
-            replyHead.addView(bar, barLp);
-            TextView rt = new TextView(act);
-            rt.setText("💬 回复");
-            rt.setTextColor(act.col(R.color.accent));
-            rt.setTextSize(12);
-            rt.setTypeface(null, Typeface.BOLD);
-            replyHead.addView(rt);
-            replyHead.addView(new View(act), new LinearLayout.LayoutParams(0, 1, 1f));
-            LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            chipLp.setMarginStart(act.dp(6));
-            replyHead.addView(act.buildModelChip(modelNameOf(m)), chipLp);
-            LinearLayout.LayoutParams rhLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            rhLp.setMargins(0, 0, 0, act.dp(4));
-            replyHead.setLayoutParams(rhLp);
-            bubble.addView(replyHead);
+            com.linyuan.app.ui.ReplyHeaderView.add(act, act.dp(1), act.col(R.color.accent),
+                    act.buildModelChip(modelNameOf(m)), bubble);
         }
+    }
 
+    /** 气泡正文：普通文本、长回复折叠、图片附件与文档折叠区。 */
+    /** 气泡正文：普通文本、长回复折叠、图片附件与文档折叠区。 */
+    private void addMsgBody(LinearLayout bubble, ChatMsg m, String tagBase, boolean isUser, boolean live) {
         final String raw = m.text == null ? "" : m.text;
 
         TextView body = new TextView(act);
         body.setTextIsSelectable(!isUser);
         if (isUser) {
+            addUserBody(bubble, body, raw);
+        } else if (raw.isEmpty() && live) {
+            addLivePlaceholder(bubble, body);
+        } else if (raw.length() > LONG_REPLY_CHARS && !live) {
+            addLongReply(bubble, raw);
+        } else {
+            addAiBody(bubble, body, raw);
+        }
+        if (live) liveBody = body;
+
+        addInlineImages(bubble, m);
+
+        if (notBlank(m.docBody)) {
+            act.addFoldedSection(bubble, tagBase + "doc", "📄 文档内容",
+                    m.docBody, act.col(R.color.accent), 0x0F2F6BE6, true, true);
+        }
+    }
+
+    private void addUserBody(LinearLayout bubble, TextView body, String raw) {
             body.setText(raw);
             body.setTextColor(act.col(R.color.userBubbleText));
             body.setTextSize(15);
             body.setLineSpacing(0f, 1.18f);
             bubble.addView(body);
-        } else if (raw.isEmpty() && live) {
+    }
 
+    private void addLivePlaceholder(LinearLayout bubble, TextView body) {
             body.setText("…");
             body.setTextColor(act.col(R.color.muted));
             body.setTextSize(15);
             body.setTag("livePlaceholder");
             bubble.addView(body);
             liveBody = body;
-        } else if (raw.length() > LONG_REPLY_CHARS && !live) {
+    }
 
+    private void addLongReply(LinearLayout bubble, String raw) {
             LinearLayout head = new LinearLayout(act);
             head.setOrientation(LinearLayout.HORIZONTAL);
             head.setGravity(Gravity.CENTER_VERTICAL);
@@ -1095,7 +911,9 @@ public class AssistantPanel {
                 box.setVisibility(show ? View.VISIBLE : View.GONE);
                 toggle.setText("💬 回复（" + raw.length() + " 字）  " + (show ? "▴" : "▾"));
             });
-        } else {
+    }
+
+    private void addAiBody(LinearLayout bubble, TextView body, String raw) {
             body.setText(MarkdownRenderer.render(raw,
                     act.col(R.color.aiBubbleText), act.col(R.color.muted),
                     act.col(R.color.accent), false));
@@ -1103,9 +921,9 @@ public class AssistantPanel {
             body.setTextSize(15);
             body.setLineSpacing(0f, 1.18f);
             bubble.addView(body);
-        }
-        if (live) liveBody = body;
+    }
 
+    private void addInlineImages(LinearLayout bubble, ChatMsg m) {
         if (m.imgPaths != null && !m.imgPaths.isEmpty()) {
             for (String p : m.imgPaths) {
                 final String path = p;
@@ -1125,20 +943,11 @@ public class AssistantPanel {
                 bubble.addView(iv);
             }
         }
+    }
 
-        if (notBlank(m.docBody)) {
-            act.addFoldedSection(bubble, tagBase + "doc", "📄 文档内容",
-                    m.docBody, act.col(R.color.accent), 0x0F2F6BE6, true, true);
-        }
-
-        makeToolLogClickable(bubble, tagBase + "tools");
-
-        if (isUser && m.dbId > 0 && m.dbId == lastUserMsgIdForEdit) {
-            bubble.setOnClickListener(v -> showEditAndResendDialog(m));
-        }
-
-        row.addView(bubble);
-
+    /** 气泡底部：用户消息时间、AI 消息的时间/token 信息卡。 */
+    private void addMsgFooter(LinearLayout bubble, ChatMsg m, boolean isUser, boolean live,
+                              boolean hasThinking, String timeText) {
         LinearLayout infoRow = new LinearLayout(act);
         infoRow.setOrientation(LinearLayout.HORIZONTAL);
         infoRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -1155,37 +964,12 @@ public class AssistantPanel {
         if (infoRow.getChildCount() > 0) {
             bubble.addView(infoRow);
         }
-
-        LinearLayout wrapper = new LinearLayout(act);
-        wrapper.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        wlp.setMargins(0, 0, 0, act.dp(10));
-        wrapper.setLayoutParams(wlp);
-        wrapper.addView(row);
-        return wrapper;
     }
 
     private static final int LONG_REPLY_CHARS = 1500;
 
     private String toolSectionTitle(String toolLog) {
-        int search = 0, fetch = 0;
-        if (toolLog != null) {
-            String[] lines = toolLog.split("\n");
-            for (String line : lines) {
-                if (line.contains("web_search") || line.contains("搜索")) search++;
-                if (line.contains("fetch_url") || line.contains("抓取")) fetch++;
-            }
-        }
-        StringBuilder sb = new StringBuilder("🔧 工具调用");
-        if (search > 0 || fetch > 0) {
-            sb.append("（");
-            if (search > 0) sb.append("🔍 搜索 ").append(search).append(" 次");
-            if (search > 0 && fetch > 0) sb.append(" · ");
-            if (fetch > 0) sb.append("📄 抓取 ").append(fetch).append(" 次");
-            sb.append("）");
-        }
-        return sb.toString();
+        return com.linyuan.app.core.ToolCallSummary.title(toolLog);
     }
 
     private void makeToolLogClickable(View bubble, String tag) {
@@ -1200,10 +984,7 @@ public class AssistantPanel {
     }
 
     private String timeTextOf(ChatMsg m) {
-        if (m.createdAt > 0) {
-            return new java.text.SimpleDateFormat("HH:mm", java.util.Locale.CHINA)
-                    .format(new java.util.Date(m.createdAt));
-        }
+        if (m.createdAt > 0) return nowTimeText(m.createdAt);
         return nowTimeText();
     }
 
@@ -1221,8 +1002,11 @@ public class AssistantPanel {
     }
 
     private String nowTimeText() {
-        return new java.text.SimpleDateFormat("HH:mm", java.util.Locale.CHINA)
-                .format(new java.util.Date());
+        return nowTimeText(System.currentTimeMillis());
+    }
+
+    private String nowTimeText(long millis) {
+        return com.linyuan.app.core.RelativeTime.clock(millis);
     }
 
     private String effectiveModelName() {
@@ -1349,8 +1133,7 @@ public class AssistantPanel {
     static String friendlyError(Throwable t) {
         String m = t == null || t.getMessage() == null ? "" : t.getMessage();
         String low = m.toLowerCase();
-        if (low.contains("429") || low.contains("rate_limit") || low.contains("insufficient_quota")
-                || low.contains("tpm") || low.contains("rpm")) {
+        if (com.linyuan.app.core.AiErrorText.isRateLimited(m)) {
             return "这个模型这会儿被限流了（发得太快）。等十几秒再发一次就行。\n\n"
                     + "可以点输入框右侧的 ＋ 换一个模型，那边的额度是另一份。";
         }
@@ -1364,14 +1147,6 @@ public class AssistantPanel {
             return "这个模型在服务商那边不存在了。点输入框右侧的 ＋ 换一个。";
         }
         return "出错了：" + (m.isEmpty() ? t : m);
-    }
-
-    private void onSendOrStop() {
-        if (busy) {
-            stopGenerating();
-        } else {
-            onSend();
-        }
     }
 
     private void stopGenerating() {
@@ -1417,27 +1192,26 @@ public class AssistantPanel {
             return;
         }
 
-        String text = rawInput;
-        String imagePath = null;
-        String docBody = null;
+        com.linyuan.app.core.ComposedInput.Parts parts =
+                com.linyuan.app.core.ComposedInput.parse(rawInput);
+        String text = parts.text;
+        String imagePath = parts.imagePath;
+        String docBody = parts.docBody;
 
-        int di = text.indexOf("@@DOC:");
-        if (di >= 0) {
-            int end = text.indexOf("@@", di + 6);
-            docBody = (end < 0 ? text.substring(di + 6) : text.substring(di + 6, end)).trim();
-            text = (text.substring(0, di) + (end < 0 ? "" : text.substring(end))).trim();
-        }
-        int ii = text.indexOf("@@IMG:");
-        if (ii >= 0) {
-            int nl = text.indexOf('\n', ii);
-            int end = text.indexOf("@@", ii + 6);
-            if (end < 0) end = text.length();
-            if (nl >= 0 && nl < end) end = nl;
-            imagePath = text.substring(ii + 6, end).trim();
-            text = (text.substring(0, ii) + (end < 0 ? "" : text.substring(end))).trim();
-        }
-        if (text.isEmpty()) text = imagePath != null ? "请看这张图片" : "请看这份文档";
+        final ChatMsg am = beginAssistantTurn(text, imagePath, docBody);
+        final String imgB64 = imagePath == null ? null : act.readImageAsBase64(imagePath);
+        final String sendText = docBody == null ? text
+                : text + "\n\n【文档内容】\n" + docBody;
+        final String promptText = text;
+        updateSendBtnMode();
 
+        final List<AppDatabase.MessageItem> hist = buildConversationHistory();
+
+        startAssistantChat(am, sendText, promptText, hist, imgB64);
+    }
+
+    /** 本条用户消息落库、插入助手占位、进入 busy 与状态轮询；返回助手占位消息。 */
+    private ChatMsg beginAssistantTurn(String text, String imagePath, String docBody) {
         input.setText("");
         final ChatMsg um = new ChatMsg("user", text);
         um.seq = ++msgSeq;
@@ -1456,12 +1230,11 @@ public class AssistantPanel {
         uiTicker.removeCallbacks(statusTick);
         uiTicker.post(statusTick);
         stopFlag = new java.util.concurrent.atomic.AtomicBoolean(false);
-        final String imgB64 = imagePath == null ? null : act.readImageAsBase64(imagePath);
-        final String sendText = docBody == null ? text
-                : text + "\n\n【文档内容】\n" + docBody;
-        final String promptText = text;
-        updateSendBtnMode();
+        return am;
+    }
 
+    /** 本次请求要带的历史（跳过末尾两条：本轮用户消息与助手占位）。 */
+    private List<AppDatabase.MessageItem> buildConversationHistory() {
         final List<AppDatabase.MessageItem> hist = new ArrayList<>();
         for (int i = 0; i + 2 < msgs.size(); i++) {
             ChatMsg m = msgs.get(i);
@@ -1469,77 +1242,111 @@ public class AssistantPanel {
             hist.add(new AppDatabase.MessageItem(-1,
                     "assistant".equals(m.role) ? "assistant" : "user", m.text, null, 0));
         }
+        return hist;
+    }
 
+    /** 主助手工具 + 当前子智能体工具 + 子智能体管理工具，合成一份清单。 */
+    private JSONArray buildAssistantToolsForTurn() throws Exception {
+        JSONArray asstTools = SubAgentRunner.buildTools(act, mainGrantedTools());
+        JSONArray subTools = SubAgentRunner.buildTool(
+                SubAgentStore.list(act, activeAgent));
+        for (int i = 0; i < subTools.length(); i++) {
+            asstTools.put(subTools.get(i));
+        }
+        List<String> grantable = SubAgentToolCatalog.grantableNames(true);
+        List<String> provNames = new ArrayList<>();
+        for (AsstProviderStore.Prov p : AsstProviderStore.list(act)) {
+            provNames.add(p.name + "（" + SubAgentRunner.joinText(p.modelList()) + "）");
+        }
+        JSONArray mgTools = SubAgentRunner.buildManageTool(grantable, provNames);
+        for (int i = 0; i < mgTools.length(); i++) {
+            asstTools.put(mgTools.get(i));
+        }
+        return asstTools;
+    }
+
+    /** worker 线程：拼设置与提示词、跑一轮带工具的流式对话、落库并复位状态。 */
+    private void startAssistantChat(final ChatMsg am, final String sendText, final String promptText,
+                                    final List<AppDatabase.MessageItem> hist, final String imgB64) {
         new Thread(() -> {
             AiClient.bindGenerationToken(stopFlag);
             final PanelStreamListener listener = new PanelStreamListener(am);
             try {
-                AppSettings s = act.buildAssistantSettings(model, baseUrl, apiKey, thinkLevel);
-                String sys = act.buildAssistantPrompt(promptText, rolePromptOf(activeAgent));
-                sys = sys + act.buildAssistantSubAgentBlock(activeAgent);
-                // 轮数只读设置里那一个值（2026-10-17 改：原来这里额外夹在 4~20，
-                // 用户在设置里填 500 也没用）。上限由设置页那个输入框管。
-                int maxIter = SubAgentRunner.maxIters(act);
-                AssistantToolHandler handler = new AssistantToolHandler(act, activeAgent);
-                JSONArray asstTools = SubAgentRunner.buildTools(act, mainGrantedTools());
-                JSONArray subTools = SubAgentRunner.buildTool(
-                        SubAgentStore.list(act, activeAgent));
-                for (int i = 0; i < subTools.length(); i++) {
-                    asstTools.put(subTools.get(i));
-                }
-                List<String> grantable = SubAgentRunner.grantableNames(true);
-                List<String> provNames = new ArrayList<>();
-                for (AsstProviderStore.Prov p : AsstProviderStore.list(act)) {
-                    provNames.add(p.name + "（" + SubAgentRunner.joinText(p.modelList()) + "）");
-                }
-                JSONArray mgTools = SubAgentRunner.buildManageTool(grantable, provNames);
-                for (int i = 0; i < mgTools.length(); i++) {
-                    asstTools.put(mgTools.get(i));
-                }
-                AiClient.ChatResult r = AiClient.chatWithToolsStream(
-                        s, sys, hist, sendText, asstTools, handler, maxIter, listener,
-                        stopFlag, imgB64);
-                if (r != null) {
-                    if (r.content != null && !r.content.trim().isEmpty()) am.text = r.content.trim();
-                    if (r.reasoning != null && !r.reasoning.trim().isEmpty()) am.thinking = r.reasoning;
-                    if (r.toolLog != null && !r.toolLog.trim().isEmpty()) am.toolLog = r.toolLog;
-                    am.memoryLog = handler.memoryLog();
-                }
-                boolean paused = stopFlag != null && stopFlag.get();
-                if (paused) {
-                    if (!notBlank(am.text)) am.text = "（已暂停，还没有生成内容）";
-                } else {
-
-                    if (!notBlank(am.text)) am.text = "（没有返回内容）";
-                    else if (r != null && r.truncated) {
-                        am.text = am.text + "\n\n（这段可能没写完——上游把输出掐了，续了 "
-                                + r.continueRounds + " 次还是断的。说「继续」我再往下写。）";
-                    }
-                }
-                persist(am);
+                runAssistantTurn(am, sendText, promptText, hist, imgB64, listener);
             } catch (Throwable t) {
-                if (stopFlag != null && stopFlag.get()) {
-
-                    if (!notBlank(am.text)) am.text = "（已暂停）";
-                    persist(am);
-                } else {
-                    am.text = friendlyError(t);
-                    android.util.Log.w(TAG, "助手对话失败: " + t);
-                }
+                handleAssistantChatFailure(am, t);
             } finally {
-                busy = false;
-                stopFlag = null;
-                streamPhase = null;
-                uiTicker.removeCallbacks(statusTick);
-                AiClient.clearGenerationToken();
-                act.runOnUiThread(() -> {
-                    if (act.isFinishing() || act.isDestroyed()) return;
-                    streamingMsg = null;
-                    updateSendBtnMode();
-                    renderMsgs();
-                });
+                finishAssistantChatTurn();
             }
         }, "assistant-chat").start();
+    }
+
+    private void runAssistantTurn(final ChatMsg am, final String sendText, final String promptText,
+                                  final List<AppDatabase.MessageItem> hist, final String imgB64,
+                                  PanelStreamListener listener) throws Exception {
+        AppSettings s = act.buildAssistantSettings(model, baseUrl, apiKey, thinkLevel);
+        String sys = act.buildAssistantPrompt(promptText, rolePromptOf(activeAgent));
+        sys = sys + act.buildAssistantSubAgentBlock(activeAgent);
+        // 轮数只读设置里那一个值（2026-10-17 改：原来这里额外夹在 4~20，
+        // 用户在设置里填 500 也没用）。上限由设置页那个输入框管。
+        int maxIter = SubAgentRunner.maxIters(act);
+        AssistantToolHandler handler = new AssistantToolHandler(act, activeAgent);
+        JSONArray asstTools = buildAssistantToolsForTurn();
+        AiClient.ChatResult r = AiClient.chatWithToolsStream(
+                s, sys, hist, sendText, asstTools, handler, maxIter, listener,
+                stopFlag, imgB64);
+        applyAssistantChatResult(am, r, handler);
+        applyAssistantChatOutcome(am, r);
+        persist(am);
+    }
+
+    private void applyAssistantChatResult(final ChatMsg am, AiClient.ChatResult r,
+                                          AssistantToolHandler handler) {
+        if (r != null) {
+            if (r.content != null && !r.content.trim().isEmpty()) am.text = r.content.trim();
+            if (r.reasoning != null && !r.reasoning.trim().isEmpty()) am.thinking = r.reasoning;
+            if (r.toolLog != null && !r.toolLog.trim().isEmpty()) am.toolLog = r.toolLog;
+            am.memoryLog = handler.memoryLog();
+        }
+    }
+
+    private void applyAssistantChatOutcome(final ChatMsg am, AiClient.ChatResult r) {
+        boolean paused = stopFlag != null && stopFlag.get();
+        if (paused) {
+            if (!notBlank(am.text)) am.text = "（已暂停，还没有生成内容）";
+        } else {
+
+            if (!notBlank(am.text)) am.text = "（没有返回内容）";
+            else if (r != null && r.truncated) {
+                am.text = am.text + "\n\n（这段可能没写完——上游把输出掐了，续了 "
+                        + r.continueRounds + " 次还是断的。说「继续」我再往下写。）";
+            }
+        }
+    }
+
+    private void handleAssistantChatFailure(final ChatMsg am, Throwable t) {
+        if (stopFlag != null && stopFlag.get()) {
+
+            if (!notBlank(am.text)) am.text = "（已暂停）";
+            persist(am);
+        } else {
+            am.text = friendlyError(t);
+            android.util.Log.w(TAG, "助手对话失败: " + t);
+        }
+    }
+
+    private void finishAssistantChatTurn() {
+        busy = false;
+        stopFlag = null;
+        streamPhase = null;
+        uiTicker.removeCallbacks(statusTick);
+        AiClient.clearGenerationToken();
+        act.runOnUiThread(() -> {
+            if (act.isFinishing() || act.isDestroyed()) return;
+            streamingMsg = null;
+            updateSendBtnMode();
+            renderMsgs();
+        });
     }
 
     private boolean agentExists(String id) {
@@ -1548,9 +1355,15 @@ public class AssistantPanel {
         return false;
     }
 
-    private String agentName(String id) {
+    public String agentName(String id) {
         for (String[] a : AGENTS) if (a[0].equals(id)) return a[1];
         return AGENTS[0][1];
+    }
+
+    public String callerName(String id) {
+        if (id == null || id.trim().isEmpty()) return "（未知）";
+        for (String[] a : AGENTS) if (a[0].equals(id)) return a[1];
+        return id;
     }
 
     private String rolePromptOf(String id) {
@@ -1612,6 +1425,15 @@ public class AssistantPanel {
      */
     private void showAsstHubDialog() {
         final Dialog d = new Dialog(act);
+        LinearLayout root = buildAsstHubShell();
+        addAsstProviderRow(root);
+        addAsstToolRow(root);
+        addAsstHubCloseRow(d, root);
+        showAsstHubWindow(d, root);
+    }
+
+    /** 弹窗外壳：竖向卡片 + 标题「主助手」。 */
+    private LinearLayout buildAsstHubShell() {
         LinearLayout root = new LinearLayout(act);
         root.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable bg = new GradientDrawable();
@@ -1627,8 +1449,11 @@ public class AssistantPanel {
         title.setTextSize(15);
         title.setTypeface(null, Typeface.BOLD);
         root.addView(title);
+        return root;
+    }
 
-        // ① 服务商 / 模型（从第一页那个位置搬进来）
+    /** ① 服务商 / 模型（从第一页那个位置搬进来）。 */
+    private void addAsstProviderRow(LinearLayout root) {
         final String[] mo = {model}, bo = {baseUrl}, ko = {apiKey};
         View provCard = mkAgentCard("服务商 / 模型",
                 notBlank(model) ? shortModel(model) : "跟随主对话", false, true);
@@ -1643,8 +1468,10 @@ public class AssistantPanel {
                 ViewGroup.LayoutParams.MATCH_PARENT, act.dp(48));
         c1.setMargins(0, act.dp(10), 0, 0);
         root.addView(provCard, c1);
+    }
 
-        // ② 助手的工具授权（原来第二页那张单独的卡，并进来）
+    /** ② 助手的工具授权（原来第二页那张单独的卡，并进来）。 */
+    private void addAsstToolRow(LinearLayout root) {
         View toolCard = mkAgentCard("助手的工具",
                 mainGrantedTools().size() + " 个 · 点一下改", false, true);
         toolCard.setOnClickListener(v -> showMainToolPicker(null));
@@ -1652,7 +1479,10 @@ public class AssistantPanel {
                 ViewGroup.LayoutParams.MATCH_PARENT, act.dp(48));
         c2.setMargins(0, act.dp(6), 0, 0);
         root.addView(toolCard, c2);
+    }
 
+    /** 底部「关闭」按钮（右对齐）。 */
+    private void addAsstHubCloseRow(Dialog d, LinearLayout root) {
         TextView close = mkSheetBtn("关闭");
         close.setOnClickListener(v -> d.dismiss());
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
@@ -1660,7 +1490,10 @@ public class AssistantPanel {
         clp.setMargins(0, act.dp(10), 0, 0);
         clp.gravity = Gravity.END;
         root.addView(close, clp);
+    }
 
+    /** 透明底、固定宽度、按内容高，然后弹出。 */
+    private void showAsstHubWindow(Dialog d, LinearLayout root) {
         d.setContentView(root);
         if (d.getWindow() != null) {
             d.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
@@ -1704,28 +1537,11 @@ public class AssistantPanel {
         return card;
     }
 
-    private View agentCell(final String[] agent, final Runnable refresh) {
-        final String id = agent[0];
-        final boolean current = id.equals(activeAgent);
-        String sub = current ? "当前使用" : "点一下切过去";
-        if (notBlank(rolePromptOf(id))) sub = sub + " · 自定角色";
-        View card = mkAgentCard("🤖 " + agent[1], sub, current, false);
-        card.setOnClickListener(v -> {
-            if (id.equals(activeAgent)) { act.toast("现在就是" + agent[1]); return; }
-            if (busy) { act.toast("正在生成回复，稍后再换助手"); return; }
-            activeAgent = id;
-            prefs().edit().putString("activeAgent", id).apply();
-            if (refresh != null) refresh.run();
-            act.toast("已切到" + agent[1] + "，之后的消息归它");
-        });
-        return card;
-    }
-
     private View subAgentsCell(final Runnable refresh) {
         int n = SubAgentStore.list(act, activeAgent).size();
         String sub = n > 0 ? ("已配 " + n + " 个 · 点一下管理") : "还没有 · 点一下创建";
         View card = mkAgentCard("🧩 子智能体", sub, false, true);
-        card.setOnClickListener(v -> showSubAgentManager(activeAgent, refresh));
+        card.setOnClickListener(v -> subAgentUi().showManager(activeAgent, refresh));
         return card;
     }
 
@@ -1746,18 +1562,22 @@ public class AssistantPanel {
         return card;
     }
 
-    private View subAgentToolsCell(final Runnable refresh) {
-        int n = mainGrantedTools().size();
-        View card = mkAgentCard("🧰 助手的工具", n + " 个 · 点一下改", false, true);
-        card.setOnClickListener(v -> showMainToolPicker(refresh));
-        return card;
-    }
-
     /**
      * 「定时」卡片：主助手自己按时醒来干活。
      * 右边挂一个红色小气泡显示"没看过的失败次数"（跟微信那个一个意思）。
      */
     private View timerCell(final Runnable refresh) {
+        View card = mkAgentCard("⏰ 定时", timerSubtitle(), false, true);
+        final FrameLayout wrap = new FrameLayout(act);
+        wrap.addView(card, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        attachTimerUnseenDot(wrap);
+        wrap.setOnClickListener(v -> showTimerSheet(refresh));
+        return wrap;
+    }
+
+    /** 卡片副标题：开关状态 + 时间点/自排数量。 */
+    private String timerSubtitle() {
         boolean on = AssistTimerStore.enabled(act);
         List<String> times = AssistTimerStore.times(act);
         int selfN = AssistTimerStore.selfList(act).size();
@@ -1781,13 +1601,11 @@ public class AssistantPanel {
             }
             sub = s.toString();
         }
+        return sub;
+    }
 
-        // 卡片本体还是 mkAgentCard，气泡叠在外层 FrameLayout 的右上角
-        View card = mkAgentCard("⏰ 定时", sub, false, true);
-        final FrameLayout wrap = new FrameLayout(act);
-        wrap.addView(card, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-
+    /** 没看过的失败次数红点，叠在卡片右上角。 */
+    private void attachTimerUnseenDot(FrameLayout wrap) {
         int unseen = AssistTimerStore.failUnseen(act);
         if (unseen > 0) {
             TextView dot = new TextView(act);
@@ -1810,9 +1628,6 @@ public class AssistantPanel {
             dlp.setMargins(0, act.dp(-4), act.dp(2), 0);
             wrap.addView(dot, dlp);
         }
-
-        wrap.setOnClickListener(v -> showTimerSheet(refresh));
-        return wrap;
     }
 
     /**
@@ -1821,820 +1636,16 @@ public class AssistantPanel {
      * 全部改动先存在临时变量里，点「保存」才落盘（用户定：默认关闭，必须选好保存）。
      */
     private void showTimerSheet(final Runnable onSaved) {
-        final Dialog d = new Dialog(act);
-        LinearLayout root = new LinearLayout(act);
-        root.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(act.col(R.color.surface));
-        bg.setCornerRadius(act.dp(18));
-        bg.setStroke(act.dp(1), act.col(R.color.border));
-        root.setBackground(bg);
-        root.setPadding(act.dp(14), act.dp(12), act.dp(14), act.dp(10));
-
-        TextView title = new TextView(act);
-        title.setText("⏰ 定时激活");
-        title.setTextColor(act.col(R.color.text));
-        title.setTextSize(15);
-        title.setTypeface(null, Typeface.BOLD);
-        root.addView(title);
-
-        TextView hint = new TextView(act);
-        hint.setText("到点自动唤醒主助手，让它接着干活（不用你开口）。默认关闭。");
-        hint.setTextColor(act.col(R.color.muted));
-        hint.setTextSize(11);
-        hint.setPadding(0, act.dp(3), 0, act.dp(2));
-        root.addView(hint);
-
-        MaxHeightScrollView sc = new MaxHeightScrollView(act);
-        sc.setMaxHeightPx((int) (act.getResources().getDisplayMetrics().heightPixels * 0.52f));
-        final LinearLayout body = new LinearLayout(act);
-        body.setOrientation(LinearLayout.VERTICAL);
-        sc.addView(body, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(sc, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        // ---- 暂存区（保存才落盘） ----
-        final boolean[] on = {AssistTimerStore.enabled(act)};
-        final List<String> times = new ArrayList<>(AssistTimerStore.times(act));
-        final String[] days = {AssistTimerStore.daysRaw(act) == null ? "" : AssistTimerStore.daysRaw(act)};
-        // 用户给每个时间点写的「任务内容」（到点让助手干什么）。跟 times 平行，保存时一起落盘。
-        final java.util.Map<String, String> notes =
-                new java.util.LinkedHashMap<>(AssistTimerStore.notesMap(act));
-
-        // ===== 1) 总开关 =====
-        LinearLayout swRow = new LinearLayout(act);
-        swRow.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams swlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        swlp.setMargins(0, act.dp(10), 0, 0);
-        swRow.setLayoutParams(swlp);
-        GradientDrawable swBg = new GradientDrawable();
-        swBg.setColor(act.col(R.color.bg));
-        swBg.setCornerRadius(act.dp(12));
-        swBg.setStroke(act.dp(1), act.col(R.color.border));
-        swRow.setBackground(swBg);
-        swRow.setPadding(act.dp(12), act.dp(8), act.dp(8), act.dp(8));
-
-        TextView swLabel = new TextView(act);
-        swLabel.setText("定时激活");
-        swLabel.setTextColor(act.col(R.color.text));
-        swLabel.setTextSize(13.5f);
-        swLabel.setTypeface(null, Typeface.BOLD);
-        swRow.addView(swLabel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        final android.widget.Switch sw = new android.widget.Switch(act);
-        sw.setChecked(on[0]);
-        swRow.addView(sw);
-        body.addView(swRow);
-
-        // ===== 2) 触发时间：我的 + 它的，统一列表，各带标签 =====
-        final LinearLayout[] timesBox = new LinearLayout[1];
-        final Runnable[] refreshTimes = new Runnable[1];
-        refreshTimes[0] = () -> {
-            if (timesBox[0] == null) return;
-            timesBox[0].removeAllViews();
-            timesBox[0].addView(sectionTitle("触发时间"));
-
-            // --- 我的（周期性）---
-            TextView myHead = new TextView(act);
-            myHead.setText("我设的（每天 / 每星期，重复触发 · 它动不了）");
-            myHead.setTextColor(act.col(R.color.muted));
-            myHead.setTextSize(10.5f);
-            myHead.setPadding(act.dp(2), act.dp(2), 0, act.dp(4));
-            timesBox[0].addView(myHead);
-
-            if (times.isEmpty()) {
-                TextView e = new TextView(act);
-                e.setText("还没有。点下面「＋ 添加时间」加一个，比如 00:00、03:00。");
-                e.setTextColor(act.col(R.color.faint));
-                e.setTextSize(11.5f);
-                e.setPadding(act.dp(2), 0, 0, act.dp(6));
-                timesBox[0].addView(e);
-            }
-            java.util.Collections.sort(times);
-            for (int i = 0; i < times.size(); i++) {
-                final String t = times.get(i);
-                final String note = notes.get(t) == null ? "" : notes.get(t);
-                LinearLayout row = new LinearLayout(act);
-                row.setGravity(Gravity.CENTER_VERTICAL);
-                GradientDrawable rb = new GradientDrawable();
-                rb.setColor(act.col(R.color.bg));
-                rb.setCornerRadius(act.dp(10));
-                rb.setStroke(act.dp(1), act.col(R.color.border));
-                row.setBackground(rb);
-                row.setPadding(act.dp(10), act.dp(8), act.dp(8), act.dp(8));
-                LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                rlp.setMargins(0, 0, 0, act.dp(5));
-                row.setLayoutParams(rlp);
-
-                row.addView(ownerTag("用户", false));
-
-                LinearLayout col = new LinearLayout(act);
-                col.setOrientation(LinearLayout.VERTICAL);
-                TextView tv = new TextView(act);
-                tv.setText("🕐 " + t);
-                tv.setTextColor(act.col(R.color.text));
-                tv.setTextSize(14);
-                tv.setTypeface(null, Typeface.BOLD);
-                col.addView(tv);
-                if (!note.trim().isEmpty()) {
-                    TextView nt = new TextView(act);
-                    nt.setText(note.trim());
-                    nt.setTextColor(act.col(R.color.faint));
-                    nt.setTextSize(10.5f);
-                    nt.setMaxLines(2);
-                    nt.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                    col.addView(nt);
-                }
-                row.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-                TextView edit = mkSheetBtn("编辑");
-                edit.setTextColor(act.col(R.color.accent));
-                edit.setBackgroundResource(R.drawable.btn_ghost);
-                edit.setOnClickListener(v -> editUserTimeEntry(t, note, (newTm, newNote) -> {
-                    times.remove(t);
-                    notes.remove(t);
-                    String nt = AssistTimerStore.norm(newTm);
-                    if (!times.contains(nt)) times.add(nt);
-                    notes.put(nt, newNote);
-                    java.util.Collections.sort(times);
-                    refreshTimes[0].run();
-                }));
-                row.addView(edit);
-
-                TextView del = mkSheetBtn("删除");
-                del.setTextColor(act.col(R.color.danger));
-                del.setBackgroundResource(R.drawable.btn_ghost);
-                del.setOnClickListener(v -> {
-                    times.remove(t);
-                    notes.remove(t);
-                    refreshTimes[0].run();
-                });
-                row.addView(del);
-                timesBox[0].addView(row);
-            }
-
-            TextView add = mkSheetBtn("＋ 添加时间");
-            add.setTextColor(act.col(R.color.accent));
-            add.setBackgroundResource(R.drawable.btn_ghost);
-            LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            alp.setMargins(0, act.dp(2), 0, act.dp(10));
-            add.setLayoutParams(alp);
-            add.setOnClickListener(v -> editUserTimeEntry("", "", (tm, note) -> {
-                String nt = AssistTimerStore.norm(tm);
-                times.remove(nt);
-                times.add(nt);
-                notes.put(nt, note);
-                java.util.Collections.sort(times);
-                refreshTimes[0].run();
-            }));
-            timesBox[0].addView(add);
-
-            // --- 它的（一次性）---
-            TextView itHead = new TextView(act);
-            itHead.setText("它自己设的（只响一次 · 你可以撤，它自己也能撤）");
-            itHead.setTextColor(act.col(R.color.muted));
-            itHead.setTextSize(10.5f);
-            itHead.setPadding(act.dp(2), 0, 0, act.dp(4));
-            timesBox[0].addView(itHead);
-
-            List<AssistTimerStore.SelfAt> selfList = AssistTimerStore.selfList(act);
-            if (selfList.isEmpty()) {
-                TextView e = new TextView(act);
-                e.setText("暂时没有。它需要接着干活时会自己排。");
-                e.setTextColor(act.col(R.color.faint));
-                e.setTextSize(11.5f);
-                e.setPadding(act.dp(2), 0, 0, 0);
-                timesBox[0].addView(e);
-            } else {
-                java.text.SimpleDateFormat f =
-                        new java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.CHINA);
-                for (AssistTimerStore.SelfAt a : selfList) {
-                    LinearLayout row = new LinearLayout(act);
-                    row.setGravity(Gravity.CENTER_VERTICAL);
-                    GradientDrawable rb = new GradientDrawable();
-                    rb.setColor(act.col(R.color.bg));
-                    rb.setCornerRadius(act.dp(10));
-                    rb.setStroke(act.dp(1), act.col(R.color.border));
-                    row.setBackground(rb);
-                    row.setPadding(act.dp(10), act.dp(8), act.dp(8), act.dp(8));
-                    LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                    rlp.setMargins(0, 0, 0, act.dp(5));
-                    row.setLayoutParams(rlp);
-
-                    row.addView(ownerTag("助手", true));
-
-                    LinearLayout col = new LinearLayout(act);
-                    col.setOrientation(LinearLayout.VERTICAL);
-                    TextView tv = new TextView(act);
-                    tv.setText("⏱ " + f.format(new java.util.Date(a.at)));
-                    tv.setTextColor(act.col(R.color.text));
-                    tv.setTextSize(13.5f);
-                    tv.setTypeface(null, Typeface.BOLD);
-                    col.addView(tv);
-                    if (a.note != null && !a.note.trim().isEmpty()) {
-                        TextView nt = new TextView(act);
-                        nt.setText(a.note.trim());
-                        nt.setTextColor(act.col(R.color.faint));
-                        nt.setTextSize(10.5f);
-                        col.addView(nt);
-                    }
-                    LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
-                            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-                    clp.setMarginStart(act.dp(6));
-                    row.addView(col, clp);
-
-                    TextView rm = mkSheetBtn("撤掉");
-                    rm.setTextColor(act.col(R.color.danger));
-                    rm.setBackgroundResource(R.drawable.btn_ghost);
-                    rm.setOnClickListener(v -> {
-                        AssistTimerStore.removeSelf(act, a.id);
-                        AssistTimer.reschedule(act);
-                        act.toast("已撤掉");
-                        refreshTimes[0].run();
-                    });
-                    row.addView(rm);
-                    timesBox[0].addView(row);
-                }
-            }
-        };
-
-        // ===== 2.5) 子智能体的活儿（用户 2026-10-20 定）=====
-        // 背景：那天 22:44 用户看到手机自己在跑，以为"取消了"，其实他撤掉的是唤醒定时，
-        // 而真正在跑的是 `call_subagent(delay_minutes=…)` 派出去的活儿 —— 它只在内存里，
-        // 面板上看不见、也撤不掉。这一节就是把它们摊出来：看得见 + 撤得掉。
-        final LinearLayout[] jobsBox = new LinearLayout[1];
-        final Runnable[] refreshJobs = new Runnable[1];
-        refreshJobs[0] = () -> {
-            if (jobsBox[0] == null) return;
-            jobsBox[0].removeAllViews();
-
-            TextView jh = new TextView(act);
-            jh.setText("子智能体的活儿（到点自己开工 · 你可以撤）");
-            jh.setTextColor(act.col(R.color.muted));
-            jh.setTextSize(10.5f);
-            jh.setPadding(act.dp(2), 0, 0, act.dp(4));
-            jobsBox[0].addView(jh);
-
-            List<SubAgentRunner.Job> jobs = SubAgentRunner.jobs();
-            if (jobs.isEmpty()) {
-                TextView e = new TextView(act);
-                e.setText("现在没有。派了活儿（含「过会儿再做」那种）会在这里显示。");
-                e.setTextColor(act.col(R.color.faint));
-                e.setTextSize(11.5f);
-                e.setPadding(act.dp(2), 0, 0, 0);
-                jobsBox[0].addView(e);
-            } else {
-                java.text.SimpleDateFormat jf =
-                        new java.text.SimpleDateFormat("HH:mm", java.util.Locale.CHINA);
-                for (final SubAgentRunner.Job j : jobs) {
-                    LinearLayout row = new LinearLayout(act);
-                    row.setGravity(Gravity.CENTER_VERTICAL);
-                    GradientDrawable rb = new GradientDrawable();
-                    rb.setColor(act.col(R.color.bg));
-                    rb.setCornerRadius(act.dp(10));
-                    rb.setStroke(act.dp(1), act.col(R.color.border));
-                    row.setBackground(rb);
-                    row.setPadding(act.dp(10), act.dp(8), act.dp(8), act.dp(8));
-                    LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                    rlp.setMargins(0, 0, 0, act.dp(5));
-                    row.setLayoutParams(rlp);
-
-                    // 专属标签：只有两个字，塞得下（用户 2026-10-20：长标签会把文字挤掉）
-                    row.addView(ownerTag("活儿", false));
-
-                    LinearLayout col = new LinearLayout(act);
-                    col.setOrientation(LinearLayout.VERTICAL);
-                    TextView tv = new TextView(act);
-                    String who = j.sub == null ? "?" : j.sub.name;
-                    long nowMs = System.currentTimeMillis();
-                    String when;
-                    if (j.dueAt > 0) {
-                        long leftMin = Math.max(0, (j.dueAt - nowMs + 59_999L) / 60_000L);
-                        when = "等时间到（约 " + leftMin + " 分钟后开工）";
-                    } else {
-                        when = "已跑 " + Math.max(0, (nowMs - j.startedAt) / 1000) + " 秒";
-                    }
-                    tv.setText("🧩 " + who + " · " + when);
-                    tv.setTextColor(act.col(R.color.text));
-                    tv.setTextSize(13.5f);
-                    tv.setTypeface(null, Typeface.BOLD);
-                    tv.setSingleLine(true);
-                    tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                    col.addView(tv);
-                    TextView st = new TextView(act);
-                    String brief = j.task == null ? "" : j.task.trim();
-                    if (brief.length() > 40) brief = brief.substring(0, 40) + "…";
-                    st.setText(j.state + (brief.isEmpty() ? "" : " · " + brief));
-                    st.setTextColor(act.col(R.color.faint));
-                    st.setTextSize(10.5f);
-                    st.setMaxLines(2);
-                    st.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                    col.addView(st);
-                    LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
-                            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-                    clp.setMarginStart(act.dp(6));
-                    row.addView(col, clp);
-
-                    TextView rm = mkSheetBtn("撤掉");
-                    rm.setTextColor(act.col(R.color.danger));
-                    rm.setBackgroundResource(R.drawable.btn_ghost);
-                    rm.setOnClickListener(v -> {
-                        int n = SubAgentRunner.stopJobs(who, false);
-                        act.toast(n == 0 ? "这个活儿已经不在了" : "已叫停：" + who);
-                        refreshJobs[0].run();
-                    });
-                    row.addView(rm);
-                    jobsBox[0].addView(row);
-                }
-            }
-        };
-
-        // ===== 3) 重复 =====
-        final LinearLayout[] daysBox = new LinearLayout[1];
-        final Runnable[] refreshDays = new Runnable[1];
-        final String[][] DAY_NAMES = {{"1", "周一"}, {"2", "周二"}, {"3", "周三"}, {"4", "周四"},
-                {"5", "周五"}, {"6", "周六"}, {"7", "周日"}};
-        refreshDays[0] = () -> {
-            if (daysBox[0] == null) return;
-            daysBox[0].removeAllViews();
-            daysBox[0].addView(sectionTitle("重复"));
-
-            final boolean everyDay = days[0].trim().isEmpty();
-
-            LinearLayout two = new LinearLayout(act);
-            two.setOrientation(LinearLayout.HORIZONTAL);
-            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            tlp.setMargins(0, 0, 0, act.dp(6));
-            two.setLayoutParams(tlp);
-
-            TextView bEvery = mkSheetBtn("每天");
-            TextView bPick = mkSheetBtn("按星期选");
-            LinearLayout.LayoutParams h1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            LinearLayout.LayoutParams h2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            h2.setMarginStart(act.dp(6));
-            bEvery.setLayoutParams(h1);
-            bPick.setLayoutParams(h2);
-            // 选中的那个用实心（btn_primary），没选中的用描边（btn_ghost）——
-            // 跟 App 里其它"二选一"的按钮同一套样式，不另造。
-            bEvery.setBackgroundResource(everyDay ? R.drawable.btn_primary : R.drawable.btn_ghost);
-            bEvery.setTextColor(act.col(everyDay ? R.color.onAccent : R.color.muted));
-            bEvery.setTypeface(null, everyDay ? Typeface.BOLD : Typeface.NORMAL);
-            bPick.setBackgroundResource(everyDay ? R.drawable.btn_ghost : R.drawable.btn_primary);
-            bPick.setTextColor(act.col(everyDay ? R.color.muted : R.color.onAccent));
-            bPick.setTypeface(null, everyDay ? Typeface.NORMAL : Typeface.BOLD);
-            bEvery.setOnClickListener(v -> {
-                days[0] = "";
-                refreshDays[0].run();
-            });
-            bPick.setOnClickListener(v -> {
-                if (days[0].trim().isEmpty()) days[0] = currentIsoDow();
-                refreshDays[0].run();
-            });
-            two.addView(bEvery);
-            two.addView(bPick);
-            daysBox[0].addView(two);
-
-            if (!everyDay) {
-                final List<String> sel = new ArrayList<>();
-                for (String s : days[0].split(",")) if (!s.trim().isEmpty()) sel.add(s.trim());
-                LinearLayout chips = new LinearLayout(act);
-                chips.setOrientation(LinearLayout.HORIZONTAL);
-                for (String[] dn : DAY_NAMES) {
-                    final String iso = dn[0];
-                    final boolean on2 = sel.contains(iso);
-                    TextView chip = new TextView(act);
-                    chip.setText(dn[1]);
-                    chip.setTextSize(11.5f);
-                    chip.setGravity(Gravity.CENTER);
-                    chip.setPadding(act.dp(6), act.dp(6), act.dp(6), act.dp(6));
-                    GradientDrawable cb = new GradientDrawable();
-                    cb.setColor(on2 ? act.col(R.color.accentSoft) : act.col(R.color.bg));
-                    cb.setCornerRadius(act.dp(10));
-                    cb.setStroke(act.dp(on2 ? 2 : 1),
-                            on2 ? act.col(R.color.accent) : act.col(R.color.border));
-                    chip.setBackground(cb);
-                    chip.setTextColor(on2 ? act.col(R.color.accent) : act.col(R.color.text));
-                    chip.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-                    chip.setOnClickListener(v -> {
-                        if (sel.contains(iso)) sel.remove(iso);
-                        else sel.add(iso);
-                        java.util.Collections.sort(sel);
-                        StringBuilder sb = new StringBuilder();
-                        for (String s : sel) {
-                            if (sb.length() > 0) sb.append(",");
-                            sb.append(s);
-                        }
-                        days[0] = sb.toString();
-                        refreshDays[0].run();
-                    });
-                    chips.addView(chip);
-                }
-                daysBox[0].addView(chips);
-
-                TextView tip = new TextView(act);
-                tip.setText("选中的星期才会触发；一个都不选就等于每天。");
-                tip.setTextColor(act.col(R.color.faint));
-                tip.setTextSize(10.5f);
-                tip.setPadding(act.dp(2), act.dp(5), 0, 0);
-                daysBox[0].addView(tip);
-            }
-        };
-
-        // ===== 4) 失败记录 =====
-        LinearLayout failBox = new LinearLayout(act);
-        failBox.setOrientation(LinearLayout.VERTICAL);
-        failBox.addView(sectionTitle("失败记录"));
-        List<AssistTimerStore.FailRec> fails = AssistTimerStore.failLog(act);
-        if (fails.isEmpty()) {
-            TextView e = new TextView(act);
-            e.setText("没有失败过。");
-            e.setTextColor(act.col(R.color.faint));
-            e.setTextSize(11.5f);
-            e.setPadding(act.dp(2), act.dp(2), 0, 0);
-            failBox.addView(e);
-        } else {
-            java.text.SimpleDateFormat f =
-                    new java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.CHINA);
-            for (AssistTimerStore.FailRec fr : fails) {
-                TextView tv = new TextView(act);
-                tv.setText("✕ " + f.format(new java.util.Date(fr.at)) + "  " + fr.reason);
-                tv.setTextColor(act.col(R.color.danger));
-                tv.setTextSize(11f);
-                tv.setPadding(act.dp(2), act.dp(2), 0, act.dp(2));
-                failBox.addView(tv);
-            }
-            TextView clr = mkSheetBtn("清空失败记录");
-            LinearLayout.LayoutParams clp2 = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            clp2.setMargins(0, act.dp(4), 0, 0);
-            clr.setLayoutParams(clp2);
-            clr.setOnClickListener(v -> {
-                AssistTimerStore.clearFailLog(act);
-                if (onSaved != null) onSaved.run();
-                d.dismiss();
-            });
-            failBox.addView(clr);
-        }
-
-        body.addView(timesBox[0] = new LinearLayout(act));
-        timesBox[0].setOrientation(LinearLayout.VERTICAL);
-        refreshTimes[0].run();
-
-        body.addView(jobsBox[0] = new LinearLayout(act));
-        jobsBox[0].setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams jlp2 = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        jlp2.setMargins(0, act.dp(12), 0, 0);
-        jobsBox[0].setLayoutParams(jlp2);
-        refreshJobs[0].run();
-
-        body.addView(daysBox[0] = new LinearLayout(act));
-        daysBox[0].setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams dlp2 = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        dlp2.setMargins(0, act.dp(12), 0, 0);
-        daysBox[0].setLayoutParams(dlp2);
-        refreshDays[0].run();
-
-        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        flp.setMargins(0, act.dp(12), 0, 0);
-        failBox.setLayoutParams(flp);
-        body.addView(failBox);
-
-        // ===== 底部：取消 / 保存 =====
-        LinearLayout btnRow = new LinearLayout(act);
-        btnRow.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        blp.setMargins(0, act.dp(12), 0, 0);
-        btnRow.setLayoutParams(blp);
-
-        TextView cancel = mkSheetBtn("取消");
-        cancel.setTextColor(act.col(R.color.muted));
-        cancel.setBackgroundResource(R.drawable.btn_ghost);
-        cancel.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        cancel.setOnClickListener(v -> d.dismiss());
-
-        TextView save = mkSheetBtn("保存");
-        save.setTextColor(act.col(R.color.onAccent));
-        save.setTypeface(null, Typeface.BOLD);
-        save.setBackgroundResource(R.drawable.btn_primary);
-        LinearLayout.LayoutParams slp3 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        slp3.setMarginStart(act.dp(8));
-        save.setLayoutParams(slp3);
-        save.setOnClickListener(v -> {
-            boolean want = sw.isChecked();
-            AssistTimerStore.setEnabled(act, want);
-            AssistTimerStore.setTimes(act, times);
-            AssistTimerStore.saveNotes(act, times, notes);
-            AssistTimerStore.setDays(act, days[0]);
-            AssistTimerStore.clearFailUnseen(act);
-            AssistTimer.reschedule(act);
-            act.toast(want ? "定时激活已保存" : "定时激活已关闭");
-            if (onSaved != null) onSaved.run();
-            d.dismiss();
-        });
-        btnRow.addView(cancel);
-        btnRow.addView(save);
-        root.addView(btnRow);
-
-        d.setContentView(root);
-        if (d.getWindow() != null) {
-            d.getWindow().setBackgroundDrawable(new ColorDrawable(0));
-            WindowManager.LayoutParams lp = d.getWindow().getAttributes();
-            lp.width = act.dialogWidthPx(0.92F);
-            lp.height = WindowManager.LayoutParams.WRAP_CONTENT;
-            d.getWindow().setAttributes(lp);
-        }
-        d.show();
+        new com.linyuan.app.ui.TimerSheet(act, this).show(onSaved);
     }
 
-    private TextView sectionTitle(String text) {
-        TextView h = new TextView(act);
-        h.setText(text);
-        h.setTextColor(act.col(R.color.accent));
-        h.setTextSize(11.5f);
-        h.setTypeface(null, Typeface.BOLD);
-        h.setPadding(act.dp(2), act.dp(10), 0, act.dp(5));
-        return h;
-    }
-
-    /**
-     * 归属标签：这条定时是谁建的。
-     * 「用户」=你设的（重复触发，助手动不了）；「助手」=它自己排的（只响一次，可撤）。
-     */
-    private TextView ownerTag(String who, boolean isAssistant) {
-        TextView t = new TextView(act);
-        t.setText(who);
-        t.setTextSize(9.5f);
-        t.setTypeface(null, Typeface.BOLD);
-        t.setGravity(Gravity.CENTER);
-        t.setPadding(act.dp(6), act.dp(2), act.dp(6), act.dp(2));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(act.col(isAssistant ? R.color.accentSoft : R.color.surfaceInput));
-        bg.setCornerRadius(act.dp(999));
-        bg.setStroke(act.dp(1), act.col(isAssistant ? R.color.accent : R.color.borderStrong));
-        t.setBackground(bg);
-        t.setTextColor(act.col(isAssistant ? R.color.accent : R.color.muted));
-        t.setSingleLine(true);
-        return t;
-    }
-
-    private static String currentIsoDow() {
-        java.util.Calendar c = java.util.Calendar.getInstance();
-        return String.valueOf((c.get(java.util.Calendar.DAY_OF_WEEK) + 5) % 7 + 1);
-    }
-
-    /**
-     * 选时间：像系统闹钟那样两个滚轮直接滑（小时 + 分钟），滑完点「确定」。
-     *
-     * <p>为什么不用两步列表选择器：用户明确要求"像手机系统里面的那种定时闹钟一样，
-     * 直接滑动就可以了，滑动多少时间多少分钟，然后点击创建一个就可以了。
-     * 把所有的时间节点做成两个窗口去选择"。
-     *
-     * <p>为什么不用系统 {@link android.widget.NumberPicker}：它上下两行是画在画布上的、
-     * 颜色字号在私有字段里，反射改在 ColorOS 上实测"只看得见中间一行，一滑动整片空白"
-     * （用户 2026-10-13 反馈）。改用自绘的 {@link WheelView}：三行全部自己画。
-     *
-     * <p>分钟 **00–59 自由选**（用户 2026-10-13 澄清：5 分钟是**助手自己创建**时的节流，
-     * 不是选择器的档位限制）。
-     */
-    /**
-     * 添加 / 编辑用户时间点：选时间 + 写「到点让助手干什么」（可留空）。
-     * isNew 时 initTime 传 ""。
-     */
-    private void editUserTimeEntry(String initTime, String initNote,
-                                   final java.util.function.BiConsumer<String, String> onDone) {
-        final Dialog d = new Dialog(act);
-        LinearLayout root = new LinearLayout(act);
-        root.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(act.col(R.color.surface));
-        bg.setCornerRadius(act.dp(18));
-        bg.setStroke(act.dp(1), act.col(R.color.border));
-        root.setBackground(bg);
-        root.setPadding(act.dp(16), act.dp(14), act.dp(16), act.dp(12));
-
-        TextView title = new TextView(act);
-        title.setText(initTime == null || initTime.isEmpty() ? "添加时间" : "编辑时间点");
-        title.setTextColor(act.col(R.color.text));
-        title.setTextSize(15);
-        title.setTypeface(null, Typeface.BOLD);
-        root.addView(title);
-
-        final String[] cur = {initTime == null ? "" : initTime};
-        final TextView timeBtn = new TextView(act);
-        final Runnable refreshTime = () -> timeBtn.setText("🕐 "
-                + (cur[0].isEmpty() ? "点这里选时间" : cur[0]) + "  ▾");
-        refreshTime.run();
-        timeBtn.setTextColor(act.col(R.color.text));
-        timeBtn.setTextSize(13);
-        timeBtn.setBackgroundResource(R.drawable.bg_edit);
-        timeBtn.setPadding(act.dp(12), act.dp(12), act.dp(12), act.dp(12));
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tlp.setMargins(0, act.dp(12), 0, 0);
-        timeBtn.setLayoutParams(tlp);
-        timeBtn.setOnClickListener(v -> pickTime(t -> { cur[0] = AssistTimerStore.norm(t); refreshTime.run(); }));
-        root.addView(timeBtn);
-
-        TextView contentLabel = new TextView(act);
-        contentLabel.setText("到点让助手干什么（可留空 = 走通用自我激活）");
-        contentLabel.setTextColor(act.col(R.color.muted));
-        contentLabel.setTextSize(11);
-        LinearLayout.LayoutParams cllp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cllp.setMargins(0, act.dp(10), 0, act.dp(2));
-        contentLabel.setLayoutParams(cllp);
-        root.addView(contentLabel);
-
-        android.widget.EditText contentEt = new android.widget.EditText(act);
-        contentEt.setText(initNote == null ? "" : initNote);
-        contentEt.setHint("如：搜一下 AI 短剧最新消息，给我 3 条");
-        contentEt.setHintTextColor(act.col(R.color.faint));
-        contentEt.setTextColor(act.col(R.color.text));
-        contentEt.setBackgroundResource(R.drawable.bg_edit);
-        contentEt.setMinLines(2);
-        contentEt.setGravity(Gravity.TOP);
-        contentEt.setPadding(act.dp(10), act.dp(8), act.dp(10), act.dp(8));
-        root.addView(contentEt, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        LinearLayout btnRow = new LinearLayout(act);
-        btnRow.setGravity(Gravity.END);
-        LinearLayout.LayoutParams brlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        brlp.setMargins(0, act.dp(12), 0, 0);
-        btnRow.setLayoutParams(brlp);
-
-        TextView cancel = mkSheetBtn("取消");
-        cancel.setTextColor(act.col(R.color.muted));
-        cancel.setBackgroundResource(R.drawable.btn_ghost);
-        cancel.setOnClickListener(v -> d.dismiss());
-
-        TextView ok = mkSheetBtn("确定");
-        ok.setTextColor(act.col(R.color.onAccent));
-        ok.setTypeface(null, Typeface.BOLD);
-        ok.setBackgroundResource(R.drawable.btn_primary);
-        LinearLayout.LayoutParams oklp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        oklp.setMarginStart(act.dp(8));
-        ok.setLayoutParams(oklp);
-        ok.setOnClickListener(v -> {
-            String tm = cur[0];
-            if (tm.isEmpty()) { act.toast("先选时间"); return; }
-            String note = contentEt.getText().toString().trim();
-            d.dismiss();
-            onDone.accept(tm, note);
-        });
-        btnRow.addView(cancel);
-        btnRow.addView(ok);
-        root.addView(btnRow);
-
-        d.setContentView(root);
-        if (d.getWindow() != null) {
-            d.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
-            WindowManager.LayoutParams lp = d.getWindow().getAttributes();
-            lp.width = act.dialogWidthPx(0.86F);
-            d.getWindow().setAttributes(lp);
-        }
-        d.show();
-    }
-
-    private void pickTime(final java.util.function.Consumer<String> onPicked) {
-        pickTime(onPicked, 0, 0);
-    }
-
-    private void pickTime(final java.util.function.Consumer<String> onPicked, int initH, int initM) {
-        final Dialog d = new Dialog(act);
-        LinearLayout root = new LinearLayout(act);
-        root.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(act.col(R.color.surface));
-        bg.setCornerRadius(act.dp(18));
-        bg.setStroke(act.dp(1), act.col(R.color.border));
-        root.setBackground(bg);
-        root.setPadding(act.dp(16), act.dp(14), act.dp(16), act.dp(12));
-
-        TextView title = new TextView(act);
-        title.setText("选择时间");
-        title.setTextColor(act.col(R.color.text));
-        title.setTextSize(15);
-        title.setTypeface(null, Typeface.BOLD);
-        root.addView(title);
-
-        // ---- 两个自绘滚轮（上/中/下三行都画）----
-        LinearLayout wheels = new LinearLayout(act);
-        wheels.setOrientation(LinearLayout.HORIZONTAL);
-        wheels.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        wlp.setMargins(0, act.dp(12), 0, act.dp(4));
-        wheels.setLayoutParams(wlp);
-
-        // 预览行：随滚轮实时更新（"当前是几点了"一眼可见）
-        TextView preview = new TextView(act);
-        preview.setTextSize(22);
-        preview.setTypeface(null, Typeface.BOLD);
-        preview.setTextColor(act.col(R.color.accent));
-        preview.setGravity(Gravity.CENTER);
-
-        final WheelView hourPick = new WheelView(act);
-        final WheelView minPick = new WheelView(act);
-        for (WheelView w : new WheelView[]{hourPick, minPick}) {
-            w.applyColors(act.col(R.color.text), act.col(R.color.accent),
-                    act.col(R.color.accentSoft), act.col(R.color.border), act.col(R.color.surface));
-        }
-        String[] hours = new String[24];
-        for (int i = 0; i < 24; i++) hours[i] = String.format(java.util.Locale.ROOT, "%02d 时", i);
-        String[] mins = new String[60];
-        for (int i = 0; i < 60; i++) mins[i] = String.format(java.util.Locale.ROOT, "%02d 分", i);
-
-        final Runnable refreshPreview = () -> preview.setText(
-                String.format(java.util.Locale.ROOT, "%02d:%02d",
-                        hourPick.getIndex(), minPick.getIndex()));
-        hourPick.setUp(hours, Math.max(0, Math.min(23, initH)), refreshPreview);
-        minPick.setUp(mins, Math.max(0, Math.min(59, initM)), refreshPreview);
-        refreshPreview.run();
-
-        hourPick.setLayoutParams(new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        wheels.addView(hourPick);
-        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        mlp.setMarginStart(act.dp(10));
-        minPick.setLayoutParams(mlp);
-        wheels.addView(minPick);
-        root.addView(wheels);
-
-        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        plp.setMargins(0, act.dp(6), 0, 0);
-        root.addView(preview, plp);
-
-        TextView tip = new TextView(act);
-        tip.setText("上下滑动选择");
-        tip.setTextColor(act.col(R.color.faint));
-        tip.setTextSize(11);
-        tip.setGravity(Gravity.CENTER);
-        root.addView(tip);
-
-        // ---- 底部按钮（跟 App 其它弹窗同一套样式）----
-        LinearLayout row = new LinearLayout(act);
-        row.setGravity(Gravity.END);
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rlp.setMargins(0, act.dp(14), 0, 0);
-        row.setLayoutParams(rlp);
-
-        TextView cancel = mkSheetBtn("取消");
-        cancel.setTextColor(act.col(R.color.muted));
-        cancel.setBackgroundResource(R.drawable.btn_ghost);
-        cancel.setOnClickListener(v -> d.dismiss());
-        row.addView(cancel);
-
-        TextView ok = mkSheetBtn("确定");
-        ok.setTextColor(act.col(R.color.onAccent));
-        ok.setTypeface(null, Typeface.BOLD);
-        ok.setBackgroundResource(R.drawable.btn_primary);
-        LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        olp.setMarginStart(act.dp(8));
-        ok.setOnClickListener(v -> {
-            int h = hourPick.getIndex();
-            int m = minPick.getIndex();
-            d.dismiss();
-            onPicked.accept(String.format(java.util.Locale.ROOT, "%02d:%02d", h, m));
-        });
-        row.addView(ok, olp);
-        root.addView(row);
-
-        d.setContentView(root);
-        if (d.getWindow() != null) {
-            d.getWindow().setBackgroundDrawable(new ColorDrawable(0));
-            WindowManager.LayoutParams lp = d.getWindow().getAttributes();
-            lp.width = act.dialogWidthPx(0.86F);
-            lp.height = WindowManager.LayoutParams.WRAP_CONTENT;
-            d.getWindow().setAttributes(lp);
-        }
-        d.show();
-    }
-
-    List<String> mainGrantedTools() {
+    @Override public List<String> mainGrantedTools() {
         String raw = prefs().getString("mainTools", "");
         // 定时任务三件套 2026-10-17 从主助手剥离：老 prefs 里存着也要排掉，不然它还拿得到
         {
             List<String> cleaned = new ArrayList<>();
             for (String t : SubAgentStore.subList(raw)) {
-                if (!SubAgentRunner.isMainChatOnly(t)) cleaned.add(t);
+                if (!SubAgentToolCatalog.isMainChatOnly(t)) cleaned.add(t);
             }
             if (cleaned.size() != SubAgentStore.subList(raw).size()) {
                 StringBuilder sb = new StringBuilder();
@@ -2662,7 +1673,7 @@ public class AssistantPanel {
     }
 
     /** 工具授权弹窗保存时调用：把"这次没勾的"记下来，别在下次读取时又给补回来。 */
-    void saveGrantedTools(List<String> sel) {
+    @Override public void saveGrantedTools(List<String> sel) {
         StringBuilder sb = new StringBuilder();
         for (String t : sel) {
             if (sb.length() > 0) sb.append(",");
@@ -2681,13 +1692,33 @@ public class AssistantPanel {
                 .apply();
     }
 
+    @Override public com.linyuan.app.ui.UiHost ui() { return act; }
+
+    @Override public List<String> defaults() { return defaultGrantedTools(); }
+
+    @Override public List<com.linyuan.app.ui.TimerSheet.JobInfo> timerJobs() {
+        List<com.linyuan.app.ui.TimerSheet.JobInfo> out = new ArrayList<>();
+        for (SubAgentRunner.Job j : SubAgentRunner.jobs()) {
+            com.linyuan.app.ui.TimerSheet.JobInfo info = new com.linyuan.app.ui.TimerSheet.JobInfo();
+            info.who = j.sub == null ? "?" : j.sub.name;
+            info.task = j.task;
+            info.state = j.state;
+            info.startedAt = j.startedAt;
+            info.dueAt = j.dueAt;
+            out.add(info);
+        }
+        return out;
+    }
+
+    @Override public int stopTimerJob(String who) { return SubAgentRunner.stopJobs(who, false); }
+
     static List<String> defaultGrantedTools() {
-        return SubAgentRunner.grantableNames(false);
+        return SubAgentToolCatalog.grantableNames(false);
     }
 
     private void showMainToolPicker(final Runnable onSaved) {
         final List<String> sel = new ArrayList<>(mainGrantedTools());
-        showToolPicker(sel, false, () -> {
+        subAgentUi().showToolPicker(sel, false, () -> {
             saveGrantedTools(sel);
             act.toast("助手现在能用 " + sel.size() + " 个工具");
             if (onSaved != null) onSaved.run();
@@ -2695,549 +1726,18 @@ public class AssistantPanel {
     }
 
     private void showAsstProviderManager(final Runnable onChanged) {
-        final Dialog d = new Dialog(act);
-        LinearLayout root = new LinearLayout(act);
-        root.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(act.col(R.color.surface));
-        bg.setCornerRadius(act.dp(18));
-        bg.setStroke(act.dp(1), act.col(R.color.border));
-        root.setBackground(bg);
-        root.setPadding(act.dp(14), act.dp(12), act.dp(14), act.dp(10));
-
-        LinearLayout head = new LinearLayout(act);
-        head.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = new TextView(act);
-        title.setText("🏢 子智能体服务商");
-        title.setTextColor(act.col(R.color.text));
-        title.setTextSize(15);
-        title.setTypeface(null, Typeface.BOLD);
-        head.addView(title);
-        head.addView(new View(act), new LinearLayout.LayoutParams(0, 1, 1f));
-        TextView add = mkSheetBtn("＋ 新建");
-        add.setTextColor(act.col(R.color.accent));
-        head.addView(add);
-        root.addView(head);
-
-        final LinearLayout list = new LinearLayout(act);
-        list.setOrientation(LinearLayout.VERTICAL);
-        MaxHeightScrollView sc = new MaxHeightScrollView(act);
-        sc.setMaxHeightPx((int) (act.getResources().getDisplayMetrics().heightPixels * 0.5f));
-        sc.addView(list, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        slp.setMargins(0, act.dp(8), 0, 0);
-        root.addView(sc, slp);
-
-        LinearLayout foot = new LinearLayout(act);
-        foot.setGravity(Gravity.END);
-        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        flp.setMargins(0, act.dp(10), 0, 0);
-        foot.setLayoutParams(flp);
-        TextView close = mkSheetBtn("关闭");
-        close.setOnClickListener(v -> d.dismiss());
-        foot.addView(close);
-        root.addView(foot);
-
-        final Runnable[] rebuild = new Runnable[1];
-        rebuild[0] = () -> {
-            list.removeAllViews();
-            List<AsstProviderStore.Prov> provs = AsstProviderStore.list(act);
-            if (provs.isEmpty()) {
-                TextView empty = new TextView(act);
-                empty.setText("还没有。这里加的服务商只给子智能体用 —— 主助手自己用设置页的全局服务商，它建子智能体时从这里挑。");
-                empty.setTextColor(act.col(R.color.muted));
-                empty.setTextSize(11.5f);
-                empty.setLineSpacing(act.dp(2), 1f);
-                empty.setPadding(act.dp(2), act.dp(6), act.dp(2), act.dp(8));
-                list.addView(empty);
-            }
-            for (final AsstProviderStore.Prov p : provs) {
-                LinearLayout card = new LinearLayout(act);
-                card.setOrientation(LinearLayout.HORIZONTAL);
-                card.setGravity(Gravity.CENTER_VERTICAL);
-                GradientDrawable cb = new GradientDrawable();
-                cb.setColor(act.col(R.color.bg));
-                cb.setCornerRadius(act.dp(12));
-                cb.setStroke(act.dp(1), act.col(R.color.border));
-                card.setBackground(cb);
-                card.setPadding(act.dp(10), act.dp(8), act.dp(6), act.dp(8));
-                LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                cp.setMargins(0, 0, 0, act.dp(6));
-                card.setLayoutParams(cp);
-
-                LinearLayout body = new LinearLayout(act);
-                body.setOrientation(LinearLayout.VERTICAL);
-                body.setLayoutParams(new LinearLayout.LayoutParams(
-                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-                TextView nm = new TextView(act);
-                nm.setText("🏢 " + p.name);
-                nm.setTextColor(act.col(R.color.text));
-                nm.setTextSize(13);
-                nm.setTypeface(null, Typeface.BOLD);
-                nm.setSingleLine(true);
-                nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                body.addView(nm);
-                TextView meta = new TextView(act);
-                int mc = p.modelList().size();
-                meta.setText(shortUrl(p.baseUrl) + "　·　" + mc + " 个模型");
-                meta.setTextColor(act.col(R.color.muted));
-                meta.setTextSize(11);
-                meta.setPadding(0, act.dp(2), 0, 0);
-                meta.setMaxLines(1);
-                meta.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                body.addView(meta);
-                card.addView(body);
-
-                Button edit = mkRowBtn("编辑", act.col(R.color.accent));
-                edit.setOnClickListener(v -> showAsstProviderEditor(p, rebuild[0], onChanged));
-                LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                elp.setMarginStart(act.dp(4));
-                card.addView(edit, elp);
-
-                Button del = mkRowBtn("删除", act.col(R.color.danger));
-                del.setOnClickListener(v -> act.showStyledConfirm("删除服务商",
-                        "「" + p.name + "」会从助手这里移除，不可恢复。",
-                        "删除", true, () -> {
-                            AsstProviderStore.delete(act, p.id);
-                            act.toast("已删除");
-                            rebuild[0].run();
-                            if (onChanged != null) onChanged.run();
-                        }));
-                LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                dlp.setMarginStart(act.dp(2));
-                card.addView(del, dlp);
-                list.addView(card);
-            }
-        };
-        rebuild[0].run();
-        add.setOnClickListener(v ->
-                showAsstProviderEditor(null, rebuild[0], onChanged));
-
-        d.setContentView(root);
-        if (d.getWindow() != null) {
-            d.getWindow().setBackgroundDrawable(new ColorDrawable(0));
-            WindowManager.LayoutParams lp = d.getWindow().getAttributes();
-            lp.width = act.dialogWidthPx(0.94F);
-            lp.height = WindowManager.LayoutParams.WRAP_CONTENT;
-            d.getWindow().setAttributes(lp);
-        }
-        d.show();
-    }
-
-    private void showAsstProviderEditor(final AsstProviderStore.Prov existing,
-                                        final Runnable onSaved, final Runnable onChanged) {
-        final AsstProviderStore.Prov cur =
-                existing == null ? new AsstProviderStore.Prov() : existing;
-        final Dialog d = new Dialog(act);
-        LinearLayout root = new LinearLayout(act);
-        root.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(act.col(R.color.surface));
-        bg.setCornerRadius(act.dp(18));
-        bg.setStroke(act.dp(1), act.col(R.color.border));
-        root.setBackground(bg);
-        root.setPadding(act.dp(16), act.dp(12), act.dp(16), act.dp(10));
-
-        TextView t = new TextView(act);
-        t.setText(existing == null ? "新建子智能体服务商" : ("编辑：" + cur.name));
-        t.setTextColor(act.col(R.color.text));
-        t.setTextSize(15);
-        t.setTypeface(null, Typeface.BOLD);
-        root.addView(t);
-
-        root.addView(mkFieldLabel("名字"));
-        final EditText nameEd = mkEditor(cur.name, "比如：本地中转", 1, false);
-        root.addView(nameEd);
-
-        root.addView(mkFieldLabel("接口地址"));
-        final EditText urlEd = mkEditor(cur.baseUrl, "https://…/v1", 1, false);
-        root.addView(urlEd);
-
-        root.addView(mkFieldLabel("密钥"));
-        final EditText keyEd = mkEditor(cur.apiKey, "sk-…", 1, false);
-        keyEd.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        root.addView(keyEd);
-
-        root.addView(mkFieldLabel("模型"));
-        final List<String> modelSel = new ArrayList<>(AsstProviderStore.parseModels(cur.models));
-        final List<String> modelPool = new ArrayList<>(modelSel);
-
-        final EditText modelSearch = mkEditor("", "🔍 搜索模型名", 1, false);
-        LinearLayout.LayoutParams mslp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        mslp.setMargins(0, act.dp(3), 0, 0);
-        root.addView(modelSearch, mslp);
-
-        LinearLayout mOpRow = new LinearLayout(act);
-        mOpRow.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams morlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        morlp.setMargins(0, act.dp(6), 0, 0);
-        mOpRow.setLayoutParams(morlp);
-        final TextView modelCount = new TextView(act);
-        modelCount.setTextColor(act.col(R.color.muted));
-        modelCount.setTextSize(11);
-        mOpRow.addView(modelCount, new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView mClear = mkSheetBtn("清空");
-        mClear.setBackgroundResource(R.drawable.btn_ghost);
-        mOpRow.addView(mClear);
-        TextView mAll = mkSheetBtn("全选");
-        mAll.setTextColor(act.col(R.color.onAccent));
-        mAll.setBackgroundResource(R.drawable.btn_primary);
-        mAll.setPadding(act.dp(14), act.dp(6), act.dp(14), act.dp(6));
-        LinearLayout.LayoutParams malp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        malp.setMarginStart(act.dp(6));
-        mOpRow.addView(mAll, malp);
-        root.addView(mOpRow);
-
-        final LinearLayout modelListBox = new LinearLayout(act);
-        modelListBox.setOrientation(LinearLayout.VERTICAL);
-        final MaxHeightScrollView modelScroll = new MaxHeightScrollView(act);
-        modelScroll.setMaxHeightPx(
-                (int) (act.getResources().getDisplayMetrics().heightPixels * 0.24f));
-        modelScroll.addView(modelListBox, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        LinearLayout.LayoutParams mscp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        mscp.setMargins(0, act.dp(6), 0, 0);
-        root.addView(modelScroll, mscp);
-
-        final String[] modelFilter = {""};
-        final Runnable[] renderModels = new Runnable[1];
-        renderModels[0] = () -> {
-            modelListBox.removeAllViews();
-            String f = modelFilter[0].toLowerCase();
-            int shown = 0;
-            for (final String m : modelPool) {
-                if (!f.isEmpty() && !m.toLowerCase().contains(f)) continue;
-                shown++;
-                LinearLayout mrow = new LinearLayout(act);
-                mrow.setOrientation(LinearLayout.HORIZONTAL);
-                mrow.setGravity(Gravity.CENTER_VERTICAL);
-                GradientDrawable mrb = new GradientDrawable();
-                mrb.setColor(act.col(R.color.bg));
-                mrb.setCornerRadius(act.dp(10));
-                mrb.setStroke(act.dp(1), modelSel.contains(m)
-                        ? act.col(R.color.accent) : act.col(R.color.border));
-                mrow.setBackground(mrb);
-                mrow.setPadding(act.dp(10), act.dp(2), act.dp(10), act.dp(2));
-                LinearLayout.LayoutParams mrp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                mrp.setMargins(0, 0, 0, act.dp(4));
-                mrow.setLayoutParams(mrp);
-                final android.widget.CheckBox mcb = new android.widget.CheckBox(act);
-                mcb.setText(m);
-                mcb.setTextColor(act.col(R.color.text));
-                mcb.setTextSize(12);
-                mcb.setChecked(modelSel.contains(m));
-                mcb.setLayoutParams(new LinearLayout.LayoutParams(
-                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-                mcb.setOnCheckedChangeListener((b, on) -> {
-                    if (on) {
-                        if (!modelSel.contains(m)) modelSel.add(m);
-                    } else {
-                        modelSel.remove(m);
-                    }
-                    modelCount.setText("已选 " + modelSel.size() + " / 共 " + modelPool.size() + " 个");
-                });
-                mrow.setOnClickListener(v -> mcb.setChecked(!mcb.isChecked()));
-                mrow.addView(mcb);
-                modelListBox.addView(mrow);
-            }
-            if (shown == 0) {
-                TextView none = new TextView(act);
-                none.setText(modelPool.isEmpty()
-                        ? "还没有模型 —— 点下面「⬇ 一键获取模型」，或在下面手动加一个"
-                        : "没有匹配的模型");
-                none.setTextColor(act.col(R.color.faint));
-                none.setTextSize(11.5f);
-                none.setPadding(act.dp(2), act.dp(8), act.dp(2), act.dp(8));
-                modelListBox.addView(none);
-            }
-            modelCount.setText("已选 " + modelSel.size() + " / 共 " + modelPool.size() + " 个");
-        };
-        renderModels[0].run();
-
-        modelSearch.addTextChangedListener(new android.text.TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
-            @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
-            @Override public void afterTextChanged(android.text.Editable e) {
-                modelFilter[0] = e == null ? "" : e.toString().trim();
-                renderModels[0].run();
-            }
-        });
-        mClear.setOnClickListener(v -> {
-            modelSel.clear();
-            renderModels[0].run();
-        });
-        mAll.setOnClickListener(v -> {
-            String f = modelFilter[0].toLowerCase();
-            for (String m : modelPool) {
-                if (!f.isEmpty() && !m.toLowerCase().contains(f)) continue;
-                if (!modelSel.contains(m)) modelSel.add(m);
-            }
-            renderModels[0].run();
-        });
-
-        LinearLayout mAddRow = new LinearLayout(act);
-        mAddRow.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams marlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        marlp.setMargins(0, act.dp(6), 0, 0);
-        mAddRow.setLayoutParams(marlp);
-        final EditText mOne = mkEditor("", "手动加一个模型名", 1, false);
-        mAddRow.addView(mOne, new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView mAdd = mkSheetBtn("＋ 添加");
-        mAdd.setTextColor(act.col(R.color.accent));
-        mAdd.setBackgroundResource(R.drawable.btn_secondary);
-        mAdd.setPadding(act.dp(12), act.dp(6), act.dp(12), act.dp(6));
-        LinearLayout.LayoutParams maalp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        maalp.setMarginStart(act.dp(6));
-        mAdd.setOnClickListener(v -> {
-            String nm = mOne.getText() == null ? "" : mOne.getText().toString().trim();
-            if (nm.isEmpty()) { act.toast("先填模型名"); return; }
-            if (modelPool.contains(nm)) { act.toast("列表里已经有了"); return; }
-            modelPool.add(nm);
-            if (!modelSel.contains(nm)) modelSel.add(nm);
-            mOne.setText("");
-            renderModels[0].run();
-        });
-        mAddRow.addView(mAdd, maalp);
-        root.addView(mAddRow);
-
-        LinearLayout toolRow = new LinearLayout(act);
-        toolRow.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams trlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        trlp.setMargins(0, act.dp(6), 0, 0);
-        toolRow.setLayoutParams(trlp);
-
-        TextView fetch = mkSheetBtn("⬇ 一键获取模型");
-        fetch.setTextColor(act.col(R.color.accent));
-        fetch.setBackgroundResource(R.drawable.btn_secondary);
-        fetch.setPadding(act.dp(12), act.dp(6), act.dp(12), act.dp(6));
-        fetch.setOnClickListener(v -> {
-            String bu = urlEd.getText() == null ? "" : urlEd.getText().toString().trim();
-            String ak = keyEd.getText() == null ? "" : keyEd.getText().toString().trim();
-            if (bu.isEmpty()) { act.toast("请先填接口地址"); return; }
-            act.toast("正在获取模型列表…");
-            new Thread(() -> {
-                try {
-                    final List<String> fetched = AiClient.fetchModelList(bu, ak);
-                    act.runOnUiThread(() -> {
-                        int added = 0;
-                        for (String m : fetched) {
-                            if (!modelPool.contains(m)) { modelPool.add(m); added++; }
-                        }
-                        renderModels[0].run();
-                        act.toast("拿到 " + fetched.size() + " 个模型"
-                                + (added > 0 ? "，新来 " + added + " 个，勾上要用的" : ""));
-                    });
-                } catch (final Exception e) {
-                    final String msg = e.getMessage() == null ? e.toString() : e.getMessage();
-                    act.runOnUiThread(() -> act.toast("获取失败：" + msg));
-                }
-            }).start();
-        });
-        toolRow.addView(fetch, new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        TextView testAll = mkSheetBtn("🧪 测试全部模型");
-        testAll.setTextColor(act.col(R.color.accent));
-        testAll.setBackgroundResource(R.drawable.btn_secondary);
-        testAll.setPadding(act.dp(12), act.dp(6), act.dp(12), act.dp(6));
-        LinearLayout.LayoutParams talp = new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        talp.setMarginStart(act.dp(6));
-        testAll.setOnClickListener(v -> {
-            String bu = urlEd.getText() == null ? "" : urlEd.getText().toString().trim();
-            String ak = keyEd.getText() == null ? "" : keyEd.getText().toString().trim();
-            final List<String> list = new ArrayList<>(modelSel);
-            if (list.isEmpty()) { act.toast("还没有模型可测"); return; }
-            if (bu.isEmpty()) { act.toast("请先填接口地址"); return; }
-            act.toast("开始测试 " + list.size() + " 个模型…");
-            final TextView btn = testAll;
-            new Thread(() -> {
-                int ok = 0, fail = 0;
-                for (String m : list) {
-                    String r = AiClient.testModel(bu, ak, m);
-                    if (r != null && r.startsWith("✅")) ok++; else fail++;
-                }
-                final int fOk = ok, fFail = fail;
-                act.runOnUiThread(() -> {
-                    btn.setText("🧪 " + fOk + " 通 / " + fFail + " 不通");
-                    act.toast("测试完成：" + fOk + " 个可用，" + fFail + " 个不可用");
-                });
-            }).start();
-        });
-        toolRow.addView(testAll, talp);
-        root.addView(toolRow);
-
-        LinearLayout row = new LinearLayout(act);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rlp.setMargins(0, act.dp(12), 0, 0);
-        row.setLayoutParams(rlp);
-        TextView cancel = mkSheetBtn("取消");
-        cancel.setOnClickListener(v -> d.dismiss());
-        row.addView(cancel);
-        row.addView(new View(act), new LinearLayout.LayoutParams(0, 1, 1f));
-        TextView save = mkSheetBtn("保存");
-        save.setTextColor(act.col(R.color.onAccent));
-        save.setBackgroundResource(R.drawable.btn_primary);
-        save.setPadding(act.dp(18), act.dp(6), act.dp(18), act.dp(6));
-        row.addView(save);
-        root.addView(row);
-
-        save.setOnClickListener(v -> {
-            String nm = nameEd.getText() == null ? "" : nameEd.getText().toString().trim();
-            String url = urlEd.getText() == null ? "" : urlEd.getText().toString().trim();
-            if (nm.isEmpty()) { act.toast("先给它起个名字"); return; }
-            if (url.isEmpty()) { act.toast("接口地址不能空"); return; }
-            AsstProviderStore.Prov other = AsstProviderStore.byName(act, nm);
-            if (other != null && !other.id.equals(cur.id)) {
-                act.toast("已经有一个叫「" + nm + "」的了");
-                return;
-            }
-            cur.name = nm;
-            cur.baseUrl = url;
-            cur.apiKey = keyEd.getText() == null ? "" : keyEd.getText().toString().trim();
-            cur.models = AsstProviderStore.joinModels(modelSel);
-            AsstProviderStore.save(act, cur);
-            act.toast("已保存：" + cur.name);
-            d.dismiss();
-            if (onSaved != null) onSaved.run();
-            if (onChanged != null) onChanged.run();
-        });
-
-        d.setContentView(root);
-        if (d.getWindow() != null) {
-            d.getWindow().setBackgroundDrawable(new ColorDrawable(0));
-            WindowManager.LayoutParams lp = d.getWindow().getAttributes();
-            lp.width = act.dialogWidthPx(0.92F);
-            lp.height = WindowManager.LayoutParams.WRAP_CONTENT;
-            d.getWindow().setAttributes(lp);
-        }
-        d.show();
-    }
-
-
-    static String shortUrl(String u) {
-        if (u == null) return "";
-        String s = u.trim();
-        int i = s.indexOf("://");
-        if (i > 0) s = s.substring(i + 3);
-        if (s.startsWith("www.")) s = s.substring(4);
-        int q = s.indexOf('?');
-        if (q > 0) s = s.substring(0, q);
-        return s.length() > 40 ? s.substring(0, 40) + "…" : s;
+        new com.linyuan.app.ui.AsstProviderPanel(act, act).showManager(onChanged);
     }
 
     private void showRolePromptDialog(final String agentId, final String aName,
                                       final Runnable onSaved) {
-        final Dialog d = new Dialog(act);
-        LinearLayout root = new LinearLayout(act);
-        root.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(act.col(R.color.surface));
-        bg.setCornerRadius(act.dp(20));
-        bg.setStroke(act.dp(1), act.col(R.color.border));
-        root.setBackground(bg);
-        root.setPadding(act.dp(18), act.dp(18), act.dp(18), act.dp(14));
-
-        TextView title = new TextView(act);
-        title.setText("🎭 角色提示词 · " + aName);
-        title.setTextColor(act.col(R.color.text));
-        title.setTextSize(16);
-        title.setTypeface(null, Typeface.BOLD);
-        root.addView(title);
-
-        TextView tip = new TextView(act);
-        tip.setText("只对" + aName + "生效，不影响主对话。");
-        tip.setTextColor(act.col(R.color.muted));
-        tip.setTextSize(12);
-        tip.setPadding(0, act.dp(6), 0, 0);
-        root.addView(tip);
-
-        final EditText editor = new EditText(act);
-        String saved = rolePromptOf(agentId);
-        editor.setText(notBlank(saved) ? saved : act.defaultAssistantSystemPrompt());
-        editor.setSelection(editor.getText().length());
-        editor.setHint("比如：你是一个耐心的健身教练，说话直接，每次都追问进度");
-        editor.setHintTextColor(act.col(R.color.muted));
-        editor.setTextColor(act.col(R.color.text));
-        editor.setTextSize(14);
-        editor.setGravity(Gravity.TOP | Gravity.START);
-        editor.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
-                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        editor.setBackgroundResource(R.drawable.bg_edit);
-        editor.setPadding(act.dp(12), act.dp(10), act.dp(12), act.dp(10));
-        editor.setMinLines(5);
-
-        MaxHeightScrollView sc = new MaxHeightScrollView(act);
-        sc.setMaxHeightPx((int) (act.getResources().getDisplayMetrics().heightPixels * 0.26f));
-        sc.addView(editor, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        elp.topMargin = act.dp(12);
-        root.addView(sc, elp);
-
-        LinearLayout row = new LinearLayout(act);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rlp.topMargin = act.dp(14);
-        row.setLayoutParams(rlp);
-
-        TextView reset = mkSheetBtn("恢复默认");
-        reset.setTextColor(act.col(R.color.muted));
-        reset.setBackgroundResource(R.drawable.btn_ghost);
-        reset.setOnClickListener(v -> {
-            editor.setText(act.defaultAssistantSystemPrompt());
-            editor.setSelection(editor.getText().length());
-            act.toast("已填回默认，点「保存」生效");
-        });
-        row.addView(reset);
-        row.addView(new View(act), new LinearLayout.LayoutParams(0, 1, 1f));
-
-        TextView save = mkSheetBtn("保存");
-        save.setTextColor(act.col(R.color.onAccent));
-        save.setBackgroundResource(R.drawable.btn_primary);
-        save.setPadding(act.dp(18), act.dp(6), act.dp(18), act.dp(6));
-        row.addView(save);
-        root.addView(row);
-
-        d.setContentView(root);
-        if (d.getWindow() != null) {
-            d.getWindow().setBackgroundDrawable(new ColorDrawable(0));
-            WindowManager.LayoutParams lp = d.getWindow().getAttributes();
-            lp.width = act.dialogWidthPx(0.92F);
-            lp.height = WindowManager.LayoutParams.WRAP_CONTENT;
-            d.getWindow().setAttributes(lp);
-        }
-        save.setOnClickListener(v -> {
-            String t = editor.getText() == null ? "" : editor.getText().toString().trim();
-            boolean sameAsDefault = t.equals(act.defaultAssistantSystemPrompt().trim());
-            saveRolePrompt(agentId, sameAsDefault ? "" : t);
-            act.toast(notBlank(rolePromptOf(agentId))
-                    ? aName + " 的角色提示词已保存"
-                    : aName + " 用回默认角色（跟主对话同一份）");
-            d.dismiss();
-            if (onSaved != null) onSaved.run();
-        });
-        d.show();
+        AsstDialogs.showRolePrompt(asstDialogUi(), aName, rolePromptOf(agentId),
+                act.defaultAssistantSystemPrompt(), t -> {
+                    saveRolePrompt(agentId, t);
+                    act.toast(notBlank(rolePromptOf(agentId))
+                            ? aName + " 的角色提示词已保存"
+                            : aName + " 用回默认角色（跟主对话同一份）");
+                }, onSaved);
     }
 
     private void showUsageSheet() {
@@ -3259,200 +1759,41 @@ public class AssistantPanel {
      * 第三页（2026-10-17 用户要求）：感知树入口（从设置页搬来）+ 工具轮数。三页可左右滑动。
      */
     private void buildAsstPlusPanel(LinearLayout root, final View inputBar) {
-        final SwipePages pages = new SwipePages(act);
+        inputPlusPanel = AsstPlusSheet.build(asstPlusHost(), root, inputBar);
+    }
 
-        LinearLayout pageTalk = new LinearLayout(act);
-        pageTalk.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout pageAgent = new LinearLayout(act);
-        pageAgent.setOrientation(LinearLayout.VERTICAL);
-
-        pages.addView(pageTalk, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        pages.addView(pageAgent, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        // ---- 第一页 ----
-        LinearLayout attachRow = new LinearLayout(act);
-        attachRow.setOrientation(LinearLayout.HORIZONTAL);
-        attachRow.addView(mkPlusCard("📷", "拍照", v -> {
-            hideAsstPlusPanel();
-            pickAttachmentForPanel(0);
-        }), plusCardLp(0));
-        attachRow.addView(mkPlusCard("🖼", "相册", v -> {
-            hideAsstPlusPanel();
-            pickAttachmentForPanel(1);
-        }), plusCardLp(act.dp(6)));
-        attachRow.addView(mkPlusCard("📄", "文件", v -> {
-            hideAsstPlusPanel();
-            pickAttachmentForPanel(2);
-        }), plusCardLp(act.dp(6)));
-        pageTalk.addView(attachRow);
-
-        LinearLayout convRow = new LinearLayout(act);
-        convRow.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams convLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        convLp.setMargins(0, act.dp(6), 0, 0);
-
-        TextView newConv = mkSheetBtn("＋ 新建对话");
-        newConv.setOnClickListener(v -> {
-            if (busy) { act.toast("正在生成回复，稍后再开新对话"); return; }
-            if (db == null) db = new AppDatabase(act);
-            setConversation(db.getFreshAssistantConversationId());
-            hideAsstPlusPanel();
-        });
-        final TextView histConv = mkSheetBtn("🕘 历史对话");
-        histConv.setOnClickListener(v -> {
-            hideAsstPlusPanel();
-            showHistoryList();
-        });
-        refreshPlusConv = () -> {
-            int n = 0;
-            try {
-                if (db == null) db = new AppDatabase(act);
-                n = db.listAssistantConversations().size();
-            } catch (Throwable ignored) { }
-            histConv.setText("🕘 历史对话（" + Math.max(1, n) + "）");
-        };
-        refreshPlusConv.run();
-
-        newConv.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        LinearLayout.LayoutParams half2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        half2.setMarginStart(act.dp(6));
-        histConv.setLayoutParams(half2);
-        convRow.addView(newConv);
-        convRow.addView(histConv);
-        pageTalk.addView(convRow, convLp);
-
-        LinearLayout toolRow = new LinearLayout(act);
-        toolRow.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams toolLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        toolLp.setMargins(0, act.dp(6), 0, 0);
-
-        TextView usageBtn = mkSheetBtn("📊 用量");
-        usageBtn.setOnClickListener(v -> {
-            hideAsstPlusPanel();
-            showUsageSheet();
-        });
-        // 第一页这个位置 = 「主助手」（用户 2026-10-20 定）：服务商/模型、助手的工具授权
-        // 都收进它的弹窗；按钮本身不再回显模型名（模型在输入框上方那张档位卡上看得到）。
-        final TextView asstBtn = mkSheetBtn("主助手");
-        asstBtn.setSingleLine(true);
-        refreshPlusModel = () -> { };     // 保留这个钩子（别处还在调），按钮不再显示模型名
-        asstBtn.setTextColor(act.col(R.color.text));
-        asstBtn.setBackgroundResource(R.drawable.bg_edit);
-        asstBtn.setOnClickListener(v -> showAsstHubDialog());
-        usageBtn.setLayoutParams(new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        mlp.setMarginStart(act.dp(6));
-        toolRow.addView(usageBtn);
-        toolRow.addView(asstBtn, mlp);
-        pageTalk.addView(toolRow, toolLp);
-
-        // ---- 第二页：智能体 / 角色提示词等（原「设置」弹窗内容）----
-        final LinearLayout grid = new LinearLayout(act);
-        grid.setOrientation(LinearLayout.VERTICAL);
-        pageAgent.addView(grid, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        final Runnable[] refreshAgent = new Runnable[1];
-        refreshAgent[0] = () -> buildAgentGrid(grid, refreshAgent[0]);
-        refreshAgent[0].run();
-
-        // ---- 第三页：工具轮数 ----
-        // 感知树 2026-10-20 挪到第二页（原来「主助手」卡的位置），这一页只剩工具轮数。
-        LinearLayout pageMore = new LinearLayout(act);
-        pageMore.setOrientation(LinearLayout.VERTICAL);
-        pages.addView(pageMore, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        final LinearLayout iterRow = new LinearLayout(act);
-        iterRow.setOrientation(LinearLayout.HORIZONTAL);
-        iterRow.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams iterLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        iterLp.setMargins(0, act.dp(6), 0, 0);
-
-        TextView iterLabel = new TextView(act);
-        iterLabel.setText("工具轮数");
-        iterLabel.setTextColor(act.col(R.color.muted));
-        iterLabel.setTextSize(12.0F);
-        iterRow.addView(iterLabel);
-
-        final android.widget.EditText iterEdit = new android.widget.EditText(act);
-        iterEdit.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        iterEdit.setTextSize(12.5F);
-        iterEdit.setSingleLine(true);
-        iterEdit.setGravity(Gravity.CENTER);
-        iterEdit.setBackgroundResource(R.drawable.bg_edit);
-        iterEdit.setTextColor(act.col(R.color.text));      // 之前没设、跟着主题默认走成白色看不清
-        iterEdit.setHintTextColor(act.col(R.color.faint));
-        iterEdit.setPadding(act.dp(4), act.dp(4), act.dp(4), act.dp(4));
-        iterEdit.setText(String.valueOf(SubAgentRunner.maxIters(act)));
-        // 四位数的框，给个够用的固定宽度就行（用户 2026-10-17：「不要搞这么大的输入框」）
-        LinearLayout.LayoutParams ielp = new LinearLayout.LayoutParams(act.dp(72),
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        ielp.setMarginStart(act.dp(8));
-        iterRow.addView(iterEdit, ielp);
-
-        TextView iterSave = mkSheetBtn("保存");
-        iterSave.setTextColor(act.col(R.color.accent));
-        iterSave.setBackgroundResource(R.drawable.btn_ghost);
-        LinearLayout.LayoutParams islp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        islp.setMarginStart(act.dp(6));
-        iterSave.setOnClickListener(v -> {
-            int val;
-            try {
-                val = Integer.parseInt(iterEdit.getText().toString().trim());
-            } catch (Exception e) {
-                act.toast("填个数字");
-                return;
+    private AsstPlusSheet.Host asstPlusHost() {
+        return new AsstPlusSheet.Host() {
+            @Override public Activity activity() { return act; }
+            @Override public int dp(int value) { return act.dp(value); }
+            @Override public int col(int colorRes) { return act.col(colorRes); }
+            @Override public TextView sheetBtn(String text) { return mkSheetBtn(text); }
+            @Override public void hidePlusPanel() { hideAsstPlusPanel(); }
+            @Override public void pickAttachment(int kind) { pickAttachmentForPanel(kind); }
+            @Override public void showHistory() { showHistoryList(); }
+            @Override public void showUsage() { showUsageSheet(); }
+            @Override public void showAsstHub() { showAsstHubDialog(); }
+            @Override public void buildAgentGrid(LinearLayout grid, Runnable refresh) {
+                AssistantPanel.this.buildAgentGrid(grid, refresh);
             }
-            if (val < 1) val = 1;
-            if (val > 9999) val = 9999;
-            act.getSharedPreferences("voice_companion", Context.MODE_PRIVATE)
-                    .edit().putInt("maxToolIterations", val).apply();
-            act.syncToolIterationsFromPrefs();   // 内存副本 + 设置页那个框一起对齐：不重启就作数
-            iterEdit.setText(String.valueOf(val));
-            act.toast("工具轮数已设为 " + val + "（主对话、助手、定时激活、子智能体都按这个来）");
-        });
-        iterRow.addView(iterSave, islp);
-        View iterSpacer = new View(act);
-        iterRow.addView(iterSpacer, new LinearLayout.LayoutParams(0, 1, 1f));
-        pageMore.addView(iterRow, iterLp);
-
-
-        final TextView pageMark = new TextView(act);
-        pageMark.setTextColor(act.col(R.color.faint));
-        pageMark.setTextSize(10);
-        pageMark.setGravity(Gravity.CENTER);
-        pages.setOnPageChanged(() -> pageMark.setText(
-                (pages.currentPage() + 1) + " / " + pages.pageCount()));
-        pageMark.setText("1 / " + pages.pageCount());
-
-        LinearLayout panel = new LinearLayout(act);
-        panel.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable pbg = new GradientDrawable();
-        pbg.setColor(act.col(R.color.surface));
-        pbg.setCornerRadius(act.dp(16));
-        pbg.setStroke(act.dp(1), act.col(R.color.border));
-        panel.setBackground(pbg);
-        panel.setPadding(act.dp(8), act.dp(6), act.dp(8), act.dp(2));
-        panel.addView(pages);
-        LinearLayout.LayoutParams markLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        markLp.setMargins(0, act.dp(2), 0, 0);
-        panel.addView(pageMark, markLp);
-        panel.setVisibility(View.GONE);
-        inputPlusPanel = panel;
-
-        LinearLayout.LayoutParams wrap = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        wrap.setMargins(0, 0, 0, act.dp(2));
-        root.addView(panel, root.indexOfChild(inputBar) + 1, wrap);
+            @Override public boolean busy() { return busy; }
+            @Override public void newAssistantConversation() {
+                if (db == null) db = new AppDatabase(act);
+                setConversation(db.getFreshAssistantConversationId());
+            }
+            @Override public int assistantConversationCount() {
+                if (db == null) db = new AppDatabase(act);
+                return db.listAssistantConversations().size();
+            }
+            @Override public void setRefreshConversation(Runnable refresh) { refreshPlusConv = refresh; }
+            @Override public void setRefreshModel(Runnable refresh) { refreshPlusModel = refresh; }
+            @Override public void applyToolIterations(int value) {
+                act.getSharedPreferences("voice_companion", Context.MODE_PRIVATE)
+                        .edit().putInt("maxToolIterations", value).apply();
+                act.syncToolIterationsFromPrefs();
+            }
+            @Override public void toast(String text) { act.toast(text); }
+        };
     }
 
     private void toggleAsstPlusPanel() {
@@ -3483,38 +1824,6 @@ public class AssistantPanel {
         }
     }
 
-    private View mkPlusCard(String icon, String label, View.OnClickListener listener) {
-        LinearLayout box = new LinearLayout(act);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setGravity(Gravity.CENTER);
-        GradientDrawable cb = new GradientDrawable();
-        cb.setColor(act.col(R.color.bg));
-        cb.setCornerRadius(act.dp(12));
-        cb.setStroke(act.dp(1), act.col(R.color.border));
-        box.setBackground(cb);
-        box.setPadding(0, act.dp(7), 0, act.dp(7));
-        TextView ic = new TextView(act);
-        ic.setText(icon);
-        ic.setTextSize(17);
-        ic.setGravity(Gravity.CENTER);
-        TextView lb = new TextView(act);
-        lb.setText(label);
-        lb.setTextSize(10);
-        lb.setTextColor(act.col(R.color.muted));
-        lb.setGravity(Gravity.CENTER);
-        box.addView(ic);
-        box.addView(lb);
-        box.setOnClickListener(listener);
-        return box;
-    }
-
-    private LinearLayout.LayoutParams plusCardLp(int startMargin) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        if (startMargin > 0) lp.setMarginStart(startMargin);
-        return lp;
-    }
-
     private TextView mkSheetBtn(String text) {
         TextView b = new TextView(act);
         b.setText(text);
@@ -3530,12 +1839,6 @@ public class AssistantPanel {
         return b;
     }
 
-    private TextView mkSheetWideBtn(String text) {
-        TextView b = mkSheetBtn(text);
-        b.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        return b;
-    }
 
     private static String shortModel(String m) {
         if (m == null) return "";
@@ -3543,900 +1846,6 @@ public class AssistantPanel {
         int i = s.lastIndexOf('/');
         if (i >= 0 && i < s.length() - 1) s = s.substring(i + 1);
         return s.length() > 18 ? s.substring(0, 18) + "…" : s;
-    }
-
-    private void showSubAgentManager(final String agentId, final Runnable onChanged) {
-        final Dialog d = new Dialog(act);
-        LinearLayout root = new LinearLayout(act);
-        root.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(act.col(R.color.surface));
-        bg.setCornerRadius(act.dp(18));
-        bg.setStroke(act.dp(1), act.col(R.color.border));
-        root.setBackground(bg);
-        root.setPadding(act.dp(16), act.dp(12), act.dp(16), act.dp(10));
-
-        final Runnable[] refresh = new Runnable[1];
-
-        LinearLayout head = new LinearLayout(act);
-        head.setGravity(Gravity.CENTER_VERTICAL);
-        TextView t = new TextView(act);
-        t.setText("🧩 子智能体");
-        t.setTextColor(act.col(R.color.text));
-        t.setTextSize(15);
-        t.setTypeface(null, Typeface.BOLD);
-        head.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView add = mkSheetBtn("＋ 新建");
-        add.setOnClickListener(v -> showSubAgentEditor(agentId, null, () -> {
-            if (refresh[0] != null) refresh[0].run();
-            if (onChanged != null) onChanged.run();
-        }));
-        head.addView(add);
-        root.addView(head);
-
-        final LinearLayout listBox = new LinearLayout(act);
-        listBox.setOrientation(LinearLayout.VERTICAL);
-        MaxHeightScrollView sc = new MaxHeightScrollView(act);
-        sc.setMaxHeightPx((int) (act.getResources().getDisplayMetrics().heightPixels * 0.62f)
-                - act.dp(140));
-        sc.addView(listBox);
-        root.addView(sc, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        refresh[0] = () -> buildSubAgentList(listBox, agentId, refresh[0], onChanged);
-        refresh[0].run();
-
-        LinearLayout row = new LinearLayout(act);
-        row.setGravity(Gravity.END);
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rlp.setMargins(0, act.dp(8), 0, 0);
-        row.setLayoutParams(rlp);
-        TextView close = mkSheetBtn("关闭");
-        close.setTextColor(act.col(R.color.muted));
-        close.setBackgroundResource(R.drawable.btn_ghost);
-        close.setOnClickListener(v -> {
-            d.dismiss();
-            if (onChanged != null) onChanged.run();
-        });
-        row.addView(close);
-        root.addView(row);
-
-        d.setContentView(root);
-        if (d.getWindow() != null) {
-            d.getWindow().setBackgroundDrawable(new ColorDrawable(0));
-            WindowManager.LayoutParams lp = d.getWindow().getAttributes();
-            lp.width = act.dialogWidthPx(0.92F);
-            lp.height = WindowManager.LayoutParams.WRAP_CONTENT;
-            d.getWindow().setAttributes(lp);
-        }
-        d.show();
-    }
-
-    private void buildSubAgentList(LinearLayout list, final String agentId,
-                                   final Runnable refresh, final Runnable onChanged) {
-        list.removeAllViews();
-        SubAgentStore.ensureBuiltins(act, agentId);
-        List<SubAgentStore.Sub> subs = SubAgentStore.list(act, agentId);
-        if (subs.isEmpty()) {
-            TextView empty = new TextView(act);
-            empty.setText("还没有");
-            empty.setTextColor(act.col(R.color.faint));
-            empty.setTextSize(12);
-            empty.setPadding(act.dp(4), act.dp(6), act.dp(4), act.dp(10));
-            list.addView(empty);
-            return;
-        }
-        for (SubAgentStore.Sub s : subs) {
-            LinearLayout card = new LinearLayout(act);
-            card.setOrientation(LinearLayout.HORIZONTAL);
-            card.setGravity(Gravity.CENTER_VERTICAL);
-            GradientDrawable cb = new GradientDrawable();
-            cb.setColor(act.col(R.color.bg));
-            cb.setCornerRadius(act.dp(12));
-            cb.setStroke(act.dp(1), act.col(R.color.border));
-            card.setBackground(cb);
-            card.setPadding(act.dp(10), act.dp(8), act.dp(6), act.dp(8));
-            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            cp.setMargins(0, 0, 0, act.dp(6));
-            card.setLayoutParams(cp);
-
-            LinearLayout body = new LinearLayout(act);
-            body.setOrientation(LinearLayout.VERTICAL);
-            body.setLayoutParams(new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-            TextView name = new TextView(act);
-            name.setText("🤖 " + s.name + (s.usable() ? "" : "（还没配好）"));
-            name.setTextColor(s.usable() ? act.col(R.color.text) : act.col(R.color.danger));
-            name.setTextSize(13);
-            name.setTypeface(null, Typeface.BOLD);
-            name.setSingleLine(true);
-            name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            body.addView(name);
-            card.addView(body);
-
-            Button log = mkRowBtn("记录", act.col(R.color.searchAccent));
-            log.setOnClickListener(v -> showSubAgentLog(agentId, s));
-            LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            llp.setMarginStart(act.dp(4));
-            card.addView(log, llp);
-
-            Button edit = mkRowBtn("编辑", act.col(R.color.accent));
-            edit.setOnClickListener(v -> showSubAgentEditor(agentId, s, refresh));
-            LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            elp.setMarginStart(act.dp(4));
-            card.addView(edit, elp);
-
-            Button del = mkRowBtn("删除", act.col(R.color.danger));
-            if (s.fixed) {
-                del.setVisibility(View.GONE);
-            } else {
-                del.setOnClickListener(v -> act.showStyledConfirm("删除子智能体",
-                        "「" + s.name + "」会从「" + agentName(agentId) + "」手下移除，不可恢复。",
-                        "删除", true, () -> {
-                            SubAgentStore.delete(act, agentId, s.id);
-                            act.toast("已删除");
-                            refresh.run();
-                            if (onChanged != null) onChanged.run();
-                        }));
-            }
-            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            dlp.setMarginStart(act.dp(2));
-            card.addView(del, dlp);
-
-            list.addView(card);
-        }
-    }
-
-    private void showSubAgentEditor(final String agentId, final SubAgentStore.Sub existing,
-                                    final Runnable onSaved) {
-        final SubAgentStore.Sub cur = existing == null ? new SubAgentStore.Sub() : existing;
-        final Dialog d = new Dialog(act);
-        LinearLayout root = new LinearLayout(act);
-        root.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(act.col(R.color.surface));
-        bg.setCornerRadius(act.dp(18));
-        bg.setStroke(act.dp(1), act.col(R.color.border));
-        root.setBackground(bg);
-        root.setPadding(act.dp(16), act.dp(12), act.dp(16), act.dp(10));
-
-        final boolean locked = cur.fixed && SubAgentStore.SCREEN_AGENT_ID.equals(cur.id);
-
-        TextView t = new TextView(act);
-        t.setText(existing == null ? "新建子智能体"
-                : (locked ? ("编辑：" + cur.name + "（提示词正文只读）") : ("编辑：" + cur.name)));
-        t.setTextColor(act.col(R.color.text));
-        t.setTextSize(15);
-        t.setTypeface(null, Typeface.BOLD);
-        root.addView(t);
-
-        root.addView(mkFieldLabel("名字"));
-        final EditText nameEd = mkEditor(cur.name, "比如：新闻搜索员", 1, false);
-        root.addView(nameEd);
-
-        root.addView(mkFieldLabel("用途"));
-        final EditText purposeEd = mkEditor(cur.purpose,
-                "比如：查最新的科技/财经新闻，只要最近三天的", 1, false);
-        root.addView(purposeEd);
-
-        root.addView(mkFieldLabel("服务商 / 模型"));
-        final String[] mo = {cur.model}, bo = {cur.baseUrl}, ko = {cur.apiKey};
-        final TextView modelBtn = mkSheetWideBtn("");
-        modelBtn.setBackgroundResource(R.drawable.bg_edit);
-        modelBtn.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-        final Runnable refreshModel = () -> modelBtn.setText(
-                notBlank(mo[0]) ? (mo[0] + "  ▾") : "选服务商和模型  ▾");
-        refreshModel.run();
-        modelBtn.setOnClickListener(v -> act.showAsstProviderModelPicker(mo, bo, ko, () -> {
-            refreshModel.run();
-        }));
-        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        mlp.setMargins(0, act.dp(3), 0, 0);
-        root.addView(modelBtn, mlp);
-
-        root.addView(mkFieldLabel("思考档位"));
-        final int[] lv = {cur.thinkLevel};
-        final TextView thinkPick = mkSheetWideBtn("");
-        thinkPick.setBackgroundResource(R.drawable.bg_edit);
-        thinkPick.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-        final Runnable refreshThink = () -> {
-            String cur0 = lv[0] >= 0
-                    ? ReasoningNegotiator.levelName(lv[0])
-                    : "跟服务商默认";
-            thinkPick.setText(cur0 + "  ▾");
-        };
-        refreshThink.run();
-        thinkPick.setOnClickListener(v -> {
-            String[] names = ReasoningNegotiator.levelNames();
-            String[] items = new String[names.length + 1];
-            String[] subs2 = new String[names.length + 1];
-            items[0] = "跟服务商默认";
-            subs2[0] = "不指定，由服务商决定怎么思考";
-            for (int i = 0; i < names.length; i++) {
-                items[i + 1] = names[i];
-                subs2[i + 1] = i == ReasoningNegotiator.LEVEL_OFF ? "不思考，最快最省"
-                        : (i == ReasoningNegotiator.LEVEL_MAX ? "Ultra：最深，最慢但最稳" : "越深越慢");
-            }
-            act.showStyledListPicker(thinkPick, "子智能体的思考档位", items, subs2,
-                    lv[0] < 0 ? 0 : lv[0] + 1, which -> {
-                        lv[0] = which == 0 ? -1 : which - 1;
-                        refreshThink.run();
-                    });
-        });
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tlp.setMargins(0, act.dp(3), 0, 0);
-        root.addView(thinkPick, tlp);
-
-        root.addView(mkFieldLabel("上下文（token）"));
-        final EditText ctxEd = new EditText(act);
-        ctxEd.setText(String.valueOf(cur.ctxTokens > 0 ? cur.ctxTokens : SubAgentRunner.DEFAULT_CTX_TOKENS));
-        ctxEd.setSelection(ctxEd.getText().length());
-        ctxEd.setHint(String.valueOf(SubAgentRunner.DEFAULT_CTX_TOKENS));
-        ctxEd.setHintTextColor(act.col(R.color.muted));
-        ctxEd.setTextColor(act.col(R.color.text));
-        ctxEd.setTextSize(13);
-        ctxEd.setBackgroundResource(R.drawable.bg_edit);
-        ctxEd.setPadding(act.dp(10), act.dp(7), act.dp(10), act.dp(7));
-        ctxEd.setSingleLine(true);
-        ctxEd.setInputType(InputType.TYPE_CLASS_NUMBER);
-        LinearLayout.LayoutParams clp2 = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        clp2.setMargins(0, act.dp(3), 0, 0);
-        root.addView(ctxEd, clp2);
-
-        root.addView(mkFieldLabel("工具权限"));
-        final List<String> toolSel = new ArrayList<>(cur.toolList());
-        if (toolSel.isEmpty()) toolSel.addAll(SubAgentStore.subList(SubAgentStore.DEFAULT_TOOLS));
-        final TextView toolBtn = mkSheetWideBtn("");
-        toolBtn.setBackgroundResource(R.drawable.bg_edit);
-        toolBtn.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-        toolBtn.setSingleLine(true);
-        toolBtn.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        final Runnable refreshTools = () -> toolBtn.setText(
-                toolSel.isEmpty() ? "没给工具  ▾" : (toolSel.size() + " 个：" + toolNamesShort(toolSel) + "  ▾"));
-        refreshTools.run();
-        toolBtn.setOnClickListener(v -> showToolPicker(toolSel, refreshTools));
-        LinearLayout.LayoutParams tpl = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tpl.setMargins(0, act.dp(3), 0, 0);
-        root.addView(toolBtn, tpl);
-
-        root.addView(mkFieldLabel(locked ? "提示词正文（代码内置 · 只读）" : "提示词"));
-
-        FrameLayout promptWrap = new FrameLayout(act);
-        final EditText promptEd = mkEditor(cur.prompt,
-                "比如：只找最近三天内的新闻；每条给出标题、发布时间、链接和一句话摘要；"
-                        + "找不到就直说，不要编。", 6, true);
-        promptEd.setPadding(act.dp(10), act.dp(7), act.dp(10), act.dp(30));
-        if (locked) {
-            // 只读正文用 TextView，不用 EditText：
-            // 禁用的 EditText 仍然会消费触摸（Android 的既定行为），手势传不到外面，
-            // 所以既滚不动它、也滚不动父容器。TextView + ScrollingMovementMethod 自己处理
-            // 拖动并滚动，高度固定，不牵扯任何外层容器。
-            TextView ro = new TextView(act);
-            ro.setText(cur.prompt == null ? "" : cur.prompt);
-            ro.setTextColor(act.col(R.color.text));
-            ro.setTextSize(13);
-            ro.setBackgroundResource(R.drawable.bg_edit);
-            ro.setPadding(act.dp(10), act.dp(7), act.dp(10), act.dp(30));
-            ro.setGravity(Gravity.TOP | Gravity.START);
-            ro.setVerticalScrollBarEnabled(true);
-            ro.setMovementMethod(new android.text.method.ScrollingMovementMethod());
-            // 0.12 屏高：再高就会把底部的保存/取消挤出可视区。
-            int roH = (int) (act.getResources().getDisplayMetrics().heightPixels * 0.12f);
-            promptWrap.addView(ro, new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, roH));
-        } else {
-            promptWrap.addView(promptEd, new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        }
-        final TextView promptExpand = new TextView(act);
-        promptExpand.setText(locked ? "⤢ 查看" : "⤢ 放大");
-        promptExpand.setTextSize(11);
-        promptExpand.setTextColor(act.col(R.color.accent));
-        promptExpand.setContentDescription(locked ? "查看全文" : "放大编辑");
-        promptExpand.setPadding(act.dp(6), act.dp(2), act.dp(6), act.dp(2));
-        promptExpand.setOnClickListener(v ->
-                showSubAgentPromptEditor(promptEd, locked, () -> { }));
-        FrameLayout.LayoutParams pelp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        pelp.gravity = Gravity.END | Gravity.BOTTOM;
-        pelp.setMargins(0, 0, act.dp(6), act.dp(4));
-        promptWrap.addView(promptExpand, pelp);
-        root.addView(promptWrap);
-
-        final EditText appendEd = mkEditor(cur.promptAppend, "", 2, true);
-        root.addView(mkFieldLabel("追加要求"));
-        root.addView(appendEd);
-
-        // 表单放进 ScrollView，保存/取消固定在底部 —— 内容多时不再把按钮挤出屏幕
-        // （用户 2026-10-19 报：子智能体编辑弹窗内容过多时底部两个按钮看不到字）。
-        // 圆角背景挪到 outer（含按钮行），root 只是纯表单内容。
-        root.setBackground(null);
-        root.setPadding(0, 0, 0, 0);
-        LinearLayout outer = new LinearLayout(act);
-        outer.setOrientation(LinearLayout.VERTICAL);
-        outer.setBackground(bg);
-        ScrollView formScroll = new ScrollView(act);
-        formScroll.setFillViewport(true);
-        formScroll.addView(root, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
-        scrollLp.setMargins(act.dp(16), act.dp(12), act.dp(16), 0);
-        outer.addView(formScroll, scrollLp);
-
-        LinearLayout row = new LinearLayout(act);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rlp.setMargins(act.dp(16), act.dp(10), act.dp(16), act.dp(10));
-        row.setLayoutParams(rlp);
-        TextView cancel = mkSheetBtn("取消");
-        cancel.setOnClickListener(v -> d.dismiss());
-        row.addView(cancel);
-        row.addView(new View(act), new LinearLayout.LayoutParams(0, 1, 1f));
-
-        TextView save = mkSheetBtn("保存");
-        save.setTextColor(act.col(R.color.onAccent));
-        save.setBackgroundResource(R.drawable.btn_primary);
-        save.setPadding(act.dp(18), act.dp(6), act.dp(18), act.dp(6));
-        row.addView(save);
-        outer.addView(row);
-
-        d.setContentView(outer);
-        if (d.getWindow() != null) {
-            d.getWindow().setBackgroundDrawable(new ColorDrawable(0));
-            WindowManager.LayoutParams lp = d.getWindow().getAttributes();
-            lp.width = act.dialogWidthPx(0.92F);
-            // 给死高度（屏高 0.88）：不再 WRAP_CONTENT —— 否则内容多时窗口比屏幕还高、按钮看不见。
-            lp.height = (int) (act.getResources().getDisplayMetrics().heightPixels * 0.88f);
-            d.getWindow().setAttributes(lp);
-        }
-        save.setOnClickListener(v -> {
-            String nm = nameEd.getText() == null ? "" : nameEd.getText().toString().trim();
-            if (nm.isEmpty()) { act.toast("先给它起个名字"); return; }
-            SubAgentStore.Sub other = SubAgentStore.byName(act, agentId, nm);
-            if (other != null && !other.id.equals(cur.id)) {
-                act.toast("已经有一个叫「" + nm + "」的了，换个名字");
-                return;
-            }
-            if (notBlank(mo[0]) && !notBlank(bo[0])) {
-                act.toast("这个模型没带服务商地址，重新选一次");
-                return;
-            }
-            cur.model = mo[0] == null ? "" : mo[0].trim();
-            cur.baseUrl = bo[0] == null ? "" : bo[0].trim();
-            cur.apiKey = ko[0] == null ? "" : ko[0].trim();
-            // 只有提示词正文例外：锁定态一律从代码取，表单里那份是只读镜像，
-            // 不读它 —— 万一有人绕过 UI 改了内存里的文本，保存也不会把它写下去。
-            cur.name = nm;
-            cur.purpose = purposeEd.getText() == null ? ""
-                    : purposeEd.getText().toString().trim();
-            cur.thinkLevel = lv[0];
-            cur.ctxTokens = parseCtx(ctxEd.getText() == null ? "" : ctxEd.getText().toString());
-            cur.setTools(toolSel);
-            cur.promptAppend = appendEd.getText() == null ? ""
-                    : appendEd.getText().toString().trim();
-            if (locked) {
-                cur.prompt = SubAgentStore.builtinScreenPrompt();
-                cur.promptCustom = false;
-            } else {
-                String newPrompt = promptEd.getText() == null ? ""
-                        : promptEd.getText().toString().trim();
-                if (newPrompt.isEmpty()) {
-                    cur.promptCustom = false;
-                } else if (!newPrompt.equals(cur.prompt == null ? "" : cur.prompt.trim())) {
-                    cur.promptCustom = true;
-                }
-                cur.prompt = newPrompt;
-            }
-            SubAgentStore.save(act, agentId, cur);
-            act.toast(notBlank(cur.model)
-                    ? (locked ? ("已保存「" + cur.name + "」（提示词正文没动）")
-                            : ("已保存：" + cur.name))
-                    : ("已保存 " + cur.name + "（还没选模型，它暂时不能干活）"));
-            d.dismiss();
-            if (onSaved != null) onSaved.run();
-        });
-        d.show();
-    }
-
-    void showSubAgentPromptEditor(final EditText target, final Runnable onDone) {
-        showSubAgentPromptEditor(target, false, onDone);
-    }
-
-    void showSubAgentPromptEditor(final EditText target, boolean readOnly,
-                                  final Runnable onDone) {
-        final Dialog fd = new Dialog(act, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
-        LinearLayout fr = new LinearLayout(act);
-        fr.setOrientation(LinearLayout.VERTICAL);
-        fr.setBackgroundColor(act.col(R.color.bg));
-        fr.setPadding(act.dp(16), act.dp(16), act.dp(16), act.dp(16));
-
-        LinearLayout head = new LinearLayout(act);
-        head.setGravity(Gravity.CENTER_VERTICAL);
-        TextView ht = new TextView(act);
-        ht.setText(readOnly ? "查看提示词（只读）" : "编辑提示词");
-        ht.setTextColor(act.col(R.color.text));
-        ht.setTextSize(17);
-        ht.setTypeface(null, Typeface.BOLD);
-        head.addView(ht, new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        final TextView cnt = new TextView(act);
-        cnt.setTextColor(act.col(R.color.muted));
-        cnt.setTextSize(12);
-        head.addView(cnt);
-        fr.addView(head);
-
-        final EditText big = new EditText(act);
-        big.setText(target.getText() == null ? "" : target.getText().toString());
-        big.setSelection(big.getText().length());
-        big.setHint(target.getHint() == null ? "" : target.getHint());
-        big.setBackgroundResource(R.drawable.bg_edit);
-        big.setPadding(act.dp(12), act.dp(12), act.dp(12), act.dp(12));
-        big.setTextColor(act.col(R.color.text));
-        big.setHintTextColor(act.col(R.color.muted));
-        big.setTextSize(14);
-        big.setGravity(Gravity.TOP | Gravity.START);
-        big.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
-                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        big.setVerticalScrollBarEnabled(true);
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
-        blp.setMargins(0, act.dp(10), 0, act.dp(10));
-        if (readOnly) {
-            // 只读展示不用 EditText：它被禁用后仍会吃掉手势。
-            // TextView 不消费触摸，套 ScrollView 由父容器滚 —— 这是标准做法。
-            TextView tv = new TextView(act);
-            tv.setText(big.getText() == null ? "" : big.getText().toString());
-            tv.setBackgroundResource(R.drawable.bg_edit);
-            tv.setPadding(act.dp(12), act.dp(12), act.dp(12), act.dp(12));
-            tv.setTextColor(act.col(R.color.text));
-            tv.setTextSize(14);
-            tv.setGravity(Gravity.TOP | Gravity.START);
-            tv.setLineSpacing(act.dp(2), 1f);
-            ScrollView vs = new ScrollView(act);
-            vs.addView(tv);
-            fr.addView(vs, blp);
-        } else {
-            fr.addView(big, blp);
-        }
-        cnt.setText(big.getText().length() + " 字");
-        big.addTextChangedListener(new android.text.TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
-            @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
-            @Override public void afterTextChanged(android.text.Editable s) {
-                cnt.setText(s.length() + " 字");
-            }
-        });
-
-        LinearLayout row = new LinearLayout(act);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        TextView cancel = mkSheetBtn("取消");
-        cancel.setOnClickListener(v -> fd.dismiss());
-        row.addView(cancel);
-        row.addView(new View(act), new LinearLayout.LayoutParams(0, 1, 1f));
-        TextView ok = mkSheetBtn(readOnly ? "关闭" : "完成");
-        ok.setTextColor(act.col(R.color.onAccent));
-        ok.setBackgroundResource(R.drawable.btn_primary);
-        ok.setPadding(act.dp(18), act.dp(6), act.dp(18), act.dp(6));
-        ok.setOnClickListener(v -> {
-            if (!readOnly) {
-                target.setText(big.getText() == null ? "" : big.getText().toString());
-                target.setSelection(target.getText().length());
-            }
-            fd.dismiss();
-            if (onDone != null) onDone.run();
-        });
-        row.addView(ok);
-        fr.addView(row);
-
-        fd.setContentView(fr);
-        if (fd.getWindow() != null) {
-            fd.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT);
-            fd.getWindow().setSoftInputMode(
-                    android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-        }
-        fd.show();
-    }
-    private void showToolPicker(final List<String> sel, final Runnable onDone) {
-        showToolPicker(sel, true, onDone);
-    }
-
-    private void showToolPicker(final List<String> sel, final boolean forSubAgent,
-                                final Runnable onDone) {
-        final Dialog d = new Dialog(act);
-        LinearLayout root = new LinearLayout(act);
-        root.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(act.col(R.color.surface));
-        bg.setCornerRadius(act.dp(18));
-        bg.setStroke(act.dp(1), act.col(R.color.border));
-        root.setBackground(bg);
-        root.setPadding(act.dp(14), act.dp(12), act.dp(14), act.dp(10));
-
-        TextView title = new TextView(act);
-        title.setText("工具授权");
-        title.setTextColor(act.col(R.color.text));
-        title.setTextSize(15);
-        title.setTypeface(null, Typeface.BOLD);
-        root.addView(title);
-
-        MaxHeightScrollView sc = new MaxHeightScrollView(act);
-        sc.setMaxHeightPx((int) (act.getResources().getDisplayMetrics().heightPixels * 0.52f));
-        LinearLayout list = new LinearLayout(act);
-        list.setOrientation(LinearLayout.VERTICAL);
-        sc.addView(list, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(sc, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        final List<android.widget.CheckBox> boxes = new ArrayList<>();
-        final List<String> shown = new ArrayList<>();
-        String lastGroup = null;
-        for (final String[] row : SubAgentRunner.TOOL_CATALOG) {
-            if (forSubAgent && SubAgentRunner.asstOnly(row[0])) continue;
-            if (!forSubAgent && SubAgentRunner.isMainChatOnly(row[0])) continue;
-            shown.add(row[0]);
-            if (!row[2].equals(lastGroup)) {
-                lastGroup = row[2];
-                TextView gl = new TextView(act);
-                gl.setText(lastGroup);
-                gl.setTextColor(act.col(R.color.accent));
-                gl.setTextSize(11);
-                gl.setTypeface(null, Typeface.BOLD);
-                gl.setPadding(act.dp(2), act.dp(10), 0, act.dp(4));
-                list.addView(gl);
-            }
-            LinearLayout card = new LinearLayout(act);
-            card.setOrientation(LinearLayout.HORIZONTAL);
-            card.setGravity(Gravity.CENTER_VERTICAL);
-            GradientDrawable cb = new GradientDrawable();
-            cb.setColor(act.col(R.color.bg));
-            cb.setCornerRadius(act.dp(10));
-            cb.setStroke(act.dp(1), sel.contains(row[0])
-                    ? act.col(R.color.accent) : act.col(R.color.border));
-            card.setBackground(cb);
-            card.setPadding(act.dp(10), act.dp(7), act.dp(10), act.dp(7));
-            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            cp.setMargins(0, 0, 0, act.dp(5));
-            card.setLayoutParams(cp);
-
-            final android.widget.CheckBox cbx = new android.widget.CheckBox(act);
-            cbx.setText(row[1]);
-            cbx.setTextColor(act.col(R.color.text));
-            cbx.setTextSize(12.5f);
-            cbx.setChecked(sel.contains(row[0]));
-            cbx.setLayoutParams(new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            boxes.add(cbx);
-
-            card.setOnClickListener(v -> cbx.setChecked(!cbx.isChecked()));
-            card.addView(cbx);
-            list.addView(card);
-        }
-
-        for (int i = 0; i < boxes.size(); i++) {
-            final android.widget.CheckBox cb = boxes.get(i);
-            final String name = shown.get(i);
-            final View parent = (View) cb.getParent();
-            Runnable sync = () -> {
-                GradientDrawable bg2 = new GradientDrawable();
-                bg2.setColor(act.col(R.color.bg));
-                bg2.setCornerRadius(act.dp(10));
-                bg2.setStroke(act.dp(1), sel.contains(name)
-                        ? act.col(R.color.accent) : act.col(R.color.border));
-                parent.setBackground(bg2);
-            };
-            cb.setOnCheckedChangeListener((b, checked) -> {
-                if (checked) {
-                    if (!sel.contains(name)) sel.add(name);
-                } else {
-                    sel.remove(name);
-                }
-                sync.run();
-            });
-        }
-
-        LinearLayout row = new LinearLayout(act);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rlp.setMargins(0, act.dp(10), 0, 0);
-        row.setLayoutParams(rlp);
-        TextView onlyWeb = mkSheetBtn("只要联网");
-        onlyWeb.setOnClickListener(v -> {
-            final List<String> web = SubAgentStore.subList(SubAgentStore.DEFAULT_TOOLS);
-            sel.clear();
-            for (int i = 0; i < boxes.size(); i++) {
-                boolean want = web.contains(shown.get(i));
-                if (boxes.get(i).isChecked() != want) boxes.get(i).setChecked(want);
-                else if (want) sel.add(shown.get(i));
-            }
-        });
-        row.addView(onlyWeb);
-        row.addView(new View(act), new LinearLayout.LayoutParams(0, 1, 1f));
-        TextView done = mkSheetBtn("完成");
-        done.setTextColor(act.col(R.color.onAccent));
-        done.setBackgroundResource(R.drawable.btn_primary);
-        done.setPadding(act.dp(18), act.dp(6), act.dp(18), act.dp(6));
-        done.setOnClickListener(v -> {
-            d.dismiss();
-            if (onDone != null) onDone.run();
-        });
-        row.addView(done);
-        root.addView(row);
-
-        d.setContentView(root);
-        if (d.getWindow() != null) {
-            d.getWindow().setBackgroundDrawable(new ColorDrawable(0));
-            WindowManager.LayoutParams lp = d.getWindow().getAttributes();
-            lp.width = act.dialogWidthPx(0.92F);
-            lp.height = WindowManager.LayoutParams.WRAP_CONTENT;
-            d.getWindow().setAttributes(lp);
-        }
-        d.show();
-    }
-
-    static String toolNamesShort(List<String> names) {
-        if (names == null || names.isEmpty()) return "";
-        StringBuilder sb = new StringBuilder();
-        int n = 0;
-        for (String name : names) {
-            if (n >= 3) { sb.append(" 等"); break; }
-            if (sb.length() > 0) sb.append("、");
-            sb.append(SubAgentRunner.toolLabel(name));
-            n++;
-        }
-        return sb.toString();
-    }
-
-    static int parseCtx(String raw) {
-        if (raw == null) return SubAgentRunner.DEFAULT_CTX_TOKENS;
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < raw.length(); i++) {
-            char c = raw.charAt(i);
-            if (c >= '0' && c <= '9') sb.append(c);
-        }
-        if (sb.length() == 0) return SubAgentRunner.DEFAULT_CTX_TOKENS;
-        if (sb.length() > 9) return 2000000;
-        try {
-            long v = Long.parseLong(sb.toString());
-            if (v <= 0) return SubAgentRunner.DEFAULT_CTX_TOKENS;
-            if (v > 2000000) return 2000000;
-            return (int) v;
-        } catch (Exception e) {
-            return SubAgentRunner.DEFAULT_CTX_TOKENS;
-        }
-    }
-
-    private TextView mkFieldLabel(String text) {
-        TextView v = new TextView(act);
-        v.setText(text);
-        v.setTextColor(act.col(R.color.muted));
-        v.setTextSize(11);
-        v.setPadding(0, act.dp(9), 0, act.dp(2));
-        return v;
-    }
-
-    private EditText mkEditor(String value, String hint, int minLines, boolean wrap) {
-        EditText e = new EditText(act);
-        e.setText(value == null ? "" : value);
-        e.setSelection(e.getText().length());
-        e.setHint(hint);
-        e.setHintTextColor(act.col(R.color.muted));
-        e.setTextColor(act.col(R.color.text));
-        e.setTextSize(13);
-        e.setBackgroundResource(R.drawable.bg_edit);
-        e.setPadding(act.dp(10), act.dp(7), act.dp(10), act.dp(7));
-        e.setMinLines(minLines);
-        if (wrap) {
-            e.setGravity(Gravity.TOP | Gravity.START);
-            e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
-                    | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-            e.setMaxLines(6);
-        } else {
-            e.setSingleLine(true);
-            e.setInputType(InputType.TYPE_CLASS_TEXT);
-        }
-        return e;
-    }
-
-    private void showSubAgentLog(final String agentId, final SubAgentStore.Sub s) {
-        final Dialog d = new Dialog(act);
-        LinearLayout root = new LinearLayout(act);
-        root.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(act.col(R.color.surface));
-        bg.setCornerRadius(act.dp(18));
-        bg.setStroke(act.dp(1), act.col(R.color.border));
-        root.setBackground(bg);
-        root.setPadding(act.dp(16), act.dp(12), act.dp(16), act.dp(10));
-
-        LinearLayout head = new LinearLayout(act);
-        head.setGravity(Gravity.CENTER_VERTICAL);
-        TextView t = new TextView(act);
-        t.setText("📒 " + s.name);
-        t.setTextColor(act.col(R.color.text));
-        t.setTextSize(15);
-        t.setTypeface(null, Typeface.BOLD);
-        t.setSingleLine(true);
-        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        head.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView clear = mkSheetBtn("清空");
-        clear.setTextColor(act.col(R.color.danger));
-        clear.setOnClickListener(v -> act.showStyledConfirm("清空记录",
-                "「" + s.name + "」的全部任务记录会被删掉，不可恢复。", "清空", true, () -> {
-                    SubAgentLog.clear(act, s.id);
-                    act.toast("已清空");
-                    d.dismiss();
-                    showSubAgentLog(agentId, s);
-                }));
-        head.addView(clear);
-        root.addView(head);
-
-        final LinearLayout listBox = new LinearLayout(act);
-        listBox.setOrientation(LinearLayout.VERTICAL);
-        MaxHeightScrollView sc = new MaxHeightScrollView(act);
-        sc.setMaxHeightPx((int) (act.getResources().getDisplayMetrics().heightPixels * 0.68f)
-                - act.dp(150));
-        sc.addView(listBox);
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        slp.setMargins(0, act.dp(8), 0, 0);
-        root.addView(sc, slp);
-
-        buildSubAgentLog(listBox, s);
-
-        LinearLayout row = new LinearLayout(act);
-        row.setGravity(Gravity.END);
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rlp.setMargins(0, act.dp(8), 0, 0);
-        row.setLayoutParams(rlp);
-        TextView close = mkSheetBtn("关闭");
-        close.setTextColor(act.col(R.color.muted));
-        close.setBackgroundResource(R.drawable.btn_ghost);
-        close.setOnClickListener(v -> d.dismiss());
-        row.addView(close);
-        root.addView(row);
-
-        d.setContentView(root);
-        if (d.getWindow() != null) {
-            d.getWindow().setBackgroundDrawable(new ColorDrawable(0));
-            WindowManager.LayoutParams lp = d.getWindow().getAttributes();
-            lp.width = act.dialogWidthPx(0.92F);
-            lp.height = WindowManager.LayoutParams.WRAP_CONTENT;
-            d.getWindow().setAttributes(lp);
-        }
-        d.show();
-    }
-
-    private void buildSubAgentLog(LinearLayout list, SubAgentStore.Sub s) {
-        list.removeAllViews();
-        List<SubAgentLog.Run> runs = SubAgentLog.list(act, s.id);
-        if (runs.isEmpty()) {
-            TextView empty = new TextView(act);
-            empty.setText("还没有");
-            empty.setTextColor(act.col(R.color.faint));
-            empty.setTextSize(12);
-            empty.setPadding(act.dp(4), act.dp(6), act.dp(4), act.dp(10));
-            list.addView(empty);
-            return;
-        }
-        for (SubAgentLog.Run r : runs) {
-            LinearLayout card = new LinearLayout(act);
-            card.setOrientation(LinearLayout.VERTICAL);
-            GradientDrawable cb = new GradientDrawable();
-            cb.setColor(act.col(R.color.bg));
-            cb.setCornerRadius(act.dp(12));
-            cb.setStroke(act.dp(1), r.ok() ? act.col(R.color.border) : act.col(R.color.danger));
-            card.setBackground(cb);
-            card.setPadding(act.dp(10), act.dp(8), act.dp(10), act.dp(8));
-            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            cp.setMargins(0, 0, 0, act.dp(6));
-            card.setLayoutParams(cp);
-
-            LinearLayout head = new LinearLayout(act);
-            head.setGravity(Gravity.CENTER_VERTICAL);
-
-            final TextView arrow = new TextView(act);
-            arrow.setText("▸");
-            arrow.setTextColor(act.col(R.color.muted));
-            arrow.setTextSize(11);
-            arrow.setPadding(0, 0, act.dp(5), 0);
-            head.addView(arrow);
-
-            String mark = "ok".equals(r.outcome) ? "✅" : ("part".equals(r.outcome) ? "⚠️" : "❌");
-            TextView title = new TextView(act);
-            title.setText(mark + " " + briefText(r.task, 30));
-            title.setTextColor(act.col(R.color.text));
-            title.setTextSize(12);
-            title.setTypeface(null, Typeface.BOLD);
-            title.setSingleLine(true);
-            title.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            head.addView(title, new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-            TextView when = new TextView(act);
-            when.setText(SubAgentLog.fmtTime(r.at)
-                    + (SubAgentLog.fmtCost(r.costMs).isEmpty() ? "" : " · " + SubAgentLog.fmtCost(r.costMs)));
-            when.setTextColor(act.col(R.color.faint));
-            when.setTextSize(10);
-            when.setPadding(act.dp(6), 0, 0, 0);
-            head.addView(when);
-            card.addView(head);
-
-            final LinearLayout detail = new LinearLayout(act);
-            detail.setOrientation(LinearLayout.VERTICAL);
-            detail.setVisibility(View.GONE);
-
-            TextView taskLine = logLine("委托方", callerName(r.caller));
-            detail.addView(taskLine);
-            detail.addView(logLine("任务", r.task));
-            detail.addView(logLine("结果", "ok".equals(r.outcome) ? "成功"
-                    : ("part".equals(r.outcome) ? "部分完成" : "失败")));
-            if (notBlank(r.summary)) detail.addView(logLine("交付", r.summary));
-            for (int i = 0; i < r.steps.size(); i++) {
-                SubAgentLog.Node n = r.steps.get(i);
-                detail.addView(logLine("节点 " + (i + 1) + " · " + SubAgentLog.typeName(n.type),
-                        joinNonBlank(n.judge, n.action, n.result, n.remark)));
-            }
-            if (notBlank(r.lesson)) detail.addView(logLine("教训", r.lesson));
-            card.addView(detail);
-
-            card.setOnClickListener(v -> {
-                boolean open = detail.getVisibility() != View.VISIBLE;
-                detail.setVisibility(open ? View.VISIBLE : View.GONE);
-                arrow.setText(open ? "▾" : "▸");
-            });
-
-            list.addView(card);
-        }
-    }
-
-    private TextView logLine(String label, String body) {
-        TextView v = new TextView(act);
-        v.setText(label + "：" + (body == null ? "" : body));
-        v.setTextColor(act.col(R.color.muted));
-        v.setTextSize(11);
-        v.setPadding(act.dp(14), act.dp(3), 0, 0);
-        v.setLineSpacing(act.dp(2), 1f);
-        return v;
-    }
-
-    private String callerName(String id) {
-        if (id == null || id.trim().isEmpty()) return "（未知）";
-        for (String[] a : AGENTS) if (a[0].equals(id)) return a[1];
-        return id;
-    }
-
-    private static String joinNonBlank(String... parts) {
-        StringBuilder sb = new StringBuilder();
-        for (String p : parts) {
-            if (p == null || p.trim().isEmpty()) continue;
-            if (sb.length() > 0) sb.append(" · ");
-            sb.append(p.trim());
-        }
-        return sb.toString();
-    }
-
-    private static String briefText(String s, int max) {
-        if (s == null) return "";
-        String t = s.replace('\n', ' ').trim();
-        return t.length() <= max ? t : t.substring(0, max) + "…";
     }
 
     public void show() { dlg.show(); }

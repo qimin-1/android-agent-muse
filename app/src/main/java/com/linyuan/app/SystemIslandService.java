@@ -1,5 +1,8 @@
 package com.linyuan.app;
 
+import com.linyuan.app.assistant.SubAgentRunner;
+
+import com.linyuan.app.ui.BrowserIslandView;
 import android.content.Context;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
@@ -83,12 +86,7 @@ public class SystemIslandService {
     }
 
     public boolean attach() {
-        if (attached && island != null) {
-
-            if (island.isAttachedToWindow()) return true;
-            android.util.Log.w("VC_ISLAND", "岛窗口已不在屏幕上，清理后重挂");
-            detach();
-        }
+        if (isAlreadyOnScreen()) return true;
         if (!canDrawOverlays()) return false;
         if (Looper.myLooper() != Looper.getMainLooper()) {
 
@@ -96,85 +94,128 @@ public class SystemIslandService {
             return false;
         }
         try {
-            int type = overlayType();
-            android.util.Log.i("VC_ISLAND", "开始挂载：类型=" + type);
-
-            Context winCtx;
-            AssistantAccessibilityService acc = AssistantAccessibilityService.instance();
-            if (type == WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY && acc != null) {
-                winCtx = acc;
-            } else {
-                winCtx = appCtx;
-            }
-            wm = (WindowManager) winCtx.getSystemService(Context.WINDOW_SERVICE);
-            if (wm == null) return false;
-            island = new BrowserIslandView(winCtx);
-
-            island.setDetachCallback(() -> {
-                if (Looper.myLooper() == Looper.getMainLooper()) reattachSoon.run();
-                else ui.post(reattachSoon);
-            });
-
-            int[] hole = cameraHoleRect(appCtx);
-            int holeH = hole != null ? (hole[3] - hole[1]) : 0;
-            int capH = holeH > 0
-                    ? holeH + dp(CAPSULE_PAD_Y_DP) * 2
-                    : Math.max(dp(CAPSULE_MIN_H_DP), cutoutBottom(appCtx) / 2);
-            capH = Math.min(capH, dp(CAPSULE_MAX_H_DP));
-
-            int y = 0;
-            int camCy = cameraHoleCenterY(appCtx);
-            if (camCy > 0) {
-                y = Math.max(0, camCy - capH / 2);
-                android.util.Log.i("VC_ISLAND", "摄像头开孔圆心 y=" + camCy + "px、孔高 " + holeH
-                        + "px → 胶囊高 " + capH + "px，窗口 y=" + y + "px");
-            } else {
-                android.util.Log.i("VC_ISLAND", "拿不到开孔圆心，胶囊顶格显示（y=0）");
-            }
-
-            lp = new WindowManager.LayoutParams(
-                    WindowManager.LayoutParams.WRAP_CONTENT,
-                    capH,
-                    type,
-
-                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                            | (touchableMode ? 0 : WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)
-                            | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
-                            | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-                    PixelFormat.TRANSLUCENT);
-            lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-            lp.x = 0;
-            lp.y = y;
-
-            if (Build.VERSION.SDK_INT >= 30) {
-                try { lp.setFitInsetsTypes(0); } catch (Throwable ignored) { }
-            }
-            wm.addView(island, lp);
-            attached = true;
-
-            Rect cr = cutoutRect(appCtx);
-            if (cr != null && cr.width() > 0) {
-                int gapW = cr.width() + dp(GAP_SIDE_MARGIN_DP) * 2;
-                int[] lobes = lobeWidths(gapW);
-                island.enableCameraGap(gapW, lobes[0], lobes[1], lobes[2]);
-                alignGapToCutout(cr, gapW, lobes);
-                android.util.Log.i("VC_ISLAND", "按挖孔开缝：孔宽 " + cr.width()
-                        + "px → 缝宽 " + gapW + "px，瓣宽 桌面" + lobes[0]
-                        + "/通话待命" + lobes[1] + "/干活" + lobes[2] + "px");
-            } else {
-
-                android.util.Log.i("VC_ISLAND", "没有挖孔几何，灵动岛按整块胶囊显示");
-            }
-            android.util.Log.i("VC_ISLAND", "系统灵动岛已挂载：胶囊高 " + capH + "px（孔高 "
-                    + holeH + "px + 上下各 " + dp(CAPSULE_PAD_Y_DP) + "px），窗口 y=" + y + "px"
-                    + "，类型=纯显示浮窗(不吃触摸)");
-            return true;
+            return mountIsland();
         } catch (Throwable t) {
             android.util.Log.w("VC_ISLAND", "挂载失败: " + t);
             island = null;
             lp = null;
             attached = false;
             return false;
+        }
+    }
+
+    private boolean isAlreadyOnScreen() {
+        if (!(attached && island != null)) return false;
+        if (island.isAttachedToWindow()) return true;
+        android.util.Log.w("VC_ISLAND", "岛窗口已不在屏幕上，清理后重挂");
+        detach();
+        return false;
+    }
+
+    private boolean mountIsland() {
+        int type = overlayType();
+        android.util.Log.i("VC_ISLAND", "开始挂载：类型=" + type);
+
+        Context winCtx = resolveWindowContext(type);
+        wm = (WindowManager) winCtx.getSystemService(Context.WINDOW_SERVICE);
+        if (wm == null) return false;
+        island = new BrowserIslandView(winCtx);
+
+        wireDetachCallback();
+
+        int[] capsule = measureCapsule();
+        int capH = capsule[0];
+        int holeH = capsule[1];
+        int y = capsuleWindowY(capH, holeH);
+
+        lp = buildIslandParams(type, capH, y);
+
+        wm.addView(island, lp);
+        attached = true;
+
+        applyCameraGap();
+
+        android.util.Log.i("VC_ISLAND", "系统灵动岛已挂载：胶囊高 " + capH + "px（孔高 "
+                + holeH + "px + 上下各 " + dp(CAPSULE_PAD_Y_DP) + "px），窗口 y=" + y + "px"
+                + "，类型=纯显示浮窗(不吃触摸)");
+        return true;
+    }
+
+    private Context resolveWindowContext(int type) {
+        Context winCtx;
+        AssistantAccessibilityService acc = AssistantAccessibilityService.instance();
+        if (type == WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY && acc != null) {
+            winCtx = acc;
+        } else {
+            winCtx = appCtx;
+        }
+        return winCtx;
+    }
+
+    private void wireDetachCallback() {
+        island.setDetachCallback(() -> {
+            if (Looper.myLooper() == Looper.getMainLooper()) reattachSoon.run();
+            else ui.post(reattachSoon);
+        });
+    }
+
+    private int[] measureCapsule() {
+        int[] hole = cameraHoleRect(appCtx);
+        int holeH = hole != null ? (hole[3] - hole[1]) : 0;
+        int capH = holeH > 0
+                ? holeH + dp(CAPSULE_PAD_Y_DP) * 2
+                : Math.max(dp(CAPSULE_MIN_H_DP), cutoutBottom(appCtx) / 2);
+        capH = Math.min(capH, dp(CAPSULE_MAX_H_DP));
+        return new int[]{capH, holeH};
+    }
+
+    private int capsuleWindowY(int capH, int holeH) {
+        int y = 0;
+        int camCy = cameraHoleCenterY(appCtx);
+        if (camCy > 0) {
+            y = Math.max(0, camCy - capH / 2);
+            android.util.Log.i("VC_ISLAND", "摄像头开孔圆心 y=" + camCy + "px、孔高 " + holeH
+                    + "px → 胶囊高 " + capH + "px，窗口 y=" + y + "px");
+        } else {
+            android.util.Log.i("VC_ISLAND", "拿不到开孔圆心，胶囊顶格显示（y=0）");
+        }
+        return y;
+    }
+
+    private WindowManager.LayoutParams buildIslandParams(int type, int capH, int y) {
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                capH,
+                type,
+
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                        | (touchableMode ? 0 : WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)
+                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                        | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                PixelFormat.TRANSLUCENT);
+        lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+        lp.x = 0;
+        lp.y = y;
+
+        if (Build.VERSION.SDK_INT >= 30) {
+            try { lp.setFitInsetsTypes(0); } catch (Throwable ignored) { }
+        }
+        return lp;
+    }
+
+    private void applyCameraGap() {
+        Rect cr = cutoutRect(appCtx);
+        if (cr != null && cr.width() > 0) {
+            int gapW = cr.width() + dp(GAP_SIDE_MARGIN_DP) * 2;
+            int[] lobes = lobeWidths(gapW);
+            island.enableCameraGap(gapW, lobes[0], lobes[1], lobes[2]);
+            alignGapToCutout(cr, gapW, lobes);
+            android.util.Log.i("VC_ISLAND", "按挖孔开缝：孔宽 " + cr.width()
+                    + "px → 缝宽 " + gapW + "px，瓣宽 桌面" + lobes[0]
+                    + "/通话待命" + lobes[1] + "/干活" + lobes[2] + "px");
+        } else {
+
+            android.util.Log.i("VC_ISLAND", "没有挖孔几何，灵动岛按整块胶囊显示");
         }
     }
 
