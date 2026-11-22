@@ -3753,7 +3753,7 @@ public class GroupChatManager {
    private void pickProviderForRole(EditText baseEt, EditText keyEt, EditText modelEt) {
       List<AppDatabase.GmProvider> providers = this.db.listGmProviders();
       if (providers.isEmpty()) {
-         this.showToast("还没有服务商，先去「\ud83c\udfe2 服务商」添加");
+         this.showToast(GmProviderPickText.noProviders());
       } else {
          String[] names = new String[providers.size()];
          String[] subs = new String[providers.size()];
@@ -3761,10 +3761,10 @@ public class GroupChatManager {
          for(int i = 0; i < providers.size(); ++i) {
             AppDatabase.GmProvider p = (AppDatabase.GmProvider)providers.get(i);
             names[i] = p.name;
-            subs[i] = p.baseUrl + " · " + p.modelList().size() + " 个模型";
+            subs[i] = GmProviderPickText.providerSubtitle(p.baseUrl, p.modelList().size());
          }
 
-         this.showStyledListPicker((View)null, "切换服务商", names, subs, -1, (which) -> {
+         this.showStyledListPicker((View)null, GmProviderPickText.pickerTitle(), names, subs, -1, (which) -> {
             AppDatabase.GmProvider p = (AppDatabase.GmProvider)providers.get(which);
             baseEt.setText(p.baseUrl);
             keyEt.setText(p.apiKey == null ? "" : p.apiKey);
@@ -3781,7 +3781,7 @@ public class GroupChatManager {
    private void pickModelForRole(AppDatabase.GmProvider p, EditText modelEt) {
       List<String> models = p.modelList();
       if (models.isEmpty()) {
-         this.showToast("该服务商还没保存模型，可手动填写");
+         this.showToast(GmProviderPickText.noModels());
       } else {
          String[] arr = (String[])models.toArray(new String[0]);
          String[] subs = new String[arr.length];
@@ -3790,7 +3790,7 @@ public class GroupChatManager {
             subs[i] = "";
          }
 
-         this.showStyledListPicker((View)null, "选择模型（" + p.name + "）", arr, subs, -1, (which) -> modelEt.setText(arr[which]));
+         this.showStyledListPicker((View)null, GmProviderPickText.modelPickerTitle(p.name), arr, subs, -1, (which) -> modelEt.setText(arr[which]));
       }
    }
 

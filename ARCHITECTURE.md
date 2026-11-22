@@ -330,6 +330,10 @@ MainActivity（应用壳，9,327 行；工具执行已拆到 tools/，提示词�
 
 `GroupChatManager` 的七段轮末/回席文案收进 `GmRoundText`：`resumeSkipped(count, nextRound)`、`roundSummary(round, confirmed, active)`、`inquirySummary(questions, urgent)`（紧急提问后缀按需）、`done(active)`、`doneByDefault(confirmed, active, notConfirmedCount, namesJoined)`、`allSilent(notConfirmedJoined)`（null 表示没有未确认名单）、`pulledBack(puller, target, reason)`（null/空白原因收「。」，否则冒号 + trim 后原因）。七处调用点改为委托，`GroupChatManager` 4,398 → 4,393 行；新增 `GmRoundTextTest` 11 个行为用例与 `GmRoundTextStructureTest` 2 个结构用例；公开树 387 类 / 2,627 → 389 类 / 2,640，0 失败。
 
+### 4.46 第 394 轮：服务商/模型选择器文案外提到 `GmProviderPickText`
+
+`GroupChatManager.pickProviderForRole` / `pickModelForRole` 的五段文案收进 `GmProviderPickText`：`noProviders()`（还没有服务商，先去「🏢 服务商」添加）、`pickerTitle()`（切换服务商）、`providerSubtitle(baseUrl, modelCount)`（保留原 ASCII「 · 」分隔；baseUrl 为 null 时仍按字符串拼成 "null"，行为不变）、`noModels()`（该服务商还没保存模型，可手动填写）、`modelPickerTitle(providerName)`（选择模型（名字））。五处调用点改为委托，`GroupChatManager` 行数保持 4,393（纯字面量替换）；新增 `GmProviderPickTextTest` 8 个行为用例与 `GmProviderPickTextStructureTest` 2 个结构用例；公开树 389 类 / 2,640 → 391 类 / 2,650，0 失败。
+
 ## 5. 不能碰的边界（重构时强制执行）
 
 1. **applicationId / namespace / 数据库 schema / 权限声明 / 现有组件的完整类名**，不改。
@@ -433,7 +437,7 @@ com.linyuan.app
 ## 8. 行为基线与测试
 
 - **行为基线**：单测、`docs/REGRESSION.md` 与 git 历史共同约束；内部开发日志 `CHANGELOG_DEV.md` 不随公开树分发。改行为前先查相关测试与历史。
-- **当前全量单测**：389 个测试类 / 2,640 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
+- **当前全量单测**：391 个测试类 / 2,650 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
 - **能脱离 Android 跑的工具逻辑，要直接跑真逻辑而不是只看结构**：`org.json` 是测试依赖、`AssistTimerStore.norm` 这类是纯函数，把私有方法用反射拉出来就能在 JVM 里喂真实输入（第 164 轮 `parseSelfTimes` 的 7 个用例就是反射 + 真 JSON 跑出来的）。
 - 注释密度不均：MainActivity 约 352 行、AppDatabase 210、SubAgentRunner 65、AssistantPanel 61、TaskPanel 1、MemoryPanel 16、SubAgentManagerPanel 14；而 GroupChatManager 只有 1 行、AmapMapPanel 1 行、PhoneAwareness 只在新拆的 promptBlock 分段方法上有 13 行。**不要假设注释覆盖了所有边界。**
 - 每个重构 PR 至少：`./gradlew :app:assembleDebug` 通过 + 受影响路径的真机冒烟；没测到的部分要在 PR 里写明。
