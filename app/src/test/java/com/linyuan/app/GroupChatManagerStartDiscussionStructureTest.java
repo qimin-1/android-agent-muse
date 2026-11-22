@@ -175,7 +175,7 @@ public class GroupChatManagerStartDiscussionStructureTest {
     public void threadRunsTheLoopAndHandsCrashesOff() {
         String b = bodyText(SIG_THREAD);
         assertTrue(b.contains("this.bgExecute(this.discussExecutor, () -> {"));
-        assertTrue(b.contains("讨论线程启动 room="));
+        assertTrue(b.contains("GmRunLog.threadStarted(roomId, this.discussPoolStat())"));
         assertTrue(b.contains("try {"));
         assertTrue(b.contains("this.runDiscussionLoop(roomId, run);"));
         assertTrue(b.contains("} catch (Throwable t) {"));
@@ -185,7 +185,7 @@ public class GroupChatManagerStartDiscussionStructureTest {
     @Test
     public void crashTearsDownEverything() {
         String b = bodyText(SIG_CRASH);
-        assertTrue(b.contains("讨论线程异常退出 room="));
+        assertTrue(b.contains("GmRunLog.threadDied(roomId, t)"));
         assertTrue(b.contains("try { this.roomRuns.remove(roomId); } catch (Throwable ignored) { }"));
         assertTrue(b.contains("try { this.endBgWork(\"discuss\"); } catch (Throwable ignored) { }"));
         assertTrue(b.contains("if (this.runningRoomId == roomId) {"));

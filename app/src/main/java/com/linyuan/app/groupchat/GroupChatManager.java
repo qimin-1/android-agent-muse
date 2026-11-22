@@ -211,11 +211,11 @@ public class GroupChatManager {
          }
 
          this.discussWakeLock.acquire(6 * 3600_000L);
-         android.util.Log.i("VC_GM", "已申请唤醒锁（熄屏后讨论继续）");
+         android.util.Log.i("VC_GM", GmRunLog.wakeAcquired());
 
          GroupDiscussService.start(this.activity.getApplicationContext());
       } catch (Exception e) {
-         android.util.Log.w("VC_GM", "申请唤醒锁失败: " + e.getMessage());
+         android.util.Log.w("VC_GM", GmRunLog.wakeAcquireFailed(e.getMessage()));
       }
    }
 
@@ -244,12 +244,12 @@ public class GroupChatManager {
       try {
          if (this.discussWakeLock != null && this.discussWakeLock.isHeld()) {
             this.discussWakeLock.release();
-            android.util.Log.i("VC_GM", "已释放唤醒锁");
+            android.util.Log.i("VC_GM", GmRunLog.wakeReleased());
          }
 
          GroupDiscussService.stop(this.activity.getApplicationContext());
       } catch (Exception e) {
-         android.util.Log.w("VC_GM", "释放唤醒锁失败: " + e.getMessage());
+         android.util.Log.w("VC_GM", GmRunLog.wakeReleaseFailed(e.getMessage()));
       }
    }
 
@@ -2336,7 +2336,7 @@ public class GroupChatManager {
    private void startDiscussionThread(long roomId, final RoomRun run) {
       this.bgExecute(this.discussExecutor, () -> {
 
-         android.util.Log.i("VC_GM", "讨论线程启动 room=" + roomId + " | " + this.discussPoolStat());
+         android.util.Log.i("VC_GM", GmRunLog.threadStarted(roomId, this.discussPoolStat()));
          try {
             this.runDiscussionLoop(roomId, run);
          } catch (Throwable t) {
@@ -2347,7 +2347,7 @@ public class GroupChatManager {
 
    /** 线程崩溃收尾：摘运行态、关后台工作、复位前台标志与阻塞时间、插系统消息。 */
    private void handleDiscussionCrash(long roomId, Throwable t) {
-      android.util.Log.w("VC_GM", "讨论线程异常退出 room=" + roomId + " : " + t);
+      android.util.Log.w("VC_GM", GmRunLog.threadDied(roomId, t));
 
       try { this.roomRuns.remove(roomId); } catch (Throwable ignored) { }
       if (this.roomRuns.isEmpty()) {
@@ -3445,14 +3445,12 @@ public class GroupChatManager {
       try {
          if (this.discussExecutor instanceof java.util.concurrent.ThreadPoolExecutor) {
             java.util.concurrent.ThreadPoolExecutor t = (java.util.concurrent.ThreadPoolExecutor) this.discussExecutor;
-            return "讨论池 active=" + t.getActiveCount() + "/" + t.getMaximumPoolSize()
-                    + " queued=" + t.getQueue().size()
-                    + " | 后台池 active=" + ((java.util.concurrent.ThreadPoolExecutor) this.executor).getActiveCount()
-                    + "/" + ((java.util.concurrent.ThreadPoolExecutor) this.executor).getMaximumPoolSize()
-                    + " | 在跑房间=" + this.roomRuns.size();
+            java.util.concurrent.ThreadPoolExecutor b = (java.util.concurrent.ThreadPoolExecutor) this.executor;
+            return GmRunLog.poolStat(t.getActiveCount(), t.getMaximumPoolSize(), t.getQueue().size(),
+                    b.getActiveCount(), b.getMaximumPoolSize(), this.roomRuns.size());
          }
       } catch (Exception ignored) { }
-      return "讨论池状态不可用";
+      return GmRunLog.poolUnavailable();
    }
 
    private void showRoleLibraryPicker() { roles().showRoleLibraryPicker(); }
