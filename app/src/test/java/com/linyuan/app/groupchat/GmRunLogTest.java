@@ -69,6 +69,28 @@ public class GmRunLogTest {
     }
 
     @Test
+    public void peripheralFailuresKeepPrefixes() {
+        assertEquals("补档用户信息库失败: boom", GmRunLog.archiveBackfillFailed("boom"));
+        assertEquals("询问稿提醒失败: boom", GmRunLog.inquiryReminderFailed("boom"));
+        assertEquals("失败通知发送异常: boom", GmRunLog.failureNotifyFailed("boom"));
+        assertEquals("反馈通知发送异常: boom", GmRunLog.feedbackNotifyFailed("boom"));
+        assertEquals("讨论结束通知失败: boom", GmRunLog.endNotifyFailed("boom"));
+    }
+
+    @Test
+    public void assetsPromptMissingCarriesNameAndFile() {
+        assertEquals("读不到角色「架构师」的 assets 提示词: prompts/a.md",
+                GmRunLog.assetsPromptMissing("架构师", "prompts/a.md"));
+    }
+
+    @Test
+    public void phantomFamily() {
+        assertEquals("假完成复检命中（说了但没存）：正文说做了，库里没有对应记录",
+                GmRunLog.phantomHit("说了但没存"));
+        assertEquals("假完成复检失败（保留原回答）: boom", GmRunLog.phantomCheckFailed("boom"));
+    }
+
+    @Test
     public void adminDecisionLogs() {
         assertEquals("管理员/用户已批准重试「架构师」，重新发起请求",
                 GmRunLog.adminApprovedRetry("架构师"));

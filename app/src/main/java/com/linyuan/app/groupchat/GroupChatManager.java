@@ -573,7 +573,7 @@ public class GroupChatManager {
          try {
             this.db.backfillGmQaArchiveFromInquiries();
          } catch (Exception e) {
-            android.util.Log.w("VC_GM", "补档用户信息库失败: " + e.getMessage());
+            android.util.Log.w("VC_GM", GmRunLog.archiveBackfillFailed(e.getMessage()));
          }
       });
    }
@@ -1047,7 +1047,7 @@ public class GroupChatManager {
                  this.activity.getApplicationContext(), roomId + 100, t,
                  GmShellText.inquiryBody(count));
       } catch (Exception e) {
-         android.util.Log.w("VC_GM", "询问稿提醒失败: " + e.getMessage());
+         android.util.Log.w("VC_GM", GmRunLog.inquiryReminderFailed(e.getMessage()));
       }
    }
 
@@ -1083,7 +1083,7 @@ public class GroupChatManager {
       String file = promptOrAsset.substring("@@ASSET:".length()).trim();
       String body = this.readAssetPrompt(file, null);
       if (body == null || body.trim().isEmpty()) {
-         android.util.Log.w("VC_GM", "读不到角色「" + nm + "」的 assets 提示词: " + file);
+         android.util.Log.w("VC_GM", GmRunLog.assetsPromptMissing(nm, file));
          return desc == null ? "" : desc;
       }
       return body;
@@ -1264,7 +1264,7 @@ public class GroupChatManager {
          String answer = res.content.trim();
          String what = this.phantomClaim(answer, res.toolLog, roomId);
          if (what == null) return res;
-         android.util.Log.i("VC_GM", "假完成复检命中（" + what + "）：正文说做了，库里没有对应记录");
+         android.util.Log.i("VC_GM", GmRunLog.phantomHit(what));
          List<AppDatabase.MessageItem> h2 = new ArrayList<>(history);
          h2.add(new AppDatabase.MessageItem(0L, "ai", answer, null, System.currentTimeMillis()));
          String fix = GmPhantomClaim.repairPrompt(what);
@@ -1278,7 +1278,7 @@ public class GroupChatManager {
             return res2;
          }
       } catch (Exception e) {
-         android.util.Log.w("VC_GM", "假完成复检失败（保留原回答）: " + e.getMessage());
+         android.util.Log.w("VC_GM", GmRunLog.phantomCheckFailed(e.getMessage()));
       }
       return res;
    }
@@ -2706,7 +2706,7 @@ public class GroupChatManager {
                  GmShellText.roomTitle(roomForMsg == null ? null : roomForMsg.title),
                  failRole, GmNotifyText.failureBody(failWhy, cardTip));
       } catch (Exception ne) {
-         android.util.Log.w("VC_GM", "失败通知发送异常: " + ne.getMessage());
+         android.util.Log.w("VC_GM", GmRunLog.failureNotifyFailed(ne.getMessage()));
       }
    }
 
@@ -2856,7 +2856,7 @@ public class GroupChatManager {
                  GmNotifyText.feedbackRole(mem.name, fbCount),
                  GmNotifyText.feedbackBody(fbFirst));
       } catch (Exception ne) {
-         android.util.Log.w("VC_GM", "反馈通知发送异常: " + ne.getMessage());
+         android.util.Log.w("VC_GM", GmRunLog.feedbackNotifyFailed(ne.getMessage()));
       }
    }
 
@@ -3279,7 +3279,7 @@ public class GroupChatManager {
                        this.activity.getApplicationContext(), roomId, t, "讨论已结束，回来看结论");
             }
          } catch (Exception e) {
-            android.util.Log.w("VC_GM", "讨论结束通知失败: " + e.getMessage());
+            android.util.Log.w("VC_GM", GmRunLog.endNotifyFailed(e.getMessage()));
          }
       }
       this.ui.post(() -> {

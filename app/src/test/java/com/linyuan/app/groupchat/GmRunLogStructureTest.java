@@ -42,6 +42,14 @@ public class GmRunLogStructureTest {
         assertTrue(src.contains("GmRunLog.adminApprovedRetry(cur.name)"));
         assertTrue(src.contains("GmRunLog.takeoverExhausted(cur.name, takeoverCount)"));
         assertTrue(src.contains("GmRunLog.skipUnapproved(cur.name)"));
+        assertTrue(src.contains("GmRunLog.archiveBackfillFailed(e.getMessage())"));
+        assertTrue(src.contains("GmRunLog.inquiryReminderFailed(e.getMessage())"));
+        assertTrue(src.contains("GmRunLog.assetsPromptMissing(nm, file)"));
+        assertTrue(src.contains("GmRunLog.phantomHit(what)"));
+        assertTrue(src.contains("GmRunLog.phantomCheckFailed(e.getMessage())"));
+        assertTrue(src.contains("GmRunLog.failureNotifyFailed(ne.getMessage())"));
+        assertTrue(src.contains("GmRunLog.feedbackNotifyFailed(ne.getMessage())"));
+        assertTrue(src.contains("GmRunLog.endNotifyFailed(e.getMessage())"));
         assertFalse(src.contains("\"已申请唤醒锁（熄屏后讨论继续）\""));
         assertFalse(src.contains("\"申请唤醒锁失败: \""));
         assertFalse(src.contains("\"已释放唤醒锁\""));
@@ -58,6 +66,14 @@ public class GmRunLogStructureTest {
         assertFalse(src.contains("\"管理员/用户已批准重试「\""));
         assertFalse(src.contains("\"不再重复，跳过该角色\""));
         assertFalse(src.contains("\"反复失败且管理员未批准重试\""));
+        assertFalse(src.contains("\"补档用户信息库失败: \""));
+        assertFalse(src.contains("\"询问稿提醒失败: \""));
+        assertFalse(src.contains("\"」的 assets 提示词: \""));
+        assertFalse(src.contains("\"假完成复检命中（\""));
+        assertFalse(src.contains("\"假完成复检失败（保留原回答）: \""));
+        assertFalse(src.contains("\"失败通知发送异常: \""));
+        assertFalse(src.contains("\"反馈通知发送异常: \""));
+        assertFalse(src.contains("\"讨论结束通知失败: \""));
     }
 
     @Test
@@ -81,6 +97,14 @@ public class GmRunLogStructureTest {
         assertTrue(src.contains("static String adminApprovedRetry(String role)"));
         assertTrue(src.contains("static String takeoverExhausted(String role, int count)"));
         assertTrue(src.contains("static String skipUnapproved(String role)"));
+        assertTrue(src.contains("static String archiveBackfillFailed(String msg)"));
+        assertTrue(src.contains("static String inquiryReminderFailed(String msg)"));
+        assertTrue(src.contains("static String assetsPromptMissing(String name, String file)"));
+        assertTrue(src.contains("static String phantomHit(String what)"));
+        assertTrue(src.contains("static String phantomCheckFailed(String msg)"));
+        assertTrue(src.contains("static String failureNotifyFailed(String msg)"));
+        assertTrue(src.contains("static String feedbackNotifyFailed(String msg)"));
+        assertTrue(src.contains("static String endNotifyFailed(String msg)"));
         assertTrue(src.contains("已申请唤醒锁（熄屏后讨论继续）"));
         assertTrue(src.contains("讨论池 active="));
         assertFalse(src.contains("import android."));

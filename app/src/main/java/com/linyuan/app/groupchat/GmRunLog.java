@@ -78,4 +78,36 @@ final class GmRunLog {
    static String skipUnapproved(String role) {
       return "「" + role + "」反复失败且管理员未批准重试，跳过该角色";
    }
+
+   static String archiveBackfillFailed(String msg) {
+      return "补档用户信息库失败: " + msg;
+   }
+
+   static String inquiryReminderFailed(String msg) {
+      return "询问稿提醒失败: " + msg;
+   }
+
+   static String assetsPromptMissing(String name, String file) {
+      return "读不到角色「" + name + "」的 assets 提示词: " + file;
+   }
+
+   static String phantomHit(String what) {
+      return "假完成复检命中（" + what + "）：正文说做了，库里没有对应记录";
+   }
+
+   static String phantomCheckFailed(String msg) {
+      return "假完成复检失败（保留原回答）: " + msg;
+   }
+
+   static String failureNotifyFailed(String msg) {
+      return "失败通知发送异常: " + msg;
+   }
+
+   static String feedbackNotifyFailed(String msg) {
+      return "反馈通知发送异常: " + msg;
+   }
+
+   static String endNotifyFailed(String msg) {
+      return "讨论结束通知失败: " + msg;
+   }
 }
