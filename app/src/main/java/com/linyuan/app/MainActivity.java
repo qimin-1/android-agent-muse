@@ -1081,8 +1081,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             if (db == null) db = new AppDatabase(this);
             n = db.listWebLogins().size();
         } catch (Throwable ignored) { }
-        v.setText(n == 0 ? "🔑 已记住的登录账号：还没有"
-                : "🔑 已记住的登录账号（" + n + "）");
+        v.setText(com.linyuan.app.core.LoginMgmtText.row(n));
     }
 
     /**
