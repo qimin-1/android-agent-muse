@@ -16,4 +16,24 @@ public final class SoundLabelText {
     public static String picked(boolean group, String name) {
         return "已设置" + (group ? "群聊" : "单聊") + "提示音：" + name;
     }
+
+    public static String pickerTitle(boolean group) {
+        return group ? "选择群聊结束提示音" : "选择单聊回复提示音";
+    }
+
+    public static String ringtoneSet(String name) {
+        return "已设为「" + name + "」";
+    }
+
+    public static String workToneTitle(String eventName) {
+        return "给「" + eventName + "」选音效（点一下试听）";
+    }
+
+    public static String workToneSet(String eventName, String toneLabel) {
+        return "「" + eventName + "」音效已设为：" + toneLabel;
+    }
+
+    public static String preview(String toneName) {
+        return "试听：" + toneName;
+    }
 }

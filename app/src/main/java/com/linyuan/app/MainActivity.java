@@ -2049,13 +2049,13 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         if (settingsGroupSoundTest != null) {
             settingsGroupSoundTest.setOnClickListener(v -> {
                 ChatNotifier.previewTone(this, ChatNotifier.toneIndex(this, true));
-                toast("试听：" + ChatNotifier.toneName(this, true));
+                toast(com.linyuan.app.core.SoundLabelText.preview(ChatNotifier.toneName(this, true)));
             });
         }
         if (settingsChatSoundTest != null) {
             settingsChatSoundTest.setOnClickListener(v -> {
                 ChatNotifier.previewTone(this, ChatNotifier.toneIndex(this, false));
-                toast("试听：" + ChatNotifier.toneName(this, false));
+                toast(com.linyuan.app.core.SoundLabelText.preview(ChatNotifier.toneName(this, false)));
             });
         }
         findViewById(R.id.clearAllButton).setOnClickListener(view -> confirmClearAll());
@@ -3844,7 +3844,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         final int cur = ChatNotifier.toneIndex(this, group);
 
         this.showStyledListPicker(null,
-                group ? "选择群聊结束提示音" : "选择单聊回复提示音",
+                group ? com.linyuan.app.core.SoundLabelText.pickerTitle(true) : com.linyuan.app.core.SoundLabelText.pickerTitle(false),
                 items, subs, cur, (which) -> {
                     ChatNotifier.previewTone(this, which);
                     ChatNotifier.setToneIndex(this, group, which);
@@ -3857,7 +3857,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                             settingsChatSoundButton.setText(com.linyuan.app.core.SoundLabelText.chat(ChatNotifier.toneName(this, false)));
                         }
                     }
-                    toast("已设为「" + ChatNotifier.builtinToneName(which) + "」");
+                    toast(com.linyuan.app.core.SoundLabelText.ringtoneSet(ChatNotifier.builtinToneName(which)));
                     refreshToneButtons();
                 });
     }
@@ -3948,12 +3948,12 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             labels[i] = WorkSound.toneLabel(i);
             descs[i] = WorkSound.toneDesc(i);
         }
-        showStyledListPicker(pick, "给「" + WorkSound.evName(event) + "」选音效（点一下试听）",
+        showStyledListPicker(pick, com.linyuan.app.core.SoundLabelText.workToneTitle(WorkSound.evName(event)),
                 labels, descs, WorkSound.toneOf(this, event), (which) -> {
                     WorkSound.setTone(this, event, which);
                     WorkSound.preview(this, which);
                     pick.setText(WorkSound.toneLabel(which));
-                    toast("「" + WorkSound.evName(event) + "」音效已设为：" + WorkSound.toneLabel(which));
+                    toast(com.linyuan.app.core.SoundLabelText.workToneSet(WorkSound.evName(event), WorkSound.toneLabel(which)));
                 });
     }
 
