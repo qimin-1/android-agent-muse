@@ -57,7 +57,7 @@ public final class GmImageVision {
         if (speakers == null || contents == null) return -1;
         int n = Math.min(speakers.size(), contents.size());
         for (int i = n - 1; i >= 0; i--) {
-            if (!"我".equals(speakers.get(i))) continue;
+            if (!GmShellText.selfRole().equals(speakers.get(i))) continue;
             String c = contents.get(i) == null ? "" : contents.get(i);
             if (c.contains("@@IMG:") && !c.contains("图片识别模型识别出的内容")) return i;
         }

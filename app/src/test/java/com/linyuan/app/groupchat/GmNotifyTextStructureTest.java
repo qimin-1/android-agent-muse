@@ -26,12 +26,14 @@ public class GmNotifyTextStructureTest {
     @Test
     public void managerDelegatesEveryNotifyText() throws IOException {
         String src = read(MANAGER);
-        assertEquals(3, count(src, "GmNotifyText."));
+        assertEquals(4, count(src, "GmNotifyText."));
         assertTrue(src.contains("GmNotifyText.failureBody(failWhy, cardTip)"));
         assertTrue(src.contains("GmNotifyText.feedbackRole(mem.name, fbCount)"));
         assertTrue(src.contains("GmNotifyText.feedbackBody(fbFirst)"));
+        assertTrue(src.contains("GmNotifyText.doneTitle()"));
         assertFalse(src.contains(" 等 \" + fbCount + \" 条反馈"));
         assertFalse(src.contains("在群聊列表点「💬 反馈」查看"));
+        assertFalse(src.contains("讨论已结束，回来看结论"));
     }
 
     @Test
@@ -40,6 +42,7 @@ public class GmNotifyTextStructureTest {
         assertTrue(src.contains("static String failureBody(String why, String cardTip)"));
         assertTrue(src.contains("static String feedbackRole(String name, int count)"));
         assertTrue(src.contains("static String feedbackBody(String firstTitle)"));
+        assertTrue(src.contains("static String doneTitle()"));
         assertTrue(src.contains(" 条反馈"));
         assertTrue(src.contains("在群聊列表点「💬 反馈」查看"));
         assertFalse(src.contains("import android."));

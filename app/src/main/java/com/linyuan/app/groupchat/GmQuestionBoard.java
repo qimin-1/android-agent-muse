@@ -72,7 +72,7 @@ final class GmQuestionBoard {
    static String firstUserAsk(List<AppDatabase.GmMessage> msgs) {
       if (msgs == null) return "";
       for (AppDatabase.GmMessage m : msgs) {
-         if ("我".equals(m.speaker)) {
+         if (GmShellText.selfRole().equals(m.speaker)) {
             String s = AiClient.stripMarkersPublic(m.content).trim();
             if (!s.isEmpty()) return s;
          }

@@ -16,4 +16,8 @@ final class GmNotifyText {
     static String feedbackBody(String firstTitle) {
         return firstTitle + "\n（在群聊列表点「💬 反馈」查看）";
     }
+
+    static String doneTitle() {
+        return "讨论已结束，回来看结论";
+    }
 }

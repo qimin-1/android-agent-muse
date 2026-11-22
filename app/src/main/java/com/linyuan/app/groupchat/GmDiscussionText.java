@@ -25,4 +25,12 @@ final class GmDiscussionText {
    static String noActiveRoles() {
       return "这个群还没有参战角色";
    }
+
+   static String inquiryTitle(int round) {
+      return "第 " + round + " 轮 · 需要你确认的问题";
+   }
+
+   static String inquiryFallbackTitle() {
+      return "需要你确认的问题";
+   }
 }

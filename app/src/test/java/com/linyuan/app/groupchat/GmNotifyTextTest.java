@@ -28,6 +28,11 @@ public class GmNotifyTextTest {
     }
 
     @Test
+    public void doneTitleIsExact() {
+        assertEquals("讨论已结束，回来看结论", GmNotifyText.doneTitle());
+    }
+
+    @Test
     public void feedbackBodyAppendsInboxHint() {
         assertEquals("第一条反馈\n（在群聊列表点「💬 反馈」查看）",
                 GmNotifyText.feedbackBody("第一条反馈"));

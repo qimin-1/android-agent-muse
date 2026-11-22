@@ -51,6 +51,9 @@ public class GmShellTextStructureTest {
         assertTrue(src.contains("static String roomTitle(String title)"));
         assertTrue(src.contains("static String memberName(String name)"));
         assertTrue(src.contains("static String systemRole()"));
+        assertTrue(src.contains("static String selfRole()"));
+        assertTrue(src.contains("static String settingsTitle()"));
+        assertTrue(src.contains("static String[] hubTabs()"));
         assertTrue(src.contains("static String inquiryBody(int count)"));
         assertTrue(src.contains("🧑‍✈️ 管理员"));
         assertTrue(src.contains("有 \" + count + \" 个问题需要你确认"));

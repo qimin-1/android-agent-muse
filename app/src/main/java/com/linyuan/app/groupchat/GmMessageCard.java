@@ -739,7 +739,7 @@ final class GmMessageCard {
          card.setPadding(this.dp(14), this.dp(12), this.dp(14), this.dp(8));
 
          TextView title = new TextView(this.activity);
-         title.setText("\ud83d\udcdd 等你回复 · " + (q.title == null ? "需要你确认的问题" : q.title));
+         title.setText("\ud83d\udcdd 等你回复 · " + (q.title == null ? GmDiscussionText.inquiryFallbackTitle() : q.title));
          title.setTextColor(this.col(color.accent));
          title.setTextSize(13.0F);
          title.setTypeface((Typeface) null, 1);

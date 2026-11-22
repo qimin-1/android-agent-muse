@@ -171,7 +171,7 @@ public class GmMessageCardInquiryCardStructureTest {
         assertTrue(b.contains("bg.setCornerRadius((float) this.dp(14));"));
         assertTrue(b.contains("bg.setStroke(this.dp(1), this.col(color.accent));"));
         assertTrue(b.contains("card.setPadding(this.dp(14), this.dp(12), this.dp(14), this.dp(8));"));
-        assertTrue(b.contains("title.setText(\"\\ud83d\\udcdd 等你回复 · \" + (q.title == null ? \"需要你确认的问题\" : q.title));"));
+        assertTrue(b.contains("title.setText(\"\\ud83d\\udcdd 等你回复 · \" + (q.title == null ? GmDiscussionText.inquiryFallbackTitle() : q.title));"));
         assertTrue(b.contains("body.setText(\"共 \" + total + \" 个问题\""));
         assertTrue(b.contains("+ (filled > 0 ? \"（已填 \" + filled + \" 个）\" : \"\")"));
         assertTrue(b.contains("+ (who.isEmpty() ? \"\" : \"\\n提问者：\" + who));"));

@@ -34,6 +34,19 @@ final class GmShellText {
       return "系统";
    }
 
+   static String selfRole() {
+      return "我";
+   }
+
+   static String settingsTitle() {
+      return "群聊设置";
+   }
+
+   static String[] hubTabs() {
+      return new String[]{"\ud83d\udc65 成员", "\ud83d\udcc4 方案",
+              "\ud83d\udcca 用量", "\u2699 参数"};
+   }
+
    static String inquiryBody(int count) {
       return "有 " + count + " 个问题需要你确认，点开填写后继续讨论";
    }

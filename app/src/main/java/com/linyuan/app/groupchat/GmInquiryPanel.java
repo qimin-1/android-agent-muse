@@ -107,7 +107,7 @@ final class GmInquiryPanel {
       root.setPadding(this.dp(16), this.dp(18), this.dp(16), this.dp(14));
 
       TextView title = new TextView(this.activity);
-      title.setText("\u2753 " + (q.title == null ? "需要你确认的问题" : q.title));
+      title.setText("\u2753 " + (q.title == null ? GmDiscussionText.inquiryFallbackTitle() : q.title));
       title.setTextColor(this.col(color.text));
       title.setTextSize(16.0F);
       title.setTypeface((Typeface)null, 1);

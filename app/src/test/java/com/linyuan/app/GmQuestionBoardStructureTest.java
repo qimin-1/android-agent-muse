@@ -145,7 +145,7 @@ public class GmQuestionBoardStructureTest {
     public void firstAskKeepsSpeakerAndStrip() {
         String b = body(factoryLines(), "   static String firstUserAsk(List<AppDatabase.GmMessage> msgs) {");
         assertTrue(b.contains("if (msgs == null) return \"\";"));
-        assertTrue(b.contains("if (\"我\".equals(m.speaker)) {"));
+        assertTrue(b.contains("if (GmShellText.selfRole().equals(m.speaker)) {"));
         assertTrue(b.contains("String s = AiClient.stripMarkersPublic(m.content).trim();"));
         assertTrue(b.contains("if (!s.isEmpty()) return s;"));
     }

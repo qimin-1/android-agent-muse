@@ -20,6 +20,22 @@ public class GmShellTextTest {
     }
 
     @Test
+    public void selfRoleAndSettingsTitle() {
+        assertEquals("我", GmShellText.selfRole());
+        assertEquals("群聊设置", GmShellText.settingsTitle());
+    }
+
+    @Test
+    public void hubTabsKeepFourEntries() {
+        String[] tabs = GmShellText.hubTabs();
+        assertEquals(4, tabs.length);
+        assertEquals("\ud83d\udc65 成员", tabs[0]);
+        assertEquals("\ud83d\udcc4 方案", tabs[1]);
+        assertEquals("\ud83d\udcca 用量", tabs[2]);
+        assertEquals("\u2699 参数", tabs[3]);
+    }
+
+    @Test
     public void systemRoleIsExact() {
         assertEquals("系统", GmShellText.systemRole());
     }

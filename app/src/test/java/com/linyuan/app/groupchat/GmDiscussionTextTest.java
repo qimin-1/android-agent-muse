@@ -44,6 +44,12 @@ public class GmDiscussionTextTest {
     }
 
     @Test
+    public void inquiryTitleCarriesRound() {
+        assertEquals("第 3 轮 · 需要你确认的问题", GmDiscussionText.inquiryTitle(3));
+        assertEquals("需要你确认的问题", GmDiscussionText.inquiryFallbackTitle());
+    }
+
+    @Test
     public void noActiveRolesIsExact() {
         assertEquals("这个群还没有参战角色",
                 GmDiscussionText.noActiveRoles());

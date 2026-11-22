@@ -2256,12 +2256,12 @@ public class GroupChatManager {
 
             if (!room.started) {
 
-               this.db.insertGmMessage(this.currentRoomId, 0L, "我", "\ud83d\ude4b", textToStore, false, "chat", 0);
+               this.db.insertGmMessage(this.currentRoomId, 0L, GmShellText.selfRole(), "\ud83d\ude4b", textToStore, false, "chat", 0);
                this.renderChat();
                this.showToast(GmUserNotices.requirementsRecorded());
                return true;
             } else {
-               this.db.insertGmMessage(this.currentRoomId, 0L, "我", "\ud83d\ude4b", textToStore, false, "chat", 0);
+               this.db.insertGmMessage(this.currentRoomId, 0L, GmShellText.selfRole(), "\ud83d\ude4b", textToStore, false, "chat", 0);
                this.renderChat();
                this.startDiscussion();
                return true;
@@ -2959,7 +2959,7 @@ public class GroupChatManager {
          this.db.insertGmMessage(roomId, 0L, GmShellText.systemRole(), "❓",
                  GmRoundText.inquirySummary(pend.size(), urgentQuestion),
                  false, "system", 0);
-         inqId = this.db.insertGmInquiry(roomId, "第 " + round + " 轮 · 需要你确认的问题", pend);
+         inqId = this.db.insertGmInquiry(roomId, GmDiscussionText.inquiryTitle(round), pend);
          this.db.markGmPendingQuestionsAsked(roomId);
          qCount = pend.size();
       } else {
@@ -3273,7 +3273,7 @@ public class GroupChatManager {
                com.linyuan.app.groupchat.ChatNotifier.playAlertInApp(
                        this.activity.getApplicationContext(), true);
                com.linyuan.app.groupchat.ChatNotifier.notifyGroupDone(
-                       this.activity.getApplicationContext(), roomId, t, "讨论已结束，回来看结论");
+                       this.activity.getApplicationContext(), roomId, t, GmNotifyText.doneTitle());
             }
          } catch (Exception e) {
             android.util.Log.w("VC_GM", GmRunLog.endNotifyFailed(e.getMessage()));
@@ -3551,7 +3551,7 @@ public class GroupChatManager {
             String reply = AiClient.simpleChat(base, key, b.toString());
             if (reply == null || reply.trim().isEmpty()) reply = GmClarifyPrompt.emptyReply();
 
-            this.db.insertGmMessage(roomId, 0L, "我", "\ud83d\ude4b", GmClarifyPrompt.mine(ask), false, "chat", 0);
+            this.db.insertGmMessage(roomId, 0L, GmShellText.selfRole(), "\ud83d\ude4b", GmClarifyPrompt.mine(ask), false, "chat", 0);
             long gmId = gm != null ? gm.id : 0L;
             String av = gm != null && gm.avatar != null ? gm.avatar : "\ud83e\udd16";
             this.db.insertGmMessage(roomId, gmId, GmShellText.memberName(asker), av,
@@ -3604,7 +3604,7 @@ public class GroupChatManager {
       this.pageBeforeSub = 1;
       this.setHeaderButtons(false);
       AppDatabase.GmRoom hr = this.db.getGmRoom(this.currentRoomId);
-      String ht = hr != null && hr.title != null ? hr.title : "群聊设置";
+      String ht = hr != null && hr.title != null ? hr.title : GmShellText.settingsTitle();
       if (this.titleText != null) this.titleText.setText(ht);
       this.syncTopBarTitle(ht);
 
@@ -3618,7 +3618,7 @@ public class GroupChatManager {
       tabBar.setOrientation(0);
       tabBar.setGravity(16);
       tabBar.setPadding(this.dp(10), this.dp(8), this.dp(10), this.dp(2));
-      String[] labels = {"\ud83d\udc65 成员", "\ud83d\udcc4 方案", "\ud83d\udcca 用量", "\u2699 参数"};
+      String[] labels = GmShellText.hubTabs();
       this.hubTabButtons = new Button[labels.length];
       for (int i = 0; i < labels.length; i++) {
          final int idx = i;
