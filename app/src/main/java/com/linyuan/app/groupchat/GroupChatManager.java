@@ -647,14 +647,14 @@ public class GroupChatManager {
    private void showTemplatePicker() { templates().showTemplatePicker(); }
 
    private void confirmDeleteRoom(AppDatabase.GmRoom r) {
-      LinearLayout box = this.dialogBox("删除群聊", "将删除「" + GmShellText.roomTitle(r.title) + "」及其全部成员和消息，无法恢复。");
+      LinearLayout box = this.dialogBox(com.linyuan.app.core.DestructiveConfirmText.deleteRoomTitle(), com.linyuan.app.core.DestructiveConfirmText.deleteRoomBody(GmShellText.roomTitle(r.title)));
       LinearLayout row = new LinearLayout(this.activity);
       row.setGravity(8388613);
       LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
       rlp.setMargins(0, this.dp(16), 0, 0);
       row.setLayoutParams(rlp);
-      Button cancel = this.ghostButton("取消");
-      Button ok = this.primaryButton("删除", this.col(color.danger));
+      Button cancel = this.ghostButton(com.linyuan.app.core.DestructiveConfirmText.cancelButton());
+      Button ok = this.primaryButton(com.linyuan.app.core.DestructiveConfirmText.deleteButton(), this.col(color.danger));
       ok.setBackgroundResource(drawable.btn_danger);
       row.addView(cancel);
       LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(-2, -2);
@@ -978,7 +978,7 @@ public class GroupChatManager {
 
          if (a <= 0 || cf <= 0) {
             this.confirmButton.setVisibility(8);
-            this.confirmButton.setText("定稿");
+            this.confirmButton.setText(GmExportText.finalizeLabel());
             this.confirmButton.setTextColor(this.col(color.text2));
             this.confirmButton.setTypeface(null, 0);
             return;
@@ -1094,7 +1094,7 @@ public class GroupChatManager {
 
       this.confirmDanger(GmProposalNotices.confirmTitle(total),
               GmProposalNotices.confirmBody(),
-              "应用全部", () -> {
+              GmProposalNotices.applyAllLabel(), () -> {
                  int done = 0;
                  for (AppDatabase.GmAdminProposal p : pend) {
                     String err = this.applyAdminProposal(p);
@@ -2501,7 +2501,7 @@ public class GroupChatManager {
 
          final AppDatabase.GmMember cur = fetched;
          final AiClient.SpeakLimits speakLimits = this.speakLimitsFor(roomId);
-         if (cur.name != null && cur.name.contains("阈值")) {
+         if (cur.name != null && cur.name.contains(GmShellText.roleProbeMarker())) {
             speakLimits.toolMaxIter = 100;
          }
 

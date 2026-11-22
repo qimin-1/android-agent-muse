@@ -45,4 +45,16 @@ public final class DestructiveConfirmText {
     public static String deleteButton() {
         return "删除";
     }
+
+    public static String cancelButton() {
+        return "取消";
+    }
+
+    public static String deleteRoomTitle() {
+        return "删除群聊";
+    }
+
+    public static String deleteRoomBody(String title) {
+        return "将删除「" + title + "」及其全部成员和消息，无法恢复。";
+    }
 }

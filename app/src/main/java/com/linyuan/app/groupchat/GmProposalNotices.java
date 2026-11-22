@@ -26,4 +26,8 @@ final class GmProposalNotices {
     static String appliedAll(int total) {
         return "已应用全部 " + total + " 项";
     }
+
+    static String applyAllLabel() {
+        return "应用全部";
+    }
 }

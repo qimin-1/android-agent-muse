@@ -55,6 +55,11 @@ final class GmShellText {
       return "预算超限移出";
    }
 
+   /** 历史探针：角色名含该标记时放宽工具轮次上限（仅用于内部压测角色）。 */
+   static String roleProbeMarker() {
+      return "阈值";
+   }
+
    static String inquiryBody(int count) {
       return "有 " + count + " 个问题需要你确认，点开填写后继续讨论";
    }

@@ -8,6 +8,12 @@ import org.junit.Test;
 /** Behavior tests for batch-proposal confirmation and result texts. */
 public class GmProposalNoticesTest {
 
+    @org.junit.Test
+    public void applyAllLabelIsExact() {
+        org.junit.Assert.assertEquals("应用全部", GmProposalNotices.applyAllLabel());
+    }
+
+
     @Test
     public void confirmTitleCarriesTotal() {
         assertEquals("确认应用全部 3 项？", GmProposalNotices.confirmTitle(3));

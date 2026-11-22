@@ -26,6 +26,11 @@ public class GmShellTextTest {
     }
 
     @Test
+    public void roleProbeMarkerIsExact() {
+        assertEquals("阈值", GmShellText.roleProbeMarker());
+    }
+
+    @Test
     public void selfRoleAndSettingsTitle() {
         assertEquals("我", GmShellText.selfRole());
         assertEquals("群聊设置", GmShellText.settingsTitle());

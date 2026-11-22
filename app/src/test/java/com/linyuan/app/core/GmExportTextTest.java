@@ -14,6 +14,11 @@ public class GmExportTextTest {
                 GmExportText.docGenerated(7L, null));
     }
 
+    @org.junit.Test
+    public void finalizeLabelIsExact() {
+        org.junit.Assert.assertEquals("定稿", GmExportText.finalizeLabel());
+    }
+
 
     @Test
     public void roleLabelMapsUserAndAssistant() {

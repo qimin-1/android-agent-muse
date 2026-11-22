@@ -7,6 +7,15 @@ import org.junit.Test;
 /** 破坏性操作确认文案的行为测试。 */
 public class DestructiveConfirmTextTest {
 
+    @org.junit.Test
+    public void deleteRoomFamily() {
+        org.junit.Assert.assertEquals("取消", DestructiveConfirmText.cancelButton());
+        org.junit.Assert.assertEquals("删除群聊", DestructiveConfirmText.deleteRoomTitle());
+        org.junit.Assert.assertEquals("将删除「方案群」及其全部成员和消息，无法恢复。",
+                DestructiveConfirmText.deleteRoomBody("方案群"));
+    }
+
+
     @Test
     public void clearAllTitleIsExact() {
         assertEquals("清空数据", DestructiveConfirmText.clearAllTitle());
