@@ -6779,7 +6779,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 if (n > 0) {
                     android.util.Log.i("VC_MEM", "已恢复被误归档的记忆 " + n + " 条");
                     runOnUiThread(() -> {
-                        toast("已恢复 " + n + " 条被误归档的记忆");
+                        toast(com.linyuan.app.core.SettingsFeedbackText.memoryRepaired(n));
                         loadMemoryUi();
                     });
                 }
@@ -7585,17 +7585,17 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 ReasoningNegotiator.forget(next.chatBaseUrl, next.chatModel);
             }
         } catch (Exception ignored) { }
-        toast("设置已保存");
+        toast(com.linyuan.app.core.SettingsFeedbackText.saved());
     }
 
     private void testSearchService() {
         final String base = settingsSearchBaseUrl == null ? "" : settingsSearchBaseUrl.getText().toString().trim();
         final String key = settingsSearchApiKey == null ? "" : settingsSearchApiKey.getText().toString().trim();
         if (key.isEmpty()) {
-            toast("请先填写搜索服务密钥");
+            toast(com.linyuan.app.core.SettingsFeedbackText.needSearchKey());
             return;
         }
-        toast("正在测试搜索服务…");
+        toast(com.linyuan.app.core.SettingsFeedbackText.testingSearch());
         bgExecute(() -> {
             AppSettings probe = new AppSettings();
             probe.searchBaseUrl = base;
@@ -7606,9 +7606,9 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             String msg;
             try {
                 org.json.JSONArray results = AiClient.searchWebPublic(probe, "测试");
-                msg = "✅ 搜索服务可用（返回 " + results.length() + " 条结果）";
+                msg = com.linyuan.app.core.SettingsFeedbackText.searchOk(results.length());
             } catch (Exception e) {
-                msg = "❌ 搜索服务不可用：" + e.getMessage();
+                msg = com.linyuan.app.core.SettingsFeedbackText.searchFailed(e.getMessage());
             }
             final String m = msg;
             runOnUiThread(() -> {
@@ -7628,7 +7628,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             @Override public int col(int colorRes) { return MainActivity.this.col(colorRes); }
         }, cur, text -> {
             if (settingsSystemPrompt != null) settingsSystemPrompt.setText(text);
-            toast("已更新系统提示词，点「保存设置」生效");
+            toast(com.linyuan.app.core.SettingsFeedbackText.promptUpdated());
         });
     }
 
