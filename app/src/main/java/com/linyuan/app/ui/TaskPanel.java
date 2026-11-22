@@ -581,10 +581,12 @@ public class TaskPanel extends ContextWrapper {
 
         this.buildDayQuickRow(form, mask, refreshAll);
 
-        this.buildTimeRow(form, "从几点开始", "选择开始时间",
+        this.buildTimeRow(form, com.linyuan.app.core.TaskScheduleText.startLabel(),
+                com.linyuan.app.core.TaskScheduleText.startHint(),
                 startRef, startMin, refreshAll);
 
-        this.buildTimeRow(form, "到几点结束", "选择结束时间",
+        this.buildTimeRow(form, com.linyuan.app.core.TaskScheduleText.endLabel(),
+                com.linyuan.app.core.TaskScheduleText.endHint(),
                 endRef, endMin, refreshAll);
 
         previewRef[0] = addPreviewLine(form);
@@ -617,7 +619,7 @@ public class TaskPanel extends ContextWrapper {
 
     private void addDaysLabel(LinearLayout form) {
         TextView dl = new TextView(this);
-        dl.setText("哪几天");
+        dl.setText(com.linyuan.app.core.TaskScheduleText.daysLabel());
         dl.setTextColor(host.col(R.color.muted));
         dl.setTextSize(11);
         dl.setPadding(0, host.dp(12), 0, host.dp(4));
@@ -708,15 +710,15 @@ public class TaskPanel extends ContextWrapper {
     }
 
     private void pickTime(String title, int current, java.util.function.IntConsumer onPick) {
-        String[] hours = new String[24];
-        for (int i = 0; i < 24; i++) hours[i] = String.format(Locale.CHINA, "%02d 点", i);
+        String[] hours = com.linyuan.app.core.TaskScheduleText.hourItems();
         final int curH = current / 60;
-        host.showStyledListPicker(null, title + "（小时）", hours, new String[24], curH, hIdx -> {
-            String[] mins = new String[12];
-            for (int i = 0; i < 12; i++) mins[i] = String.format(Locale.CHINA, "%02d 分", i * 5);
+        host.showStyledListPicker(null, com.linyuan.app.core.TaskScheduleText.hourPickerTitle(title),
+                hours, new String[24], curH, hIdx -> {
+            String[] mins = com.linyuan.app.core.TaskScheduleText.minuteItems();
             int curM = current % 60;
             int mIdx = Math.max(0, Math.min(11, Math.round(curM / 5f)));
-            host.showStyledListPicker(null, title + "（分钟）", mins, new String[12], mIdx,
+            host.showStyledListPicker(null, com.linyuan.app.core.TaskScheduleText.minutePickerTitle(title),
+                    mins, new String[12], mIdx,
                     m2 -> onPick.accept(hIdx * 60 + m2 * 5));
         });
     }

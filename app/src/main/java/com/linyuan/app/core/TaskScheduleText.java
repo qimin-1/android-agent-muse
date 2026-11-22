@@ -48,6 +48,50 @@ public final class TaskScheduleText {
         return "每" + WEEKDAYS[clamp(dayOfWeek - 1, 0, 6)] + " " + hm;
     }
 
+    public static String[] hourItems() {
+        String[] out = new String[24];
+        for (int i = 0; i < 24; i++) {
+            out[i] = String.format(Locale.CHINA, "%02d 点", i);
+        }
+        return out;
+    }
+
+    public static String[] minuteItems() {
+        String[] out = new String[12];
+        for (int i = 0; i < 12; i++) {
+            out[i] = String.format(Locale.CHINA, "%02d 分", i * 5);
+        }
+        return out;
+    }
+
+    public static String hourPickerTitle(String base) {
+        return base + "（小时）";
+    }
+
+    public static String minutePickerTitle(String base) {
+        return base + "（分钟）";
+    }
+
+    public static String startLabel() {
+        return "从几点开始";
+    }
+
+    public static String startHint() {
+        return "选择开始时间";
+    }
+
+    public static String endLabel() {
+        return "到几点结束";
+    }
+
+    public static String endHint() {
+        return "选择结束时间";
+    }
+
+    public static String daysLabel() {
+        return "哪几天";
+    }
+
     public static String hourLabel() {
         return "小时（0-23）";
     }

@@ -12,7 +12,7 @@ import java.nio.file.Files;
 import org.junit.Test;
 
 /**
- * 锁住第 457 轮把 TaskPanel 的频率/星期/时间摘要与字段标签搬到 TaskScheduleText：
+ * 锁住第 457–460 轮把 TaskPanel 的频率/星期/时间摘要、字段标签与时间选择器文案搬到 TaskScheduleText：
  * 面板只负责布局与交互，文案统一在 core 里维护。
  */
 public class TaskScheduleTextStructureTest {
@@ -43,7 +43,7 @@ public class TaskScheduleTextStructureTest {
     @Test
     public void panelDelegatesEveryScheduleText() {
         String src = read(PANEL);
-        assertEquals(12, count(src, "TaskScheduleText."));
+        assertEquals(21, count(src, "TaskScheduleText."));
         String[] gone = {
             "只执行一次：",
             "\"频率：\"",
@@ -52,6 +52,15 @@ public class TaskScheduleTextStructureTest {
             "\"分钟（0-59）\"",
             "多少分钟后执行",
             "\"执行频率\"",
+            "\"从几点开始\"",
+            "\"选择开始时间\"",
+            "\"到几点结束\"",
+            "\"选择结束时间\"",
+            "\"哪几天\"",
+            "%02d 点",
+            "%02d 分",
+            "\"（小时）\"",
+            "\"（分钟）\"",
         };
         for (String text : gone) {
             assertFalse("TaskPanel must delegate: " + text, src.contains(text));
@@ -66,7 +75,8 @@ public class TaskScheduleTextStructureTest {
         String[] stringMethods = {
             "frequencyButton", "frequencyPickerTitle", "weekdayButton", "scheduleText",
             "hourLabel", "hourExample", "minuteLabel", "minuteExample",
-            "delayLabel", "delayExample",
+            "delayLabel", "delayExample", "hourPickerTitle", "minutePickerTitle",
+            "startLabel", "startHint", "endLabel", "endHint", "daysLabel",
         };
         for (String name : stringMethods) {
             assertTrue("missing method: " + name,
@@ -74,6 +84,8 @@ public class TaskScheduleTextStructureTest {
         }
         assertTrue(src.contains("public static String[] frequencyNames("));
         assertTrue(src.contains("public static String[] weekdayNames("));
+        assertTrue(src.contains("public static String[] hourItems("));
+        assertTrue(src.contains("public static String[] minuteItems("));
     }
 
     private static int count(String s, String needle) {

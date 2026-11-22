@@ -183,8 +183,10 @@ public class TaskPanelEditorAndSaveStructureTest {
         assertTrue(b.contains("refreshAll[0] = buildRefreshAll(dayBtns, mask, startMin, endMin, startRef, endRef, previewRef);"));
         assertTrue(b.contains("this.buildDayPicker(form, mask, refreshAll, dayBtns);"));
         assertTrue(b.contains("this.buildDayQuickRow(form, mask, refreshAll);"));
-        assertTrue(b.contains("this.buildTimeRow(form, \"从几点开始\", \"选择开始时间\","));
-        assertTrue(b.contains("this.buildTimeRow(form, \"到几点结束\", \"选择结束时间\","));
+        assertTrue(b.contains("TaskScheduleText.startLabel()"));
+        assertTrue(b.contains("TaskScheduleText.startHint()"));
+        assertTrue(b.contains("TaskScheduleText.endLabel()"));
+        assertTrue(b.contains("TaskScheduleText.endHint()"));
         assertTrue(b.contains("previewRef[0] = addPreviewLine(form);"));
         assertTrue(b.contains("refreshAll[0].run();"));
         String main = String.join("\n", bodyAt(sourceLines(), signatureAt(sourceLines(), SIG_EDITOR)));

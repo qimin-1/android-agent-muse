@@ -55,4 +55,38 @@ public class TaskScheduleTextTest {
         assertEquals("多少分钟后执行（仅「只执行一次」用）", TaskScheduleText.delayLabel());
         assertEquals("如 30 表示半小时后", TaskScheduleText.delayExample());
     }
+
+    @Test
+    public void hourItemsCoverWholeDay() {
+        String[] items = TaskScheduleText.hourItems();
+        assertEquals(24, items.length);
+        assertEquals("00 点", items[0]);
+        assertEquals("09 点", items[9]);
+        assertEquals("23 点", items[23]);
+    }
+
+    @Test
+    public void minuteItemsStepFiveMinutes() {
+        String[] items = TaskScheduleText.minuteItems();
+        assertEquals(12, items.length);
+        assertEquals("00 分", items[0]);
+        assertEquals("05 分", items[1]);
+        assertEquals("55 分", items[11]);
+    }
+
+    @Test
+    public void pickerTitlesKeepBaseAndUnit() {
+        assertEquals("从几点开始（小时）", TaskScheduleText.hourPickerTitle("从几点开始"));
+        assertEquals("从几点开始（分钟）", TaskScheduleText.minutePickerTitle("从几点开始"));
+        assertEquals("（小时）", TaskScheduleText.hourPickerTitle(""));
+    }
+
+    @Test
+    public void editorLabelsAreExact() {
+        assertEquals("从几点开始", TaskScheduleText.startLabel());
+        assertEquals("选择开始时间", TaskScheduleText.startHint());
+        assertEquals("到几点结束", TaskScheduleText.endLabel());
+        assertEquals("选择结束时间", TaskScheduleText.endHint());
+        assertEquals("哪几天", TaskScheduleText.daysLabel());
+    }
 }
