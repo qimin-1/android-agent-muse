@@ -261,6 +261,7 @@ com.linyuan.app
 - **卡片里的回调字段抽成「返回函数」的工厂方法**：`Runnable` / `Consumer<Boolean>` 这类挂在卡片上的回调，把 lambda 体整体搬进 `private Runnable make*(...)` / `private Consumer<X> make*(...)`、原样 `return () -> { … };`，主方法只留 `final X = make*(…)` 一行；参数按「lambda 体里用到什么就传什么」收（第 179 轮 `ui/MemoryPanel.buildArchivedCard` 86 → 26 行，`paint`/`setSel` → `makeCardPainter`/`makeCardSelector`；设备上预置归档行后 12 步 dump 两包逐字逐坐标全等）。注意归档页只列非 `asst:` 行，预置探针数据要用 `store='memory'` 才显示得出来。
 - **「要么给结果、要么给错误」用二选一的持有类**：一个 helper 既可能返回一个对象、也可能直接返回错误文案时，别用 `null` 糊弄——起一个私有持有类（如 `DispatchClaim{job, error}`），helper 返回它，主方法判 `error != null` 就回错误、否则取对象；原来的早退文案一字不动地搬进持有类（第 180 轮 `assistant/SubAgentRunner.dispatch` 85 → 16 行）。同一文件里若有**重复出现的相同语句**（比如 `run` 与 `dispatch` 都写了一遍参数校验），负对照锚点要用相邻的唯一行去定位，别拿那行本身当锚点。
 - **表单编辑器按「建表单 / 校验 / 写回 / 存盘」四段拆，输入项用持有类打包**：弹窗入口只管建外壳与接线，建表单（`buildEditorForm`）、保存流程（`saveSubAgent`）、校验（`subAgentSaveError`）、写回（`applySubAgentFields` / `applySubAgentPrompt`）、提示（`subAgentSaveToast`）各一个方法；10 个输入项攥在局部变量里会让保存回调长到几十行，收进持有类（如 `EditorInputs`）后参数只有三四个；多条校验改成「helper 返回要拦下的提示语或 null、调用点统一 toast + return」，提示语一字不动；带只读镜像的字段（如锁定态的提示词正文）单独成方法，别混在写回里（第 181 轮 `ui/SubAgentManagerPanel.showSubAgentEditor` 80 → 20 行）。**测这类弹窗注意**：系统 toast 不进 uiautomator dump，要靠「连拍截图 + 裁剪」才读得到提示语，第 0 帧往往只有空壳（淡入中），取第 1 帧。
+
 ## 10. 开源树与私有构建
 
 - **公开树（本仓库 `linyuan-muse`）**：AGPL-3.0，包含完整源码、JVM 单测、Gradle wrapper、脚本与 CI 配置；不含私有密钥、私有服务地址或第三方语音实现。
@@ -268,7 +269,7 @@ com.linyuan.app
 - **同步方式**：公开树是协作主树；维护者用脱敏流程把公开树的改动同步到私有构建做真机验证。外部 PR 直接对公开树提交，合入后由维护者按需同步。
 - **禁止**：不要把密钥、私有域名、配对令牌写进代码、测试、示例或日志。
 
-## 10. 重构节奏
+## 11. 重构节奏
 
 - 一次只做一个纵切（一个包、一个巨类、一个模块），编译 + 冒烟通过再进下一个。
 - 纯搬家（P1）和改逻辑（P2）分开提交，方便回滚和定位。
