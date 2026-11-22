@@ -46,6 +46,18 @@ public class ChatRunTextStructureTest {
         assertTrue(src.contains("setLiveStatus(com.linyuan.app.core.ChatRunText.liveRateLimitedFallback())"));
         assertEquals(2, count(src, "com.linyuan.app.core.ChatRunText.liveRequestFailed(err)"));
         assertEquals(2, count(src, "com.linyuan.app.core.ChatRunText.livePausedNoContent()"));
+        assertTrue(src.contains(
+                "com.linyuan.app.core.ChatRunText.readImageFailed(String.valueOf(t))"));
+        assertTrue(src.contains(
+                "com.linyuan.app.core.ChatRunText.imageDirectMode(imageB64 == null "
+                        + "? \"null\" : String.valueOf(imageB64.length()))"));
+        assertTrue(src.contains(
+                "com.linyuan.app.core.ChatRunText.imageAuxVisionMode(imageB64 == null "
+                        + "? \"null\" : String.valueOf(imageB64.length()))"));
+        assertTrue(src.contains(
+                "com.linyuan.app.core.ChatRunText.imageMainFallback(cause.getMessage())"));
+        assertTrue(src.contains(
+                "com.linyuan.app.core.ChatRunText.imageAuxFailed(e2.getMessage()), e2"));
 
         assertFalse(src.contains("toast(\"正在生成回复，请稍等\");"));
         assertFalse(src.contains("statusText.setText(\"正在思考…\");"));
@@ -67,6 +79,11 @@ public class ChatRunTextStructureTest {
         assertFalse(src.contains("\"⏳ 仍在限流"));
         assertFalse(src.contains("\"⚠️ 请求失败：\" + err"));
         assertFalse(src.contains("\"（已暂停，还没有生成内容）\""));
+        assertFalse(src.contains("\"读图失败: \""));
+        assertFalse(src.contains("\"模式=主模型直传图片 b64len=\""));
+        assertFalse(src.contains("\"模式=辅助视觉模型 describeImage b64len=\""));
+        assertFalse(src.contains("\"主模型识图失败，回退辅助视觉模型：\""));
+        assertFalse(src.contains("\"回退辅助视觉模型也失败: \""));
     }
 
     @Test
@@ -106,6 +123,11 @@ public class ChatRunTextStructureTest {
         assertTrue(src.contains("public static String liveRateLimitedFallback()"));
         assertTrue(src.contains("public static String liveRequestFailed(String error)"));
         assertTrue(src.contains("public static String livePausedNoContent()"));
+        assertTrue(src.contains("public static String readImageFailed(String message)"));
+        assertTrue(src.contains("public static String imageDirectMode(String b64len)"));
+        assertTrue(src.contains("public static String imageAuxVisionMode(String b64len)"));
+        assertTrue(src.contains("public static String imageMainFallback(String message)"));
+        assertTrue(src.contains("public static String imageAuxFailed(String message)"));
         assertTrue(src.contains("正在朗读回复…"));
         assertFalse(src.contains("import android."));
     }

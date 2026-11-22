@@ -88,4 +88,24 @@ public final class ChatRunText {
     public static String livePausedNoContent() {
         return "（已暂停，还没有生成内容）";
     }
+
+    public static String readImageFailed(String message) {
+        return "读图失败: " + message;
+    }
+
+    public static String imageDirectMode(String b64len) {
+        return "模式=主模型直传图片 b64len=" + b64len;
+    }
+
+    public static String imageAuxVisionMode(String b64len) {
+        return "模式=辅助视觉模型 describeImage b64len=" + b64len;
+    }
+
+    public static String imageMainFallback(String message) {
+        return "主模型识图失败，回退辅助视觉模型：" + message;
+    }
+
+    public static String imageAuxFailed(String message) {
+        return "回退辅助视觉模型也失败: " + message;
+    }
 }

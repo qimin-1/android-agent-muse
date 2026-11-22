@@ -2937,7 +2937,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             byte[] bytes = new java.io.FileInputStream(f).readAllBytes();
             return android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP);
         } catch (Throwable t) {
-            android.util.Log.w("VC_IMG", "读图失败: " + t);
+            android.util.Log.w("VC_IMG", com.linyuan.app.core.ChatRunText.readImageFailed(String.valueOf(t)));
             return null;
         }
     }
@@ -3179,11 +3179,11 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     /** 按设置决定「主模型直传图片」还是「先让辅助视觉模型描述」。 */
     private VisionInput resolveVisionInput(String imageB64) throws Exception {
         if (settings.visionUseMainModel) {
-            android.util.Log.i("VC_IMG", "模式=主模型直传图片 b64len=" + (imageB64 == null ? "null" : imageB64.length()));
+            android.util.Log.i("VC_IMG", com.linyuan.app.core.ChatRunText.imageDirectMode(imageB64 == null ? "null" : String.valueOf(imageB64.length())));
             setLiveStatus(com.linyuan.app.core.ChatRunText.liveViewingImage());
             return new VisionInput(null, imageB64);
         }
-        android.util.Log.i("VC_IMG", "模式=辅助视觉模型 describeImage b64len=" + (imageB64 == null ? "null" : imageB64.length()));
+        android.util.Log.i("VC_IMG", com.linyuan.app.core.ChatRunText.imageAuxVisionMode(imageB64 == null ? "null" : String.valueOf(imageB64.length())));
         String visionText = AiClient.describeImage(settings, imageB64,
                 com.linyuan.app.core.VisionUserPrompt.DESCRIBE_PROMPT);
         android.util.Log.i("VC_IMG", "describeImage result len=" + (visionText == null ? "null" : visionText.length()) + " head=" + (visionText == null || visionText.isEmpty() ? "" : visionText.substring(0, Math.min(80, visionText.length()))));
@@ -3227,7 +3227,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     private boolean retryImageWithAuxVision(String imageB64, String userContent, long userMsgId, Exception cause) {
         if (!settings.visionUseMainModel || imageB64 == null) return false;
         try {
-            android.util.Log.w("VC_IMG", "主模型识图失败，回退辅助视觉模型：" + cause.getMessage());
+            android.util.Log.w("VC_IMG", com.linyuan.app.core.ChatRunText.imageMainFallback(cause.getMessage()));
             final String visionText = AiClient.describeImage(settings, imageB64,
                     com.linyuan.app.core.VisionUserPrompt.DESCRIBE_PROMPT);
             String modeHint2 = inputModeHint();
@@ -3247,7 +3247,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             });
             return true;
         } catch (Exception e2) {
-            android.util.Log.e("VC_IMG", "回退辅助视觉模型也失败: " + e2.getMessage(), e2);
+            android.util.Log.e("VC_IMG", com.linyuan.app.core.ChatRunText.imageAuxFailed(e2.getMessage()), e2);
             return false;
         }
     }

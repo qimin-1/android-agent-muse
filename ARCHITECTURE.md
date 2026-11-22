@@ -502,6 +502,10 @@ MainActivity（应用壳，9,327 行；工具执行已拆到 tools/，提示词�
 
 把后台运行期的 6 处日志文案收进新 `BackgroundRunText`：唤醒锁申请成功/失败/释放、Activity 销毁后到达的后台任务丢弃、语音模型预热完成（带耗时毫秒）/失败（带 Throwable 原样串）。`MainActivity` 行数保持 9,313；新增 `BackgroundRunTextTest`（8 个行为用例，含 `null` 原样拼出）与 `BackgroundRunTextStructureTest`（2 个结构守卫，含 6 条字面量反向断言），公开树 457 → 459 个测试类、3,036 → 3,046 用例，0 失败。
 
+### 4.89 第 437 轮：图片识别日志并入 `ChatRunText`
+
+把图片链路的 5 处日志文案收进已有 `ChatRunText`：读图失败、主模型直传图片（带 b64 长度或 `null`）、辅助视觉模型 describeImage（同）、主模型识图失败回退辅助视觉模型、回退也失败。`MainActivity` 行数保持 9,313；`ChatRunTextTest` 新增 9 个行为用例（含 `null` 原样拼出），`ChatRunTextStructureTest` 补充 5 条委托断言、5 条字面量反向断言与 5 条 helper 方法断言；公开树 459 类 / 3,046 → 3,055 用例，0 失败。
+
 ## 5. 不能碰的边界（重构时强制执行）
 
 1. **applicationId / namespace / 数据库 schema / 权限声明 / 现有组件的完整类名**，不改。
@@ -605,7 +609,7 @@ com.linyuan.app
 ## 8. 行为基线与测试
 
 - **行为基线**：单测、`docs/REGRESSION.md` 与 git 历史共同约束；内部开发日志 `CHANGELOG_DEV.md` 不随公开树分发。改行为前先查相关测试与历史。
-- **当前全量单测**：459 个测试类 / 3,046 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
+- **当前全量单测**：459 个测试类 / 3,055 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
 - **能脱离 Android 跑的工具逻辑，要直接跑真逻辑而不是只看结构**：`org.json` 是测试依赖、`AssistTimerStore.norm` 这类是纯函数，把私有方法用反射拉出来就能在 JVM 里喂真实输入（第 164 轮 `parseSelfTimes` 的 7 个用例就是反射 + 真 JSON 跑出来的）。
 - 注释密度不均：MainActivity 约 352 行、AppDatabase 210、SubAgentRunner 65、AssistantPanel 61、TaskPanel 1、MemoryPanel 16、SubAgentManagerPanel 14；而 GroupChatManager 只有 1 行、AmapMapPanel 1 行、PhoneAwareness 只在新拆的 promptBlock 分段方法上有 13 行。**不要假设注释覆盖了所有边界。**
 - 每个重构 PR 至少：`./gradlew :app:assembleDebug` 通过 + 受影响路径的真机冒烟；没测到的部分要在 PR 里写明。

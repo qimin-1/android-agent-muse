@@ -124,4 +124,52 @@ public class ChatRunTextTest {
     public void callActiveStatusIsExact() {
         assertEquals("通话中，AI 回复将自动朗读", ChatRunText.callActiveStatus());
     }
+
+    @Test
+    public void readImageFailedKeepsError() {
+        assertEquals("读图失败: boom", ChatRunText.readImageFailed("boom"));
+    }
+
+    @Test
+    public void readImageFailedKeepsNullAsText() {
+        assertEquals("读图失败: null", ChatRunText.readImageFailed(null));
+    }
+
+    @Test
+    public void imageDirectModeKeepsLength() {
+        assertEquals("模式=主模型直传图片 b64len=12345", ChatRunText.imageDirectMode("12345"));
+    }
+
+    @Test
+    public void imageDirectModeKeepsNullAsText() {
+        assertEquals("模式=主模型直传图片 b64len=null", ChatRunText.imageDirectMode("null"));
+    }
+
+    @Test
+    public void imageAuxVisionModeKeepsLength() {
+        assertEquals("模式=辅助视觉模型 describeImage b64len=12345",
+                ChatRunText.imageAuxVisionMode("12345"));
+    }
+
+    @Test
+    public void imageMainFallbackKeepsMessage() {
+        assertEquals("主模型识图失败，回退辅助视觉模型：boom",
+                ChatRunText.imageMainFallback("boom"));
+    }
+
+    @Test
+    public void imageMainFallbackKeepsNullAsText() {
+        assertEquals("主模型识图失败，回退辅助视觉模型：null",
+                ChatRunText.imageMainFallback(null));
+    }
+
+    @Test
+    public void imageAuxFailedKeepsMessage() {
+        assertEquals("回退辅助视觉模型也失败: boom", ChatRunText.imageAuxFailed("boom"));
+    }
+
+    @Test
+    public void imageAuxFailedKeepsNullAsText() {
+        assertEquals("回退辅助视觉模型也失败: null", ChatRunText.imageAuxFailed(null));
+    }
 }
