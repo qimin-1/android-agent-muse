@@ -5203,17 +5203,12 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     }
 
     private int longTermBudget() {
-        int mm = settings == null ? 0 : settings.memoryStoreBudgetTokens;
-        if (mm <= 0) mm = 350000;
-        return mm;
+        return com.linyuan.app.core.MemoryStoreMeta.longTermBudget(
+                settings == null ? 0 : settings.memoryStoreBudgetTokens);
     }
 
     private String longTermBlockTitle() {
-        StringBuilder t = new StringBuilder("Long-term memory (about the user: " + MemoryDim.USER_DIMS[0]);
-        for (int i = 1; i < MemoryDim.USER_DIMS.length; i++) {
-            t.append(" / ").append(MemoryDim.USER_DIMS[i]);
-        }
-        return t.append(")").toString();
+        return com.linyuan.app.core.MemoryStoreMeta.title(MemoryDim.USER_DIMS);
     }
 
     private int assistantPartitionBudget() {
