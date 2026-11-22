@@ -651,11 +651,11 @@ public class AiClient {
         String path = toolImagePathFromResult(toolResult);
         if (path == null || path.trim().isEmpty()) return;
         final String p = path.trim();
-        android.util.Log.i("VC_IMG", "发现截图，准备送进模型: " + p);
+        android.util.Log.i("VC_IMG", ImageLogText.found(p));
 
         String b64 = fileToBase64Jpeg(p, 1024, 80);
         if (b64 == null) {
-            android.util.Log.w("VC_IMG", "图片读取/编码失败，AI 看不到画面: " + p);
+            android.util.Log.w("VC_IMG", ImageLogText.readFailed(p));
             appendUserNote(messages, "(The screenshot was saved to " + p + ", but reading the image data failed — you cannot see the screen.)");
             return;
         }
@@ -670,7 +670,7 @@ public class AiClient {
             JSONObject o = new JSONObject(toolResult);
             return o.optString(KEY_VISION_IMAGE, "");
         } catch (Throwable t) {
-            android.util.Log.w("VC_IMG", "工具结果不是合法 JSON，无法取图: " + t.getMessage());
+            android.util.Log.w("VC_IMG", ImageLogText.toolResultNotJson(t.getMessage()));
             return null;
         }
     }
@@ -686,10 +686,10 @@ public class AiClient {
             messages.put(multimodalUserMessage(
                     "This is a screenshot just taken of the phone screen (a real capture). Base your answer/judgment on what you actually see; "
                             + "do not describe the screen contents from guesswork.", b64));
-            android.util.Log.i("VC_IMG", "截图已原生送进主模型 b64len=" + b64.length());
+            android.util.Log.i("VC_IMG", ImageLogText.attachedToMain(b64.length()));
             return true;
         } catch (Throwable t) {
-            android.util.Log.w("VC_IMG", "主模型附图失败: " + t);
+            android.util.Log.w("VC_IMG", ImageLogText.mainAttachFailed(t));
             return false;
         }
     }
@@ -702,10 +702,9 @@ public class AiClient {
             messages.put(new JSONObject().put("role", "user").put("content",
                     "(You cannot see the image; below is a vision model's description of this screen screenshot. Answer based on it, "
                             + "and do not invent anything the description does not contain:)\n" + (desc == null ? "(description failed)" : desc)));
-            android.util.Log.i("VC_IMG", "截图走辅助视觉模型 descLen="
-                    + (desc == null ? 0 : desc.length()));
+            android.util.Log.i("VC_IMG", ImageLogText.auxDescribed(desc == null ? 0 : desc.length()));
         } catch (Throwable t) {
-            android.util.Log.w("VC_IMG", "辅助视觉模型识图失败: " + t);
+            android.util.Log.w("VC_IMG", ImageLogText.auxFailed(t));
             appendUserNote(messages, "(The screenshot was saved to " + p + ", but the vision model failed to describe it: " + t.getMessage() + ")");
         }
     }
