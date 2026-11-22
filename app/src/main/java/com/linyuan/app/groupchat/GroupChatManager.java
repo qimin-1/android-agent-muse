@@ -647,7 +647,7 @@ public class GroupChatManager {
    private void showTemplatePicker() { templates().showTemplatePicker(); }
 
    private void confirmDeleteRoom(AppDatabase.GmRoom r) {
-      LinearLayout box = this.dialogBox("删除群聊", "将删除「" + (r.title == null ? "群聊" : r.title) + "」及其全部成员和消息，无法恢复。");
+      LinearLayout box = this.dialogBox("删除群聊", "将删除「" + GmShellText.roomTitle(r.title) + "」及其全部成员和消息，无法恢复。");
       LinearLayout row = new LinearLayout(this.activity);
       row.setGravity(8388613);
       LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
@@ -743,10 +743,10 @@ public class GroupChatManager {
       if (mid <= 0L) return null;
       try {
          for (AppDatabase.GmMember m : this.db.listGmMembers(roomId)) {
-            if (m.id == mid) return m.name == null ? "成员" : m.name;
+            if (m.id == mid) return GmShellText.memberName(m.name);
          }
       } catch (Exception ignored) { }
-      return "成员";
+      return GmShellText.memberName(null);
    }
 
    public void setAttachListener(AttachListener l) {
@@ -1157,7 +1157,7 @@ public class GroupChatManager {
          for (AppDatabase.GmMember m : members) if (m.active) active++;
          AppDatabase.GmRoom room = this.db.getGmRoom(roomId);
          String sys = AiClient.buildAdminSystemPrompt(
-                 room == null ? "群聊" : room.title, members.size(), active)
+                 GmShellText.roomTitle(room == null ? null : room.title), members.size(), active)
                  + "\n\n【你能装载的上下文上限】约 " + ctxLimit + " token。超出时更早的内容会被裁掉。";
 
          List<AppDatabase.MessageItem> history =
@@ -1531,7 +1531,7 @@ public class GroupChatManager {
       StringBuilder names = new StringBuilder();
       for (AppDatabase.GmFeedback f : orders) {
          if (names.length() > 0) names.append("、");
-         names.append(f.author == null ? "成员" : f.author);
+         names.append(GmShellText.memberName(f.author));
       }
       this.db.insertGmMessage(roomId, 0L, "系统", "\ud83d\udd22",
               GmRunNotices.orderNotice(orders.size(), names.toString()),
@@ -1559,7 +1559,7 @@ public class GroupChatManager {
       int active = 0;
       for (AppDatabase.GmMember m : members) if (m.active) active++;
       String sys = AiClient.buildAdminSystemPrompt(
-              room == null ? "群聊" : room.title, members.size(), active);
+              GmShellText.roomTitle(room == null ? null : room.title), members.size(), active);
 
       String task = GmAdminPrompts.orderReview(round, orders);
 
@@ -1598,7 +1598,7 @@ public class GroupChatManager {
       try {
          com.linyuan.app.groupchat.ChatNotifier.notifyGroupFailure(
                  this.activity.getApplicationContext(), roomId,
-                 room == null ? "群聊" : room.title,
+                 GmShellText.roomTitle(room == null ? null : room.title),
                  GmAdminNotices.adminAlertTitle(),
                  firstLine + GmAdminNotices.adminAlertOpenHint());
       } catch (Exception ignored) { }
@@ -1661,7 +1661,7 @@ public class GroupChatManager {
       try {
          AppDatabase.GmRoom room = this.db.getGmRoom(roomId);
          ChatNotifier.notifyGroupFailure(this.activity.getApplicationContext(), roomId,
-                 room == null ? "群聊" : room.title,
+                 GmShellText.roomTitle(room == null ? null : room.title),
                  GmAdminNotices.repeatAlertTitle(who),
                  GmAdminNotices.repeatAlertBody(sample));
       } catch (Exception ignored) { }
@@ -2711,7 +2711,7 @@ public class GroupChatManager {
          AppDatabase.GmRoom roomForMsg = this.db.getGmRoom(roomId);
          com.linyuan.app.groupchat.ChatNotifier.notifyGroupFailure(
                  this.activity.getApplicationContext(), roomId,
-                 roomForMsg == null ? "群聊" : roomForMsg.title,
+                 GmShellText.roomTitle(roomForMsg == null ? null : roomForMsg.title),
                  failRole, failWhy + "\n" + cardTip);
       } catch (Exception ne) {
          android.util.Log.w("VC_GM", "失败通知发送异常: " + ne.getMessage());
@@ -2860,7 +2860,7 @@ public class GroupChatManager {
          AppDatabase.GmRoom roomForFb = this.db.getGmRoom(roomId);
          com.linyuan.app.groupchat.ChatNotifier.notifyGroupFailure(
                  this.activity.getApplicationContext(), roomId,
-                 roomForFb == null ? "群聊" : roomForFb.title,
+                 GmShellText.roomTitle(roomForFb == null ? null : roomForFb.title),
                  mem.name + (fbCount > 1 ? " 等 " + fbCount + " 条反馈" : " 反馈"),
                  fbFirst + "\n（在群聊列表点「💬 反馈」查看）");
       } catch (Exception ne) {
@@ -3277,7 +3277,7 @@ public class GroupChatManager {
          try {
             AppDatabase.GmRoom room = this.db.getGmRoom(roomId);
             if (room != null) {
-               String t = room.title == null ? "群聊" : room.title;
+               String t = GmShellText.roomTitle(room.title);
 
                try { WorkSound.play(this.activity, WorkSound.EV_DONE, true); } catch (Exception ignored) {}
 
@@ -3297,7 +3297,7 @@ public class GroupChatManager {
             this.refreshStartButton();
             AppDatabase.GmRoom r = this.db.getGmRoom(roomId);
             if (this.titleText != null && r != null && this.currentRoomId == roomId) {
-               this.titleText.setText(r.title == null ? "群聊" : r.title);
+               this.titleText.setText(GmShellText.roomTitle(r.title));
             }
          } catch (Throwable ignored) {
 
@@ -3567,7 +3567,7 @@ public class GroupChatManager {
             this.db.insertGmMessage(roomId, 0L, "我", "\ud83d\ude4b", "【我的反问】" + ask, false, "chat", 0);
             long gmId = gm != null ? gm.id : 0L;
             String av = gm != null && gm.avatar != null ? gm.avatar : "\ud83e\udd16";
-            this.db.insertGmMessage(roomId, gmId, asker == null ? "成员" : asker, av,
+            this.db.insertGmMessage(roomId, gmId, GmShellText.memberName(asker), av,
                     "【回应反问】" + reply.trim(), false, "chat", 0);
             final String rp = reply.trim();
             this.ui.post(() -> {

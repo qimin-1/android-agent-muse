@@ -135,7 +135,7 @@ public class GroupChatManagerSpeakFailureStructureTest {
         assertTrue(b.contains("final String failRole = cur.name;"));
         assertTrue(b.contains("final String failWhy = errShown;"));
         assertTrue(b.contains("com.linyuan.app.groupchat.ChatNotifier.notifyGroupFailure("));
-        assertTrue(b.contains("roomForMsg == null ? \"群聊\" : roomForMsg.title,"));
+        assertTrue(b.contains("GmShellText.roomTitle(roomForMsg == null ? null : roomForMsg.title),"));
         assertTrue(b.contains("failRole, failWhy + \"\\n\" + cardTip);"));
         assertTrue(b.contains("android.util.Log.w(\"VC_GM\", \"失败通知发送异常: \" + ne.getMessage());"));
     }

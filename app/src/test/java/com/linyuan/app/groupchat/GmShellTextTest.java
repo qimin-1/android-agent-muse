@@ -53,6 +53,13 @@ public class GmShellTextTest {
     }
 
     @Test
+    public void memberNameFallsBackOnlyForNull() {
+        assertEquals("成员", GmShellText.memberName(null));
+        assertEquals("小明", GmShellText.memberName("小明"));
+        assertEquals("", GmShellText.memberName(""));
+    }
+
+    @Test
     public void inquiryBodyIncludesTheCount() {
         assertEquals("有 1 个问题需要你确认，点开填写后继续讨论", GmShellText.inquiryBody(1));
         assertEquals("有 3 个问题需要你确认，点开填写后继续讨论", GmShellText.inquiryBody(3));
