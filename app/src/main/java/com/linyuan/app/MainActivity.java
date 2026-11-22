@@ -2487,7 +2487,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             pendingCameraUri = getContentResolver().insert(
                     android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
             if (pendingCameraUri == null) {
-                toast("无法创建拍照文件");
+                toast(com.linyuan.app.core.MediaEntryText.cameraFileFailed());
                 return;
             }
             Intent intent = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
@@ -2495,7 +2495,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             intent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
             startActivityForResult(intent, REQ_TAKE_PHOTO);
         } catch (Exception e) {
-            toast("无法打开相机：" + e.getMessage());
+            toast(com.linyuan.app.core.MediaEntryText.cameraOpenFailed(e.getMessage()));
         }
     }
 
@@ -2505,7 +2505,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             intent.setType("image/*");
             startActivityForResult(intent, REQ_PICK_IMAGE);
         } catch (Exception e) {
-            toast("无法打开相册：" + e.getMessage());
+            toast(com.linyuan.app.core.MediaEntryText.galleryOpenFailed(e.getMessage()));
         }
     }
 
@@ -2528,7 +2528,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             intent.setType("*/*");
             startActivityForResult(intent, REQ_DOC_SEND);
         } catch (Exception e) {
-            toast("无法打开文件选择器：" + e.getMessage());
+            toast(com.linyuan.app.core.MediaEntryText.pickerOpenFailed(e.getMessage()));
         }
     }
 
@@ -2700,7 +2700,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         try {
             startActivityForResult(intent, REQ_DOC_SEND);
         } catch (Exception e) {
-            toast("无法打开文件选择器：" + e.getMessage());
+            toast(com.linyuan.app.core.MediaEntryText.pickerOpenFailed(e.getMessage()));
         }
     }
 
@@ -2719,7 +2719,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         try {
             startActivityForResult(intent, REQ_IMPORT_DOC);
         } catch (Exception e) {
-            toast("无法打开文件选择器：" + e.getMessage());
+            toast(com.linyuan.app.core.MediaEntryText.pickerOpenFailed(e.getMessage()));
         }
     }
 
@@ -2948,14 +2948,14 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     void showFullscreenImage(final String path) {
         if (path == null || path.isEmpty()) return;
         java.io.File f = new File(path);
-        if (!f.exists()) { toast("图片已不存在"); return; }
+        if (!f.exists()) { toast(com.linyuan.app.core.MediaEntryText.imageMissing()); return; }
 
         final android.app.Dialog d = new android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
         android.widget.FrameLayout box = new android.widget.FrameLayout(this);
         box.setBackgroundColor(0xFF000000);
         android.widget.ImageView iv = new android.widget.ImageView(this);
         android.graphics.Bitmap bm = android.graphics.BitmapFactory.decodeFile(path);
-        if (bm == null) { toast("图片打不开"); return; }
+        if (bm == null) { toast(com.linyuan.app.core.MediaEntryText.imageUnopenable()); return; }
         iv.setImageBitmap(bm);
         iv.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
         iv.setLayoutParams(new android.widget.FrameLayout.LayoutParams(

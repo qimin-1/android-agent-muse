@@ -129,7 +129,7 @@ public final class BackupFlow {
         try {
             host.activity().startActivityForResult(it, REQ_IMPORT);
         } catch (Exception e) {
-            host.toast("无法打开文件选择器：" + e.getMessage());
+            host.toast(com.linyuan.app.core.MediaEntryText.pickerOpenFailed(e.getMessage()));
         }
     }
 

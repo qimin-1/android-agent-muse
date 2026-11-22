@@ -370,6 +370,10 @@ MainActivity（应用壳，9,327 行；工具执行已拆到 tools/，提示词�
 
 `MainActivity` 的识别器/云端转写流程十一处文案收进 `VoiceInputText`：`listening()`（正在听…，共四处：状态行、实时字幕、启动系统识别与另一处字幕）、`stopped()`、`noMatchRetry()`、`transcribing()`、`noText()`、`transcribeFailed(message)`（云端转写失败：原因，可改用文字输入）、`transcribeFailedStatus()`、`startFailed(message)`、`imeOnly()`（语音转文字由输入法支持…）。十一处调用点改为委托，`MainActivity` 行数保持 9,324；既有 `MainActivityRecognizerStructureTest` 四处断言改为委托；新增 `VoiceInputTextTest` 10 个行为用例与 `VoiceInputTextStructureTest` 2 个结构用例；公开树 407 类 / 2,727 → 409 类 / 2,739，0 失败。
 
+### 4.56 第 404 轮：媒体入口与看图失败提示外提到 `core/MediaEntryText`
+
+`MainActivity` 的拍照/相册/文件选择器与看图失败提示收进 `MediaEntryText`：`cameraFileFailed()`（无法创建拍照文件）、`cameraOpenFailed(message)`、`galleryOpenFailed(message)`、`pickerOpenFailed(message)`（无法打开文件选择器：原因，MainActivity 三处 + `data/BackupFlow` 导入选择器一处共用）、`imageMissing()`（图片已不存在）、`imageUnopenable()`（图片打不开）。九处调用点改为委托，`MainActivity` 行数保持 9,324；新增 `MediaEntryTextTest` 8 个行为用例与 `MediaEntryTextStructureTest` 2 个结构用例；公开树 409 类 / 2,739 → 411 类 / 2,749，0 失败。
+
 ## 5. 不能碰的边界（重构时强制执行）
 
 1. **applicationId / namespace / 数据库 schema / 权限声明 / 现有组件的完整类名**，不改。
@@ -473,7 +477,7 @@ com.linyuan.app
 ## 8. 行为基线与测试
 
 - **行为基线**：单测、`docs/REGRESSION.md` 与 git 历史共同约束；内部开发日志 `CHANGELOG_DEV.md` 不随公开树分发。改行为前先查相关测试与历史。
-- **当前全量单测**：409 个测试类 / 2,739 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
+- **当前全量单测**：411 个测试类 / 2,749 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
 - **能脱离 Android 跑的工具逻辑，要直接跑真逻辑而不是只看结构**：`org.json` 是测试依赖、`AssistTimerStore.norm` 这类是纯函数，把私有方法用反射拉出来就能在 JVM 里喂真实输入（第 164 轮 `parseSelfTimes` 的 7 个用例就是反射 + 真 JSON 跑出来的）。
 - 注释密度不均：MainActivity 约 352 行、AppDatabase 210、SubAgentRunner 65、AssistantPanel 61、TaskPanel 1、MemoryPanel 16、SubAgentManagerPanel 14；而 GroupChatManager 只有 1 行、AmapMapPanel 1 行、PhoneAwareness 只在新拆的 promptBlock 分段方法上有 13 行。**不要假设注释覆盖了所有边界。**
 - 每个重构 PR 至少：`./gradlew :app:assembleDebug` 通过 + 受影响路径的真机冒烟；没测到的部分要在 PR 里写明。
