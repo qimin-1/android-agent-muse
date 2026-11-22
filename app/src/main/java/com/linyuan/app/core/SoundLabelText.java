@@ -36,4 +36,13 @@ public final class SoundLabelText {
     public static String preview(String toneName) {
         return "试听：" + toneName;
     }
+
+    /** 系统把该通知通道关掉时，按钮文字后面追加的警告。 */
+    public static String channelBlocked() {
+        return "　⚠️ 系统已关闭该通知";
+    }
+
+    public static String blockedSuffix(boolean blocked) {
+        return blocked ? channelBlocked() : "";
+    }
 }

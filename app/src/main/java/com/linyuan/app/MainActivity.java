@@ -3971,11 +3971,11 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
     private void refreshToneButtons() {
         if (settingsGroupSoundButton != null) {
-            String extra = ChatNotifier.isChannelBlocked(this, true) ? "　⚠️ 系统已关闭该通知" : "";
+            String extra = com.linyuan.app.core.SoundLabelText.blockedSuffix(ChatNotifier.isChannelBlocked(this, true));
             settingsGroupSoundButton.setText(com.linyuan.app.core.SoundLabelText.group(ChatNotifier.toneName(this, true)) + extra);
         }
         if (settingsChatSoundButton != null) {
-            String extra = ChatNotifier.isChannelBlocked(this, false) ? "　⚠️ 系统已关闭该通知" : "";
+            String extra = com.linyuan.app.core.SoundLabelText.blockedSuffix(ChatNotifier.isChannelBlocked(this, false));
             settingsChatSoundButton.setText(com.linyuan.app.core.SoundLabelText.chat(ChatNotifier.toneName(this, false)) + extra);
         }
     }

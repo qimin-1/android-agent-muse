@@ -41,4 +41,19 @@ public class SoundLabelTextTest {
     public void pickedKeepsNullName() {
         assertEquals("已设置群聊提示音：null", SoundLabelText.picked(true, null));
     }
+
+    @Test
+    public void channelBlockedIsExact() {
+        assertEquals("　⚠️ 系统已关闭该通知", SoundLabelText.channelBlocked());
+    }
+
+    @Test
+    public void blockedSuffixIsWarningWhenBlocked() {
+        assertEquals("　⚠️ 系统已关闭该通知", SoundLabelText.blockedSuffix(true));
+    }
+
+    @Test
+    public void blockedSuffixIsEmptyWhenOpen() {
+        assertEquals("", SoundLabelText.blockedSuffix(false));
+    }
 }

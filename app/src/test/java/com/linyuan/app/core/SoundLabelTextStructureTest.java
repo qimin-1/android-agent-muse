@@ -31,6 +31,10 @@ public class SoundLabelTextStructureTest {
                 "settingsGroupSoundButton.setText(com.linyuan.app.core.SoundLabelText.group(ChatNotifier.toneName(this, true)) + extra);"));
         assertTrue(src.contains(
                 "settingsChatSoundButton.setText(com.linyuan.app.core.SoundLabelText.chat(ChatNotifier.toneName(this, false)) + extra);"));
+        assertTrue(src.contains("String extra = com.linyuan.app.core.SoundLabelText.blockedSuffix("
+                + "ChatNotifier.isChannelBlocked(this, true));"));
+        assertTrue(src.contains("String extra = com.linyuan.app.core.SoundLabelText.blockedSuffix("
+                + "ChatNotifier.isChannelBlocked(this, false));"));
         assertTrue(src.contains(
                 "settingsGroupSoundButton.setText(com.linyuan.app.core.SoundLabelText.group(name));"));
         assertTrue(src.contains(
@@ -39,6 +43,7 @@ public class SoundLabelTextStructureTest {
         assertFalse(src.contains("\"群聊提示音：\""));
         assertFalse(src.contains("\"单聊提示音：\""));
         assertFalse(src.contains("\"已设置\" + (group ? \"群聊\" : \"单聊\") + \"提示音：\""));
+        assertFalse(src.contains("\"　⚠️ 系统已关闭该通知\""));
     }
 
     @Test
@@ -47,6 +52,8 @@ public class SoundLabelTextStructureTest {
         assertTrue(src.contains("public static String group(String toneName)"));
         assertTrue(src.contains("public static String chat(String toneName)"));
         assertTrue(src.contains("public static String picked(boolean group, String name)"));
+        assertTrue(src.contains("public static String channelBlocked()"));
+        assertTrue(src.contains("public static String blockedSuffix(boolean blocked)"));
         assertTrue(src.contains("群聊提示音："));
         assertTrue(src.contains("单聊提示音："));
         assertTrue(src.contains("已设置"));
