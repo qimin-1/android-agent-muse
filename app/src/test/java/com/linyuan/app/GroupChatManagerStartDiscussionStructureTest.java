@@ -166,7 +166,7 @@ public class GroupChatManagerStartDiscussionStructureTest {
         assertTrue(b.contains("this.running = true;"));
         assertTrue(b.contains("this.runningRoomId = roomId;"));
         assertTrue(b.contains("this.refreshStartButton();"));
-        assertTrue(b.contains("讨论开始（自由发言，可沉默；一直讨论到全员确认最终方案为止）"));
+        assertTrue(b.contains("GmDiscussionText.startedBanner()"));
         assertTrue(b.contains("false, \"system\", 0);"));
         assertTrue(b.contains("this.renderChat();"));
     }

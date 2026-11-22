@@ -1018,7 +1018,7 @@ public class GroupChatManager {
       final long roomId = this.currentRoomId;
       Convergence c = this.computeConvergence(roomId, this.roomRuns.get(roomId));
       if (c.active <= 0) {
-         this.showToast("这个群还没有参战角色");
+         this.showToast(GmDiscussionText.noActiveRoles());
          return;
       }
       List<AppDatabase.GmMember> members = this.orderMembersForRound(this.db.listGmMembers(roomId));
@@ -1854,8 +1854,7 @@ public class GroupChatManager {
       AppDatabase.GmRoom room = this.db.getGmRoom(roomId);
       boolean started = room != null && room.started;
       this.db.insertGmMessage(roomId, 0L, "系统", "\u25b6\ufe0f",
-              started ? "已收到你的确认，继续讨论。"
-                      : "已保存你的回答。重新打开「▶ 讨论」开关后继续讨论。",
+              GmDiscussionText.inquiryResumed(started),
               false, "system", 0);
       this.renderChat();
       if (started && this.currentRoomId == roomId && !this.isRoomRunning(roomId)) {
@@ -2358,7 +2357,7 @@ public class GroupChatManager {
       this.running = true;
       this.runningRoomId = roomId;
       this.refreshStartButton();
-      this.db.insertGmMessage(roomId, 0L, "系统", "⚙️", "\ud83e\udd16 讨论开始（自由发言，可沉默；一直讨论到全员确认最终方案为止）", false, "system", 0);
+      this.db.insertGmMessage(roomId, 0L, "系统", "⚙️", GmDiscussionText.startedBanner(), false, "system", 0);
       this.renderChat();
    }
 
@@ -2421,7 +2420,7 @@ public class GroupChatManager {
 
       AppDatabase.GmRoom roomNow = this.db.getGmRoom(roomId);
       if (roomNow != null && roomNow.maxTotalMsgs > 0 && this.db.countGmMessages(roomId) >= roomNow.maxTotalMsgs) {
-         this.db.insertGmMessage(roomId, 0L, "系统", "⚙️", "已达全群消息上限，讨论结束。", false, "system", 0);
+         this.db.insertGmMessage(roomId, 0L, "系统", "⚙️", GmDiscussionText.messageLimit(), false, "system", 0);
          return new SpeakGate(SpeakGate.Kind.END_LIMIT, null);
       }
 
@@ -3184,7 +3183,7 @@ public class GroupChatManager {
       if (resume.resumed) {
          final int rr0 = resumeRound;
          this.db.insertGmMessage(roomId, 0L, "系统", "\u23e9",
-                 "从上次中断处继续：第 " + rr0 + " 轮（本轮已发言的角色不重复）。", false, "system", 0);
+                 GmDiscussionText.resumedFrom(rr0), false, "system", 0);
          this.ui.post(this::renderChat);
          android.util.Log.i("VC_GM", "断点续跑 room=" + roomId + " round=" + rr0
                  + " afterMember=" + resumeAfterMemberId);
