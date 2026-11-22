@@ -1,0 +1,65 @@
+package com.linyuan.app.groupchat;
+
+import static org.junit.Assert.assertEquals;
+
+import org.junit.Test;
+
+/** 群聊壳层文案的行为测试。 */
+public class GmShellTextTest {
+
+    @Test
+    public void adminBadgeWithoutUnreadHasNoNumber() {
+        assertEquals("🧑‍✈️ 管理员", GmShellText.adminBadge(0));
+        assertEquals("🧑‍✈️ 管理员", GmShellText.adminBadge(-1));
+    }
+
+    @Test
+    public void adminBadgeAppendsUnreadCount() {
+        assertEquals("🧑‍✈️ 管理员 1", GmShellText.adminBadge(1));
+        assertEquals("🧑‍✈️ 管理员 12", GmShellText.adminBadge(12));
+    }
+
+    @Test
+    public void startStopFollowsRunningState() {
+        assertEquals("\u23f9 停止", GmShellText.startStop(true));
+        assertEquals("\u25b6 讨论", GmShellText.startStop(false));
+    }
+
+    @Test
+    public void waitingTitleUsesWholeSeconds() {
+        assertEquals("群聊（甲 2 秒后发言）", GmShellText.waitingTitle("甲", 2500L));
+    }
+
+    @Test
+    public void waitingTitleTruncatesSubSecondWait() {
+        assertEquals("群聊（甲 0 秒后发言）", GmShellText.waitingTitle("甲", 999L));
+    }
+
+    @Test
+    public void speakingTitleSaysRetrying() {
+        assertEquals("群聊（甲 重试中…", GmShellText.speakingTitle("甲", true));
+    }
+
+    @Test
+    public void speakingTitleSaysThinking() {
+        assertEquals("群聊（甲 思考中…", GmShellText.speakingTitle("甲", false));
+    }
+
+    @Test
+    public void roomTitleFallsBackOnlyForNull() {
+        assertEquals("群聊", GmShellText.roomTitle(null));
+        assertEquals("产品评审", GmShellText.roomTitle("产品评审"));
+        assertEquals("", GmShellText.roomTitle(""));
+    }
+
+    @Test
+    public void inquiryBodyIncludesTheCount() {
+        assertEquals("有 1 个问题需要你确认，点开填写后继续讨论", GmShellText.inquiryBody(1));
+        assertEquals("有 3 个问题需要你确认，点开填写后继续讨论", GmShellText.inquiryBody(3));
+    }
+
+    @Test
+    public void inquiryBodyKeepsZeroVerbatim() {
+        assertEquals("有 0 个问题需要你确认，点开填写后继续讨论", GmShellText.inquiryBody(0));
+    }
+}

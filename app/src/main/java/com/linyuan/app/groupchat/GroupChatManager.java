@@ -1064,10 +1064,10 @@ public class GroupChatManager {
       }
       try {
          AppDatabase.GmRoom r = this.db.getGmRoom(roomId);
-         String t = (r == null || r.title == null) ? "群聊" : r.title;
+         String t = GmShellText.roomTitle(r == null ? null : r.title);
          com.linyuan.app.groupchat.ChatNotifier.notifyGroupDone(
                  this.activity.getApplicationContext(), roomId + 100, t,
-                 "有 " + count + " 个问题需要你确认，点开填写后继续讨论");
+                 GmShellText.inquiryBody(count));
       } catch (Exception e) {
          android.util.Log.w("VC_GM", "询问稿提醒失败: " + e.getMessage());
       }
@@ -1733,9 +1733,9 @@ public class GroupChatManager {
    private String roomTitleOf(long roomId) {
       try {
          AppDatabase.GmRoom r = this.db.getGmRoom(roomId);
-         return r == null || r.title == null ? "群聊" : r.title;
+         return GmShellText.roomTitle(r == null ? null : r.title);
       } catch (Exception e) {
-         return "群聊";
+         return GmShellText.roomTitle(null);
       }
    }
 
@@ -1921,7 +1921,7 @@ public class GroupChatManager {
 
       int n = 0;
       try { n = this.db.countUnreadGmAdminMessages(this.currentRoomId); } catch (Exception ignored) { }
-      this.adminButton.setText(n > 0 ? "🧑‍✈️ 管理员 " + n : "🧑‍✈️ 管理员");
+      this.adminButton.setText(GmShellText.adminBadge(n));
       this.adminButton.setTextColor(this.col(n > 0 ? color.danger : color.accent));
    }
 
@@ -1935,12 +1935,11 @@ public class GroupChatManager {
       if (r == null) return;
 
       boolean on = r.started;
+      this.startButton.setText(GmShellText.startStop(on));
       if (on) {
-         this.startButton.setText("\u23f9 停止");
          this.startButton.setBackgroundResource(drawable.btn_secondary);
          this.startButton.setTextColor(this.col(color.danger));
       } else {
-         this.startButton.setText("\u25b6 讨论");
          this.startButton.setBackgroundResource(drawable.btn_primary);
          this.startButton.setTextColor(this.col(color.onAccent));
       }
@@ -2441,7 +2440,7 @@ public class GroupChatManager {
       if (paceWaitMs > 0L) {
          this.ui.post(() -> {
             if (this.titleText != null && this.currentRoomId == roomId) {
-               this.titleText.setText("群聊（" + mem.name + " " + paceWaitMs / 1000L + " 秒后发言）");
+               this.titleText.setText(GmShellText.waitingTitle(mem.name, paceWaitMs));
             }
 
          });
@@ -2498,7 +2497,7 @@ public class GroupChatManager {
 
       this.ui.post(() -> {
          if (this.titleText != null && this.currentRoomId == roomId) {
-            this.titleText.setText("群聊（" + mName + (retrying ? " 重试中…" : " 思考中…"));
+            this.titleText.setText(GmShellText.speakingTitle(mName, retrying));
          }
       });
       try {
