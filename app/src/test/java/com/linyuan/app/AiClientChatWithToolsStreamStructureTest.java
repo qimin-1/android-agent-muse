@@ -174,7 +174,7 @@ public class AiClientChatWithToolsStreamStructureTest {
         assertTrue(b.contains("continueRounds[0]++;"));
         assertTrue(b.contains("回复被截断（finish_reason="));
         assertTrue(b.contains("第 \" + continueRounds[0] + \" 次续写"));
-        assertTrue(b.contains("listener.onContinue(\"上一段被上游掐断了，正在接着写…（第 \""));
+        assertTrue(b.contains("listener.onContinue(com.linyuan.app.core.StreamRunText.continueNotice(continueRounds[0]));"));
         assertTrue(b.contains("carry.append(content);"));
         assertTrue(b.contains("addContinueMessages(messages, content);"));
     }

@@ -47,4 +47,12 @@ public class StreamRunTextTest {
     public void retryDowngradedKeepsNullAsText() {
         assertEquals("重试仍失败，降级非流式: null", StreamRunText.retryDowngraded(null));
     }
+
+    @Test
+    public void continueNoticeIncludesRound() {
+        assertEquals("上一段被上游掐断了，正在接着写…（第 1 次）",
+                StreamRunText.continueNotice(1));
+        assertEquals("上一段被上游掐断了，正在接着写…（第 3 次）",
+                StreamRunText.continueNotice(3));
+    }
 }

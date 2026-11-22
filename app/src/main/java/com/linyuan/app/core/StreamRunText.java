@@ -24,4 +24,8 @@ public final class StreamRunText {
     public static String retryDowngraded(String message) {
         return "重试仍失败，降级非流式: " + message;
     }
+
+    public static String continueNotice(int round) {
+        return "上一段被上游掐断了，正在接着写…（第 " + round + " 次）";
+    }
 }

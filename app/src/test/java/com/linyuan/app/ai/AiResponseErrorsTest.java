@@ -12,6 +12,7 @@ public class AiResponseErrorsTest {
         assertEquals("接口没有返回 choices", AiResponseErrors.missingChoices());
         assertEquals("接口没有返回 message", AiResponseErrors.missingMessage());
         assertEquals("汇总没有返回内容", AiResponseErrors.docEmpty());
+        assertEquals("接口返回了空内容", AiResponseErrors.emptyReply());
         assertEquals("蒸馏没有返回内容", AiResponseErrors.distillEmpty());
     }
 

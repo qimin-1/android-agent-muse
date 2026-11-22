@@ -15,6 +15,7 @@ import org.junit.Test;
 public class StreamRunTextStructureTest {
 
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    private static final Path CLIENT = Path.of("src/main/java/com/linyuan/app/ai/AiClient.java");
     private static final Path HELPER =
             Path.of("src/main/java/com/linyuan/app/core/StreamRunText.java");
 
@@ -47,6 +48,14 @@ public class StreamRunTextStructureTest {
     }
 
     @Test
+    public void clientDelegatesContinueNotice() throws IOException {
+        String src = read(CLIENT);
+        assertTrue(src.contains(
+                "listener.onContinue(com.linyuan.app.core.StreamRunText.continueNotice(continueRounds[0]));"));
+        assertFalse(src.contains("上一段被上游掐断了"));
+    }
+
+    @Test
     public void helperStaysPureJvm() throws IOException {
         String src = read(HELPER);
         assertTrue(src.contains("public static String requestFailed(String error)"));
@@ -54,6 +63,7 @@ public class StreamRunTextStructureTest {
         assertTrue(src.contains("public static String rateLimitedRetry(String message)"));
         assertTrue(src.contains("public static String pausedDuringRateLimit()"));
         assertTrue(src.contains("public static String retryDowngraded(String message)"));
+        assertTrue(src.contains("public static String continueNotice(int round)"));
         assertFalse(src.contains("import android."));
     }
 

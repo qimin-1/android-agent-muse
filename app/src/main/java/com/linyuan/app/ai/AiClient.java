@@ -237,7 +237,7 @@ public class AiClient {
                 reasoning = safeOptString(message, "reasoning").trim();
             }
             if (content.isEmpty()) {
-                throw new RuntimeException("接口返回了空内容");
+                throw new RuntimeException(AiResponseErrors.emptyReply());
             }
             return new ChatResult(content, reasoning);
         } finally {
@@ -909,8 +909,7 @@ public class AiClient {
                 + " 收到DONE=" + sawDone[0] + " 已有 " + content.length()
                 + " 字）→ 第 " + continueRounds[0] + " 次续写");
         if (listener != null) {
-            listener.onContinue("上一段被上游掐断了，正在接着写…（第 "
-                    + continueRounds[0] + " 次）");
+            listener.onContinue(com.linyuan.app.core.StreamRunText.continueNotice(continueRounds[0]));
         }
         carry.append(content);
         addContinueMessages(messages, content);

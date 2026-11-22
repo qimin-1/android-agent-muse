@@ -17,6 +17,10 @@ public final class AiResponseErrors {
         return "汇总没有返回内容";
     }
 
+    public static String emptyReply() {
+        return "接口返回了空内容";
+    }
+
     public static String distillEmpty() {
         return "蒸馏没有返回内容";
     }

@@ -42,10 +42,11 @@ public class AiResponseErrorsStructureTest {
     @Test
     public void clientDelegatesEveryFailureText() {
         String src = read("AiClient.java");
-        assertEquals(20, count(src, "AiResponseErrors."));
+        assertEquals(21, count(src, "AiResponseErrors."));
         String[] gone = {
             "接口没有返回 choices",
             "接口没有返回 message",
+            "接口返回了空内容",
             "汇总没有返回内容",
             "蒸馏没有返回内容",
             "鉴权失败",
@@ -65,7 +66,7 @@ public class AiResponseErrorsStructureTest {
         assertFalse(src.contains("JSONObject"));
         assertFalse(src.contains("MainActivity"));
         String[] methods = {
-            "missingChoices", "missingMessage", "docEmpty", "distillEmpty",
+            "missingChoices", "missingMessage", "docEmpty", "emptyReply", "distillEmpty",
             "httpError", "authError", "upstreamError", "upstreamErrorWithAdvice", "advice",
         };
         for (String name : methods) {
