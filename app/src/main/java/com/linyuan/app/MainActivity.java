@@ -7036,7 +7036,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         if (btn == null) return;
         // Android Button 默认 textAllCaps：模型名这类标识符必须显式关掉，否则显示成大写。
         btn.setAllCaps(false);
-        btn.setText(isBlank(modelName) ? "选择模型  ▾" : modelName.trim() + "  ▾");
+        btn.setText(com.linyuan.app.core.ModelButtonText.label(modelName));
     }
 
     /** 选完模型后，把五个按钮的文字统一刷新。 */
