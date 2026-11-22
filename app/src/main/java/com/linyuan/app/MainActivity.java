@@ -5852,9 +5852,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     }
 
     private String maskKey(String key) {
-        if (key == null || key.isEmpty()) return "";
-        if (key.length() <= 10) return "****";
-        return key.substring(0, 6) + "****" + key.substring(key.length() - 4);
+        return com.linyuan.app.core.SecretMaskText.mask(key);
     }
 
     private String handleAccessibilityTool(JSONObject args) throws Exception {
