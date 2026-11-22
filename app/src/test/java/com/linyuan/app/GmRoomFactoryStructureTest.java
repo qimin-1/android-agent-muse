@@ -162,8 +162,8 @@ public class GmRoomFactoryStructureTest {
     public void factoryIsTheWholeRoomBuilder() {
         String all = String.join("\n", factoryLines());
         assertEquals("five room creations stay here", 5, all.split("this\\.db\\.insertGmRoom\\(", -1).length - 1);
-        assertTrue(all.contains("GroupChatManager.PERSONAL_GLOBAL_RULES"));
-        assertTrue(all.contains("GroupChatManager.SCENE_GLOBAL_RULES"));
+        assertTrue(all.contains("GmGlobalRules.PERSONAL"));
+        assertTrue(all.contains("GmGlobalRules.SCENE"));
         assertTrue(all.contains("for(String[] e : ExpertLibrary.EXPERTS) {"));
         assertTrue(all.contains("PersonaLibrary.CELEBRITY_PERSONAS"));
         assertTrue(all.contains("final class GmRoomFactory {"));

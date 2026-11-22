@@ -232,8 +232,8 @@ final class GmRoomSettingsPanel {
             if ("技术文档师".equals(mm.name)) devStyle = true;
             if ("资质代办参谋".equals(mm.name) || "合规审计员".equals(mm.name)) hasCompliance = true;
          }
-         gpEt.setText(!devStyle ? GroupChatManager.SCENE_GLOBAL_RULES
-                 : (hasCompliance ? GroupChatManager.DEV_GLOBAL_RULES : GroupChatManager.PERSONAL_GLOBAL_RULES));
+         gpEt.setText(!devStyle ? GmGlobalRules.SCENE
+                 : (hasCompliance ? GmGlobalRules.DEV : GmGlobalRules.PERSONAL));
       });
       form.addView(resetRules, rrlp);
    }

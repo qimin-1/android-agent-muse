@@ -150,7 +150,7 @@ final class GmRoomFactory {
 
    private void createPersonalRoom() {
       String title = "个人自用";
-      long rid = this.db.insertGmRoom(title, 1000000, 0, 30, GroupChatManager.PERSONAL_GLOBAL_RULES);
+      long rid = this.db.insertGmRoom(title, 1000000, 0, 30, GmGlobalRules.PERSONAL);
       if (rid <= 0L) {
          this.host.showToast("创建失败，请重试");
          return;
@@ -211,7 +211,7 @@ final class GmRoomFactory {
       String title = tpl[0];
       String roleNames = tpl[3];
 
-      long rid = this.db.insertGmRoom(title, 1000000, 0, 30, GroupChatManager.SCENE_GLOBAL_RULES);
+      long rid = this.db.insertGmRoom(title, 1000000, 0, 30, GmGlobalRules.SCENE);
       if (rid <= 0L) {
          this.host.showToast("创建失败，请重试");
          return;

@@ -158,7 +158,7 @@ public class GroupChatManagerTemplateRoomStructureTest {
         String b = bodyText(SIG_CUSTOM);
         assertTrue(b.contains("String title = tpl[0];"));
         assertTrue(b.contains("String roleNames = tpl[3];"));
-        assertTrue(b.contains("this.db.insertGmRoom(title, 1000000, 0, 30, GroupChatManager.SCENE_GLOBAL_RULES);"));
+        assertTrue(b.contains("this.db.insertGmRoom(title, 1000000, 0, 30, GmGlobalRules.SCENE);"));
         assertTrue(b.contains("this.host.showToast(\"创建失败，请重试\");"));
         assertTrue(b.indexOf("parseTemplatePhases(roleNames)") < b.indexOf("addTemplateExperts("));
         assertTrue(b.indexOf("addTemplateExperts(") < b.indexOf("addTemplateCelebrities("));
