@@ -8148,10 +8148,10 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
     private void clearVoiceprint() {
         if (vrCapturing) { toast(com.linyuan.app.core.VoiceprintText.busyRecording()); return; }
-        showStyledConfirm("清除声纹？",
-                "清除后，通话里的「只认你的声音」会立即失效（任何人的声音都会被识别）。\n\n"
-                        + "重新使用需要再录制 3 句样本重新注册。清除后无法恢复。",
-                "清除", true, () -> {
+        showStyledConfirm(
+                com.linyuan.app.core.DestructiveConfirmText.voiceprintClearTitle(),
+                com.linyuan.app.core.DestructiveConfirmText.voiceprintClearBody(),
+                com.linyuan.app.core.DestructiveConfirmText.clearButton(), true, () -> {
                     settings.voiceprintEnrolled = false;
                     settings.voiceprintEmbedding = "";
                     getSharedPreferences(PREFS, MODE_PRIVATE).edit()
@@ -8416,9 +8416,10 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
     private void confirmClearPersona() {
         if (isBlank(settings.personaProfile)) { toast(com.linyuan.app.core.PersonaActionText.noProfile()); return; }
-        showStyledConfirm("清除人格档案",
-                "将清除已蒸馏出的人格档案和进度，下次会从零开始重新学习。",
-                "清除", true,
+        showStyledConfirm(
+                com.linyuan.app.core.DestructiveConfirmText.personaClearTitle(),
+                com.linyuan.app.core.DestructiveConfirmText.personaClearBody(),
+                com.linyuan.app.core.DestructiveConfirmText.clearButton(), true,
                 () -> {
                     settings.personaProfile = "";
                     settings.personaDistilledMsgCount = 0;
@@ -8434,15 +8435,16 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     }
 
     private void confirmClearAll() {
-        showStyledConfirm("清空数据",
-                "将删除全部通话记录、长期记忆、感知树（含归档）和已保存语音，无法恢复。",
-                "清空", true,
+        showStyledConfirm(
+                com.linyuan.app.core.DestructiveConfirmText.clearAllTitle(),
+                com.linyuan.app.core.DestructiveConfirmText.clearAllBody(),
+                com.linyuan.app.core.DestructiveConfirmText.clearAllButton(), true,
                 () -> {
                     db.clearAll();
                     deleteSavedAudio();
                     renderAllMessages();
                     loadMemoryUi();
-                    toast("已清空");
+                    toast(com.linyuan.app.core.DestructiveConfirmText.clearedAll());
                 });
     }
 
