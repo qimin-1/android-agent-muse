@@ -147,10 +147,10 @@ public class MainActivityKnowledgeContextStructureTest {
     @Test
     public void budgetKeepsFifthAndFloor() {
         String b = bodyText(SIG_BUDGET);
-        assertTrue(b.contains("settings.memoryStoreBudgetTokens > 0 ? settings.memoryStoreBudgetTokens : 8000"));
-        assertTrue(b.contains("/ 5"));
-        assertTrue(b.contains("if (budget < 500) budget = 500;"));
-        assertTrue(b.contains("return budget;"));
+        assertTrue(b.contains("KnowledgeBudget.fromMemoryStore(settings.memoryStoreBudgetTokens)"));
+        assertFalse(b.contains(": 8000"));
+        assertFalse(b.contains("/ 5"));
+        assertFalse(b.contains("if (budget < 500)"));
     }
 
     @Test

@@ -4918,9 +4918,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
     /** 知识库注入预算：记忆存储预算的 1/5，最低 500 token。 */
     private int knowledgeContextBudget() {
-        int budget = (settings.memoryStoreBudgetTokens > 0 ? settings.memoryStoreBudgetTokens : 8000) / 5;
-        if (budget < 500) budget = 500;
-        return budget;
+        return com.linyuan.app.core.KnowledgeBudget.fromMemoryStore(settings.memoryStoreBudgetTokens);
     }
 
     /** 先关键词命中 8 条，再（非预览且开启向量时）按余弦相似度补最多 5 条且相似度 ≥0.35。 */
