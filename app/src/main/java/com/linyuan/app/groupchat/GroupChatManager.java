@@ -1202,16 +1202,8 @@ public class GroupChatManager {
          res = this.recheckPhantomClaim(roomId, res, st, sys, history, userText, listen, stopFlag);
 
          final boolean paused = stopFlag.get();
-         String answer = res != null && res.content != null && !res.content.trim().isEmpty()
-                 ? res.content.trim()
-                 : streamed[0].trim();
-         if (answer.isEmpty()) {
-
-            answer = paused
-                    ? "（已暂停：本轮只生成了思考，还没有正文）"
-                    : "（管理员没有返回内容）";
-         }
-         if (paused && !answer.startsWith("（已暂停")) answer = answer + "\n\n⏸ （已暂停，内容未生成完）";
+         String answer = GmAdminAnswerText.choose(
+                 res != null ? res.content : null, streamed[0], paused);
 
          String toolLog = res != null && res.toolLog != null && !res.toolLog.trim().isEmpty()
                  ? res.toolLog.trim() : toolBuf.toString().trim();
@@ -1746,8 +1738,8 @@ public class GroupChatManager {
                  st, sys, new ArrayList<AppDatabase.MessageItem>(), usr,
                  AiClient.buildAdminTools(), (name, args) -> this.handleAdminTool(roomId, name, args),
                  adminIters(st), null, (java.util.concurrent.atomic.AtomicBoolean) null);
-         String answer = res != null && res.content != null && !res.content.trim().isEmpty()
-                 ? res.content.trim() : "（管理员没有返回内容）";
+         String answer = GmAdminAnswerText.choose(
+                 res != null ? res.content : null, null, false);
          this.db.insertGmAdminMessage(roomId, "assistant",
                  "⚠️ 「" + who + "」生成循环，我已核验：\n\n" + answer,
                  res != null ? res.reasoning : "", true, res != null ? res.toolLog : "");
