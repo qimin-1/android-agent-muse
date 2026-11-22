@@ -5244,7 +5244,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
     private boolean awaitTapDeleteConfirm(String title, String message) {
         if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
-            android.util.Log.w("VC_TAPSCRIPT", "awaitTapDeleteConfirm 在主线程上被调用，跳过");
+            android.util.Log.w("VC_TAPSCRIPT", com.linyuan.app.core.PlatformLogText.tapScriptMainThreadSkipped());
             return false;
         }
         final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
@@ -5257,7 +5257,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                         () -> { ok[0] = true; latch.countDown(); },
                         latch::countDown);
             } catch (Throwable t) {
-                android.util.Log.w("VC_TAPSCRIPT", "确认框弹不出来: " + t);
+                android.util.Log.w("VC_TAPSCRIPT", com.linyuan.app.core.PlatformLogText.confirmDialogFailed(t));
                 latch.countDown();
             }
         });
@@ -5481,7 +5481,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         final int n = tapRecorderIds.size();
         tapRecorderIds.clear();
         if (flow != null && !flow.isEmpty()) db.deleteTapScriptFlow(flow);
-        android.util.Log.i("VC_TAPSCRIPT", "clear flow=" + flow + " 删了 " + n + " 个点 —— " + reason);
+        android.util.Log.i("VC_TAPSCRIPT", com.linyuan.app.core.PlatformLogText.tapPointsCleared(flow, n, reason));
     }
 
     private String currentForegroundPackage() {
@@ -7241,7 +7241,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         try {
             new PerceptionView(this, this, db).show();
         } catch (Throwable t) {
-            android.util.Log.w("VC_PERCEPTION", "打开感知树失败: " + t);
+            android.util.Log.w("VC_PERCEPTION", com.linyuan.app.core.PlatformLogText.perceptionTreeOpenFailed(t));
             toast(com.linyuan.app.core.NavigationText.perceptionOpenFailed(t.getMessage()));
         }
     }
@@ -7278,7 +7278,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                     }
                 }
             } catch (Exception e) {
-                android.util.Log.w("VC_EXPORT", "MediaStore 写入失败，试直接写: " + e.getMessage());
+                android.util.Log.w("VC_EXPORT", com.linyuan.app.core.PlatformLogText.mediaStoreWriteFailed(e.getMessage()));
             }
         }
         try {
@@ -7291,7 +7291,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             fos.close();
             return out;
         } catch (Exception e) {
-            android.util.Log.w("VC_EXPORT", "直接写入也失败: " + e.getMessage());
+            android.util.Log.w("VC_EXPORT", com.linyuan.app.core.PlatformLogText.directWriteFailed(e.getMessage()));
             return null;
         }
     }
@@ -8606,7 +8606,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             }
             tabletSettingsApplied = false;
         } catch (Throwable t) {
-            android.util.Log.w("VC_TABLET", "设置页还原失败: " + t);
+            android.util.Log.w("VC_TABLET", com.linyuan.app.core.PlatformLogText.settingsRestoreFailed(t));
         }
     }
 
@@ -8642,7 +8642,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
             tabletSettingsApplied = true;
         } catch (Throwable t) {
-            android.util.Log.w("VC_TABLET", "设置页两列布局失败（保持原样）: " + t);
+            android.util.Log.w("VC_TABLET", com.linyuan.app.core.PlatformLogText.settingsTwoColumnFailed(t));
         }
     }
 
@@ -9075,7 +9075,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                         try { decor.removeView(tv); } catch (Throwable ignored) { }
                     }).start(), 2600);
         } catch (Throwable t) {
-            android.util.Log.w("VC_MEMCONS", "顶部公告失败: " + t.getMessage());
+            android.util.Log.w("VC_MEMCONS", com.linyuan.app.core.PlatformLogText.topNoticeFailed(t.getMessage()));
         }
     }
 
