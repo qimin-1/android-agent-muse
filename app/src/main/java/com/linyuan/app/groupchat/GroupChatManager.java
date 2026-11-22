@@ -1559,7 +1559,7 @@ public class GroupChatManager {
          names.append(f.author == null ? "成员" : f.author);
       }
       this.db.insertGmMessage(roomId, 0L, "系统", "\ud83d\udd22",
-              "本轮有 " + orders.size() + " 位专家对发言顺序提出了建议（" + names + "），已交给管理员评估。",
+              GmRunNotices.orderNotice(orders.size(), names.toString()),
               false, "system", 0);
       this.ui.post(this::renderChat);
 
@@ -2004,8 +2004,7 @@ public class GroupChatManager {
 
       if (this.isRoomRunning(roomId)) {
 
-         this.showToast("已重试：" + (failed == null ? "继续讨论" : "接着 " + failed + " 继续")
-                 + (left > 5000L ? "（原冷却还剩 " + this.fmtDuration((int) (left / 1000L)) + "）" : ""));
+         this.showToast(GmRunNotices.retryToast(failed, left));
       } else {
 
          this.showToast("重新开始讨论（从断掉的角色继续）");
@@ -2607,7 +2606,7 @@ public class GroupChatManager {
       this.db.insertGmAnomaly(roomId, round, cur.id, cur.name, "api_fail",
               "角色调用失败：" + (err == null ? "未知" : err), null);
       if (stopped) {
-         this.db.insertGmMessage(roomId, 0L, "系统", "⚠️", cur.name + " 调用失败，已按「停止」跳过：" + err, false, "system", 0);
+         this.db.insertGmMessage(roomId, 0L, "系统", "⚠️", GmRunNotices.callSkipped(cur.name, err), false, "system", 0);
          this.ui.post(this::renderChat);
          return new SpeakErrorStep(takeoverCount, false, false);
       }
@@ -2630,15 +2629,14 @@ public class GroupChatManager {
       this.clearLiveMemberCard(roomId);
 
       this.db.insertGmAnomaly(roomId, round, cur.id, cur.name, "repeat",
-              "生成退化重复：同一片段重复约 " + res.repeatCount + " 次",
+              GmRunNotices.repeatSummary(res.repeatCount),
               res.repeatSample);
       if (repeatRetryCount < speakLimits.repeatRetry) {
          android.util.Log.w("VC_GM", "「" + cur.name + "」本轮生成循环（"
                  + res.repeatCount + " 次 × " + res.repeatSample + "），"
                  + "丢弃并原参数重跑第 " + (repeatRetryCount + 1) + "/" + speakLimits.repeatRetry + " 次");
          this.db.insertGmAnomaly(roomId, round, cur.id, cur.name, "repeat_retry",
-                 "第 " + (repeatRetryCount + 1) + "/" + speakLimits.repeatRetry
-                         + " 次重跑（参数不变）", null);
+                 GmRunNotices.repeatRetry(repeatRetryCount + 1, speakLimits.repeatRetry), null);
          return true;
       }
 
