@@ -1527,7 +1527,7 @@ public class GroupChatManager {
                     + "确实想清空本群公告时，请显式传 ids=\\\"\\\"（空字符串）。\"}";
          }
          String idsStr = args.optString("ids", "").trim();
-         java.util.Set<Long> want = parseIdSet(idsStr);
+         java.util.Set<Long> want = com.linyuan.app.core.IdSetText.parse(idsStr);
          java.util.Set<Long> before = this.db.getInjectedBasicInfoIds(roomId);
          this.db.setInjectedBasicInfoIds(roomId, want);
 
@@ -1549,17 +1549,6 @@ public class GroupChatManager {
       } catch (Exception e) {
          return "{\"success\":false,\"error\":\"注入基础信息时出错：" + e.getMessage() + "\"}";
       }
-   }
-
-   private java.util.Set<Long> parseIdSet(String idsStr) {
-      java.util.Set<Long> want = new java.util.HashSet<>();
-      if (!idsStr.isEmpty()) {
-         for (String p : idsStr.split(",")) {
-            try { long v = Long.parseLong(p.trim()); if (v > 0) want.add(v); }
-            catch (Exception ignored) { }
-         }
-      }
-      return want;
    }
 
    private int collectBasicInfoNames(java.util.Set<Long> want, StringBuilder names) {

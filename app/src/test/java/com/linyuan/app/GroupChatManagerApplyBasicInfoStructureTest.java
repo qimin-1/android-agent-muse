@@ -27,8 +27,6 @@ public class GroupChatManagerApplyBasicInfoStructureTest {
 
     private static final String SIG = "   private String adminApplyBasicInfo(long roomId, org.json.JSONObject args) {";
 
-    private static final String SIG_PARSE = "   private java.util.Set<Long> parseIdSet(String idsStr) {";
-
     private static final String SIG_COLLECT = "   private int collectBasicInfoNames(java.util.Set<Long> want, StringBuilder names) {";
 
     private static final String SIG_NOTE = "   private String basicInfoNote(java.util.Set<Long> want, int matched, StringBuilder names, int added, int removed) {";
@@ -102,7 +100,7 @@ public class GroupChatManagerApplyBasicInfoStructureTest {
         String[] order = {
                 "if (args == null || !args.has(\"ids\")) {",
                 "String idsStr = args.optString(\"ids\", \"\").trim();",
-                "java.util.Set<Long> want = parseIdSet(idsStr);",
+                "java.util.Set<Long> want = com.linyuan.app.core.IdSetText.parse(idsStr);",
                 "this.db.setInjectedBasicInfoIds(roomId, want);",
                 "int matched = collectBasicInfoNames(want, names);",
                 "for (Long id : want) if (!before.contains(id)) ++added;",
@@ -132,7 +130,7 @@ public class GroupChatManagerApplyBasicInfoStructureTest {
     public void helpersFollowTheMainMethodInOrder() {
         List<String> lines = sourceLines();
         int prev = signatureAt(lines, SIG);
-        for (String sig : new String[]{SIG_PARSE, SIG_COLLECT, SIG_NOTE}) {
+        for (String sig : new String[]{SIG_COLLECT, SIG_NOTE}) {
             int at = signatureAt(lines, sig);
             assertTrue("helper must follow the previous step: " + sig.trim(), at > prev);
             prev = at;
@@ -140,13 +138,11 @@ public class GroupChatManagerApplyBasicInfoStructureTest {
     }
 
     @Test
-    public void parseKeepsPositiveOnly() {
-        String b = bodyText(SIG_PARSE);
-        assertTrue(b.contains("java.util.Set<Long> want = new java.util.HashSet<>();"));
-        assertTrue(b.contains("for (String p : idsStr.split(\",\")) {"));
-        assertTrue(b.contains("try { long v = Long.parseLong(p.trim()); if (v > 0) want.add(v); }"));
-        assertTrue(b.contains("catch (Exception ignored) { }"));
-        assertTrue(b.contains("return want;"));
+    public void parseDelegatesToPureHelper() {
+        String all = String.join("\n", sourceLines());
+        assertTrue(all.contains("com.linyuan.app.core.IdSetText.parse(idsStr)"));
+        assertFalse(all.contains("private java.util.Set<Long> parseIdSet"));
+        assertFalse(all.contains("idsStr.split(\",\")"));
     }
 
     @Test
