@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!--
+      The public noAmap build intentionally omits the proprietary AMAP SDK,
+      but the shared manifest still declares its background service.  In the
+      full build the class exists; in noAmap it is expected to be absent.
+    -->
+    <issue id="MissingClass">
+        <ignore regexp="com\.amap\.api\.location\.APSService" />
+    </issue>
+</lint>

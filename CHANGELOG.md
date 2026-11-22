@@ -11,7 +11,10 @@ First public collaboration snapshot.
   `ui/`, `tools/`, `assistant/`, `dsh/`, `perception/`, `chat/`).
 - Added 2,260 JVM unit tests and the `ArchitectureMethodBudgetTest` guard.
 - Added the Gradle 8.7 wrapper and one-command local check (`scripts/verify.sh`).
-- Added CI for unit tests + `assembleDebug` with the no-AMAP stubs.
+- Added CI for unit tests + static analysis + `assembleDebug` with the no-AMAP stubs.
+- Added Android Lint and Checkstyle baseline gates: existing findings are frozen
+  (`app/lint-baseline.xml`, `config/checkstyle/baseline.txt`), and any increase
+  fails the local verification script and CI.
 - Added `noAmap` build path: the proprietary AMAP SDK is optional; map tools
   report a clear "not enabled" error when it is absent.
 - Public tree uses the `Tts.Provider` socket; no third-party speech

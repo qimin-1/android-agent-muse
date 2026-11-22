@@ -29,8 +29,10 @@ sdk.dir=C\:\\path\\to\\Android\\Sdk
 # 默认：没有高德 jar 时自动使用 noAmap 桩
 ./gradlew :app:assembleDebug
 ./gradlew :app:testDebugUnitTest     # 2,260 个 JVM 单测
+./gradlew :app:lintDebug             # Android Lint（冻结基线见 app/lint-baseline.xml）
+./gradlew :app:checkstyleGate        # Checkstyle（冻结基线见 config/checkstyle/baseline.txt）
 
-# 一条命令：构建 + 单测（推荐，PR 前必跑）
+# 一条命令：静态检查 + 构建 + 单测（推荐，PR 前必跑）
 bash scripts/verify.sh
 
 # 仓库卫生 / 密钥 / 私有地址检查
@@ -75,6 +77,7 @@ adb install -r /tmp/app-x86-aligned.apk
 - **不要搬 Android 组件**（Activity/Service/Receiver/IME/无障碍/通知监听/FileProvider）。组件的完整类名是系统识别它的身份，搬了会丢用户已授予的权限。完整清单见 `ARCHITECTURE.md` 第 5 节。
 - 新工具要同时确认「主助手工具集」和「无人值守工具集」是否都该加；不要默认全开。
 - 新增/修改业务逻辑要带 JVM 单测；修 bug 要带回归测试。
+- 新增代码不能增加 Lint / Checkstyle 违规。`app/lint-baseline.xml` 与 `config/checkstyle/baseline.txt` 冻结了存量问题；确需调整基线时单独提 PR，并在描述里说明原因和数量变化。
 
 ## 5. 行为不能变（重构 PR）
 
@@ -86,7 +89,7 @@ adb install -r /tmp/app-x86-aligned.apk
 
 每个 PR 至少：
 
-- [ ] `bash scripts/verify.sh` 通过（构建 + 2,260 个 JVM 单测）。
+- [ ] `bash scripts/verify.sh` 通过（Lint + Checkstyle 基线 + 构建 + 2,260 个 JVM 单测）。
 - [ ] `bash scripts/check-repo.sh` 通过。
 - [ ] 受影响路径在真机上冒烟（写明机型、Android 版本、操作步骤）；UI/系统集成改动没跑真机要说明。
 - [ ] 涉及相机/无障碍/输入法/通知监听/电话短信/地图/dsh 配对时，说明怎么测的；没测到的部分要写出来。
@@ -107,7 +110,7 @@ adb install -r /tmp/app-x86-aligned.apk
 
 ## 8. CI
 
-仓库带 `.github/workflows/ci.yml`：push/PR 会跑 `scripts/check-repo.sh` + `testDebugUnitTest` + `assembleDebug -PnoAmap`。Gitee 目前没有为个人公开仓库默认开通托管 CI，提交 PR 前请在本地跑一遍 `bash scripts/verify.sh`；维护者合并前会再跑一次。
+仓库带 `.github/workflows/ci.yml`：push/PR 会跑 `scripts/check-repo.sh` + `lintDebug` + `checkstyleGate` + `testDebugUnitTest` + `assembleDebug -PnoAmap`。Gitee 目前没有为个人公开仓库默认开通托管 CI，提交 PR 前请在本地跑一遍 `bash scripts/verify.sh`；维护者合并前会再跑一次。
 
 ## 9. 许可与行为准则
 

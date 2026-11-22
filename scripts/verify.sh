@@ -34,6 +34,12 @@ case "$(uname -s)" in
     ;;
 esac
 
+echo "==> lintDebug ${args[*]:-}"
+./gradlew :app:lintDebug --console=plain "${args[@]}"
+
+echo "==> checkstyleGate"
+./gradlew :app:checkstyleGate --console=plain
+
 echo "==> assembleDebug ${args[*]:-}"
 ./gradlew :app:assembleDebug --console=plain "${args[@]}"
 

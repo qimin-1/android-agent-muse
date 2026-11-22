@@ -35,5 +35,8 @@ jobs:
       - name: Repository hygiene
         run: bash scripts/check-repo.sh
 
+      - name: Static analysis (lint baseline + Checkstyle baseline)
+        run: ./gradlew :app:lintDebug :app:checkstyleGate -PnoAmap --no-daemon --console=plain
+
       - name: Unit tests + assembleDebug
         run: ./gradlew :app:testDebugUnitTest :app:assembleDebug -PnoAmap --no-daemon --console=plain

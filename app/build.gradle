@@ -1,4 +1,7 @@
+import groovy.xml.XmlSlurper
+
 apply plugin: 'com.android.application'
+apply plugin: 'checkstyle'
 
 def amapJar = file('libs/amap-navi-map-loc-search-11.3.100.jar')
 // The proprietary AMAP SDK is not redistributed.  When it is absent (or when
@@ -42,6 +45,20 @@ android {
         }
     }
 
+    // Static analysis gate.  The baseline freezes issues that predate the
+    // public tree; any new error or warning fails the build.  Regenerate only
+    // when intentionally accepting a new set of legacy findings:
+    //   ./gradlew :app:updateLintBaseline -PnoAmap
+    lint {
+        baseline = file('lint-baseline.xml')
+        lintConfig = file('lint.xml')
+        abortOnError true
+        warningsAsErrors true
+        checkReleaseBuilds false
+        checkDependencies false
+        sarifReport true
+    }
+
     // The 239MB SenseVoice model (assets/sensevoice/model.int8.onnx) must be
     // stored uncompressed when present; the model itself is not in the repo.
     aaptOptions {
@@ -74,4 +91,100 @@ dependencies {
 
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.json:json:20240303'
+}
+
+// Checkstyle gate.  maxWarnings is the frozen count of existing violations;
+// after a deliberate cleanup, lower it.  If new code raises the count, the
+// build fails.  See config/checkstyle/checkstyle.xml for the rule set.
+checkstyle {
+    toolVersion = '10.17.0'
+    configFile = rootProject.file('config/checkstyle/checkstyle.xml')
+    ignoreFailures = true
+    showViolations = false
+}
+
+tasks.withType(Checkstyle).configureEach {
+    reports {
+        xml.required = true
+        html.required = true
+    }
+}
+
+// The Android plugin does not apply the Java plugin, so the Checkstyle plugin
+// does not create checkstyleMain automatically.  Register it explicitly.
+tasks.register('checkstyleMain', Checkstyle) {
+    description = 'Runs Checkstyle on the main Java sources.'
+    group = 'verification'
+    source = fileTree('src/main/java') {
+        include '**/*.java'
+    }
+    classpath = files()
+    configFile = rootProject.file('config/checkstyle/checkstyle.xml')
+    ignoreFailures = true
+    showViolations = false
+    reports {
+        xml.required = true
+        html.required = true
+    }
+}
+
+// Freeze per-file violation counts instead of failing on the 5k legacy
+// findings.  A new violation in a previously clean file, or any increase in an
+// existing file, fails the build.  Lower the baseline after deliberate cleanup.
+tasks.register('checkstyleGate') {
+    description = 'Fails when Checkstyle violations increase over the frozen baseline.'
+    group = 'verification'
+    dependsOn tasks.named('checkstyleMain')
+
+    doLast {
+        def report = layout.buildDirectory.file('reports/checkstyle/main.xml').get().asFile
+        def baselineFile = rootProject.file('config/checkstyle/baseline.txt')
+        if (!report.isFile()) {
+            throw new GradleException("Checkstyle report missing: ${report}")
+        }
+        if (!baselineFile.isFile()) {
+            throw new GradleException("Checkstyle baseline missing: ${baselineFile}")
+        }
+
+        def baseline = [:]
+        baselineFile.eachLine('UTF-8') { raw ->
+            def line = raw.trim()
+            if (line && !line.startsWith('#')) {
+                def eq = line.lastIndexOf('=')
+                if (eq > 0) {
+                    baseline[line.substring(0, eq)] = line.substring(eq + 1) as int
+                }
+            }
+        }
+
+        def appDir = project.projectDir.toPath()
+        def actual = [:]
+        new XmlSlurper().parse(report).file.each { node ->
+            def count = node.error.size()
+            if (count > 0) {
+                def rel = appDir.relativize(new File(node.@name.text()).toPath())
+                    .toString().replace('\\', '/')
+                actual[rel] = count
+            }
+        }
+
+        def offenders = []
+        actual.each { rel, count ->
+            def allowed = baseline.get(rel, 0)
+            if (count > allowed) {
+                offenders << "${rel}: ${count} (baseline ${allowed}, +${count - allowed})".toString()
+            }
+        }
+        def actualTotal = actual.values().sum(0) as int
+        def baselineTotal = baseline.values().sum(0) as int
+        if (!offenders.isEmpty()) {
+            throw new GradleException(
+                "Checkstyle violations increased in ${offenders.size()} file(s):\n  " +
+                offenders.join("\n  ") +
+                "\nRun :app:checkstyleMain for the HTML report, or deliberately refresh " +
+                "config/checkstyle/baseline.txt.")
+        }
+        logger.lifecycle("checkstyle: ${actualTotal} violations in ${actual.size()} files " +
+            "(frozen baseline ${baselineTotal}; no file increased)")
+    }
 }

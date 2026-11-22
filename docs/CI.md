@@ -3,18 +3,38 @@
 ## 本地（所有贡献者都能跑）
 
 ```bash
-bash scripts/verify.sh       # 构建 + 2,260 个 JVM 单测；没有高德 jar 时自动 -PnoAmap
+bash scripts/verify.sh       # 静态检查 + 构建 + 2,260 个 JVM 单测；没有高德 jar 时自动 -PnoAmap
 bash scripts/check-repo.sh   # 密钥 / 私有地址 / 大文件 / wrapper / 测试目录检查
 ```
 
+`verify.sh` 会依次跑：
+
+1. `:app:lintDebug`（Android Lint，存量问题冻结在 `app/lint-baseline.xml`）
+2. `:app:checkstyleGate`（Checkstyle，存量问题按文件冻结在 `config/checkstyle/baseline.txt`）
+3. `:app:assembleDebug`
+4. `:app:testDebugUnitTest`
+
 Windows 中文路径下 `verify.sh` 会自动加 `-PasciiBuildDir`，避免 Gradle test worker 的 argfile 编码问题。
+
+## 静态检查基线
+
+两个门禁都只阻止**新增**问题，不要求一次修完 300 个文件的存量：
+
+- **Android Lint**：`app/lint-baseline.xml` 记录现存 1,016 条 issue；新增 error 或 warning 会让 `lintDebug` 失败。`app/lint.xml` 单独豁免 noAmap 构建下清单里的高德 `APSService`（专有 SDK 不在公开树，类找不到是预期行为）。
+- **Checkstyle**：规则集在 `config/checkstyle/checkstyle.xml`；`config/checkstyle/baseline.txt` 按文件记录存量违规数（当前 280 个文件 / 5,151 条）。`checkstyleGate` 比较最新报告与基线，任何文件违规数增加都会失败。
+- 确需接受新的存量问题：先修到不再增加，再单独提“基线更新”PR，并写明数量变化。更新 Checkstyle 基线：
+  ```bash
+  ./gradlew :app:checkstyleMain
+  python scripts/update-checkstyle-baseline.py
+  ```
 
 ## GitHub Actions
 
 `.github/workflows/ci.yml` 在 push / PR 时运行：
 
 1. `scripts/check-repo.sh`
-2. `./gradlew :app:testDebugUnitTest :app:assembleDebug -PnoAmap`
+2. `./gradlew :app:lintDebug :app:checkstyleGate -PnoAmap`
+3. `./gradlew :app:testDebugUnitTest :app:assembleDebug -PnoAmap`
 
 它不需要高德 SDK（走 stub），也不需要 SenseVoice 模型（assets 里没有模型时编译照常，只是离线转写不可用）。这样外部贡献者不需要私有依赖就能拿到绿色检查。
 
