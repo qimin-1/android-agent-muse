@@ -2582,12 +2582,12 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
      * label 只影响提示文案（照片 / 图片），两条路原来是各抄一份的同一段逻辑。
      */
     private void deliverPickedImage(final android.net.Uri uri, final String label) {
-        statusText.setText("正在读取" + label + "…");
+        statusText.setText(com.linyuan.app.core.ImportStatusText.reading(label));
         bgExecute(() -> {
             final String b64 = loadImageAsBase64(uri);
             runOnUiThread(() -> {
                 if (b64 == null) {
-                    toast(label + "读取失败");
+                    toast(com.linyuan.app.core.ImportStatusText.readFailed(label));
                     return;
                 }
                 if (gmAttachTarget != null) {
@@ -2595,17 +2595,17 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                     final String p2 = path;
                     runOnUiThread(() -> {
                         groupChat.appendToInput(gmAttachTarget, "\n@@IMG:" + p2);
-                        statusText.setText(label + "已加入输入框，点发送让群里 AI 讨论");
-                        toast("已导入" + label);
+                        statusText.setText(com.linyuan.app.core.ImportStatusText.addedToInput(label));
+                        toast(com.linyuan.app.core.ImportStatusText.imported(label));
                     });
                 } else {
                     String saved = saveImageFile(b64);
                     if (saved != null) {
                         addAttachment("img", saved, label);
-                        statusText.setText(label + "已加入待发送");
-                        toast(label + "已加入待发送");
+                        statusText.setText(com.linyuan.app.core.ImportStatusText.addedPending(label));
+                        toast(com.linyuan.app.core.ImportStatusText.addedPending(label));
                     } else {
-                        toast(label + "保存失败");
+                        toast(com.linyuan.app.core.ImportStatusText.saveFailed(label));
                     }
                 }
             });
@@ -2626,7 +2626,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 final android.net.Uri docUri = uri;
                 final String docName = sendPipeline().pendingDocName();
                 sendPipeline().setPendingDocUri(null);
-                statusText.setText("正在读取文档…");
+                statusText.setText(com.linyuan.app.core.ImportStatusText.reading("文档"));
                 bgExecute(() -> {
                     try {
                         java.io.InputStream is = getContentResolver().openInputStream(docUri);
@@ -2643,23 +2643,23 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                         final String trimmed = imp.withNote;
                         runOnUiThread(() -> {
                             groupChat.appendToInput(target, "\n📎【" + docName + "】\n" + trimmed);
-                            statusText.setText("文档已加入输入框，点发送让群里 AI 讨论");
+                            statusText.setText(com.linyuan.app.core.ImportStatusText.addedToInput("文档"));
                             toast(imp.truncated
                                     ? ("已导入 " + imp.body.length() + " 字（原件 " + imp.rawLength + " 字，超出部分未载入）")
                                     : ("已完整导入 " + imp.rawLength + " 字"));
                         });
                     } catch (Exception e) {
-                        runOnUiThread(() -> toast("读取文档失败：" + e.getMessage()));
+                        runOnUiThread(() -> toast(com.linyuan.app.core.ImportStatusText.docReadFailed(e.getMessage())));
                     }
                 });
             } else {
                 sendPipeline().setPendingDocUri(null);
                 addAttachment("doc", uri.toString(), sendPipeline().pendingDocName());
-                statusText.setText("文档已加入待发送");
-                toast("文档已加入待发送");
+                statusText.setText(com.linyuan.app.core.ImportStatusText.addedPending("文档"));
+                toast(com.linyuan.app.core.ImportStatusText.addedPending("文档"));
             }
         } catch (Exception e) {
-            toast("选择文档失败：" + e.getMessage());
+            toast(com.linyuan.app.core.ImportStatusText.docPickFailed(e.getMessage()));
         }
     }
 

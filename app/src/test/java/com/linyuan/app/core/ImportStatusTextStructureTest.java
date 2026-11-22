@@ -1,0 +1,74 @@
+package com.linyuan.app.core;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import org.junit.Test;
+
+/** 锁住 r400：图片/文档导入提示改走 ImportStatusText。 */
+public class ImportStatusTextStructureTest {
+
+    private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    private static final Path HELPER = Path.of("src/main/java/com/linyuan/app/core/ImportStatusText.java");
+
+    private static String read(Path path) throws IOException {
+        return new String(Files.readAllBytes(path), StandardCharsets.UTF_8);
+    }
+
+    @Test
+    public void activityDelegatesImportStatusTexts() throws IOException {
+        String src = read(ACTIVITY);
+        assertTrue(src.contains("com.linyuan.app.core.ImportStatusText.reading(label)"));
+        assertTrue(src.contains("com.linyuan.app.core.ImportStatusText.reading(\"文档\")"));
+        assertTrue(src.contains("toast(com.linyuan.app.core.ImportStatusText.readFailed(label));"));
+        assertTrue(src.contains("com.linyuan.app.core.ImportStatusText.addedToInput(label)"));
+        assertTrue(src.contains("com.linyuan.app.core.ImportStatusText.addedToInput(\"文档\")"));
+        assertTrue(src.contains("toast(com.linyuan.app.core.ImportStatusText.imported(label));"));
+        assertEquals(4, count(src, "com.linyuan.app.core.ImportStatusText.addedPending("));
+        assertTrue(src.contains("toast(com.linyuan.app.core.ImportStatusText.saveFailed(label));"));
+        assertTrue(src.contains("com.linyuan.app.core.ImportStatusText.docReadFailed(e.getMessage())"));
+        assertTrue(src.contains("com.linyuan.app.core.ImportStatusText.docPickFailed(e.getMessage())"));
+        assertFalse(src.contains("\"正在读取\" + label"));
+        assertFalse(src.contains("label + \"读取失败\""));
+        assertFalse(src.contains("label + \"已加入输入框"));
+        assertFalse(src.contains("\"已导入\" + label"));
+        assertFalse(src.contains("label + \"已加入待发送\""));
+        assertFalse(src.contains("label + \"保存失败\""));
+        assertFalse(src.contains("\"正在读取文档…\""));
+        assertFalse(src.contains("\"文档已加入输入框"));
+        assertFalse(src.contains("\"文档已加入待发送\""));
+        assertFalse(src.contains("\"读取文档失败：\" + e.getMessage()"));
+        assertFalse(src.contains("\"选择文档失败：\" + e.getMessage()"));
+    }
+
+    @Test
+    public void helperOwnsImportStatusTexts() throws IOException {
+        String src = read(HELPER);
+        assertTrue(src.contains("public static String reading(String label)"));
+        assertTrue(src.contains("public static String readFailed(String label)"));
+        assertTrue(src.contains("public static String addedToInput(String label)"));
+        assertTrue(src.contains("public static String imported(String label)"));
+        assertTrue(src.contains("public static String addedPending(String label)"));
+        assertTrue(src.contains("public static String saveFailed(String label)"));
+        assertTrue(src.contains("public static String docReadFailed(String message)"));
+        assertTrue(src.contains("public static String docPickFailed(String message)"));
+        assertTrue(src.contains("正在读取"));
+        assertFalse(src.contains("import android."));
+    }
+
+    private static int count(String text, String needle) {
+        int n = 0;
+        int at = 0;
+        while ((at = text.indexOf(needle, at)) >= 0) {
+            n++;
+            at += needle.length();
+        }
+        return n;
+    }
+}
