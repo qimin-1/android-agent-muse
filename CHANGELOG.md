@@ -9,7 +9,7 @@ First public collaboration snapshot.
 
 - Adopted the package layout (`core/`, `data/`, `ai/`, `voice/`, `groupchat/`,
   `ui/`, `tools/`, `assistant/`, `dsh/`, `perception/`, `chat/`).
-- Added 2,315 JVM unit tests and the `ArchitectureMethodBudgetTest` guard.
+- Added 2,323 JVM unit tests and the `ArchitectureMethodBudgetTest` guard.
 - Extracted the historical-search backfill rule from `MainActivity` into the
   pure `core/SearchBackfill` helper, with behavior and structure tests.
 - Extracted the call-mode spoken-style rules and shopping method from
@@ -21,6 +21,8 @@ First public collaboration snapshot.
   the pure `core/AssistantStoreRouting` helper.
 - Extracted the group basic-info announcement text from `GroupChatManager`
   into the existing `GmAdminNotices` helper, with behavior tests.
+- Extracted the keyboard-channel status text from `MainActivity` into the
+  pure `core/ImeChannelText` helper, with behavior and structure tests.
 - Added the Gradle 8.7 wrapper and one-command local check (`scripts/verify.sh`).
 - Added CI for unit tests + static analysis + `assembleDebug` with the no-AMAP stubs.
 - Added Android Lint and Checkstyle baseline gates: existing findings are frozen

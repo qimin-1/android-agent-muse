@@ -150,12 +150,11 @@ public class MainActivityImeChannelDialogStructureTest {
     @Test
     public void summaryKeepsFourStatusLines() {
         String b = bodyText(SIG_SUMMARY);
-        assertTrue(b.contains("sb.append(\"系统里已启用：\").append(enabled ? \"✅\" : \"❌\");"));
-        assertTrue(b.contains("sb.append(\"\\n能全自动切换输入法：\").append(canSilent ? \"✅\" : \"❌\");"));
-        assertTrue(b.contains("sb.append(\"\\n现在是当前输入法：\").append(isCurrent ? \"是\" : \"否\");"));
-        assertTrue(b.contains("sb.append(\"\\n打完自动切回：\").append(settings.imeRestoreAfterTyping ? \"是\" : \"否\");"));
-        assertTrue(b.contains("if (enabled && canSilent) sb.append(\"\\n\\n一切就绪 ✅\");"));
-        assertTrue(b.contains("return sb.toString();"));
+        assertTrue(b.contains("ImeChannelText.summary("));
+        assertTrue(b.contains("enabled, canSilent, isCurrent, settings.imeRestoreAfterTyping"));
+        assertFalse(b.contains("sb.append(\"系统里已启用：\")"));
+        assertFalse(b.contains("一切就绪 ✅"));
+        assertFalse(b.contains("return sb.toString();"));
     }
 
     @Test

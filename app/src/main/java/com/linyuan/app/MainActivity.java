@@ -9025,13 +9025,8 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     }
 
     private String buildImeChannelSummary(boolean enabled, boolean canSilent, boolean isCurrent) {
-        StringBuilder sb = new StringBuilder();
-        sb.append("系统里已启用：").append(enabled ? "✅" : "❌");
-        sb.append("\n能全自动切换输入法：").append(canSilent ? "✅" : "❌");
-        sb.append("\n现在是当前输入法：").append(isCurrent ? "是" : "否");
-        sb.append("\n打完自动切回：").append(settings.imeRestoreAfterTyping ? "是" : "否");
-        if (enabled && canSilent) sb.append("\n\n一切就绪 ✅");
-        return sb.toString();
+        return com.linyuan.app.core.ImeChannelText.summary(
+                enabled, canSilent, isCurrent, settings.imeRestoreAfterTyping);
     }
 
     private void buildImeChannelActions(boolean enabled, boolean canSilent,
