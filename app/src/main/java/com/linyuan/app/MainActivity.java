@@ -5827,15 +5827,11 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     }
 
     private boolean parseBool(String v) {
-        return "true".equalsIgnoreCase(v) || "1".equals(v) || "开".equals(v) || "是".equals(v);
+        return com.linyuan.app.core.SettingsValues.parseBool(v);
     }
 
     private long parseNum(String v, long fallback) {
-        try {
-            return Long.parseLong(v.trim());
-        } catch (Exception e) {
-            return fallback;
-        }
+        return com.linyuan.app.core.SettingsValues.parseLongOr(v, fallback);
     }
 
     private String maskKey(String key) {

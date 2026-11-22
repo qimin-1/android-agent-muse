@@ -54,6 +54,21 @@ public final class SettingsValues {
         return v == null ? def : v;
     }
 
+    /** 布尔文本：true / 1 / 开 / 是 为真，其余（含 null）为假；不 trim。 */
+    public static boolean parseBool(String raw) {
+        return "true".equalsIgnoreCase(raw) || "1".equals(raw)
+                || "开".equals(raw) || "是".equals(raw);
+    }
+
+    /** 长整数：去首尾空白后解析，失败（含 null、空串、溢出）用默认值。 */
+    public static long parseLongOr(String raw, long def) {
+        try {
+            return Long.parseLong(raw.trim());
+        } catch (Exception e) {
+            return def;
+        }
+    }
+
     public static double clamp(double v, double min, double max) {
         return Math.max(min, Math.min(max, v));
     }
