@@ -159,9 +159,9 @@ public class MainActivityRecognizerStructureTest {
     public void readyShowsListeningAndLightsTheWaveform() {
         String b = bodyText(SIG_READY);
         assertTrue(b.contains("runOnUiThread(() -> {"));
-        assertTrue(b.contains("statusText.setText(\"正在听…\");"));
+        assertTrue(b.contains("statusText.setText(com.linyuan.app.core.VoiceInputText.listening());"));
         assertTrue(b.contains("if (waveform != null) waveform.setActive(true);"));
-        assertTrue(b.contains("liveTranscript.setText(\"正在听…\");"));
+        assertTrue(b.contains("liveTranscript.setText(com.linyuan.app.core.VoiceInputText.listening());"));
     }
 
     @Test
@@ -176,7 +176,7 @@ public class MainActivityRecognizerStructureTest {
         String b = bodyText(SIG_ERROR);
         assertTrue(b.contains("String message = speechErrorText(error);"));
         assertTrue(b.contains("liveTranscript.setText(message);"));
-        assertTrue(b.contains("statusText.setText(\"语音已停止\");"));
+        assertTrue(b.contains("statusText.setText(com.linyuan.app.core.VoiceInputText.stopped());"));
         assertTrue(b.contains("if (error != SpeechRecognizer.ERROR_NO_MATCH) {"));
         assertTrue(b.contains("toast(message);"));
     }
@@ -188,7 +188,7 @@ public class MainActivityRecognizerStructureTest {
         assertTrue(b.contains("if (!text.trim().isEmpty()) {"));
         assertTrue(b.contains("liveTranscript.setText(\"\");"));
         assertTrue(b.contains("handleUserText(text.trim());"));
-        assertTrue(b.contains("liveTranscript.setText(\"没有听清，请再试一次\");"));
+        assertTrue(b.contains("liveTranscript.setText(com.linyuan.app.core.VoiceInputText.noMatchRetry());"));
     }
 
     @Test

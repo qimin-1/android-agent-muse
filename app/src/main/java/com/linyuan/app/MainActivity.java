@@ -3325,9 +3325,9 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     /** 开始收音：状态行与实时字幕都显示「正在听…」，波形点亮。 */
     private void handleSpeechReady() {
         runOnUiThread(() -> {
-            statusText.setText("正在听…");
+            statusText.setText(com.linyuan.app.core.VoiceInputText.listening());
             if (waveform != null) waveform.setActive(true);
-            liveTranscript.setText("正在听…");
+            liveTranscript.setText(com.linyuan.app.core.VoiceInputText.listening());
         });
     }
 
@@ -3343,7 +3343,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         if (waveform != null) waveform.setActive(false);
         String message = speechErrorText(error);
         liveTranscript.setText(message);
-        statusText.setText("语音已停止");
+        statusText.setText(com.linyuan.app.core.VoiceInputText.stopped());
         if (error != SpeechRecognizer.ERROR_NO_MATCH) {
             toast(message);
         }
@@ -3358,7 +3358,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             liveTranscript.setText("");
             handleUserText(text.trim());
         } else {
-            liveTranscript.setText("没有听清，请再试一次");
+            liveTranscript.setText(com.linyuan.app.core.VoiceInputText.noMatchRetry());
         }
     }
 
@@ -3549,18 +3549,18 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             isListening = true;
             cloudAsrEnabled = false;
             if (waveform != null) waveform.setActive(true);
-            liveTranscript.setText("正在听…");
+            liveTranscript.setText(com.linyuan.app.core.VoiceInputText.listening());
             recognizer.startListening(buildRecognizerIntent());
         } catch (Exception e) {
             isListening = false;
             if (waveform != null) waveform.setActive(false);
-            toast("无法启动语音识别：" + e.getMessage());
+            toast(com.linyuan.app.core.VoiceInputText.startFailed(e.getMessage()));
         }
     }
 
     private void startCloudRecording() {
 
-        toast("语音转文字由输入法支持，无需 App 内录音");
+        toast(com.linyuan.app.core.VoiceInputText.imeOnly());
     }
 
     private void stopListening() {
@@ -3591,7 +3591,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         final File audioFile = pendingRecording;
         pendingRecording = null;
         if (audioFile == null || !audioFile.exists()) return;
-        liveTranscript.setText("正在转写…");
+        liveTranscript.setText(com.linyuan.app.core.VoiceInputText.transcribing());
         bgExecute(() -> {
             try {
                 String text = AiClient.transcribeWav(settings, audioFile);
@@ -3600,14 +3600,14 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                     if (!text.trim().isEmpty()) {
                         handleUserText(text.trim());
                     } else {
-                        toast("没有识别到文字");
+                        toast(com.linyuan.app.core.VoiceInputText.noText());
                     }
                 });
             } catch (Exception e) {
                 audioFile.delete();
                 runOnUiThread(() -> {
-                    toast("云端转写失败：" + e.getMessage() + "，可改用文字输入");
-                    liveTranscript.setText("转写失败");
+                    toast(com.linyuan.app.core.VoiceInputText.transcribeFailed(e.getMessage()));
+                    liveTranscript.setText(com.linyuan.app.core.VoiceInputText.transcribeFailedStatus());
                 });
             }
         });
@@ -6574,7 +6574,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 if (waveform != null) waveform.setActive(active);
             }
             @Override public void onSpeechIdle() {
-                liveTranscript.setText("正在听…");
+                liveTranscript.setText(com.linyuan.app.core.VoiceInputText.listening());
                 callSession().startListening();
             }
             @Override public void pauseCallListening() { callSession().setPlaying(true); }
