@@ -182,13 +182,13 @@ public class MainActivityTtsInitStructureTest {
         String b = bodyText(SIG_DONE);
         assertTrue(b.contains("if (isFinishing() || isDestroyed()) return;"));
         assertTrue(b.contains("if (waveform != null) waveform.setActive(false);"));
-        assertTrue(b.contains("utteranceId.startsWith(\"save_\")"));
-        assertTrue(b.contains("long messageId = parseId(utteranceId.substring(5));"));
+        assertTrue(b.contains("TtsUtterance.isSave(utteranceId)"));
+        assertTrue(b.contains("TtsUtterance.messageId(utteranceId)"));
         assertTrue(b.contains("String path = pendingAudio.remove(messageId);"));
         assertTrue(b.contains("db.updateAudioPath(messageId, path);"));
         assertTrue(b.contains("renderAllMessages();"));
         assertTrue(b.contains("statusText.setText(\"回答已保存，可随时播放\");"));
-        assertTrue(b.contains("utteranceId.startsWith(\"replay_\")"));
+        assertTrue(b.contains("TtsUtterance.isReplay(utteranceId)"));
         assertTrue(b.contains("playback().markIdle();"));
         assertTrue(b.contains("statusText.setText(\"回放完成\");"));
         assertTrue(b.contains("statusText.setText(\"回答完成\");"));
@@ -199,7 +199,7 @@ public class MainActivityTtsInitStructureTest {
     public void errorKeepsSaveCleanup() {
         String b = bodyText(SIG_ERROR);
         assertTrue(b.contains("if (waveform != null) waveform.setActive(false);"));
-        assertTrue(b.contains("pendingAudio.remove(parseId(utteranceId.substring(5)));"));
+        assertTrue(b.contains("pendingAudio.remove(com.linyuan.app.core.TtsUtterance.messageId(utteranceId));"));
         assertTrue(b.contains("statusText.setText(\"语音保存失败，仍可重播文字\");"));
         assertTrue(b.contains("statusText.setText(\"语音播放失败\");"));
     }

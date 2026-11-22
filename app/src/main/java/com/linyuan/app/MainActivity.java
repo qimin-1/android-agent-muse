@@ -3431,15 +3431,15 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         runOnUiThread(() -> {
             if (isFinishing() || isDestroyed()) return;
             if (waveform != null) waveform.setActive(false);
-            if (utteranceId != null && utteranceId.startsWith("save_")) {
-                long messageId = parseId(utteranceId.substring(5));
+            if (com.linyuan.app.core.TtsUtterance.isSave(utteranceId)) {
+                long messageId = com.linyuan.app.core.TtsUtterance.messageId(utteranceId);
                 String path = pendingAudio.remove(messageId);
                 if (path != null) {
                     db.updateAudioPath(messageId, path);
                     renderAllMessages();
                     statusText.setText("回答已保存，可随时播放");
                 }
-            } else if (utteranceId != null && utteranceId.startsWith("replay_")) {
+            } else if (com.linyuan.app.core.TtsUtterance.isReplay(utteranceId)) {
                 playback().markIdle();
                 statusText.setText("回放完成");
             } else {
@@ -3453,8 +3453,8 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     private void handleTtsError(String utteranceId) {
         runOnUiThread(() -> {
             if (waveform != null) waveform.setActive(false);
-            if (utteranceId != null && utteranceId.startsWith("save_")) {
-                pendingAudio.remove(parseId(utteranceId.substring(5)));
+            if (com.linyuan.app.core.TtsUtterance.isSave(utteranceId)) {
+                pendingAudio.remove(com.linyuan.app.core.TtsUtterance.messageId(utteranceId));
                 statusText.setText("语音保存失败，仍可重播文字");
             } else {
                 statusText.setText("语音播放失败");
@@ -8495,14 +8495,6 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             if (file.getName().startsWith("reply_")) {
                 file.delete();
             }
-        }
-    }
-
-    private long parseId(String value) {
-        try {
-            return Long.parseLong(value);
-        } catch (Exception e) {
-            return -1;
         }
     }
 
