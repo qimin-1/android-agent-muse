@@ -49,12 +49,12 @@ public class SystemPromptTextTest {
         in.knowledgeHits = Arrays.asList("需求笔记.md - 第 3 节", "部署手册.md");
         in.perceptionSkeleton = "";
         in.dshPaired = true;
-        in.dshServerLabel = "笔记本（192.168.1.9）";
+        in.dshServerLabel = "笔记本（192.0.2.9）";
         in.dshStateLabel = "已连接";
         in.phoneAwarenessEnabled = true;
         in.phoneAwarenessLocationOn = true;
         in.webSearchEnabled = true;
-        assertEquals("1537de17fcb2500e47ebc8558fb690add8991167498383fdcdc39f7666626866", digest(in));
+        assertEquals("6ece862614c14918f6fe58efa8d5e1cc7afe8230eed42094e349041ce779f27c", digest(in));
     }
 
     @Test

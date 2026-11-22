@@ -52,6 +52,11 @@ while IFS= read -r -d '' f; do
   fi
 done < <(git ls-files -z)
 
+# 6. Desensitization gate: private endpoints, RFC1918, credentials, user paths, logs.
+if ! bash scripts/check-desensitize.sh; then
+  fail=1
+fi
+
 if [ "$fail" -ne 0 ]; then
   echo "----"
   echo "check-repo: FAILED"

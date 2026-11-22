@@ -115,7 +115,7 @@ sudo systemctl restart dsh-web     # 按你的部署方式重启 dsh 进程
 [dsh-companion] applying v0.1.0
 [dsh-companion] public base url: https://dsh.example.com
 [dsh-companion] LAN access on https://<lan-ip>:3083 (pairing) and http://<lan-ip>:3084/companion/ca.crt (CA download)
-[dsh-companion] LAN pairing url: https://192.168.1.20:3083
+[dsh-companion] LAN pairing url: https://<lan-ip>:3083
 ```
 
 （后两行只在启用局域网直连、且机器上有可用的私有网卡时出现；没有就跳过，不影响公网那条路。）
@@ -171,8 +171,8 @@ sudo systemctl restart dsh-web     # 按你的部署方式重启 dsh 进程
 开了系统防火墙要放行这两个端口，**只对局域网网段开放**。ufw 例：
 
 ```bash
-sudo ufw allow from 192.168.0.0/24 to any port 3083 proto tcp comment 'dsh-companion LAN pairing'
-sudo ufw allow from 192.168.0.0/24 to any port 3084 proto tcp comment 'dsh-companion CA download'
+sudo ufw allow from 192.0.2.0/24 to any port 3083 proto tcp comment 'dsh-companion LAN pairing'
+sudo ufw allow from 192.0.2.0/24 to any port 3084 proto tcp comment 'dsh-companion CA download'
 ```
 
 ### 4.3 证书是怎么来的（所以不需要写脚本）

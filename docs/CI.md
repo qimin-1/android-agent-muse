@@ -3,8 +3,8 @@
 ## 本地（所有贡献者都能跑）
 
 ```bash
-bash scripts/verify.sh       # 静态检查 + 构建 + 2,300 个 JVM 单测；没有高德 jar 时自动 -PnoAmap
-bash scripts/check-repo.sh   # 密钥 / 私有地址 / 大文件 / wrapper / 测试目录检查
+bash scripts/verify.sh       # 静态检查 + 构建 + 2,310 个 JVM 单测；没有高德 jar 时自动 -PnoAmap
+bash scripts/check-repo.sh   # 脱敏 / 密钥 / 私有地址 / 内网 IP / 本机路径 / 对话记录 / 大文件 / wrapper 检查
 ```
 
 `verify.sh` 会依次跑：

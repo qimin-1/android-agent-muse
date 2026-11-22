@@ -38,7 +38,7 @@
 3. 跑一遍 `bash scripts/verify.sh`；如涉及系统集成，按 `docs/REGRESSION.md` 做真机回归。
 4. 打 tag：`git tag -a vX.Y.Z -m "vX.Y.Z"`，推送 tag。
 5. 在 Gitee/GitHub Releases 写发布说明，附上构建方式；不要把高德 SDK、SenseVoice 模型或任何密钥打进发布附件。
-6. 发布后检查：`scripts/check-repo.sh` 通过，仓库中没有 `CHANGELOG_DEV.md` / `local.properties` / 私有域名。
+6. 发布后检查：`scripts/check-repo.sh` 通过（含 `scripts/check-desensitize.sh`），仓库中没有 `CHANGELOG_DEV.md` / `local.properties` / 私有域名 / 内网 IP / 本机绝对路径 / 对话记录。
 
 ## 4. 构建矩阵
 
@@ -47,7 +47,7 @@
 | 公开默认（无高德） | `./gradlew :app:assembleDebug` | 自动走 `noAmap` 桩；CI 用这条 |
 | 显式无高德 | `./gradlew :app:assembleDebug -PnoAmap` | 即使本机有 jar 也强制用桩 |
 | 完整地图 | 把高德 jar 放进 `app/libs/` 后 `./gradlew :app:assembleDebug` | jar 不被跟踪 |
-| 真机测试包 | `bash scripts/verify.sh` | 构建 + 2,300 个 JVM 单测 |
+| 真机测试包 | `bash scripts/verify.sh` | 构建 + 2,310 个 JVM 单测 |
 
 ## 5. 安全与合规
 

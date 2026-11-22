@@ -5237,14 +5237,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     }
 
     private String storeFor(String mainStore, boolean assistant) {
-        if (!assistant) {
-            return "memory";
-        }
-        if ("order".equals(mainStore) || "user".equals(mainStore)) return AssistantMemory.STORE_ORDER;
-        if ("episode".equals(mainStore) || "memory".equals(mainStore)) return AssistantMemory.STORE_EPISODE;
-        if ("judge".equals(mainStore)) return AssistantMemory.STORE_JUDGE;
-        if ("self".equals(mainStore)) return AssistantMemory.STORE_SELF;
-        return mainStore;
+        return com.linyuan.app.core.AssistantStoreRouting.forStore(mainStore, assistant);
     }
 
     private String handleAllTool(String name, JSONObject args, boolean assistant) throws Exception {
