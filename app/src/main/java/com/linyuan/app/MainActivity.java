@@ -2107,7 +2107,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             generatingStop.set(true);
 
             AiClient.abortGeneration(generatingStop);
-            toast("已暂停生成");
+            toast(com.linyuan.app.core.ChatControlText.stoppedGenerating());
         } else {
 
             isGenerating = false;
@@ -2146,14 +2146,14 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
     private void startNewChat() {
         if (isGenerating) {
-            toast("正在生成回复，请稍后再开新对话");
+            toast(com.linyuan.app.core.ChatControlText.busyNewChat());
             return;
         }
 
         setCurrentConversation(db.getFreshConversationId());
         renderAllMessages();
-        statusText.setText("新对话");
-        toast("已开启新对话");
+        statusText.setText(com.linyuan.app.core.ChatControlText.newChatStatus());
+        toast(com.linyuan.app.core.ChatControlText.newChatStarted());
     }
 
     private void setCurrentConversation(long conversationId) {
@@ -2224,7 +2224,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
     private void showEditAndResendDialog(final AppDatabase.MessageItem item) {
         if (item == null) return;
-        if (isGenerating) { toast("正在生成回复，请先停止再编辑"); return; }
+        if (isGenerating) { toast(com.linyuan.app.core.ChatControlText.busyEdit()); return; }
 
         EditResendDialog.show(new EditResendDialog.Host() {
             @Override public Activity activity() { return MainActivity.this; }
@@ -2245,7 +2245,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
             @Override public void toast(String text) { MainActivity.this.toast(text); }
         }, item.content, newText -> {
-            if (isGenerating) { toast("正在生成回复，请先停止再编辑"); return false; }
+            if (isGenerating) { toast(com.linyuan.app.core.ChatControlText.busyEdit()); return false; }
             try {
                 for (AppDatabase.MessageItem m : db.listMessagesInConversation(currentConversationId)) {
                     if (m.id < item.id) continue;
@@ -2256,7 +2256,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 }
                 db.deleteMessagesInConversationFrom(currentConversationId, item.id);
             } catch (Exception e) {
-                toast("删除旧消息失败：" + e.getMessage());
+                toast(com.linyuan.app.core.ChatControlText.deleteOldFailed(e.getMessage()));
                 return false;
             }
 
