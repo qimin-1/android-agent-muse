@@ -794,7 +794,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         DshClient c = DshClient.get(this);
         if (!c.isConnected()) {
             DshCompanionService.start(this);
-            if (cb != null) cb.onResult(false, null, "电脑连接断了");
+            if (cb != null) cb.onResult(false, null, com.linyuan.app.core.DshTaskText.rpcDisconnected());
             return;
         }
         c.rpc(op, args == null ? new JSONObject() : args, cb);
@@ -802,7 +802,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
     private JSONObject dshRpcSync(String op, JSONObject args) throws Exception {
         if (Looper.myLooper() == Looper.getMainLooper()) {
-            throw new IllegalStateException("电脑 RPC 不能在主线程同步调用");
+            throw new IllegalStateException(com.linyuan.app.core.DshTaskText.rpcMainThread());
         }
         final JSONObject[] out = new JSONObject[1];
         final String[] err = new String[1];
@@ -812,8 +812,8 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             err[0] = error;
             latch.countDown();
         });
-        if (!latch.await(18, TimeUnit.SECONDS)) throw new Exception("电脑端没有响应（超时）");
-        if (out[0] == null) throw new Exception(err[0] == null || err[0].isEmpty() ? "电脑端返回失败" : err[0]);
+        if (!latch.await(18, TimeUnit.SECONDS)) throw new Exception(com.linyuan.app.core.DshTaskText.rpcTimeout());
+        if (out[0] == null) throw new Exception(err[0] == null || err[0].isEmpty() ? com.linyuan.app.core.DshTaskText.rpcFailed() : err[0]);
         return out[0];
     }
 

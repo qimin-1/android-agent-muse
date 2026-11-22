@@ -38,4 +38,20 @@ public final class DshTaskText {
                 + "电脑端会异步执行，完成后会自动通知用户；不要在回复里编造执行结果。"
                 + "用户问进度或结果时，用 action=task_status 读取。";
     }
+
+    public static String rpcDisconnected() {
+        return "电脑连接断了";
+    }
+
+    public static String rpcMainThread() {
+        return "电脑 RPC 不能在主线程同步调用";
+    }
+
+    public static String rpcTimeout() {
+        return "电脑端没有响应（超时）";
+    }
+
+    public static String rpcFailed() {
+        return "电脑端返回失败";
+    }
 }

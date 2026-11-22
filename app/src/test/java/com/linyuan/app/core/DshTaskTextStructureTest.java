@@ -33,6 +33,12 @@ public class DshTaskTextStructureTest {
                 + "com.linyuan.app.core.DshTaskText.droppedLocally());"));
         assertTrue(src.contains("return com.linyuan.app.core.DshTaskText.droppedReply();"));
         assertTrue(src.contains("return com.linyuan.app.core.DshTaskText.delivered(requestId);"));
+        assertTrue(src.contains("cb.onResult(false, null, "
+                + "com.linyuan.app.core.DshTaskText.rpcDisconnected());"));
+        assertTrue(src.contains("new IllegalStateException("
+                + "com.linyuan.app.core.DshTaskText.rpcMainThread());"));
+        assertTrue(src.contains("new Exception(com.linyuan.app.core.DshTaskText.rpcTimeout())"));
+        assertTrue(src.contains("? com.linyuan.app.core.DshTaskText.rpcFailed() : err[0]"));
 
         assertFalse(src.contains("\"手机还没连接电脑"));
         assertFalse(src.contains("\"手机上的电脑连接已关闭"));
@@ -42,6 +48,10 @@ public class DshTaskTextStructureTest {
         assertFalse(src.contains("\"连接在发送瞬间断开"));
         assertFalse(src.contains("\"任务没有发出去"));
         assertFalse(src.contains("\"已投递到电脑"));
+        assertFalse(src.contains("\"电脑连接断了\""));
+        assertFalse(src.contains("\"电脑 RPC 不能在主线程同步调用\""));
+        assertFalse(src.contains("\"电脑端没有响应（超时）\""));
+        assertFalse(src.contains("\"电脑端返回失败\""));
     }
 
     @Test
@@ -55,6 +65,10 @@ public class DshTaskTextStructureTest {
         assertTrue(src.contains("public static String droppedLocally()"));
         assertTrue(src.contains("public static String droppedReply()"));
         assertTrue(src.contains("public static String delivered(String requestId)"));
+        assertTrue(src.contains("public static String rpcDisconnected()"));
+        assertTrue(src.contains("public static String rpcMainThread()"));
+        assertTrue(src.contains("public static String rpcTimeout()"));
+        assertTrue(src.contains("public static String rpcFailed()"));
         assertTrue(src.contains("action=task_status"));
         assertFalse(src.contains("import android."));
     }

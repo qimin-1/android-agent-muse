@@ -66,4 +66,24 @@ public class DshTaskTextTest {
     public void deliveredKeepsNullRequestIdAsLiteral() {
         assertTrue(DshTaskText.delivered(null).contains("request_id=null"));
     }
+
+    @Test
+    public void rpcDisconnectedIsExact() {
+        assertEquals("电脑连接断了", DshTaskText.rpcDisconnected());
+    }
+
+    @Test
+    public void rpcMainThreadIsExact() {
+        assertEquals("电脑 RPC 不能在主线程同步调用", DshTaskText.rpcMainThread());
+    }
+
+    @Test
+    public void rpcTimeoutIsExact() {
+        assertEquals("电脑端没有响应（超时）", DshTaskText.rpcTimeout());
+    }
+
+    @Test
+    public void rpcFailedIsExact() {
+        assertEquals("电脑端返回失败", DshTaskText.rpcFailed());
+    }
 }
