@@ -182,13 +182,13 @@ public class MainActivityTaskModelPickerStructureTest {
         assertTrue(b.contains("onDone.run();"));
         assertTrue(b.contains("AppDatabase.GmProvider p = ordered.get(which);"));
         assertTrue(b.contains("if (p == null) return;"));
-        assertTrue(b.contains("toast(\"这个服务商还没有填模型列表，先去「服务商管理」里补上\");"));
+        assertTrue(b.contains("toast(com.linyuan.app.core.ModelConfigText.noModelsHint());"));
         assertTrue(b.contains("int mcur = models.indexOf(modelOut[0]);"));
         assertTrue(b.contains("showStyledListPicker(null, \"选择模型（\" + p.name + \"）\","));
         assertTrue(b.contains("modelOut[0] = models.get(mi);"));
         assertTrue(b.contains("baseOut[0] = p.baseUrl == null ? \"\" : p.baseUrl;"));
         assertTrue(b.contains("keyOut[0] = p.apiKey == null ? \"\" : p.apiKey;"));
-        assertTrue(b.contains("toast(\"这个任务将使用：\" + modelOut[0]);"));
+        assertTrue(b.contains("toast(com.linyuan.app.core.ModelConfigText.taskWillUse(modelOut[0]));"));
     }
 
     @Test

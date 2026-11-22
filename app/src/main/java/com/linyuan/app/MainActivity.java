@@ -1689,7 +1689,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                         .putString("personaBaseUrl", settings.personaBaseUrl)
                         .putString("personaApiKey", settings.personaApiKey)
                         .apply();
-                toast("蒸馏模型配置已保存");
+                toast(com.linyuan.app.core.ModelConfigText.personaSaved());
             });
         }
     }
@@ -1721,7 +1721,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                         .putString("compactApiKey", settings.compactApiKey)
                         .putBoolean("compactEnabled", true)
                         .apply();
-                toast("压缩模型配置已保存");
+                toast(com.linyuan.app.core.ModelConfigText.compactSaved());
             });
         }
     }
@@ -1766,7 +1766,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                         .putString("memoryApiKey", settings.memoryApiKey)
                         .apply();
                 refreshModelButtons();
-                toast("记忆整理模型已保存");
+                toast(com.linyuan.app.core.ModelConfigText.memorySaved());
             });
         }
     }
@@ -6971,7 +6971,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                     if (p == null) return;
                     List<String> models = p.modelList();
                     if (models.isEmpty()) {
-                        toast("这个服务商还没有填模型列表，先去「服务商管理」里补上");
+                        toast(com.linyuan.app.core.ModelConfigText.noModelsHint());
                         return;
                     }
 
@@ -6983,7 +6983,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                                 baseOut[0] = p.baseUrl == null ? "" : p.baseUrl;
                                 keyOut[0] = p.apiKey == null ? "" : p.apiKey;
                                 onDone.run();
-                                toast("这个任务将使用：" + modelOut[0]);
+                                toast(com.linyuan.app.core.ModelConfigText.taskWillUse(modelOut[0]));
                             });
     }
 

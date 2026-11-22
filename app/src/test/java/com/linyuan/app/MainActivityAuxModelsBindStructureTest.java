@@ -164,7 +164,7 @@ public class MainActivityAuxModelsBindStructureTest {
         assertTrue(b.contains(".putString(\"memoryBaseUrl\", settings.memoryBaseUrl)"));
         assertTrue(b.contains(".putString(\"memoryApiKey\", settings.memoryApiKey)"));
         assertTrue(b.contains("refreshModelButtons();"));
-        assertTrue(b.contains("toast(\"记忆整理模型已保存\");"));
+        assertTrue(b.contains("toast(com.linyuan.app.core.ModelConfigText.memorySaved());"));
     }
 
     @Test
