@@ -158,9 +158,8 @@ public class MainActivityTaskModelPickerStructureTest {
         assertTrue(b.contains("names.add(\"跟随全局设置\");"));
         assertTrue(b.contains("subs.add(\"用设置页里那个全局模型（默认）\");"));
         assertTrue(b.contains("ordered.add(null);"));
-        assertTrue(b.contains("names.add(p.name == null || p.name.isEmpty() ? (\"服务商 \" + p.id) : p.name);"));
-        assertTrue(b.contains("int n = p.modelList().size();"));
-        assertTrue(b.contains("+ n + \" 个模型\");"));
+        assertTrue(b.contains("ProviderChoiceText.name(p.name, p.id)"));
+        assertTrue(b.contains("ProviderChoiceText.subtitle(p.baseUrl, p.modelList().size())"));
         assertTrue(b.contains("ordered.add(p);"));
     }
 

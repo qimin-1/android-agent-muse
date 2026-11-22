@@ -6978,9 +6978,8 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         subs.add("用设置页里那个全局模型（默认）");
         ordered.add(null);
         for (AppDatabase.GmProvider p : provs) {
-            names.add(p.name == null || p.name.isEmpty() ? ("服务商 " + p.id) : p.name);
-            int n = p.modelList().size();
-            subs.add((p.baseUrl == null ? "" : p.baseUrl) + "　·　" + n + " 个模型");
+            names.add(com.linyuan.app.core.ProviderChoiceText.name(p.name, p.id));
+            subs.add(com.linyuan.app.core.ProviderChoiceText.subtitle(p.baseUrl, p.modelList().size()));
             ordered.add(p);
         }
     }
@@ -7934,8 +7933,9 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         }
         final java.util.List<ProviderPickerPlans.Choice> choices = new java.util.ArrayList<>();
         for (AppDatabase.GmProvider p : provs) {
-            String name = p.name == null || p.name.isEmpty() ? ("服务商 " + p.id) : p.name;
-            choices.add(new ProviderPickerPlans.Choice(name, p.baseUrl, p.apiKey, p.modelList()));
+            choices.add(new ProviderPickerPlans.Choice(
+                    com.linyuan.app.core.ProviderChoiceText.name(p.name, p.id),
+                    p.baseUrl, p.apiKey, p.modelList()));
         }
         ProviderPicker.pickArrays(pickerHost(), choices, "选择服务商",
                 modelOut, baseOut, keyOut, onDone,
