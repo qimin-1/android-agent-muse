@@ -29,12 +29,15 @@ public class PersonaActionTextStructureTest {
         assertTrue(src.contains("toast(com.linyuan.app.core.PersonaActionText.done(pc, gc))"));
         assertTrue(src.contains("toast(com.linyuan.app.core.PersonaActionText.failed(err))"));
         assertTrue(src.contains("toast(com.linyuan.app.core.PersonaActionText.noProfilePrompt());"));
+        assertTrue(src.contains("toast(com.linyuan.app.core.PersonaActionText.autoDistill(checked));"));
         assertFalse(src.contains("\"正在蒸馏中…\""));
         assertFalse(src.contains("\"开始蒸馏（分析你的所有对话）…\""));
         assertFalse(src.contains("\"对话太少（少于 5 条）"));
         assertFalse(src.contains("\"蒸馏完成（分析了 \" + pc"));
         assertFalse(src.contains("\"蒸馏失败：\" + err"));
         assertFalse(src.contains("\"还没有人格档案，先点「立即蒸馏」\""));
+        assertFalse(src.contains("\"已开启自动蒸馏\""));
+        assertFalse(src.contains("\"已关闭自动蒸馏\""));
     }
 
     @Test
@@ -46,6 +49,7 @@ public class PersonaActionTextStructureTest {
         assertTrue(src.contains("public static String done(int privateCount, int groupCount)"));
         assertTrue(src.contains("public static String failed(String err)"));
         assertTrue(src.contains("public static String noProfilePrompt()"));
+        assertTrue(src.contains("public static String autoDistill(boolean enabled)"));
         assertTrue(src.contains("正在蒸馏中…"));
         assertTrue(src.contains("蒸馏失败："));
         assertFalse(src.contains("import android."));

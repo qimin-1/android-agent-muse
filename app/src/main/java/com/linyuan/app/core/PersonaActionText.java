@@ -48,4 +48,8 @@ public final class PersonaActionText {
     public static String profileCleared() {
         return "档案已清除";
     }
+
+    public static String autoDistill(boolean enabled) {
+        return enabled ? "已开启自动蒸馏" : "已关闭自动蒸馏";
+    }
 }

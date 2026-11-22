@@ -30,6 +30,16 @@ public class PersonaActionTextTest {
     }
 
     @Test
+    public void autoDistillOnIsExact() {
+        assertEquals("已开启自动蒸馏", PersonaActionText.autoDistill(true));
+    }
+
+    @Test
+    public void autoDistillOffIsExact() {
+        assertEquals("已关闭自动蒸馏", PersonaActionText.autoDistill(false));
+    }
+
+    @Test
     public void doneKeepsZeroCounts() {
         assertEquals("蒸馏完成（分析了 0 条单聊 + 0 条群聊）",
                 PersonaActionText.done(0, 0));

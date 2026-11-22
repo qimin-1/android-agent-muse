@@ -1656,7 +1656,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 settings.personaDistillEnabled = checked;
                 getSharedPreferences(PREFS, MODE_PRIVATE).edit()
                         .putBoolean("personaDistillEnabled", checked).apply();
-                toast(checked ? "已开启自动蒸馏" : "已关闭自动蒸馏");
+                toast(com.linyuan.app.core.PersonaActionText.autoDistill(checked));
             });
         }
         if (personaNowBtn != null) personaNowBtn.setOnClickListener(v -> runPersonaDistillation(true));
