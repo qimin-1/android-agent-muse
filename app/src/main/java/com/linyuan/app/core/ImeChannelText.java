@@ -1,5 +1,8 @@
 package com.linyuan.app.core;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Text for the keyboard-channel status dialog.
  *
@@ -10,6 +13,21 @@ package com.linyuan.app.core;
 public final class ImeChannelText {
 
     private ImeChannelText() { }
+
+    /** 动作按钮文案；顺序与 MainActivity 侧的 runnables 一一对应。 */
+    public static List<String> actions(boolean enabled, boolean canSilent, boolean restoreAfterTyping) {
+        List<String> out = new ArrayList<>();
+        if (!enabled) {
+            out.add("去开启打字通道");
+        }
+        if (!canSilent) {
+            out.add("重新尝试自动切换授权");
+        }
+        out.add(restoreAfterTyping ? "改成：打完不切回" : "改成：打完自动切回");
+        out.add("立即切回我的输入法");
+        out.add("测试一下能不能打进去");
+        return out;
+    }
 
     /** Builds the four status lines plus the "all ready" footer when applicable. */
     public static String summary(boolean enabled, boolean canSilent,

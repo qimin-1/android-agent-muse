@@ -8921,19 +8921,16 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
     private void buildImeChannelActions(boolean enabled, boolean canSilent,
                                         java.util.List<String> actions, java.util.List<Runnable> runnables) {
+        actions.addAll(com.linyuan.app.core.ImeChannelText.actions(
+                enabled, canSilent, settings.imeRestoreAfterTyping));
         if (!enabled) {
-            actions.add("去开启打字通道");
             runnables.add(() -> ImeSwitcher.openImeSettings(this));
         }
         if (!canSilent) {
-            actions.add("重新尝试自动切换授权");
             runnables.add(this::retryImeGrant);
         }
-        actions.add(settings.imeRestoreAfterTyping ? "改成：打完不切回" : "改成：打完自动切回");
         runnables.add(this::toggleImeRestore);
-        actions.add("立即切回我的输入法");
         runnables.add(this::switchImeBackNow);
-        actions.add("测试一下能不能打进去");
         runnables.add(this::testImeChannel);
     }
 

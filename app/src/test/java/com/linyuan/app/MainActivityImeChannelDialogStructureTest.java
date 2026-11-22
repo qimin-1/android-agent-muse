@@ -158,19 +158,20 @@ public class MainActivityImeChannelDialogStructureTest {
     }
 
     @Test
-    public void actionsKeepConditionalOrderAndToggleText() {
+    public void actionsDelegateLabelsAndKeepRunnableOrder() {
         String b = bodyText(SIG_ACTIONS);
+        assertTrue(b.contains("ImeChannelText.actions("));
+        assertTrue(b.contains("enabled, canSilent, settings.imeRestoreAfterTyping"));
+        assertFalse(b.contains("actions.add(\"去开启打字通道\");"));
+        assertFalse(b.contains("actions.add(\"重新尝试自动切换授权\");"));
+        assertFalse(b.contains("actions.add(\"立即切回我的输入法\");"));
+        assertFalse(b.contains("actions.add(\"测试一下能不能打进去\");"));
         assertTrue(b.contains("if (!enabled) {"));
-        assertTrue(b.contains("actions.add(\"去开启打字通道\");"));
         assertTrue(b.contains("runnables.add(() -> ImeSwitcher.openImeSettings(this));"));
         assertTrue(b.contains("if (!canSilent) {"));
-        assertTrue(b.contains("actions.add(\"重新尝试自动切换授权\");"));
         assertTrue(b.contains("runnables.add(this::retryImeGrant);"));
-        assertTrue(b.contains("actions.add(settings.imeRestoreAfterTyping ? \"改成：打完不切回\" : \"改成：打完自动切回\");"));
         assertTrue(b.contains("runnables.add(this::toggleImeRestore);"));
-        assertTrue(b.contains("actions.add(\"立即切回我的输入法\");"));
         assertTrue(b.contains("runnables.add(this::switchImeBackNow);"));
-        assertTrue(b.contains("actions.add(\"测试一下能不能打进去\");"));
         assertTrue(b.contains("runnables.add(this::testImeChannel);"));
     }
 
