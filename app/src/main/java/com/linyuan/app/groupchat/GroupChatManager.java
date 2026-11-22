@@ -2909,8 +2909,7 @@ public class GroupChatManager {
             if (!run.pulledMemberIds.add(cand.id)) continue;
             String why = res.pulledReasons == null ? null : res.pulledReasons.get(pn);
             this.db.insertGmMessage(roomId, 0L, "系统", "\ud83d\udd17",
-                    mem.name + " 把「" + cand.name + "」拉回了讨论"
-                            + (why == null || why.trim().isEmpty() ? "。" : "：" + why.trim()),
+                    GmRoundText.pulledBack(mem.name, cand.name, why),
                     false, "system", 0);
          }
       }
@@ -2950,7 +2949,7 @@ public class GroupChatManager {
 
          this.db.setGmRoomProgress(roomId, round + 1, 0L);
          this.db.insertGmMessage(roomId, 0L, "系统", "⚙️",
-                 "本轮的 " + resumeSkipped + " 位角色上次已发言，直接进入第 " + (round + 1) + " 轮。",
+                 GmRoundText.resumeSkipped(resumeSkipped, round + 1),
                  false, "system", 0);
          this.ui.post(this::renderChat);
          return RoundOutcome.SKIPPED_TO_NEXT;
@@ -2975,7 +2974,7 @@ public class GroupChatManager {
       if (announceRoundEnd(roomId, conv, endKind)) return RoundOutcome.END;
 
       this.db.insertGmMessage(roomId, 0L, "系统", "⚙️",
-              "第 " + round + " 轮结束 · 已确认 " + conv.confirmed + "/" + conv.active + "。",
+              GmRoundText.roundSummary(round, conv.confirmed, conv.active),
               false, "system", 0);
       this.ui.post(this::renderChat);
       return RoundOutcome.CONTINUE;
@@ -2994,9 +2993,7 @@ public class GroupChatManager {
       if (!pend.isEmpty() && !hasOpenInquiry) {
 
          this.db.insertGmMessage(roomId, 0L, "系统", "❓",
-                 "有 " + pend.size() + " 个问题需要向你确认，已汇总成询问稿。"
-                         + "（你方便时回答即可；他们不会因为你还没答就停下讨论。）"
-                         + (urgentQuestion ? "（含紧急提问）" : ""),
+                 GmRoundText.inquirySummary(pend.size(), urgentQuestion),
                  false, "system", 0);
          inqId = this.db.insertGmInquiry(roomId, "第 " + round + " 轮 · 需要你确认的问题", pend);
          this.db.markGmPendingQuestionsAsked(roomId);
@@ -3026,25 +3023,23 @@ public class GroupChatManager {
                                     final GmRoundEnd.Kind endKind) {
       if (endKind == GmRoundEnd.Kind.DONE) {
          this.db.insertGmMessage(roomId, 0L, "系统", "\u2705",
-                 "全员（" + conv.active + " 位）都确认了最终方案，讨论完成。"
-                         + "需要文档就在底部「\ud83d\udcc4 导出」里选一种。",
+                 GmRoundText.done(conv.active),
                  false, "system", 0);
          return true;
       }
 
       if (endKind == GmRoundEnd.Kind.DONE_BY_DEFAULT) {
          this.db.insertGmMessage(roomId, 0L, "系统", "\ud83d\udccc",
-                 conv.confirmed + "/" + conv.active + " 位已确认，其余 "
-                         + conv.notConfirmed.size() + " 位（" + GmText.joinNames(conv.notConfirmed, 6)
-                         + "）连续两轮无新意见，视为默认同意，讨论完成。",
+                 GmRoundText.doneByDefault(conv.confirmed, conv.active,
+                         conv.notConfirmed.size(), GmText.joinNames(conv.notConfirmed, 6)),
                  false, "system", 0);
          return true;
       }
 
       if (endKind == GmRoundEnd.Kind.ALL_SILENT) {
          this.db.insertGmMessage(roomId, 0L, "系统", "⚙️",
-                 "连续两轮所有角色都选择了不发言，讨论结束。"
-                         + (conv.notConfirmed.isEmpty() ? "" : " 未确认：" + GmText.joinNames(conv.notConfirmed, 8) + "。"),
+                 GmRoundText.allSilent(conv.notConfirmed.isEmpty()
+                         ? null : GmText.joinNames(conv.notConfirmed, 8)),
                  false, "system", 0);
          return true;
       }
