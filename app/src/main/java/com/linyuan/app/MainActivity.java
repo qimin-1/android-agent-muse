@@ -5230,10 +5230,8 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     }
 
     private int assistantPartitionBudget() {
-        int mm = longTermBudget();
-        int s = settings == null ? 0 : settings.selfStoreBudgetTokens;
-        if (s <= 0) s = 100000;
-        return Math.max(1, (mm + s) / 3);
+        return com.linyuan.app.core.AssistantBudget.partition(
+                longTermBudget(), settings == null ? 0 : settings.selfStoreBudgetTokens);
     }
 
     private String storeFor(String mainStore, boolean assistant) {
