@@ -166,7 +166,7 @@ public class MemoryPanelArchivedBulkStructureTest {
         String b = bodyText(SIG_DELETE);
         assertTrue(b.contains("btnDeleteSel.setTextColor(host.col(R.color.danger));"));
         assertTrue(b.contains("host.showStyledConfirm(\"永久删除选中的 \" + n + \" 条记忆？\","));
-        assertTrue(b.contains("\"这是从归档里彻底删除，无法恢复。\", \"删除\", true, () -> {"));
+        assertTrue(b.contains("\"这是从归档里彻底删除，无法恢复。\", CommonLabels.delete(), true, () -> {"));
         assertTrue(b.contains("host.db().deleteMemory(id);"));
         assertTrue(b.contains("pickedIds.clear();"));
         assertTrue(b.contains("dlg.dismiss();"));

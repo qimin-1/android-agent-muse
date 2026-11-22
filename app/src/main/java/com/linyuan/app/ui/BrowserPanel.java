@@ -1,6 +1,7 @@
 package com.linyuan.app.ui;
 
 import com.linyuan.app.R;
+import com.linyuan.app.core.CommonLabels;
 import com.linyuan.app.core.SecretBox;
 import com.linyuan.app.core.StyledDialog;
 import com.linyuan.app.data.AppDatabase;
@@ -648,7 +649,7 @@ public class BrowserPanel {
         try {
             StyledDialog.confirm(activity, "忘掉这个网站的登录账号？",
                     host + "\n\n密码是加密存在本机的，删掉之后就只剩这一次登录要重输。",
-                    "删除", true, () -> {
+                    CommonLabels.delete(), true, () -> {
                         try {
                             AppDatabase d = loginDb();
                             if (d != null) d.deleteWebLoginByHost(host);

@@ -145,7 +145,7 @@ public class MemoryPanelArchivedCardStructureTest {
         "final String preview = it.content.length() > 60 ? it.content.substring(0, 60) + \"…\" : it.content;",
         "del.setOnClickListener(v -> host.showStyledConfirm(\"永久删除这条记忆？\",",
         "preview + \"\\n\\n这是从归档里彻底删除，无法恢复。\",",
-        "\"删除\", true, () -> {",
+        "CommonLabels.delete(), true, () -> {",
         "host.db().deleteMemory(it.id);",
         "dlg.dismiss();",
         "showArchived();",

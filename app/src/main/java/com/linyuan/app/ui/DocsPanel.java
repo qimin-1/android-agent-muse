@@ -219,14 +219,14 @@ public class DocsPanel extends ContextWrapper {
     }
 
     private void addDeleteDocButton(LinearLayout row, final String title, final int chunkCount) {
-        Button del = ghostBtn("删除");
+        Button del = ghostBtn(CommonLabels.delete());
         del.setTextColor(host.col(R.color.danger));
         shrinkDocBtn(del);
         del.setOnClickListener(v -> {
             host.showStyledConfirm("删除这份文档？",
                     title + "\n共 " + chunkCount + " 块内容\n\n"
                             + "删除后我提问时将不再参考它（聊天记录里那条消息还在），且无法恢复。",
-                    "删除", true, () -> {
+                    CommonLabels.delete(), true, () -> {
                         host.db().deleteKnowledgeByTitle(title);
                         renderDocsUi();
                         host.reloadKnowledgeUi();
@@ -571,12 +571,12 @@ public class DocsPanel extends ContextWrapper {
     /** 「删除」：危险色，二次确认里带标题与字数并声明不可恢复。 */
     @SuppressWarnings("SetTextI18n")
     private void addDeleteDiaryButton(LinearLayout row, final AppDatabase.DiaryEntry e) {
-        Button del = ghostBtn("删除");
+        Button del = ghostBtn(CommonLabels.delete());
         del.setTextColor(host.col(R.color.danger));
         shrinkDocBtn(del);
         del.setOnClickListener(v -> host.showStyledConfirm("删除这篇日记？",
                 e.title + "\n共 " + e.chars + " 字\n\n删除后无法恢复。",
-                "删除", true, () -> {
+                CommonLabels.delete(), true, () -> {
                     host.db().deleteDiaryEntry(e.id);
                     renderDocsUi();
                     host.toast("已删除日记：" + e.title);
@@ -801,7 +801,7 @@ public class DocsPanel extends ContextWrapper {
 
     /** 「删除」：危险色，点击走二次确认。 */
     private void addDeleteGmDocButton(LinearLayout row, final AppDatabase.GmDoc d) {
-        Button del = ghostBtn("删除");
+        Button del = ghostBtn(CommonLabels.delete());
         del.setTextColor(host.col(R.color.danger));
         shrinkDocBtn(del);
         del.setOnClickListener(v -> confirmDeleteGmDoc(d));
@@ -851,7 +851,7 @@ public class DocsPanel extends ContextWrapper {
         String name = isBlank(d.title) ? "未命名方案" : d.title;
         host.showStyledConfirm("删除这份方案？",
                 name + "\n删掉之后群里就看不到它了，也**无法恢复**（已导出到 Download 的 TXT 不受影响）。",
-                "删除", true,
+                CommonLabels.delete(), true,
                 () -> {
                     host.db().deleteGmDoc(d.id);
                     renderDocsUi();
@@ -991,7 +991,7 @@ public class DocsPanel extends ContextWrapper {
     }
 
     private Button docDeleteButton(final AppDatabase.UserDoc d) {
-        Button del = ghostBtn("删除");
+        Button del = ghostBtn(CommonLabels.delete());
         del.setTextColor(host.col(R.color.danger));
         shrinkDocBtn(del);
         del.setOnClickListener(v -> confirmDeleteUserDoc(d));
@@ -1035,7 +1035,7 @@ public class DocsPanel extends ContextWrapper {
         String name = isBlank(d.title) ? "未命名文档" : d.title;
         host.showStyledConfirm("删除这份文档？",
                 name + "\n删除后无法恢复（已经导出到手机 Download 的 TXT 文件不受影响）。",
-                "删除", true,
+                CommonLabels.delete(), true,
                 () -> {
                     host.db().deleteUserDoc(d.id);
                     renderDocsUi();

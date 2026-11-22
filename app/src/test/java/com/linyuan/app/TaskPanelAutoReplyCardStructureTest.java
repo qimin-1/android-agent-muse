@@ -179,7 +179,7 @@ public class TaskPanelAutoReplyCardStructureTest {
         String b = bodyText(SIG_ROW);
         assertTrue(b.contains("row.setGravity(Gravity.END);"));
         assertTrue(b.contains("rlp.setMargins(0, host.dp(8), 0, 0);"));
-        assertTrue(b.contains("Button del = host.smallButton(\"删除\");"));
+        assertTrue(b.contains("Button del = host.smallButton(CommonLabels.delete());"));
         assertTrue(b.contains("host.showStyledConfirm("));
         assertTrue(b.contains("com.linyuan.app.core.AutoReplyText.deleteTitle(),"));
         assertTrue(b.contains("com.linyuan.app.core.AutoReplyText.deleteBody("));
@@ -188,7 +188,7 @@ public class TaskPanelAutoReplyCardStructureTest {
         assertTrue(b.contains("r.enabled = !r.enabled;"));
         assertTrue(b.contains("AutoReplyRule.upsert(this, r);"));
         assertTrue(b.contains("host.toast(com.linyuan.app.core.AutoReplyText.toggleToast(r.enabled));"));
-        assertTrue(b.contains("Button edit = host.smallButton(\"编辑\");"));
+        assertTrue(b.contains("Button edit = host.smallButton(CommonLabels.edit());"));
         assertTrue(b.contains("showAutoReplyEditor(r);"));
         assertTrue(b.contains("return row;"));
     }

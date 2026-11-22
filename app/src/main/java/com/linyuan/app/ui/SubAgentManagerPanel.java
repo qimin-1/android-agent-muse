@@ -292,7 +292,7 @@ public class SubAgentManagerPanel {
 
     private void addSubEditButton(LinearLayout card, final String agentId, SubAgentStore.Sub s,
                                   final Runnable refresh) {
-        Button edit = mkRowBtn("编辑", host.col(R.color.accent));
+        Button edit = mkRowBtn(CommonLabels.edit(), host.col(R.color.accent));
         edit.setOnClickListener(v -> showSubAgentEditor(agentId, s, refresh));
         LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -303,13 +303,13 @@ public class SubAgentManagerPanel {
     private void addSubDeleteButton(LinearLayout card, SubAgentStore.Sub s,
                                     final String agentId, final Runnable refresh,
                                     final Runnable onChanged) {
-        Button del = mkRowBtn("删除", host.col(R.color.danger));
+        Button del = mkRowBtn(CommonLabels.delete(), host.col(R.color.danger));
         if (s.fixed) {
             del.setVisibility(View.GONE);
         } else {
             del.setOnClickListener(v -> host.showStyledConfirm("删除子智能体",
                     "「" + s.name + "」会从「" + host.agentName(agentId) + "」手下移除，不可恢复。",
-                    "删除", true, () -> {
+                    CommonLabels.delete(), true, () -> {
                         SubAgentStore.delete(act, agentId, s.id);
                         host.toast("已删除");
                         refresh.run();

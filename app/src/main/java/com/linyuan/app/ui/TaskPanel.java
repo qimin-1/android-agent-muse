@@ -1190,7 +1190,7 @@ public class TaskPanel extends ContextWrapper {
         rlp.setMargins(0, host.dp(8), 0, 0);
         row.setLayoutParams(rlp);
 
-        Button del = host.smallButton("删除");
+        Button del = host.smallButton(CommonLabels.delete());
         del.setTextColor(host.col(R.color.danger));
         del.setOnClickListener(v -> host.showStyledConfirm(
                 com.linyuan.app.core.AutoReplyText.deleteTitle(),
@@ -1198,7 +1198,7 @@ public class TaskPanel extends ContextWrapper {
                         (r.name == null || r.name.isEmpty())
                                 ? com.linyuan.app.core.TaskFormText.defaultRuleName() : r.name,
                         r.describe()),
-                "删除", true, () -> {
+                CommonLabels.delete(), true, () -> {
                     AutoReplyRule.delete(this, r.id);
                     dlg.dismiss();
                     if (masterNote) showTaskManager(); else showAutoReplyManager();
@@ -1216,7 +1216,7 @@ public class TaskPanel extends ContextWrapper {
         });
         row.addView(toggle);
 
-        Button edit = host.smallButton("编辑");
+        Button edit = host.smallButton(CommonLabels.edit());
         edit.setTextColor(host.col(R.color.accent));
         edit.setOnClickListener(v -> {
             dlg.dismiss();
@@ -1300,12 +1300,12 @@ public class TaskPanel extends ContextWrapper {
         rlp.setMargins(0, host.dp(8), 0, 0);
         row.setLayoutParams(rlp);
 
-        Button del = host.smallButton("删除");
+        Button del = host.smallButton(CommonLabels.delete());
         del.setTextColor(host.col(R.color.danger));
         del.setOnClickListener(v -> host.showStyledConfirm(
                 com.linyuan.app.core.TaskCardText.deleteTitle(),
                 com.linyuan.app.core.TaskCardText.deleteBody(t.title, scheduleText(t)),
-                "删除", true, () -> {
+                CommonLabels.delete(), true, () -> {
                     TaskScheduler.cancel(this, t.id);
                     host.db().deleteScheduledTask(t.id);
 
@@ -1331,7 +1331,7 @@ public class TaskPanel extends ContextWrapper {
         });
         row.addView(toggle);
 
-        Button edit = host.smallButton("编辑");
+        Button edit = host.smallButton(CommonLabels.edit());
         edit.setTextColor(host.col(R.color.accent));
         edit.setOnClickListener(v -> {
             dlg.dismiss();

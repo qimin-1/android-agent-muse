@@ -194,7 +194,7 @@ public class DocsPanelDiaryCardStructureTest {
     @Test
     public void deleteKeepsConfirmCopy() {
         String b = bodyText(SIG_DEL);
-        assertTrue(b.contains("Button del = ghostBtn(\"删除\");"));
+        assertTrue(b.contains("Button del = ghostBtn(CommonLabels.delete());"));
         assertTrue(b.contains("del.setTextColor(host.col(R.color.danger));"));
         assertTrue(b.contains("host.showStyledConfirm(\"删除这篇日记？\","));
         assertTrue(b.contains("e.title + \"\\n共 \" + e.chars + \" 字\\n\\n删除后无法恢复。\","));

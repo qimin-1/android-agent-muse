@@ -20,6 +20,7 @@ public class CommonLabelsTest {
         assertEquals("保存", CommonLabels.save());
         assertEquals("完成", CommonLabels.done());
         assertEquals("删除", CommonLabels.delete());
+        assertEquals("编辑", CommonLabels.edit());
     }
 
     @Test

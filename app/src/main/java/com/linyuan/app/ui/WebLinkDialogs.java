@@ -122,7 +122,7 @@ public final class WebLinkDialogs {
     private static void addDeleteButton(LinearLayout root, final Host host, final Activity act,
                                         final Dialog d, final AppDatabase.WebLink w) {
         TextView del = new TextView(act);
-        del.setText("删除");
+        del.setText(CommonLabels.delete());
         del.setTextColor(host.col(R.color.danger));
         del.setTextSize(13);
         del.setGravity(Gravity.CENTER);

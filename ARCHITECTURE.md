@@ -710,6 +710,10 @@ MainActivity（应用壳，9,327 行；工具执行已拆到 tools/，提示词�
 
 16 个文件的 30 处按钮字面量改为委托：`"关闭"` 17 处（`ghostBtn`/`mkSheetBtn`/`smallButton`/`setText` 等）、`"保存"` 11 处（含 `TaskPanel` 两处 `isNew ? "创建" : "保存"` 三元）、`"完成"` 2 处（含 `readOnly ? "关闭" : "完成"` 三元）；缺 import 的文件按字典序补 `CommonLabels`；6 个结构测试的断言同步改为 `CommonLabels.close()`；公开树 519 类 / 3,410 用例不变，0 失败；Checkstyle 保持 5,072（0 新增）。
 
+### 4.141 第 489 轮：`ui` 包「删除/编辑」收口到 `CommonLabels`
+
+`CommonLabels` 新增 `edit()`；12 个文件的 33 处按钮字面量改为委托：`"删除"` 28 处（行内按钮、确认弹窗按钮、`setText` 等）、`"编辑"` 5 处；缺 import 的文件按字典序补 `CommonLabels`；7 个结构测试的 10 处断言同步（含多行确认文案的拼接断言），`CommonLabelsTest` 增加 `edit` 值断言；公开树 519 类 / 3,410 用例不变，0 失败；Checkstyle 保持 5,072（0 新增）。
+
 ## 5. 不能碰的边界（重构时强制执行）
 
 1. **applicationId / namespace / 数据库 schema / 权限声明 / 现有组件的完整类名**，不改。

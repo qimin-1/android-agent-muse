@@ -28,4 +28,8 @@ public final class CommonLabels {
     public static String delete() {
         return "删除";
     }
+
+    public static String edit() {
+        return "编辑";
+    }
 }

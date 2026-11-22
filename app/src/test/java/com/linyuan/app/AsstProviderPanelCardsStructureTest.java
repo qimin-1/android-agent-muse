@@ -172,11 +172,11 @@ public class AsstProviderPanelCardsStructureTest {
     @Test
     public void providerButtonsKeepTargets() {
         String edit = bodyText(SIG_EDIT);
-        assertTrue(edit.contains("Button edit = mkRowBtn(\"编辑\", host.col(R.color.accent));"));
+        assertTrue(edit.contains("Button edit = mkRowBtn(CommonLabels.edit(), host.col(R.color.accent));"));
         assertTrue(edit.contains("edit.setOnClickListener(v -> showAsstProviderEditor(p, rebuildOne, onChanged));"));
         assertTrue(edit.contains("elp.setMarginStart(host.dp(4));"));
         String del = bodyText(SIG_DEL);
-        assertTrue(del.contains("Button del = mkRowBtn(\"删除\", host.col(R.color.danger));"));
+        assertTrue(del.contains("Button del = mkRowBtn(CommonLabels.delete(), host.col(R.color.danger));"));
         assertTrue(del.contains("host.showStyledConfirm(\"删除服务商\","));
         assertTrue(del.contains("\"「\" + p.name + \"」会从助手这里移除，不可恢复。\""));
         assertTrue(del.contains("AsstProviderStore.delete(act, p.id);"));

@@ -140,7 +140,7 @@ public final class SavedLoginsDialog {
         row.addView(info);
 
         TextView del = new TextView(act);
-        del.setText("删除");
+        del.setText(CommonLabels.delete());
         del.setTextColor(host.col(R.color.danger));
         del.setTextSize(12);
         del.setGravity(Gravity.CENTER);

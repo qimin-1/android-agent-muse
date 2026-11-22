@@ -335,7 +335,7 @@ public class GalleryView {
 
         StyledDialog.confirm(act, "删除这张图片？",
                 "从画廊里删掉它（不会影响已保存到系统相册的副本）。",
-                "删除", true, () -> {
+                CommonLabels.delete(), true, () -> {
                     try {
                         img.delete();
                         File meta = new File(img.getAbsolutePath() + ".json");

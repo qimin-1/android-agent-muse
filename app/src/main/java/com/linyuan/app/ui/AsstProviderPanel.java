@@ -186,7 +186,7 @@ public class AsstProviderPanel {
     /** 「编辑」按钮：左距 4dp，点开服务商编辑器。 */
     private void addProviderEditButton(LinearLayout card, AsstProviderStore.Prov p,
                                        Runnable rebuildOne, Runnable onChanged) {
-        Button edit = mkRowBtn("编辑", host.col(R.color.accent));
+        Button edit = mkRowBtn(CommonLabels.edit(), host.col(R.color.accent));
         edit.setOnClickListener(v -> showAsstProviderEditor(p, rebuildOne, onChanged));
         LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -197,10 +197,10 @@ public class AsstProviderPanel {
     /** 「删除」按钮：危险色，二次确认后删库、重建列表并回调。 */
     private void addProviderDeleteButton(LinearLayout card, final AsstProviderStore.Prov p,
                                          final Runnable rebuildOne, final Runnable onChanged) {
-        Button del = mkRowBtn("删除", host.col(R.color.danger));
+        Button del = mkRowBtn(CommonLabels.delete(), host.col(R.color.danger));
         del.setOnClickListener(v -> host.showStyledConfirm("删除服务商",
                 "「" + p.name + "」会从助手这里移除，不可恢复。",
-                "删除", true, () -> {
+                CommonLabels.delete(), true, () -> {
                     AsstProviderStore.delete(act, p.id);
                     host.toast("已删除");
                     rebuildOne.run();

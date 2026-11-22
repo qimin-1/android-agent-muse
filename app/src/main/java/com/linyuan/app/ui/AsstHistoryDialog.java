@@ -246,7 +246,7 @@ public final class AsstHistoryDialog {
     private static void addHistoryActions(final Host host, LinearLayout card,
                                           final AppDatabase.ConversationSummary sum,
                                           final Runnable refresh, final Dialog dlg) {
-        Button del = mkRowBtn(host, "删除", host.col(R.color.danger));
+        Button del = mkRowBtn(host, CommonLabels.delete(), host.col(R.color.danger));
         del.setOnClickListener(v -> host.confirmDelete(sum, refresh, dlg));
         LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);

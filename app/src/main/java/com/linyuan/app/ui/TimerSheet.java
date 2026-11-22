@@ -314,7 +314,7 @@ public class TimerSheet {
     private void addEditUserTimeButton(LinearLayout row, final String t, final String note,
                                        final List<String> times, final java.util.Map<String, String> notes,
                                        final Runnable[] refreshTimes) {
-        TextView edit = mkSheetBtn("编辑");
+        TextView edit = mkSheetBtn(CommonLabels.edit());
         edit.setTextColor(ui.col(R.color.accent));
         edit.setBackgroundResource(R.drawable.btn_ghost);
         edit.setOnClickListener(v -> editUserTimeEntry(t, note, (newTm, newNote) -> {
@@ -333,7 +333,7 @@ public class TimerSheet {
     private void addDeleteUserTimeButton(LinearLayout row, final String t,
                                          final List<String> times, final java.util.Map<String, String> notes,
                                          final Runnable[] refreshTimes) {
-        TextView del = mkSheetBtn("删除");
+        TextView del = mkSheetBtn(CommonLabels.delete());
         del.setTextColor(ui.col(R.color.danger));
         del.setBackgroundResource(R.drawable.btn_ghost);
         del.setOnClickListener(v -> {

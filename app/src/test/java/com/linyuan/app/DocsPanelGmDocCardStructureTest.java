@@ -185,7 +185,7 @@ public class DocsPanelGmDocCardStructureTest {
     @Test
     public void deleteAndPeekKeepTargets() {
         String del = bodyText(SIG_DEL);
-        assertTrue(del.contains("Button del = ghostBtn(\"删除\");"));
+        assertTrue(del.contains("Button del = ghostBtn(CommonLabels.delete());"));
         assertTrue(del.contains("del.setTextColor(host.col(R.color.danger));"));
         assertTrue(del.contains("del.setOnClickListener(v -> confirmDeleteGmDoc(d));"));
         assertTrue(del.contains("row.addView(del);"));

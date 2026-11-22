@@ -229,7 +229,7 @@ public class HistoryPanel {
     private void addCardActionButtons(LinearLayout card, long cid, int no,
                                       LinearLayout list, AlertDialog dialog) {
         Button del = new Button(act);
-        del.setText("删除");
+        del.setText(CommonLabels.delete());
         del.setTextColor(host.col(R.color.danger));
         del.setTextSize(12);
         del.setAllCaps(false);
@@ -282,7 +282,7 @@ public class HistoryPanel {
     private void confirmDelete(long cid, int no, LinearLayout list, AlertDialog dialog) {
         host.showStyledConfirm("删除对话" + no,
                 "将永久删除这段对话的所有消息和语音，无法恢复。",
-                "删除", true,
+                CommonLabels.delete(), true,
                 () -> {
                     deleteAudioCache(cid);
                     host.db().deleteConversation(cid);

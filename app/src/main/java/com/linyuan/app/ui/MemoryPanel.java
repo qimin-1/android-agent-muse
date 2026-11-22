@@ -383,7 +383,7 @@ public class MemoryPanel extends ContextWrapper {
         final String preview = it.content.length() > 60 ? it.content.substring(0, 60) + "…" : it.content;
         del.setOnClickListener(v -> host.showStyledConfirm("永久删除这条记忆？",
                 preview + "\n\n这是从归档里彻底删除，无法恢复。",
-                "删除", true, () -> {
+                CommonLabels.delete(), true, () -> {
                     host.db().deleteMemory(it.id);
                     dlg.dismiss();
                     showArchived();
@@ -460,7 +460,7 @@ public class MemoryPanel extends ContextWrapper {
             if (pickedIds.isEmpty()) return;
             final int n = pickedIds.size();
             host.showStyledConfirm("永久删除选中的 " + n + " 条记忆？",
-                    "这是从归档里彻底删除，无法恢复。", "删除", true, () -> {
+                    "这是从归档里彻底删除，无法恢复。", CommonLabels.delete(), true, () -> {
                         for (Long id : new java.util.ArrayList<>(pickedIds)) {
                             host.db().deleteMemory(id);
                         }
@@ -578,13 +578,13 @@ public class MemoryPanel extends ContextWrapper {
         });
         btnRow.addView(pin);
 
-        Button delete = host.smallButton("删除");
+        Button delete = host.smallButton(CommonLabels.delete());
         delete.setTextColor(host.col(R.color.danger));
         delete.setOnClickListener(view -> {
 
             String preview = item.content == null ? "" : item.content.trim();
             if (preview.length() > 60) preview = preview.substring(0, 60) + "…";
-            host.showStyledConfirm("删除这条记忆？", preview + "\n\n删除后无法恢复。", "删除", true, () -> {
+            host.showStyledConfirm("删除这条记忆？", preview + "\n\n删除后无法恢复。", CommonLabels.delete(), true, () -> {
                 host.db().deleteMemory(item.id);
                 load();
                 host.toast("已删除");
