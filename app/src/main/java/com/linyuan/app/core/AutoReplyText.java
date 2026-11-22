@@ -86,6 +86,51 @@ public final class AutoReplyText {
         return nowEnabled ? "已启用" : "已暂停";
     }
 
+    public static String weekdayButton(String dayName) {
+        return "周" + dayName;
+    }
+
+    public static String weekdayPickerTitle() {
+        return "星期几";
+    }
+
+    public static String thinkPickerTitle() {
+        return "思考深度";
+    }
+
+    public static String quickClear() {
+        return "清空";
+    }
+
+    public static String quickEveryDay() {
+        return "每天";
+    }
+
+    public static String quickWorkday() {
+        return "工作日";
+    }
+
+    public static String startDisplay(String hourMinute) {
+        return "从　" + hourMinute + "　▾";
+    }
+
+    public static String endDisplay(String hourMinute) {
+        return "到　" + hourMinute + "　▾";
+    }
+
+    public static String previewLine(String describe) {
+        return "这段期间收到微信消息会自动回复：\n" + describe;
+    }
+
+    public static String blockedTitle() {
+        return "自动回复没能生效";
+    }
+
+    public static String blockedBody(String reason, String missingHint) {
+        return "期间收到了微信消息，但因为「" + reason + "」，我没有动手。\n\n"
+                + (missingHint == null ? "" : missingHint);
+    }
+
     public static String cannotEnableTitle() {
         return "还不能开启自动回复";
     }

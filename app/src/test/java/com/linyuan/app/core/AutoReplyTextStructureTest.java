@@ -45,7 +45,7 @@ public class AutoReplyTextStructureTest {
     @Test
     public void panelDelegatesEveryAutoReplyText() {
         String src = read(PANEL);
-        assertEquals(20, count(src, "AutoReplyText."));
+        assertEquals(31, count(src, "AutoReplyText."));
         String[] gone = {
             "已开启：在时段内收到微信消息会自动回复",
             "已关闭自动回复",
@@ -75,6 +75,17 @@ public class AutoReplyTextStructureTest {
             "\"该时段已暂停\"",
             "\"已启用\"",
             "\"已暂停\"",
+            "\"周\"",
+            "\"清空\"",
+            "\"每天\"",
+            "\"工作日\"",
+            "\"思考深度\"",
+            "\"星期几\"",
+            "\"从　\"",
+            "\"到　\"",
+            "这段期间收到微信消息会自动回复",
+            "\"自动回复没能生效\"",
+            "期间收到了微信消息",
         };
         for (String text : gone) {
             assertFalse("TaskPanel must delegate: " + text, src.contains(text));
@@ -92,6 +103,9 @@ public class AutoReplyTextStructureTest {
             "cannotEnableTitle", "accessibilityListHint", "accessibilitySettingsHint",
             "newManageLabel", "newRuleButton", "cardTitle", "pausedSuffix", "whenLine",
             "deleteTitle", "deleteBody", "toggleLabel", "toggleToast", "taskToggleToast",
+            "weekdayButton", "weekdayPickerTitle", "thinkPickerTitle", "quickClear",
+            "quickEveryDay", "quickWorkday", "startDisplay", "endDisplay",
+            "previewLine", "blockedTitle", "blockedBody",
         };
         for (String name : methods) {
             assertTrue("missing method: " + name,

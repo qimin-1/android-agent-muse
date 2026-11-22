@@ -389,7 +389,7 @@ public class TaskPanel extends ContextWrapper {
         dayRow2.setGravity(Gravity.START);
         for (int i = 0; i < 7; i++) {
             final int idx = i;
-            Button b = host.smallButton("周" + AutoReplyRule.DAY_NAMES[i]);
+            Button b = host.smallButton(com.linyuan.app.core.AutoReplyText.weekdayButton(AutoReplyRule.DAY_NAMES[i]));
 
             b.setPadding(0, 0, 0, 0);
             b.setTextSize(12);
@@ -416,15 +416,15 @@ public class TaskPanel extends ContextWrapper {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         qlp.setMargins(0, host.dp(8), 0, 0);
 
-        Button qNone = host.smallButton("清空");
+        Button qNone = host.smallButton(com.linyuan.app.core.AutoReplyText.quickClear());
         qNone.setTextColor(host.col(R.color.muted));
         qNone.setBackgroundResource(R.drawable.btn_day_off);
         qNone.setOnClickListener(v -> { mask[0] = 0; refreshAll[0].run(); });
-        Button qAll = host.smallButton("每天");
+        Button qAll = host.smallButton(com.linyuan.app.core.AutoReplyText.quickEveryDay());
         qAll.setTextColor(host.col(R.color.accent));
         qAll.setBackgroundResource(R.drawable.btn_day_off);
         qAll.setOnClickListener(v -> { mask[0] = 0x7F; refreshAll[0].run(); });
-        Button qWork = host.smallButton("工作日");
+        Button qWork = host.smallButton(com.linyuan.app.core.AutoReplyText.quickWorkday());
         qWork.setTextColor(host.col(R.color.accent));
         qWork.setBackgroundResource(R.drawable.btn_day_off);
         qWork.setOnClickListener(v -> { mask[0] = 0x1F; refreshAll[0].run(); });
@@ -492,7 +492,7 @@ public class TaskPanel extends ContextWrapper {
         for (int i = 0; i < ReasoningNegotiator.LEVEL_COUNT; i++) {
             ruleThinkItems[i + 1] = ReasoningNegotiator.levelNames()[i];
         }
-        thinkBtn.setOnClickListener(v -> host.showStyledListPicker(thinkBtn, "思考深度",
+        thinkBtn.setOnClickListener(v -> host.showStyledListPicker(thinkBtn, com.linyuan.app.core.AutoReplyText.thinkPickerTitle(),
                 ruleThinkItems, new String[ruleThinkItems.length], ruleThink[0] + 1, which -> {
                     ruleThink[0] = which - 1;
                     refreshThink.run();
@@ -629,17 +629,17 @@ public class TaskPanel extends ContextWrapper {
         return () -> {
             refreshDayButtons(dayBtns, mask[0]);
             if (startRef[0] != null) {
-                startRef[0].setText("从　" + AutoReplyRule.fmtMinute(startMin[0]) + "　▾");
+                startRef[0].setText(com.linyuan.app.core.AutoReplyText.startDisplay(AutoReplyRule.fmtMinute(startMin[0])));
             }
             if (endRef[0] != null) {
-                endRef[0].setText("到　" + AutoReplyRule.fmtMinute(endMin[0]) + "　▾");
+                endRef[0].setText(com.linyuan.app.core.AutoReplyText.endDisplay(AutoReplyRule.fmtMinute(endMin[0])));
             }
             if (previewRef[0] != null) {
                 AutoReplyRule tmp = new AutoReplyRule();
                 tmp.dayMask = mask[0];
                 tmp.startMinute = startMin[0];
                 tmp.endMinute = endMin[0];
-                previewRef[0].setText("这段期间收到微信消息会自动回复：\n" + tmp.describe());
+                previewRef[0].setText(com.linyuan.app.core.AutoReplyText.previewLine(tmp.describe()));
             }
         };
     }
@@ -730,10 +730,8 @@ public class TaskPanel extends ContextWrapper {
                 return;
             }
             AutoReplyNotice.clearBlocked(this);
-            host.showStyledConfirm("自动回复没能生效",
-                    "期间收到了微信消息，但因为「" + reason + "」，我没有动手。\n\n"
-                            + (AutoReply.missingPermissionHint(this) == null
-                                    ? "" : AutoReply.missingPermissionHint(this)),
+            host.showStyledConfirm(com.linyuan.app.core.AutoReplyText.blockedTitle(),
+                    com.linyuan.app.core.AutoReplyText.blockedBody(reason, AutoReply.missingPermissionHint(this)),
                     "去打开", false, () -> {
                         if (!AutoReply.notifGranted(this)) PhoneNotificationListener.openSettings(this);
                         else openAccessibilitySettings();
@@ -815,7 +813,7 @@ public class TaskPanel extends ContextWrapper {
         LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         dlp.setMargins(0, host.dp(10), 0, 0);
-        dowBtn.setOnClickListener(v -> host.showStyledListPicker(dowBtn, "星期几",
+        dowBtn.setOnClickListener(v -> host.showStyledListPicker(dowBtn, com.linyuan.app.core.AutoReplyText.weekdayPickerTitle(),
                 wdNames, new String[]{"", "", "", "", "", "", ""},
                 dow[0] - 1, which -> { dow[0] = which + 1; refreshDow.run(); }));
         form.addView(dowBtn, dlp);

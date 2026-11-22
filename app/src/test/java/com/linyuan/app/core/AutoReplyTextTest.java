@@ -103,4 +103,40 @@ public class AutoReplyTextTest {
         assertEquals("已启用", AutoReplyText.taskToggleToast(true));
         assertEquals("已暂停", AutoReplyText.taskToggleToast(false));
     }
+
+    @Test
+    public void quickButtonsAreExact() {
+        assertEquals("清空", AutoReplyText.quickClear());
+        assertEquals("每天", AutoReplyText.quickEveryDay());
+        assertEquals("工作日", AutoReplyText.quickWorkday());
+    }
+
+    @Test
+    public void weekdayButtonAndPickerTitles() {
+        assertEquals("周一", AutoReplyText.weekdayButton("一"));
+        assertEquals("周日", AutoReplyText.weekdayButton("日"));
+        assertEquals("星期几", AutoReplyText.weekdayPickerTitle());
+        assertEquals("思考深度", AutoReplyText.thinkPickerTitle());
+    }
+
+    @Test
+    public void startEndDisplayKeepFullWidthSpacing() {
+        assertEquals("从　08:00　▾", AutoReplyText.startDisplay("08:00"));
+        assertEquals("到　18:00　▾", AutoReplyText.endDisplay("18:00"));
+    }
+
+    @Test
+    public void previewLineKeepsDescription() {
+        assertEquals("这段期间收到微信消息会自动回复：\n每天 08:00-18:00",
+                AutoReplyText.previewLine("每天 08:00-18:00"));
+    }
+
+    @Test
+    public void blockedCopyHandlesMissingHint() {
+        assertEquals("自动回复没能生效", AutoReplyText.blockedTitle());
+        assertEquals("期间收到了微信消息，但因为「没动」，我没有动手。\n\n",
+                AutoReplyText.blockedBody("没动", null));
+        assertEquals("期间收到了微信消息，但因为「没动」，我没有动手。\n\n⚠️ 还缺：通知使用权（门铃）",
+                AutoReplyText.blockedBody("没动", "⚠️ 还缺：通知使用权（门铃）"));
+    }
 }
