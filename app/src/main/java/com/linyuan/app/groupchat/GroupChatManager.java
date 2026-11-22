@@ -1122,15 +1122,14 @@ public class GroupChatManager {
    private void confirmApplyAllProposals(List<AppDatabase.GmAdminProposal> pend) {
       final int total = pend.size();
 
-      this.confirmDanger("确认应用全部 " + total + " 项？",
-              "将按这个顺序依次生效：先添加角色 → 再排发言顺序 → 最后改配置。\n\n"
-                      + "中途某一项失败会停下并告诉你停在哪一项，后面的不会继续。",
+      this.confirmDanger(GmProposalNotices.confirmTitle(total),
+              GmProposalNotices.confirmBody(),
               "应用全部", () -> {
                  int done = 0;
                  for (AppDatabase.GmAdminProposal p : pend) {
                     String err = this.applyAdminProposal(p);
                     if (err != null) {
-                       this.showToast("第 " + (done + 1) + " 项失败：" + err + "（后面的没有应用）");
+                       this.showToast(GmProposalNotices.failedAt(done + 1, err));
                        this.showAdminPage();
                        this.refreshAdminButtonBadge();
                        return;
@@ -1138,7 +1137,7 @@ public class GroupChatManager {
                     this.db.setGmAdminProposalStatus(p.id, "applied");
                     ++done;
                  }
-                 this.showToast("已应用全部 " + done + " 项");
+                 this.showToast(GmProposalNotices.appliedAll(done));
                  this.showAdminPage();
                  this.refreshAdminButtonBadge();
               });
