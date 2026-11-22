@@ -790,11 +790,6 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
     private static final String DSH_TOOL = com.linyuan.app.tools.ToolRegistry.DSH_TOOL;
 
-    private static String jsonText(JSONObject o, String key) {
-        String v = o == null ? "" : o.optString(key, "");
-        return "null".equals(v) ? "" : v;
-    }
-
     private void dshRpc(String op, JSONObject args, DshClient.RpcCallback cb) {
         DshClient c = DshClient.get(this);
         if (!c.isConnected()) {
@@ -838,7 +833,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             @Override public void toast(String message) { MainActivity.this.toast(message); }
             @Override public AppDatabase db() { return db; }
             @Override public long conversationId() { return currentConversationId; }
-            @Override public String jsonText(JSONObject obj, String key) { return MainActivity.this.jsonText(obj, key); }
+            @Override public String jsonText(JSONObject obj, String key) { return com.linyuan.app.core.JsonText.text(obj, key); }
             @Override public void dshRpc(String op, JSONObject args, com.linyuan.app.dsh.DshClient.RpcCallback callback) {
                 MainActivity.this.dshRpc(op, args, callback);
             }
@@ -871,7 +866,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             }
             @Override public long conversationId() { return currentConversationId; }
             @Override public void refreshStatus() { dshControl().refreshDshControlStatus(); }
-            @Override public String jsonText(JSONObject obj, String key) { return MainActivity.this.jsonText(obj, key); }
+            @Override public String jsonText(JSONObject obj, String key) { return com.linyuan.app.core.JsonText.text(obj, key); }
         };
     }
 
