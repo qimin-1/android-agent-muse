@@ -5073,30 +5073,18 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
     private String buildStoreBlock(String store, String title, int budget) {
         List<AppDatabase.MemoryItem> items = db.listMemoriesByStore(store);
-
-        items.sort((a, b) -> {
-            if (a.pinned != b.pinned) return a.pinned ? -1 : 1;
-            return Double.compare(displayScore(b), displayScore(a));
-        });
-        StringBuilder body = new StringBuilder();
-        int used = 0, included = 0;
+        List<com.linyuan.app.core.MemoryStoreBlock.Item> planned = new ArrayList<>();
         for (AppDatabase.MemoryItem it : items) {
-            int t = estimateTokens(it.content);
-
-            if (used + t > budget && included > 0) break;
-            body.append("- ").append(it.content.trim()).append("\n");
-            used += t; included++;
-
-            if (!previewNoSideEffects && (AssistantMemory.isAssistantStore(store)
-                    || "memory".equals(store) || "user".equals(store) || "self".equals(store))) {
-                lastInjectedMemoryIds.add(it.id);
-            }
+            planned.add(new com.linyuan.app.core.MemoryStoreBlock.Item(
+                    it.id, it.content, it.pinned, displayScore(it), estimateTokens(it.content)));
         }
-        StringBuilder head = new StringBuilder();
-        head.append("【").append(title).append("】[").append(used).append("/").append(budget)
-                .append(" tokens used, ").append(items.size()).append(" entries]\n");
-        head.append(body.length() == 0 ? "(none yet)\n" : body.toString());
-        return head.toString();
+        com.linyuan.app.core.MemoryStoreBlock.Plan plan =
+                com.linyuan.app.core.MemoryStoreBlock.build(title, budget, planned);
+        if (!previewNoSideEffects && (AssistantMemory.isAssistantStore(store)
+                || "memory".equals(store) || "user".equals(store) || "self".equals(store))) {
+            lastInjectedMemoryIds.addAll(plan.injectedIds);
+        }
+        return plan.text;
     }
 
     /**
