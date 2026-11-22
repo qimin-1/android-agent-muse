@@ -44,6 +44,27 @@ public class NavigationTextStructureTest {
         assertFalse(src.contains("tab == 0 ? \"lin渊\" : \"设置\""));
         assertFalse(src.contains("setText(\"记忆库\")"));
         assertFalse(src.contains("setText(\"画廊\")"));
+        assertTrue(src.contains("PhoneAwareness.noteInAppStep(this, "
+                + "com.linyuan.app.core.NavigationText.webOpenStep())"));
+        assertTrue(src.contains("PhoneAwareness.noteInAppStep(this, "
+                + "com.linyuan.app.core.NavigationText.docsLibraryTitle())"));
+        assertTrue(src.contains("tab == 1 ? com.linyuan.app.core.NavigationText.settingsPageLabel()"));
+        assertTrue(src.contains(": com.linyuan.app.core.NavigationText.chatPageLabel()"));
+        assertTrue(src.contains("PhoneAwareness.noteInAppStep(this, "
+                + "com.linyuan.app.core.NavigationText.memoryLibraryTitle())"));
+        assertTrue(src.contains("PhoneAwareness.noteInAppStep(this, "
+                + "com.linyuan.app.core.NavigationText.galleryTitle())"));
+        assertTrue(src.contains("PhoneAwareness.noteInAppStep(this, "
+                + "com.linyuan.app.core.NavigationText.perceptionTitle())"));
+        assertTrue(src.contains("PhoneAwareness.noteInAppStep(this, "
+                + "com.linyuan.app.core.NavigationText.assistantStep())"));
+        assertFalse(src.contains("noteInAppStep(this, \"打开网页\")"));
+        assertFalse(src.contains("noteInAppStep(this, \"文档库\")"));
+        assertFalse(src.contains("tab == 1 ? \"设置页\" : \"对话页\""));
+        assertFalse(src.contains("noteInAppStep(this, \"记忆库\")"));
+        assertFalse(src.contains("noteInAppStep(this, \"画廊\")"));
+        assertFalse(src.contains("noteInAppStep(this, \"感知树\")"));
+        assertFalse(src.contains("noteInAppStep(this, \"主动式助手\")"));
     }
 
     @Test
@@ -60,6 +81,11 @@ public class NavigationTextStructureTest {
         assertTrue(src.contains("public static String docsLibraryTitle()"));
         assertTrue(src.contains("public static String memoryLibraryTitle()"));
         assertTrue(src.contains("public static String galleryTitle()"));
+        assertTrue(src.contains("public static String perceptionTitle()"));
+        assertTrue(src.contains("public static String settingsPageLabel()"));
+        assertTrue(src.contains("public static String chatPageLabel()"));
+        assertTrue(src.contains("public static String webOpenStep()"));
+        assertTrue(src.contains("public static String assistantStep()"));
         assertTrue(src.contains("感知树打开失败"));
         assertFalse(src.contains("import android."));
     }

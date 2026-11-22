@@ -76,4 +76,29 @@ public class NavigationTextTest {
     public void galleryTitleIsExact() {
         assertEquals("画廊", NavigationText.galleryTitle());
     }
+
+    @Test
+    public void perceptionTitleIsExact() {
+        assertEquals("感知树", NavigationText.perceptionTitle());
+    }
+
+    @Test
+    public void settingsPageLabelIsExact() {
+        assertEquals("设置页", NavigationText.settingsPageLabel());
+    }
+
+    @Test
+    public void chatPageLabelIsExact() {
+        assertEquals("对话页", NavigationText.chatPageLabel());
+    }
+
+    @Test
+    public void webOpenStepIsExact() {
+        assertEquals("打开网页", NavigationText.webOpenStep());
+    }
+
+    @Test
+    public void assistantStepIsExact() {
+        assertEquals("主动式助手", NavigationText.assistantStep());
+    }
 }

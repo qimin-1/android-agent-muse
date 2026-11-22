@@ -48,4 +48,24 @@ public final class NavigationText {
     public static String galleryTitle() {
         return "画廊";
     }
+
+    public static String perceptionTitle() {
+        return "感知树";
+    }
+
+    public static String settingsPageLabel() {
+        return "设置页";
+    }
+
+    public static String chatPageLabel() {
+        return "对话页";
+    }
+
+    public static String webOpenStep() {
+        return "打开网页";
+    }
+
+    public static String assistantStep() {
+        return "主动式助手";
+    }
 }

@@ -1130,7 +1130,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             if (browserPanel == null) browserPanel = new BrowserPanel(this);
             browserPanel.openUrl(url, true);
             primeBrowserIsland();
-            try { PhoneAwareness.noteInAppStep(this, "打开网页"); } catch (Throwable ignored) { }
+            try { PhoneAwareness.noteInAppStep(this, com.linyuan.app.core.NavigationText.webOpenStep()); } catch (Throwable ignored) { }
         } catch (Throwable t) {
             android.util.Log.w("VC_WEBLINK", com.linyuan.app.core.FeatureLogText.webOpenFailed(t));
             toast(com.linyuan.app.core.ExternalActionText.webOpenFailed(t.getMessage()));
@@ -5150,7 +5150,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     }
 
     @Override public boolean showDocsLibrary() {
-        try { PhoneAwareness.noteInAppStep(this, "文档库"); } catch (Throwable ignored) { }
+        try { PhoneAwareness.noteInAppStep(this, com.linyuan.app.core.NavigationText.docsLibraryTitle()); } catch (Throwable ignored) { }
         settingsPanel.setVisibility(View.GONE);
         if (memoryPanel != null) memoryPanel.setVisibility(View.GONE);
         if (docsPanel == null) {
@@ -5286,7 +5286,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             case "stop_recording":
                 return stopTapRecording(true);
             default:
-                return toolErr("未知 action：" + action);
+                return toolErr(com.linyuan.app.core.ToolReplyText.unknownAction(action));
         }
     }
 
@@ -5879,10 +5879,9 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         if (pkg == null) {
             if (lastAmbiguousApps != null) {
                 // 有多个都叫这个名（拼多多 / 拼多多商家版）：不猜，让模型报完整名或包名
-                return toolErr("「" + app + "」匹配到多个应用：" + lastAmbiguousApps
-                        + "。请用**完整名字**或**包名**再调一次 open_app，别用简称。");
+                return toolErr(com.linyuan.app.core.ToolReplyText.ambiguousApp(app, lastAmbiguousApps));
             }
-            return toolErr("没找到应用「" + app + "」，可以先调 list_apps 看完整名字，或直接给包名");
+            return toolErr(com.linyuan.app.core.ToolReplyText.appNotFound(app));
         }
         runOnUiThread(() -> {
             try {
@@ -5894,7 +5893,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 toast(com.linyuan.app.core.ExternalActionText.appOpenFailed(e.getMessage()));
             }
         });
-        return toolOk("正在打开 " + app);
+        return toolOk(com.linyuan.app.core.ToolReplyText.openingApp(app));
     }
 
     /** 匹配不唯一时的说明（给模型看，让它改用完整名或包名）。null = 能唯一定位。 */
@@ -6118,7 +6117,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         if ("perception".equals(name)) {
             return PerceptionStore.handleTool(db, args);
         }
-        return toolErr("未知工具");
+        return toolErr(com.linyuan.app.core.ToolReplyText.unknownTool());
     }
 
     /** 六组执行器各自认领自己的工具名；不归它们管返回 null。 */
@@ -6172,7 +6171,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
             // 同 manage_memory：只有助手侧有这本笔记，主对话清单里没有它。
             if (!assistant) {
-                return toolErr("主对话没有这本笔记（self_note 只属于助手）。");
+                return toolErr(com.linyuan.app.core.ToolReplyText.noteNotInMainChat());
             }
             return MemoryToolHandler.manage(memoryTools(),
                     MemoryPlans.selfNote(args.optString("category", "").trim(),
@@ -6183,7 +6182,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         // 记忆库只读查看（助手专属；用户 2026-10-13 定：助手能看用户侧记忆、不能改）。
         // 实现上只有"读"这一条路——没有任何写分支，只读保证不靠调用方自律。
         if ("read_memory_library".equals(name)) {
-            if (!assistant) return toolErr("read_memory_library 只属于助手。");
+            if (!assistant) return toolErr(com.linyuan.app.core.ToolReplyText.memoryLibraryAssistantOnly());
             return MemoryToolHandler.readLibrary(memoryTools(), args);
         }
         return null;
@@ -7094,7 +7093,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
     private void switchTab(int tab) {
 
-        try { PhoneAwareness.noteInAppStep(this, tab == 1 ? "设置页" : "对话页"); } catch (Throwable ignored) { }
+        try { PhoneAwareness.noteInAppStep(this, tab == 1 ? com.linyuan.app.core.NavigationText.settingsPageLabel() : com.linyuan.app.core.NavigationText.chatPageLabel()); } catch (Throwable ignored) { }
 
         if (tab == currentTab) {
             if (tab == 0 && callPanel.getVisibility() == View.VISIBLE) return;
@@ -7164,7 +7163,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     }
 
     private void openMemoryInSettings() {
-        try { PhoneAwareness.noteInAppStep(this, "记忆库"); } catch (Throwable ignored) { }
+        try { PhoneAwareness.noteInAppStep(this, com.linyuan.app.core.NavigationText.memoryLibraryTitle()); } catch (Throwable ignored) { }
         settingsPanel.setVisibility(View.GONE);
         memoryPanel.setVisibility(View.VISIBLE);
 
@@ -7203,7 +7202,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     private GalleryView galleryView;
     private int galleryReturnTab = 1;
     private void openGalleryInSettings() {
-        try { PhoneAwareness.noteInAppStep(this, "画廊"); } catch (Throwable ignored) { }
+        try { PhoneAwareness.noteInAppStep(this, com.linyuan.app.core.NavigationText.galleryTitle()); } catch (Throwable ignored) { }
         galleryReturnTab = currentTab;
         callPanel.setVisibility(View.GONE);
         settingsPanel.setVisibility(View.GONE);
@@ -7237,7 +7236,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     /** 感知树（用户 2026-10-13 要求，知识图谱式档案树）。
      *  2026-10-17 用户要求：入口从设置页搬到助手加号弹窗第三页，所以改成包级可见（AssistantPanel 要调）。 */
     void openPerceptionRecords() {
-        try { PhoneAwareness.noteInAppStep(this, "感知树"); } catch (Throwable ignored) { }
+        try { PhoneAwareness.noteInAppStep(this, com.linyuan.app.core.NavigationText.perceptionTitle()); } catch (Throwable ignored) { }
         try {
             new PerceptionView(this, this, db).show();
         } catch (Throwable t) {
@@ -7695,7 +7694,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     }
 
     private void openAssistantPanel() {
-        try { PhoneAwareness.noteInAppStep(this, "主动式助手"); } catch (Throwable ignored) { }
+        try { PhoneAwareness.noteInAppStep(this, com.linyuan.app.core.NavigationText.assistantStep()); } catch (Throwable ignored) { }
         new AssistantPanel(this).show();
     }
 
@@ -8478,28 +8477,28 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     }
 
     private void requestLocationPermission() {
-        requestPermissionGroup("位置权限已授权", "android.permission.ACCESS_FINE_LOCATION");
+        requestPermissionGroup(com.linyuan.app.core.PermissionText.locationGranted(), "android.permission.ACCESS_FINE_LOCATION");
     }
 
     private void requestActivityPermission() {
-        requestPermissionGroup("运动权限已授权", "android.permission.ACTIVITY_RECOGNITION");
+        requestPermissionGroup(com.linyuan.app.core.PermissionText.activityGranted(), "android.permission.ACTIVITY_RECOGNITION");
     }
 
     private void requestSmsPermission() {
-        requestPermissionGroup("短信权限已授权", "android.permission.READ_SMS");
+        requestPermissionGroup(com.linyuan.app.core.PermissionText.smsGranted(), "android.permission.READ_SMS");
     }
 
     private void requestContactsPermissions() {
-        requestPermissionGroup("联系人权限已授权", "android.permission.READ_CONTACTS",
+        requestPermissionGroup(com.linyuan.app.core.PermissionText.contactsGranted(), "android.permission.READ_CONTACTS",
                 "android.permission.WRITE_CONTACTS", "android.permission.CALL_PHONE");
     }
 
     private void requestCalendarPermission() {
-        requestPermissionGroup("日历权限已授权", "android.permission.READ_CALENDAR");
+        requestPermissionGroup(com.linyuan.app.core.PermissionText.calendarGranted(), "android.permission.READ_CALENDAR");
     }
 
     private void requestCallLogPermission() {
-        requestPermissionGroup("通话记录权限已授权", "android.permission.READ_CALL_LOG");
+        requestPermissionGroup(com.linyuan.app.core.PermissionText.callLogGranted(), "android.permission.READ_CALL_LOG");
     }
 
     private void buildOrRefreshPhoneAwarenessUi() {

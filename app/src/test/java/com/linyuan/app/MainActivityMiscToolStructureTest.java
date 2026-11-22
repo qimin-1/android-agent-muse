@@ -47,7 +47,7 @@ public class MainActivityMiscToolStructureTest {
             "if (\"perception\".equals(name)) {",
             "return PerceptionStore.handleTool(db, args);",
             "}",
-            "return toolErr(\"未知工具\");",
+            "return toolErr(com.linyuan.app.core.ToolReplyText.unknownTool());",
     };
 
     private static final String[] DELEGATED = {
@@ -91,7 +91,7 @@ public class MainActivityMiscToolStructureTest {
             "if (\"self_note\".equals(name)) {",
             "// 同 manage_memory：只有助手侧有这本笔记，主对话清单里没有它。",
             "if (!assistant) {",
-            "return toolErr(\"主对话没有这本笔记（self_note 只属于助手）。\");",
+            "return toolErr(com.linyuan.app.core.ToolReplyText.noteNotInMainChat());",
             "}",
             "return MemoryToolHandler.manage(memoryTools(),",
             "MemoryPlans.selfNote(args.optString(\"category\", \"\").trim(),",
@@ -101,7 +101,7 @@ public class MainActivityMiscToolStructureTest {
             "// 记忆库只读查看（助手专属；用户 2026-10-13 定：助手能看用户侧记忆、不能改）。",
             "// 实现上只有\"读\"这一条路——没有任何写分支，只读保证不靠调用方自律。",
             "if (\"read_memory_library\".equals(name)) {",
-            "if (!assistant) return toolErr(\"read_memory_library 只属于助手。\");",
+            "if (!assistant) return toolErr(com.linyuan.app.core.ToolReplyText.memoryLibraryAssistantOnly());",
             "return MemoryToolHandler.readLibrary(memoryTools(), args);",
             "}",
             "return null;",
