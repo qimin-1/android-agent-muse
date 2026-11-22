@@ -135,7 +135,7 @@ final class GmQaPanel {
       Button qa = this.rowActionButton("\ud83d\udcda 用户信息库"
               + (infoCount > 0 ? "（" + infoCount + "）" : ""), false,
               (v) -> this.showQaArchiveDialog());
-      Button close = this.rowActionButton("关闭", false, (v) -> dlg.dismiss());
+      Button close = this.rowActionButton(GmShellText.closeLabel(), false, (v) -> dlg.dismiss());
       btnRow.addView(add, new LinearLayout.LayoutParams(0, -2, 1.0F));
       LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(0, -2, 1.0F);
       qlp.setMarginStart(this.dp(8));
@@ -261,7 +261,7 @@ final class GmQaPanel {
       btnRow.setOrientation(0);
       Button save = this.rowActionButton(editing == null ? "保存" : "保存修改", true, null);
       save.setOnClickListener((v) -> this.saveBasicInfo(dlg, eBody, editing, onSaved));
-      Button cancel = this.rowActionButton("取消", false, (v) -> dlg.dismiss());
+      Button cancel = this.rowActionButton(GmShellText.cancelLabel(), false, (v) -> dlg.dismiss());
       btnRow.addView(save, new LinearLayout.LayoutParams(0, -2, 1.0F));
       LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, -2, 1.0F);
       clp.setMarginStart(this.dp(8));
@@ -486,7 +486,7 @@ final class GmQaPanel {
    }
 
    private void addQaArchiveClose(LinearLayout box, Dialog dlg) {
-      Button close = this.ghostButton("关闭");
+      Button close = this.ghostButton(GmShellText.closeLabel());
       close.setTextSize(13.0F);
       close.setPadding(this.dp(14), this.dp(10), this.dp(14), this.dp(10));
       close.setOnClickListener((v) -> dlg.dismiss());
@@ -742,7 +742,7 @@ final class GmQaPanel {
    }
 
    private void addCitationClose(LinearLayout box, Dialog dlg) {
-      Button close = this.ghostButton("关闭");
+      Button close = this.ghostButton(GmShellText.closeLabel());
       close.setTextSize(13.0F);
       close.setPadding(this.dp(14), this.dp(10), this.dp(14), this.dp(10));
       close.setOnClickListener((v) -> dlg.dismiss());

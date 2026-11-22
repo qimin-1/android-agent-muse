@@ -2093,7 +2093,7 @@ public class GroupChatManager {
 
    /** 底部「取消」：只关窗。 */
    private void addActionSheetCancel(LinearLayout box, final Dialog dlg) {
-      Button cancel = this.ghostButton("\u53d6\u6d88");
+      Button cancel = this.ghostButton(GmShellText.cancelLabel());
       LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, -2);
       clp.setMargins(0, this.dp(12), 0, 0);
       cancel.setOnClickListener((v) -> dlg.dismiss());

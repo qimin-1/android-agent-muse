@@ -298,7 +298,7 @@ final class GmMemberPanel {
          builtin.setPadding(this.dp(10), this.dp(6), this.dp(6), this.dp(6));
          row.addView(builtin);
       } else {
-         Button del = this.ghostButton("删除");
+         Button del = this.ghostButton(GmShellText.deleteLabel());
          del.setTextColor(this.col(color.danger));
          del.setOnClickListener((v) -> this.confirmDeleteMember(m));
          row.addView(del);

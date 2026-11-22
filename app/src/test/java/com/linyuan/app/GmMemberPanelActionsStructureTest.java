@@ -180,7 +180,7 @@ public class GmMemberPanelActionsStructureTest {
         assertTrue(b.contains("if (m.isDefault) {"));
         assertTrue(b.contains("builtin.setText(\"内置\");"));
         assertTrue(b.contains("builtin.setPadding(this.dp(10), this.dp(6), this.dp(6), this.dp(6));"));
-        assertTrue(b.contains("Button del = this.ghostButton(\"删除\");"));
+        assertTrue(b.contains("Button del = this.ghostButton(GmShellText.deleteLabel());"));
         assertTrue(b.contains("del.setOnClickListener((v) -> this.confirmDeleteMember(m));"));
     }
 

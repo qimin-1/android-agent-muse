@@ -708,7 +708,7 @@ final class GmBatchPanel {
       rowClose.setGravity(8388613);
       LinearLayout.LayoutParams rcLp = new LinearLayout.LayoutParams(-1, -2);
       rcLp.setMargins(0, this.dp(5), 0, 0);
-      Button close = this.ghostButton("关闭");
+      Button close = this.ghostButton(GmShellText.closeLabel());
       close.setTextSize(11.0F);
       close.setPadding(this.dp(10), this.dp(6), this.dp(10), this.dp(6));
       rowClose.addView(close);

@@ -127,7 +127,7 @@ public final class GmFullScreenEditor {
         footRow.addView(title, new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0F));
 
-        Button ok = host.ghostButton("完成");
+        Button ok = host.ghostButton(GmShellText.doneLabel());
         ok.setTextColor(host.col(R.color.accent));
         ok.setTextSize(13.0F);
         ok.setMinWidth(0);

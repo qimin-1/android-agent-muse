@@ -32,6 +32,12 @@ public class GmShellTextTest {
     }
 
     @Test
+    public void closeAndDoneLabelsAreExact() {
+        assertEquals("关闭", GmShellText.closeLabel());
+        assertEquals("完成", GmShellText.doneLabel());
+    }
+
+    @Test
     public void roleProbeMarkerIsExact() {
         assertEquals("阈值", GmShellText.roleProbeMarker());
     }

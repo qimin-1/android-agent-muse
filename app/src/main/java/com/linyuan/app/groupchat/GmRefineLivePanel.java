@@ -193,7 +193,7 @@ final class GmRefineLivePanel {
    }
 
    private void addCloseRow(LinearLayout box) {
-      Button close = this.ghostButton("\u5173\u95ed");
+      Button close = this.ghostButton(GmShellText.closeLabel());
       close.setOnClickListener((v) -> {
          if (this.dialog != null) this.dialog.dismiss();
       });

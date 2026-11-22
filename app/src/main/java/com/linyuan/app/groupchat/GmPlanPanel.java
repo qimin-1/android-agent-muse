@@ -235,7 +235,7 @@ final class GmPlanPanel {
                LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
                rlp.setMargins(0, this.dp(10), 0, 0);
                row.setLayoutParams(rlp);
-               Button del = this.ghostButton("删除");
+               Button del = this.ghostButton(GmShellText.deleteLabel());
                del.setTextColor(this.col(color.danger));
                del.setOnClickListener((v) -> this.confirmDeleteDoc(d));
                row.addView(del);
@@ -362,7 +362,7 @@ final class GmPlanPanel {
       LinearLayout.LayoutParams r1lp = new LinearLayout.LayoutParams(-1, -2);
       r1lp.setMargins(0, this.dp(12), 0, 0);
       row1.setLayoutParams(r1lp);
-      Button close = this.ghostButton("关闭");
+      Button close = this.ghostButton(GmShellText.closeLabel());
 
       Button save = this.primaryButton("保存为 TXT", this.col(color.onAccent));
 

@@ -183,7 +183,7 @@ public class GmPlanPanelDetailStructureTest {
         String b = bodyText(SIG_BTN);
         assertTrue(b.contains("row1.setGravity(8388613);"));
         assertTrue(b.contains("r1lp.setMargins(0, this.dp(12), 0, 0);"));
-        assertTrue(b.contains("Button close = this.ghostButton(\"关闭\");"));
+        assertTrue(b.contains("Button close = this.ghostButton(GmShellText.closeLabel());"));
         assertTrue(b.contains("Button save = this.primaryButton(\"保存为 TXT\", this.col(color.onAccent));"));
         assertTrue(b.contains("Button shareFile = this.primaryButton(\"发送文件\", this.col(color.onAccent));"));
         assertTrue(b.contains("shareFile.setBackgroundResource(drawable.btn_secondary);"));

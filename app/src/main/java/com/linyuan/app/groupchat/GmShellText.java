@@ -68,6 +68,14 @@ final class GmShellText {
       return "删除";
    }
 
+   static String closeLabel() {
+      return "关闭";
+   }
+
+   static String doneLabel() {
+      return "完成";
+   }
+
    static String inquiryBody(int count) {
       return "有 " + count + " 个问题需要你确认，点开填写后继续讨论";
    }

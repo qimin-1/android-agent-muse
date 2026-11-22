@@ -156,7 +156,7 @@ final class GmProviderPanel {
          LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
          rlp.setMargins(0, this.dp(10), 0, 0);
          row.setLayoutParams(rlp);
-         Button del = this.ghostButton("删除");
+         Button del = this.ghostButton(GmShellText.deleteLabel());
          del.setTextColor(this.col(color.danger));
          del.setOnClickListener((v) -> this.confirmDanger("删除服务商？", "\ud83c\udfe2 " + p.name + "\n" + p.baseUrl + "\n\n用该服务商的角色会失去可选的模型来源，删除后需重新添加。", () -> {
                this.db.deleteGmProvider(p.id);
@@ -293,7 +293,7 @@ final class GmProviderPanel {
       LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
       rlp.setMargins(0, this.dp(10), 0, 0);
       row.setLayoutParams(rlp);
-      Button del = this.ghostButton("删除");
+      Button del = this.ghostButton(GmShellText.deleteLabel());
       del.setTextColor(this.col(color.danger));
       del.setOnClickListener((v) -> this.confirmDanger("删除服务商？", "\ud83c\udfe2 " + p.name + "\n" + p.baseUrl + "\n\n删除后需重新添加。", () -> {
             this.db.deleteGmProvider(p.id);
@@ -316,7 +316,7 @@ final class GmProviderPanel {
    }
 
    private Button addProviderCloseRow(LinearLayout root) {
-      Button close = this.ghostButton("关闭");
+      Button close = this.ghostButton(GmShellText.closeLabel());
       LinearLayout cRow = new LinearLayout(this.activity);
       cRow.setGravity(8388613);
       LinearLayout.LayoutParams crLp = new LinearLayout.LayoutParams(-1, -2);

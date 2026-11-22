@@ -64,7 +64,7 @@ public class GmQaPanelBasicInfoEditorStructureTest {
             "box.addView(bodyWrap, elp);",
             "Button save = this.rowActionButton(editing == null ? \"保存\" : \"保存修改\", true, null);",
             "save.setOnClickListener((v) -> this.saveBasicInfo(dlg, eBody, editing, onSaved));",
-            "Button cancel = this.rowActionButton(\"取消\", false, (v) -> dlg.dismiss());",
+            "Button cancel = this.rowActionButton(GmShellText.cancelLabel(), false, (v) -> dlg.dismiss());",
             "clp.setMarginStart(this.dp(8));",
             "brlp.setMargins(0, this.dp(14), 0, 0);",
             "box.addView(btnRow, brlp);",
