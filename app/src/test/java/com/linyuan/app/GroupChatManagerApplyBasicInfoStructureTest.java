@@ -151,7 +151,7 @@ public class GroupChatManagerApplyBasicInfoStructureTest {
         assertTrue(b.contains("for (AppDatabase.GmBasicInfo b : this.db.listGmBasicInfo()) {"));
         assertTrue(b.contains("if (!want.contains(b.id)) continue;"));
         assertTrue(b.contains("++matched;"));
-        assertTrue(b.contains("names.append(\"、\");"));
+        assertTrue(b.contains("names.append(GmIcons.separator());"));
         assertTrue(b.contains("names.append(b.title == null ? \"\" : b.title.trim());"));
         assertTrue(b.contains("return matched;"));
     }

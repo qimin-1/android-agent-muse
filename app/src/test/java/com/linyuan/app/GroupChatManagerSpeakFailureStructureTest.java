@@ -121,7 +121,7 @@ public class GroupChatManagerSpeakFailureStructureTest {
     @Test
     public void recordKeepsMessageAnomalyAndLog() {
         String b = bodyText(SIG_RECORD);
-        assertTrue(b.contains("this.db.insertGmMessage(roomId, 0L, GmShellText.systemRole(), \"⚠️\","));
+        assertTrue(b.contains("this.db.insertGmMessage(roomId, 0L, GmShellText.systemRole(), GmIcons.warn(),"));
         assertTrue(b.contains("GmFailureText.systemNotice(cur.name, err), false, \"system\", 0);"));
         assertTrue(b.contains("android.util.Log.w(\"VC_GM\", GmRunLog.speakFailed(roomId, cur.name, cooldownSec,"));
         assertTrue(b.contains("this.db.insertGmAnomaly(roomId, round, cur.id, cur.name, \"api_fail\","));
