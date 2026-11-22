@@ -314,7 +314,7 @@ final class GmRolePickerPanel {
       LinearLayout.LayoutParams rlp2 = new LinearLayout.LayoutParams(-1, -2);
       rlp2.setMargins(0, this.dp(12), 0, 0);
       row.setLayoutParams(rlp2);
-      Button cancel = this.ghostButton("取消");
+      Button cancel = this.ghostButton(GmShellText.cancelLabel());
       Button ok = this.primaryButton("加入群聊", this.col(color.onAccent));
       row.addView(cancel);
       LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(-2, -2);

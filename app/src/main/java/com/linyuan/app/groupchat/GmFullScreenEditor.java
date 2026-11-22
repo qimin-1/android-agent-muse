@@ -138,7 +138,7 @@ public final class GmFullScreenEditor {
         footRow.addView(ok, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, host.dp(36)));
 
-        Button cancel = host.ghostButton("取消");
+        Button cancel = host.ghostButton(GmShellText.cancelLabel());
         cancel.setTextSize(13.0F);
         cancel.setMinWidth(0);
         cancel.setMinimumWidth(0);

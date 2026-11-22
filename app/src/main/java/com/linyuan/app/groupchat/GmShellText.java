@@ -60,6 +60,14 @@ final class GmShellText {
       return "阈值";
    }
 
+   static String cancelLabel() {
+      return "取消";
+   }
+
+   static String deleteLabel() {
+      return "删除";
+   }
+
    static String inquiryBody(int count) {
       return "有 " + count + " 个问题需要你确认，点开填写后继续讨论";
    }

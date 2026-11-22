@@ -476,7 +476,7 @@ final class GmProviderPanel {
    }
 
    private Button addCancelButton(LinearLayout row) {
-      Button cancel = this.ghostButton("取消");
+      Button cancel = this.ghostButton(GmShellText.cancelLabel());
       row.addView(cancel);
       return cancel;
    }

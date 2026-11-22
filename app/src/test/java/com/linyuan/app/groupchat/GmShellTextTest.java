@@ -26,6 +26,12 @@ public class GmShellTextTest {
     }
 
     @Test
+    public void buttonLabelsAreExact() {
+        assertEquals("取消", GmShellText.cancelLabel());
+        assertEquals("删除", GmShellText.deleteLabel());
+    }
+
+    @Test
     public void roleProbeMarkerIsExact() {
         assertEquals("阈值", GmShellText.roleProbeMarker());
     }

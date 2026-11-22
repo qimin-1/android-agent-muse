@@ -389,7 +389,7 @@ final class GmRoomCreatePanel {
       LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
       rlp.setMargins(0, this.dp(16), 0, 0);
       row.setLayoutParams(rlp);
-      Button cancel = this.ghostButton("取消");
+      Button cancel = this.ghostButton(GmShellText.cancelLabel());
       Button ok = this.primaryButton("复制", this.col(color.onAccent));
       row.addView(cancel);
       LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(-2, -2);

@@ -169,7 +169,7 @@ public class GmRoomCreatePanelDuplicateStructureTest {
     public void buttonsKeepLabelsAndRightAlign() {
         String b = bodyText(SIG_BUTTONS);
         assertTrue(b.contains("row.setGravity(8388613);"));
-        assertTrue(b.contains("Button cancel = this.ghostButton(\"取消\");"));
+        assertTrue(b.contains("Button cancel = this.ghostButton(GmShellText.cancelLabel());"));
         assertTrue(b.contains("Button ok = this.primaryButton(\"复制\", this.col(color.onAccent));"));
         assertTrue(b.contains("olp.setMarginStart(this.dp(8));"));
         assertTrue(b.contains("box.addView(row);"));

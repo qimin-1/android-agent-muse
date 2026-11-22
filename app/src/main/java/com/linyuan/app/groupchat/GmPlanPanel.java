@@ -280,8 +280,8 @@ final class GmPlanPanel {
       LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
       rlp.setMargins(0, this.dp(14), 0, 0);
       row.setLayoutParams(rlp);
-      Button cancel = this.ghostButton("取消");
-      Button ok = this.primaryButton("删除", this.col(color.onAccent));
+      Button cancel = this.ghostButton(GmShellText.cancelLabel());
+      Button ok = this.primaryButton(GmShellText.deleteLabel(), this.col(color.onAccent));
       ok.setBackgroundResource(drawable.btn_ghost);
       ok.setTextColor(this.col(color.danger));
       row.addView(cancel);

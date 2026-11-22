@@ -181,7 +181,7 @@ final class GmBatchPanel {
       row.setOrientation(0);
       row.setGravity(8388613);
       Button ok = this.primaryButton("下一步：选模型", this.col(color.onAccent));
-      Button cancel = this.ghostButton("取消");
+      Button cancel = this.ghostButton(GmShellText.cancelLabel());
       LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(-2, -2);
       LinearLayout.LayoutParams clp2 = new LinearLayout.LayoutParams(-2, -2);
       clp2.setMarginStart(this.dp(8));

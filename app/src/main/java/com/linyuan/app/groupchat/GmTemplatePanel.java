@@ -289,7 +289,7 @@ final class GmTemplatePanel {
    }
 
    private Button buildTemplatePickerFooter(LinearLayout card) {
-      Button cancel = this.ghostButton("取消");
+      Button cancel = this.ghostButton(GmShellText.cancelLabel());
       LinearLayout btnRow = new LinearLayout(this.activity);
       btnRow.setGravity(8388613);
       LinearLayout.LayoutParams brLp = new LinearLayout.LayoutParams(-1, -2);

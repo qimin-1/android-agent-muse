@@ -501,7 +501,7 @@ final class GmMemberPanel {
       LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
       rlp.setMargins(0, this.dp(14), 0, 0);
       row.setLayoutParams(rlp);
-      Button cancel = this.ghostButton("取消");
+      Button cancel = this.ghostButton(GmShellText.cancelLabel());
       row.addView(cancel);
       Button ok = this.primaryButton("保存", this.col(color.onAccent));
       LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(-2, -2);
@@ -577,8 +577,8 @@ final class GmMemberPanel {
       LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
       rlp.setMargins(0, this.dp(16), 0, 0);
       row.setLayoutParams(rlp);
-      Button cancel = this.ghostButton("取消");
-      Button ok = this.primaryButton("删除", this.col(color.danger));
+      Button cancel = this.ghostButton(GmShellText.cancelLabel());
+      Button ok = this.primaryButton(GmShellText.deleteLabel(), this.col(color.danger));
       ok.setBackgroundResource(drawable.btn_danger);
       row.addView(cancel);
       LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(-2, -2);
