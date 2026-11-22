@@ -4309,24 +4309,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     private void pushIslandStatus(String status) {
         BrowserIslandView v = browserIsland();
         if (v == null) return;
-        String s = status == null ? "" : status.trim();
-
-        int cp;
-        while (s.length() > 0 && isIslandStatusEmoji(cp = s.codePointAt(0))) {
-            s = s.substring(Character.charCount(cp)).trim();
-        }
-        v.pushStatus(s.isEmpty() ? "正在处理…" : s);
-    }
-
-    private static boolean isIslandStatusEmoji(int cp) {
-        return cp == 0x23F3
-                || cp == 0x1F4AD
-                || cp == 0x1F527
-                || cp == 0x2705
-                || cp == 0x1F4DE
-                || cp == 0x1F4AC
-                || cp == 0x26A0
-                || cp == 0xFE0F;
+        v.pushStatus(com.linyuan.app.core.IslandStatusText.normalize(status));
     }
 
     private void pushIslandThink() {
