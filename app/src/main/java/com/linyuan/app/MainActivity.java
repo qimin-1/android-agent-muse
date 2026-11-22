@@ -3852,11 +3852,11 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                     ChatNotifier.setToneIndex(this, group, which);
                     if (group) {
                         if (settingsGroupSoundButton != null) {
-                            settingsGroupSoundButton.setText("群聊提示音：" + ChatNotifier.toneName(this, true) + " ▶");
+                            settingsGroupSoundButton.setText(com.linyuan.app.core.SoundLabelText.group(ChatNotifier.toneName(this, true)));
                         }
                     } else {
                         if (settingsChatSoundButton != null) {
-                            settingsChatSoundButton.setText("单聊提示音：" + ChatNotifier.toneName(this, false) + " ▶");
+                            settingsChatSoundButton.setText(com.linyuan.app.core.SoundLabelText.chat(ChatNotifier.toneName(this, false)));
                         }
                     }
                     toast("已设为「" + ChatNotifier.builtinToneName(which) + "」");
@@ -3977,13 +3977,11 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     private void refreshToneButtons() {
         if (settingsGroupSoundButton != null) {
             String extra = ChatNotifier.isChannelBlocked(this, true) ? "　⚠️ 系统已关闭该通知" : "";
-            settingsGroupSoundButton.setText("群聊提示音："
-                    + ChatNotifier.toneName(this, true) + " ▶" + extra);
+            settingsGroupSoundButton.setText(com.linyuan.app.core.SoundLabelText.group(ChatNotifier.toneName(this, true)) + extra);
         }
         if (settingsChatSoundButton != null) {
             String extra = ChatNotifier.isChannelBlocked(this, false) ? "　⚠️ 系统已关闭该通知" : "";
-            settingsChatSoundButton.setText("单聊提示音："
-                    + ChatNotifier.toneName(this, false) + " ▶" + extra);
+            settingsChatSoundButton.setText(com.linyuan.app.core.SoundLabelText.chat(ChatNotifier.toneName(this, false)) + extra);
         }
     }
 
@@ -3999,12 +3997,12 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
         String name = (picked == null) ? "静音" : ChatNotifier.soundName(this, picked);
         if (group) {
-            if (settingsGroupSoundButton != null) settingsGroupSoundButton.setText("群聊提示音：" + name + " ▶");
+            if (settingsGroupSoundButton != null) settingsGroupSoundButton.setText(com.linyuan.app.core.SoundLabelText.group(name));
         } else {
-            if (settingsChatSoundButton != null) settingsChatSoundButton.setText("单聊提示音：" + name + " ▶");
+            if (settingsChatSoundButton != null) settingsChatSoundButton.setText(com.linyuan.app.core.SoundLabelText.chat(name));
         }
         if (picked != null) ChatNotifier.playSound(this, picked);
-        toast("已设置" + (group ? "群聊" : "单聊") + "提示音：" + name);
+        toast(com.linyuan.app.core.SoundLabelText.picked(group, name));
     }
 
     private void afterAiReply(String reply, String reasoning, String userText, String failure) {
