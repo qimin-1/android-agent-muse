@@ -3417,7 +3417,7 @@ public class GroupChatManager {
    }
 
    private void retryVisionForMessage(long roomId, long msgId) {
-      this.showToast("正在重新识别图片…");
+      this.showToast(GmVisionText.retrying());
       this.bgExecute(this.executor, () -> {
 
          this.beginBgWork("vision");
@@ -3435,10 +3435,10 @@ public class GroupChatManager {
             }
             this.ui.post(() -> {
                this.renderChat();
-               this.showToast(stillFailed == 0 ? "图片识别完成，内容已交给群里讨论" : "识别还是失败，可以过会儿再试");
+               this.showToast(GmVisionText.retryResult(stillFailed));
             });
          } catch (Exception e) {
-            this.ui.post(() -> this.showToast("重新识别失败：" + e.getMessage()));
+            this.ui.post(() -> this.showToast(GmVisionText.retryError(e.getMessage())));
          } finally {
             this.endBgWork("discuss");
          }
