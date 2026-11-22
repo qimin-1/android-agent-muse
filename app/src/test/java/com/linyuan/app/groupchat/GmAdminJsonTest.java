@@ -11,9 +11,9 @@ public class GmAdminJsonTest {
 
     @Test
     public void basicInfoKeepsFieldOrderAndTypes() {
-        assertEquals("{\"id\":7,\"title\":\"服务器\",\"content\":\"10.0.0.1\","
+        assertEquals("{\"id\":7,\"title\":\"服务器\",\"content\":\"192.0.2.10\","
                         + "\"category\":\"事实\",\"already_injected\":true}",
-                GmAdminJson.basicInfo(7, "服务器", "10.0.0.1", "事实", true));
+                GmAdminJson.basicInfo(7, "服务器", "192.0.2.10", "事实", true));
     }
 
     @Test
