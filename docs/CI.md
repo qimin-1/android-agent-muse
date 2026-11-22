@@ -12,8 +12,9 @@ bash scripts/check-repo.sh   # 密钥 / 私有地址 / 大文件 / wrapper / 测
 1. `:app:lintDebug`（Android Lint，存量问题冻结在 `app/lint-baseline.xml`）
 2. `:app:checkstyleGate`（Checkstyle，存量问题按文件冻结在 `config/checkstyle/baseline.txt`）
 3. `:app:assembleDebug`
-4. `:app:testDebugUnitTest`
-5. `:app:coverageGate`（JVM 单测覆盖率下限：当前 10% 行 / 11% 分支）
+4. `:app:assembleDebugAndroidTest`（instrumented test APK 只编译；执行需 ARM 真机）
+5. `:app:testDebugUnitTest`
+6. `:app:coverageGate`（JVM 单测覆盖率下限：当前 10% 行 / 11% 分支）
 
 Windows 中文路径下 `verify.sh` 会自动加 `-PasciiBuildDir`，避免 Gradle test worker 的 argfile 编码问题。
 
@@ -40,7 +41,8 @@ Windows 中文路径下 `verify.sh` 会自动加 `-PasciiBuildDir`，避免 Grad
 
 1. `scripts/check-repo.sh`
 2. `./gradlew :app:lintDebug :app:checkstyleGate -PnoAmap`
-3. `./gradlew :app:testDebugUnitTest :app:coverageGate :app:assembleDebug -PnoAmap`
+3. `./gradlew :app:assembleDebugAndroidTest -PnoAmap`
+4. `./gradlew :app:testDebugUnitTest :app:coverageGate :app:assembleDebug -PnoAmap`
 
 它不需要高德 SDK（走 stub），也不需要 SenseVoice 模型（assets 里没有模型时编译照常，只是离线转写不可用）。这样外部贡献者不需要私有依赖就能拿到绿色检查。
 

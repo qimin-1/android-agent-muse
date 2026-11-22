@@ -38,5 +38,8 @@ jobs:
       - name: Static analysis (lint baseline + Checkstyle baseline)
         run: ./gradlew :app:lintDebug :app:checkstyleGate -PnoAmap --no-daemon --console=plain
 
+      - name: Instrumentation test APK (compile only)
+        run: ./gradlew :app:assembleDebugAndroidTest -PnoAmap --no-daemon --console=plain
+
       - name: Unit tests + coverage + assembleDebug
         run: ./gradlew :app:testDebugUnitTest :app:coverageGate :app:assembleDebug -PnoAmap --no-daemon --console=plain

@@ -40,8 +40,11 @@ echo "==> lintDebug ${args[*]:-}"
 echo "==> checkstyleGate"
 ./gradlew :app:checkstyleGate --console=plain
 
-echo "==> assembleDebug ${args[*]:-}"
+echo "==> assembleDebug"
 ./gradlew :app:assembleDebug --console=plain "${args[@]}"
+
+echo "==> assembleDebugAndroidTest (compile only; run on an ARM device)"
+./gradlew :app:assembleDebugAndroidTest --console=plain "${args[@]}"
 
 echo "==> testDebugUnitTest"
 ./gradlew :app:testDebugUnitTest --console=plain "${args[@]}" "${test_args[@]}"

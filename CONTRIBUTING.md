@@ -32,6 +32,8 @@ sdk.dir=C\:\\path\\to\\Android\\Sdk
 ./gradlew :app:lintDebug             # Android Lint（冻结基线见 app/lint-baseline.xml）
 ./gradlew :app:checkstyleGate        # Checkstyle（冻结基线见 config/checkstyle/baseline.txt）
 ./gradlew :app:coverageGate          # JVM 单测覆盖率下限（当前 10% 行 / 11% 分支）
+./gradlew :app:assembleDebugAndroidTest  # 编译 instrumented test APK（无 androidx）
+# 真机（ARM）上执行：./gradlew :app:connectedDebugAndroidTest
 
 # 一条命令：静态检查 + 构建 + 单测（推荐，PR 前必跑）
 bash scripts/verify.sh
@@ -91,6 +93,7 @@ adb install -r /tmp/app-x86-aligned.apk
 每个 PR 至少：
 
 - [ ] `bash scripts/verify.sh` 通过（Lint + Checkstyle 基线 + 覆盖率下限 + 构建 + 2,260 个 JVM 单测）。
+- [ ] `:app:assembleDebugAndroidTest` 通过；有 ARM 真机时跑 `:app:connectedDebugAndroidTest` 并写明结果（x86_64 模拟器装不了本包，见 §3）。
 - [ ] `bash scripts/check-repo.sh` 通过。
 - [ ] 受影响路径在真机上冒烟（写明机型、Android 版本、操作步骤）；UI/系统集成改动没跑真机要说明。
 - [ ] 涉及相机/无障碍/输入法/通知监听/电话短信/地图/dsh 配对时，说明怎么测的；没测到的部分要写出来。
@@ -111,7 +114,7 @@ adb install -r /tmp/app-x86-aligned.apk
 
 ## 8. CI
 
-仓库带 `.github/workflows/ci.yml`：push/PR 会跑 `scripts/check-repo.sh` + `lintDebug` + `checkstyleGate` + `testDebugUnitTest` + `coverageGate` + `assembleDebug -PnoAmap`。Gitee 目前没有为个人公开仓库默认开通托管 CI，提交 PR 前请在本地跑一遍 `bash scripts/verify.sh`；维护者合并前会再跑一次。
+仓库带 `.github/workflows/ci.yml`：push/PR 会跑 `scripts/check-repo.sh` + `lintDebug` + `checkstyleGate` + `assembleDebugAndroidTest` + `testDebugUnitTest` + `coverageGate` + `assembleDebug -PnoAmap`。Gitee 目前没有为个人公开仓库默认开通托管 CI，提交 PR 前请在本地跑一遍 `bash scripts/verify.sh`；维护者合并前会再跑一次。
 
 ## 9. 许可与行为准则
 

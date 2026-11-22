@@ -17,6 +17,9 @@ First public collaboration snapshot.
   fails the local verification script and CI.
 - Added a JaCoCo coverage floor for JVM unit tests (`coverageGate`): 10% line /
   11% branch, above the measured 11.13% / 12.62% baseline.
+- Added a platform-JUnit3 instrumentation smoke test and an
+  `assembleDebugAndroidTest` compile gate. Execution stays device-only because
+  the APK ships no x86 native libraries.
 - Added `noAmap` build path: the proprietary AMAP SDK is optional; map tools
   report a clear "not enabled" error when it is absent.
 - Public tree uses the `Tts.Provider` socket; no third-party speech

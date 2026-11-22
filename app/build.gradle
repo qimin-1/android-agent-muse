@@ -14,6 +14,10 @@ android {
     namespace 'com.linyuan.app'
     compileSdk 35
 
+    // Platform JUnit 3 instrumentation classes; avoids adding androidx.test.
+    useLibrary 'android.test.base'
+    useLibrary 'android.test.runner'
+
     defaultConfig {
         // Historical applicationId, intentionally unchanged: changing it would
         // turn this into a different app and lose existing users' data and
@@ -23,6 +27,9 @@ android {
         targetSdk 35
         versionCode 1
         versionName '0.1.0'
+        // No androidx.  Instrumentation tests use the platform JUnit 3 runner;
+        // they are compiled in CI but executed only on an ARM device.
+        testInstrumentationRunner "android.test.InstrumentationTestRunner"
     }
 
     compileOptions {

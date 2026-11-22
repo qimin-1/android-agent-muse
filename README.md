@@ -151,6 +151,7 @@ APK 输出在：
 ./gradlew :app:lintDebug           # Android Lint（存量基线）
 ./gradlew :app:checkstyleGate      # Checkstyle（按文件冻结存量）
 ./gradlew :app:coverageGate        # JVM 单测覆盖率下限
+./gradlew :app:assembleDebugAndroidTest  # instrumented test APK（只编译）
 bash scripts/verify.sh             # 静态检查 + 构建 + 单测（推荐的一条命令）
 bash scripts/check-repo.sh         # 仓库卫生 / 密钥 / 私有地址检查
 ```
