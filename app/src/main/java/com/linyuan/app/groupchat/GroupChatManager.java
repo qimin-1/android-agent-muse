@@ -1588,22 +1588,22 @@ public class GroupChatManager {
 
       String answer = res != null && res.content != null && !res.content.trim().isEmpty()
               ? res.content.trim() : streamed[0].trim();
-      if (answer.isEmpty()) answer = "（管理员分析了顺序建议，但没有给出结论）";
+      if (answer.isEmpty()) answer = GmAdminNotices.orderReviewFallback();
       String toolLog = res != null && res.toolLog != null && !res.toolLog.trim().isEmpty()
               ? res.toolLog.trim() : toolBuf.toString().trim();
 
       this.db.insertGmAdminMessage(roomId, "assistant",
-              "【第 " + round + " 轮顺序评估】\n" + answer,
+              GmAdminNotices.orderReviewMessage(round, answer),
               res != null && res.reasoning != null ? res.reasoning : thinkBuf.toString(),
               true, toolLog);
 
-      final String firstLine = answer.length() > 80 ? answer.substring(0, 80) + "…" : answer;
+      final String firstLine = GmAdminNotices.alertPreview(answer);
       try {
          com.linyuan.app.groupchat.ChatNotifier.notifyGroupFailure(
                  this.activity.getApplicationContext(), roomId,
                  room == null ? "群聊" : room.title,
-                 "🧑‍✈️ 管理员有话要说",
-                 firstLine + "\n（点群聊卡片的「🧑‍✈️」查看）");
+                 GmAdminNotices.adminAlertTitle(),
+                 firstLine + GmAdminNotices.adminAlertOpenHint());
       } catch (Exception ignored) { }
 
       this.ui.post(() -> {
@@ -1784,10 +1784,10 @@ public class GroupChatManager {
                  "⚠️ 「" + who + "」反复请求失败（已试 " + attempts + " 次），我的判断：\n\n" + answer,
                  res != null ? res.reasoning : "", true, res != null ? res.toolLog : "");
 
-         final String firstLine = answer.length() > 80 ? answer.substring(0, 80) + "…" : answer;
+         final String firstLine = GmAdminNotices.alertPreview(answer);
          try {
             ChatNotifier.notifyGroupFailure(this.activity.getApplicationContext(), roomId,
-                    this.roomTitleOf(roomId), "🧑‍✈️ 管理员有话要说", firstLine);
+                    this.roomTitleOf(roomId), GmAdminNotices.adminAlertTitle(), firstLine);
          } catch (Exception ignored) { }
 
          this.ui.post(() -> {

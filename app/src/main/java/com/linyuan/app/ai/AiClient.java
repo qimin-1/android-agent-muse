@@ -2821,22 +2821,20 @@ public class AiClient {
         String pName = stripAsides(safeOptString(args, "name")).trim();
         String pReason = stripAsides(safeOptString(args, "reason")).trim();
         if (pName.isEmpty()) {
-            return "{\"success\":false,\"error\":\"name 参数不能为空，请填要拉回的专家名字\"}";
+            return GmToolReplies.pullEmptyName();
         }
         if (!nameInList(pullableNames, pName)) {
-            return "{\"success\":false,\"error\":\"名单里没有叫「" + pName
-                    + "」的专家。只能用工具描述里列出的名字（他可能已经回来了，或本来就在讨论）\"}";
+            return GmToolReplies.pullNotInList(pName);
         }
         if (st.pulled.size() >= 5) {
-            return "{\"success\":false,\"error\":\"本次发言拉人过多（上限 5 位），只拉真正需要的\"}";
+            return GmToolReplies.pullLimit();
         }
         if (st.pulled.contains(pName)) {
-            return "{\"success\":true,\"message\":\"" + pName + " 已经在你要拉的名单里了\"}";
+            return GmToolReplies.pullAlready(pName);
         }
         st.pulled.add(pName);
         if (!pReason.isEmpty()) st.pullReasons.put(pName, pReason);
-        return "{\"success\":true,\"message\":\"已安排把 " + pName
-                + " 拉回讨论（从下一轮开始他会重新参与）。请继续按格式输出你的正式发言。\"}";
+        return GmToolReplies.pullScheduled(pName);
     }
 
     /** ask_user：记一条待用户拍板的问题（汇总进询问稿）。 */
@@ -2845,27 +2843,27 @@ public class AiClient {
         String opts = safeOptString(args, "options");
         boolean multi = args.optBoolean("multi", false);
         if (qText.isEmpty()) {
-            return "{\"success\":false,\"error\":\"question 参数不能为空，请填写要问用户的完整问题文字\"}";
+            return GmToolReplies.askEmpty();
         }
         if (st.questions.size() >= 8) {
-            return "{\"success\":false,\"error\":\"本轮提问过多（上限 8 条），只保留真正需要用户拍板的问题\"}";
+            return GmToolReplies.askLimit();
         }
         GmQuestion gq = new GmQuestion(qText);
         if (!opts.isEmpty()) applyOptions(gq, multi, opts);
         st.questions.add(gq);
-        return "{\"success\":true,\"message\":\"问题已记录，将汇总进询问稿统一问用户。发言里不用再写「【提问】」字样，请继续按格式输出正式发言。\"}";
+        return GmToolReplies.askRecorded();
     }
 
     /** confirm_convergence：走群工具通道确认收敛。 */
     private static String handleConfirmConvergence(String name, JSONObject args, SpeakToolState st, ToolHandler handler) {
         String rr;
         try {
-            rr = (handler == null) ? toolErrorJson("当前环境不支持收敛确认（没有可用的群工具通道）")
+            rr = (handler == null) ? toolErrorJson(GmToolReplies.confirmUnsupported())
                     : handler.handle(name, args);
         } catch (Exception e) {
             rr = toolErrorJson(e.getMessage());
         }
-        if (rr == null || rr.trim().isEmpty()) rr = toolErrorJson("收敛确认未返回结果");
+        if (rr == null || rr.trim().isEmpty()) rr = toolErrorJson(GmToolReplies.confirmNoResult());
         boolean okConf = false;
         try { okConf = new JSONObject(rr).optBoolean("success", false); } catch (Exception ignored) { }
         if (okConf) st.confirmed = true;
@@ -2877,8 +2875,7 @@ public class AiClient {
         st.passedRound = true;
         String prReason = stripAsides(safeOptString(args, "reason")).trim();
         if (!prReason.isEmpty()) st.passReason = prReason;
-        return "{\"success\":true,\"message\":\"已记为沉默轮次（其他角色看不到这条）。"
-                + "如果你其实有实质内容要补充，现在就在发言里写出来并不要调用本工具。\"}";
+        return GmToolReplies.passRecorded();
     }
 
     /** report_to_user：给用户提一条反馈（不打断讨论）。 */
@@ -2888,15 +2885,14 @@ public class AiClient {
         String detail = stripAsides(safeOptString(args, "detail")).trim();
         String ctxTag = safeOptString(args, "context").trim();
         if (title.isEmpty() && detail.isEmpty()) {
-            return "{\"success\":false,\"error\":\"title 与 detail 不能同时为空，请说清你要反馈什么\"}";
+            return GmToolReplies.reportEmpty();
         }
         if (st.feedback.size() >= 5) {
-            return "{\"success\":false,\"error\":\"本轮反馈过多（上限 5 条），请只报最重要的\"}";
+            return GmToolReplies.reportLimit();
         }
         if (title.isEmpty()) title = detail.length() > 30 ? detail.substring(0, 30) + "…" : detail;
         st.feedback.add(new GmFeedbackItem(cat, title, detail, ctxTag));
-        return "{\"success\":true,\"message\":\"已记录，用户会在「💬 反馈」里看到。"
-                + "这**不会暂停讨论**，请继续按格式输出正式发言。\"}";
+        return GmToolReplies.reportRecorded();
     }
 
     /** 联网与档案类工具：交给 handler（带搜索限流）。 */
@@ -2904,12 +2900,12 @@ public class AiClient {
             ToolHandler handler, java.util.concurrent.atomic.AtomicBoolean stopFlag) {
         if ("websearch".equals(toolSource(name))) st.viaNewSearch = true;
         try {
-            String rr = handler == null ? toolErrorJson("该角色没有配置联网工具")
+            String rr = handler == null ? toolErrorJson(GmToolReplies.webNotConfigured())
                     : AiWebSearch.withSearchLimit(() -> {
                         try { return handler.handle(name, args); }
                         catch (Exception e) { return toolErrorJson(e.getMessage()); }
                     }, stopFlag);
-            return rr == null ? "{\"error\":\"已取消\"}" : rr;
+            return rr == null ? GmToolReplies.webCanceled() : rr;
         } catch (Exception e) {
             return toolErrorJson(e.getMessage());
         }

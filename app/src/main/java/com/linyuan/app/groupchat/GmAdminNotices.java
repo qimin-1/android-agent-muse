@@ -60,6 +60,26 @@ final class GmAdminNotices {
               + unknownNote;
    }
 
+   static String orderReviewFallback() {
+      return "（管理员分析了顺序建议，但没有给出结论）";
+   }
+
+   static String orderReviewMessage(int round, String answer) {
+      return "【第 " + round + " 轮顺序评估】\n" + answer;
+   }
+
+   static String alertPreview(String answer) {
+      return answer.length() > 80 ? answer.substring(0, 80) + "…" : answer;
+   }
+
+   static String adminAlertTitle() {
+      return "🧑‍✈️ 管理员有话要说";
+   }
+
+   static String adminAlertOpenHint() {
+      return "\n（点群聊卡片的「🧑‍✈️」查看）";
+   }
+
    private static String oneLine(String text) {
       return text == null ? "—" : text.replace("\n", " ");
    }

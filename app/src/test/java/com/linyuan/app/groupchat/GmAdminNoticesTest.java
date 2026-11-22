@@ -87,4 +87,28 @@ public class GmAdminNoticesTest {
                         + "（其中 2 个 id 在基础信息库里不存在，已忽略，请用 read_basic_info 核对后重传）",
                 GmAdminNotices.basicInfoNote(4, 2, "A、B", 1, 0));
     }
+
+    @Test
+    public void orderReviewTextKeepsRoundAndFallback() {
+        assertEquals("（管理员分析了顺序建议，但没有给出结论）",
+                GmAdminNotices.orderReviewFallback());
+        assertEquals("【第 3 轮顺序评估】\n已确认", GmAdminNotices.orderReviewMessage(3, "已确认"));
+    }
+
+    @Test
+    public void alertPreviewCapsAtEightyChars() {
+        String shortText = "短结论";
+        assertEquals(shortText, GmAdminNotices.alertPreview(shortText));
+        StringBuilder longText = new StringBuilder();
+        for (int i = 0; i < 90; i++) longText.append('a');
+        assertEquals(81, GmAdminNotices.alertPreview(longText.toString()).length());
+        assertEquals("…", GmAdminNotices.alertPreview(longText.toString()).substring(80));
+    }
+
+    @Test
+    public void adminAlertChromeIsExact() {
+        assertEquals("🧑‍✈️ 管理员有话要说", GmAdminNotices.adminAlertTitle());
+        assertEquals("\n（点群聊卡片的「🧑‍✈️」查看）", GmAdminNotices.adminAlertOpenHint());
+    }
+
 }
