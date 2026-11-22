@@ -172,7 +172,7 @@ public class AiClientGmStreamTurnStructureTest {
         assertTrue(b.contains("turn.retryWithoutTools = true;"));
         assertTrue(b.contains("int cooldown = HttpErrorRules.parseCooldownSeconds(err);"));
         assertTrue(b.contains("throw new RuntimeException(\"HTTP \" + code + \" @@CD:\" + cooldown + \" \" + safeSnippet(err));"));
-        assertTrue(b.contains("throw new RuntimeException(\"HTTP \" + code + \" \" + safeSnippet(err));"));
+        assertTrue(b.contains("throw new RuntimeException(AiResponseErrors.httpError(code, safeSnippet(err)));"));
     }
 
     @Test
@@ -181,7 +181,7 @@ public class AiClientGmStreamTurnStructureTest {
         assertTrue(b.contains("if ((stopFlag != null && stopFlag.get()) || repeatAbort.get()) break;"));
         assertTrue(b.contains("if (SseLine.isDone(payload)) break;"));
         assertTrue(b.contains("try { chunk = new JSONObject(payload); } catch (Exception ignore) { continue; }"));
-        assertTrue(b.contains("throw new RuntimeException(\"上游返回错误：\" + em);"));
+        assertTrue(b.contains("throw new RuntimeException(AiResponseErrors.upstreamError(em));"));
         assertTrue(b.contains("applyGmDelta(turn, delta, reasoningAll, repeatGuard, repeatAbort, listener);"));
         assertTrue(b.contains("if (usageChunk != null) applyGmUsage(turn, usageChunk);"));
     }

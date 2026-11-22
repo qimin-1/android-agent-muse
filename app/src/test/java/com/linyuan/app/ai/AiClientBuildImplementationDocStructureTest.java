@@ -67,7 +67,7 @@ public class AiClientBuildImplementationDocStructureTest {
 
     private static final String[] HELPERS = {
         "buildDocRequestBody", "prepareDocConnection", "throwIfDocHttpError",
-        "readDocOnce", "readDocStream", "throwIfDocStreamError", "docStreamErrorAdvice",
+        "readDocOnce", "readDocStream", "throwIfDocStreamError",
     };
 
     private static List<String> cache;
@@ -282,9 +282,9 @@ public class AiClientBuildImplementationDocStructureTest {
                 "String err = readAll(connection.getErrorStream());",
                 "if (code == 401 || code == 403) {",
                 "boolean emptyKey = isBlank(apiKey);",
-                "throw new RuntimeException(\"HTTP \" + code + \" \" + safeSnippet(err));");
+                "throw new RuntimeException(AiResponseErrors.httpError(code, safeSnippet(err)));");
         assertTrue("401/403 的说明不能丢",
-                indexOfFrom(b, "（这次请求没有带 API Key）", 0) > 0);
+                indexOfFrom(b, "AiResponseErrors.authError(code, emptyKey, endpoint)", 0) > 0);
     }
 
     @Test
@@ -296,11 +296,11 @@ public class AiClientBuildImplementationDocStructureTest {
                 "String responseText = readAll(connection.getInputStream());",
                 "JSONObject root = new JSONObject(responseText);",
                 "JSONArray choices = root.optJSONArray(\"choices\");",
-                "\"接口没有返回 choices\"",
+                "AiResponseErrors.missingChoices()",
                 "JSONObject message = choices.getJSONObject(0).optJSONObject(\"message\");",
-                "\"接口没有返回 message\"",
+                "AiResponseErrors.missingMessage()",
                 "String content = safeOptString(message, \"content\").trim();",
-                "\"汇总没有返回内容\"",
+                "AiResponseErrors.docEmpty()",
                 "return content;");
     }
 
@@ -351,23 +351,7 @@ public class AiClientBuildImplementationDocStructureTest {
         assertInOrder(b,
                 "String em = safeOptString(errObj, \"message\");",
                 "if (em.isEmpty()) em = errObj.toString();",
-                "throw new RuntimeException(\"上游返回错误：\" + em + docStreamErrorAdvice(em));");
-    }
-
-    @Test
-    public void advicePicksByErrorText() {
-        List<String> all = sourceLines();
-        int decl = declIndex(all, "docStreamErrorAdvice");
-        List<String> b = bodyOf(all, new String[]{all.get(decl)});
-        assertInOrder(b,
-                "String low = em.toLowerCase(java.util.Locale.ROOT);",
-                "if (low.contains(\"too long\") || low.contains(\"context_length\")",
-                "|| low.contains(\"maximum context\")",
-                "|| low.contains(\"too many tokens\")",
-                "return \"\\n· 这次是**输入太长**：讨论全文超过了该模型的上下文上限。\"",
-                "} else if (em.contains(\"temporary\") || em.contains(\"不可用\")) {",
-                "return \"\\n· 这是上游账号侧的临时故障，稍后重试，或换一个服务商/模型。\";",
-                "return \"\";");
+                "throw new RuntimeException(AiResponseErrors.upstreamErrorWithAdvice(em));");
     }
 
     @Test

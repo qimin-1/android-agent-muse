@@ -187,7 +187,8 @@ public class AiClientPersonaDistillStructureTest {
         assertTrue(b.contains("bodyJson.getBytes(StandardCharsets.UTF_8)"));
         assertTrue(b.contains("int code = connection.getResponseCode();"));
         assertTrue(b.contains("code >= 400 ? connection.getErrorStream() : connection.getInputStream()"));
-        assertTrue(b.contains("throw new RuntimeException(\"HTTP \" + code + \" \" + safeSnippet(responseText));"));
+        assertTrue(b.contains(
+                "throw new RuntimeException(AiResponseErrors.httpError(code, safeSnippet(responseText)));"));
         assertTrue(b.contains("connection.disconnect();"));
         assertTrue(b.contains("return responseText;"));
     }
@@ -195,12 +196,12 @@ public class AiClientPersonaDistillStructureTest {
     @Test
     public void parseKeepsThreeGuardsAndThinkingSplit() {
         String b = bodyText(SIG_PARSE);
-        assertTrue(b.contains("if (choices == null || choices.length() == 0) throw new RuntimeException(\"接口没有返回 choices\");"));
-        assertTrue(b.contains("if (message == null) throw new RuntimeException(\"接口没有返回 message\");"));
+        assertTrue(b.contains("throw new RuntimeException(AiResponseErrors.missingChoices())"));
+        assertTrue(b.contains("throw new RuntimeException(AiResponseErrors.missingMessage())"));
         assertTrue(b.contains("String content = safeOptString(message, \"content\").trim();"));
         assertTrue(b.contains("final String endThink = \"<｜end▁of▁thinking｜>\";"));
         assertTrue(b.contains("content = content.substring(et + endThink.length()).trim();"));
-        assertTrue(b.contains("if (content.isEmpty()) throw new RuntimeException(\"蒸馏没有返回内容\");"));
+        assertTrue(b.contains("throw new RuntimeException(AiResponseErrors.distillEmpty())"));
         assertTrue(b.contains("return content;"));
     }
 

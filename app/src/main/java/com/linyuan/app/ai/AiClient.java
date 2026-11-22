@@ -220,16 +220,16 @@ public class AiClient {
             InputStream input = code >= 400 ? connection.getErrorStream() : connection.getInputStream();
             String responseText = readAll(input);
             if (code >= 400) {
-                throw new RuntimeException("HTTP " + code + " " + safeSnippet(responseText));
+                throw new RuntimeException(AiResponseErrors.httpError(code, safeSnippet(responseText)));
             }
             JSONObject root = new JSONObject(responseText);
             JSONArray choices = root.optJSONArray("choices");
             if (choices == null || choices.length() == 0) {
-                throw new RuntimeException("接口没有返回 choices");
+                throw new RuntimeException(AiResponseErrors.missingChoices());
             }
             JSONObject message = choices.getJSONObject(0).optJSONObject("message");
             if (message == null) {
-                throw new RuntimeException("接口没有返回 message");
+                throw new RuntimeException(AiResponseErrors.missingMessage());
             }
             String content = safeOptString(message, "content").trim();
             String reasoning = safeOptString(message, "reasoning_content").trim();
@@ -1380,7 +1380,7 @@ public class AiClient {
         if (iter == 0 && sendTools && !HttpErrorRules.isRateLimited(code, err)) {
             throw new ToolsUnsupportedException("HTTP " + code + " " + safeSnippet(err));
         } else {
-            throw new RuntimeException("HTTP " + code + " " + safeSnippet(err));
+            throw new RuntimeException(AiResponseErrors.httpError(code, safeSnippet(err)));
         }
     }
 
@@ -1587,13 +1587,13 @@ public class AiClient {
             if (iter == 0 && sendTools && !HttpErrorRules.isRateLimited(code, responseText)) {
                 throw new ToolsUnsupportedException("HTTP " + code + " " + safeSnippet(responseText));
             }
-            throw new RuntimeException("HTTP " + code + " " + safeSnippet(responseText));
+            throw new RuntimeException(AiResponseErrors.httpError(code, safeSnippet(responseText)));
         }
         JSONObject root = new JSONObject(responseText);
         JSONArray choices = root.optJSONArray("choices");
-        if (choices == null || choices.length() == 0) throw new RuntimeException("接口没有返回 choices");
+        if (choices == null || choices.length() == 0) throw new RuntimeException(AiResponseErrors.missingChoices());
         JSONObject message = choices.getJSONObject(0).optJSONObject("message");
-        if (message == null) throw new RuntimeException("接口没有返回 message");
+        if (message == null) throw new RuntimeException(AiResponseErrors.missingMessage());
         return message;
     }
 
@@ -1890,23 +1890,20 @@ public class AiClient {
 
         if (code == 401 || code == 403) {
             boolean emptyKey = isBlank(apiKey);
-            throw new RuntimeException("HTTP " + code + "：鉴权失败"
-                    + (emptyKey ? "（这次请求没有带 API Key）" : "（密钥无效或没权限）")
-                    + "。\n· 地址：" + endpoint
-                    + "\n· 到「服务商」确认这个地址下的 Key 已填好（可留空则用角色/全局的）");
+            throw new RuntimeException(AiResponseErrors.authError(code, emptyKey, endpoint));
         }
-        throw new RuntimeException("HTTP " + code + " " + safeSnippet(err));
+        throw new RuntimeException(AiResponseErrors.httpError(code, safeSnippet(err)));
     }
 
     private static String readDocOnce(HttpURLConnection connection) throws Exception {
         String responseText = readAll(connection.getInputStream());
         JSONObject root = new JSONObject(responseText);
         JSONArray choices = root.optJSONArray("choices");
-        if (choices == null || choices.length() == 0) throw new RuntimeException("接口没有返回 choices");
+        if (choices == null || choices.length() == 0) throw new RuntimeException(AiResponseErrors.missingChoices());
         JSONObject message = choices.getJSONObject(0).optJSONObject("message");
-        if (message == null) throw new RuntimeException("接口没有返回 message");
+        if (message == null) throw new RuntimeException(AiResponseErrors.missingMessage());
         String content = safeOptString(message, "content").trim();
-        if (content.isEmpty()) throw new RuntimeException("汇总没有返回内容");
+        if (content.isEmpty()) throw new RuntimeException(AiResponseErrors.docEmpty());
         return content;
     }
 
@@ -1939,28 +1936,14 @@ public class AiClient {
             if (!cd.isEmpty()) { contentAll.append(cd); streamListener.onContentDelta(cd); }
         }
         String content = contentAll.toString().trim();
-        if (content.isEmpty()) throw new RuntimeException("汇总没有返回内容");
+        if (content.isEmpty()) throw new RuntimeException(AiResponseErrors.docEmpty());
         return content;
     }
 
     private static void throwIfDocStreamError(JSONObject errObj) {
         String em = safeOptString(errObj, "message");
         if (em.isEmpty()) em = errObj.toString();
-        throw new RuntimeException("上游返回错误：" + em + docStreamErrorAdvice(em));
-    }
-
-    private static String docStreamErrorAdvice(String em) {
-        String low = em.toLowerCase(java.util.Locale.ROOT);
-        if (low.contains("too long") || low.contains("context_length")
-                || low.contains("maximum context") || em.contains("超长")
-                || low.contains("too many tokens") || em.contains("11115")) {
-            return "\n· 这次是**输入太长**：讨论全文超过了该模型的上下文上限。"
-                    + "\n· 换一个上下文更大的模型（名字里常带 1M/128k 之类），"
-                    + "或先导出「全部对话原文」再挑一段提炼（内容更短）。";
-        } else if (em.contains("temporary") || em.contains("不可用")) {
-            return "\n· 这是上游账号侧的临时故障，稍后重试，或换一个服务商/模型。";
-        }
-        return "";
+        throw new RuntimeException(AiResponseErrors.upstreamErrorWithAdvice(em));
     }
 
     public static String distillUserPersona(String personaModel, String personaBaseUrl, String personaApiKey,
@@ -2022,7 +2005,7 @@ public class AiClient {
             int code = connection.getResponseCode();
             InputStream input = code >= 400 ? connection.getErrorStream() : connection.getInputStream();
             String responseText = readAll(input);
-            if (code >= 400) throw new RuntimeException("HTTP " + code + " " + safeSnippet(responseText));
+            if (code >= 400) throw new RuntimeException(AiResponseErrors.httpError(code, safeSnippet(responseText)));
             return responseText;
         } finally {
             connection.disconnect();
@@ -2032,16 +2015,16 @@ public class AiClient {
     private static String parsePersonaDistillResponse(String responseText) throws Exception {
         JSONObject root = new JSONObject(responseText);
         JSONArray choices = root.optJSONArray("choices");
-        if (choices == null || choices.length() == 0) throw new RuntimeException("接口没有返回 choices");
+        if (choices == null || choices.length() == 0) throw new RuntimeException(AiResponseErrors.missingChoices());
         JSONObject message = choices.getJSONObject(0).optJSONObject("message");
-        if (message == null) throw new RuntimeException("接口没有返回 message");
+        if (message == null) throw new RuntimeException(AiResponseErrors.missingMessage());
         String content = safeOptString(message, "content").trim();
         // 开思考档位后，部分中转会把思考写进 content（带 <｜end▁of▁thinking｜> 分隔）；
         // 只取分隔符之后的部分，避免思考混进人格档案（压缩那边同样处理）。
         final String endThink = "<｜end▁of▁thinking｜>";
         int et = content.indexOf(endThink);
         if (et >= 0) content = content.substring(et + endThink.length()).trim();
-        if (content.isEmpty()) throw new RuntimeException("蒸馏没有返回内容");
+        if (content.isEmpty()) throw new RuntimeException(AiResponseErrors.distillEmpty());
         return content;
     }
 
@@ -2690,7 +2673,7 @@ public class AiClient {
         if (cooldown > 0) {
             throw new RuntimeException("HTTP " + code + " @@CD:" + cooldown + " " + safeSnippet(err));
         }
-        throw new RuntimeException("HTTP " + code + " " + safeSnippet(err));
+        throw new RuntimeException(AiResponseErrors.httpError(code, safeSnippet(err)));
     }
 
     private static void pumpGmChunks(java.io.BufferedReader sseReader, GmTurn turn, StringBuilder reasoningAll,
@@ -2709,7 +2692,7 @@ public class AiClient {
                 JSONObject eo = chunk.optJSONObject("error");
                 String em = safeOptString(eo, "message");
                 if (em.isEmpty()) em = eo.toString();
-                throw new RuntimeException("上游返回错误：" + em);
+                throw new RuntimeException(AiResponseErrors.upstreamError(em));
             }
             JSONArray chs = chunk.optJSONArray("choices");
             if (chs != null && chs.length() > 0) {
