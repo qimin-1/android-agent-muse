@@ -13,6 +13,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.linyuan.app.R;
+import com.linyuan.app.core.CommonLabels;
 import com.linyuan.app.data.AppDatabase;
 import com.linyuan.app.data.AssistantMemory;
 import com.linyuan.app.perception.MemoryDim;
@@ -275,7 +276,7 @@ public class MemoryPanel extends ContextWrapper {
         btnRow.addView(btnRestoreSel);
         btnRow.addView(btnDeleteSel);
         btnRow.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
-        Button close = host.smallButton("关闭");
+        Button close = host.smallButton(CommonLabels.close());
         btnRow.addView(close);
         box.addView(btnRow);
         return close;

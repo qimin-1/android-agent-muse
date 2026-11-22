@@ -11,6 +11,7 @@ import android.widget.TextView;
 
 import com.linyuan.app.R;
 import com.linyuan.app.assistant.SubAgentRunner;
+import com.linyuan.app.core.CommonLabels;
 
 /** 助手输入框上方那个「+」弹出的三页面板：附件/对话/主助手、智能体网格、工具轮数。 */
 public final class AsstPlusSheet {
@@ -228,7 +229,7 @@ public final class AsstPlusSheet {
         ielp.setMarginStart(host.dp(8));
         iterRow.addView(iterEdit, ielp);
 
-        TextView iterSave = host.sheetBtn("保存");
+        TextView iterSave = host.sheetBtn(CommonLabels.save());
         iterSave.setTextColor(host.col(R.color.accent));
         iterSave.setBackgroundResource(R.drawable.btn_ghost);
         LinearLayout.LayoutParams islp = new LinearLayout.LayoutParams(

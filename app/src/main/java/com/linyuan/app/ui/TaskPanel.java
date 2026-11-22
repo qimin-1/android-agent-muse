@@ -155,7 +155,7 @@ public class TaskPanel extends ContextWrapper {
         LinearLayout.LayoutParams crLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         crLp.setMargins(0, host.dp(6), 0, 0);
-        Button cBtn = host.ghostBtn("关闭");
+        Button cBtn = host.ghostBtn(CommonLabels.close());
         cRow.addView(cBtn);
         root.addView(cRow, crLp);
         return cBtn;
@@ -301,7 +301,7 @@ public class TaskPanel extends ContextWrapper {
     private Button addManagerCloseRow(LinearLayout root) {
         LinearLayout cRow = new LinearLayout(this);
         cRow.setGravity(Gravity.END);
-        Button cBtn = host.ghostBtn("关闭");
+        Button cBtn = host.ghostBtn(CommonLabels.close());
         cRow.addView(cBtn);
         root.addView(cRow);
         return cBtn;
@@ -686,7 +686,7 @@ public class TaskPanel extends ContextWrapper {
         rlp.setMargins(0, host.dp(14), 0, 0);
         row.setLayoutParams(rlp);
         Button cancel = host.ghostBtn(CommonLabels.cancel());
-        Button okBtn = host.primaryBtn(isNew ? "创建" : "保存", host.col(R.color.onAccent));
+        Button okBtn = host.primaryBtn(isNew ? "创建" : CommonLabels.save(), host.col(R.color.onAccent));
         row.addView(cancel);
         LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -1087,7 +1087,7 @@ public class TaskPanel extends ContextWrapper {
         rlp.setMargins(0, host.dp(14), 0, 0);
         row.setLayoutParams(rlp);
         Button cancel = host.ghostBtn(CommonLabels.cancel());
-        Button ok = host.primaryBtn(isNew ? "创建" : "保存", host.col(R.color.onAccent));
+        Button ok = host.primaryBtn(isNew ? "创建" : CommonLabels.save(), host.col(R.color.onAccent));
         row.addView(cancel);
         LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -1109,7 +1109,7 @@ public class TaskPanel extends ContextWrapper {
         root.addView(empty, elp);
         LinearLayout cRow0 = new LinearLayout(this);
         cRow0.setGravity(Gravity.END);
-        Button c0 = host.ghostBtn("关闭");
+        Button c0 = host.ghostBtn(CommonLabels.close());
         cRow0.addView(c0);
         root.addView(cRow0);
         dlg.setContentView(root);

@@ -185,7 +185,7 @@ public class DocsPanelShowDocContentStructureTest {
         assertTrue(b.contains("cm.setPrimaryClip(android.content.ClipData.newPlainText(\"doc\","));
         assertTrue(b.contains("host.toast(\"已复制全文\");"));
         assertTrue(b.contains("row.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));"));
-        assertTrue(b.contains("Button close = ghostBtn(\"关闭\");"));
+        assertTrue(b.contains("Button close = ghostBtn(CommonLabels.close());"));
         assertTrue(b.contains("close.setOnClickListener(v -> d.dismiss());"));
         assertTrue(b.contains("return row;"));
     }

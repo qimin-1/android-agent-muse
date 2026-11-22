@@ -204,7 +204,7 @@ public class MainActivityDshModelPickerStructureTest {
         String b = bodyText(SIG_CARD);
         assertTrue(b.contains("scroll.addView(list, new FrameLayout.LayoutParams("));
         assertTrue(b.contains("slp.topMargin = host.dp(8);"));
-        assertTrue(b.contains("Button close = StyledDialog.ghostBtn(host.activity(), \"关闭\");"));
+        assertTrue(b.contains("Button close = StyledDialog.ghostBtn(host.activity(), CommonLabels.close());"));
         assertTrue(b.contains("card.addView(StyledDialog.buttonRows(host.activity(), close));"));
         assertTrue(b.contains("holder[0] = StyledDialog.show(host.activity(), card, 0.92f);"));
         assertTrue(b.contains("close.setOnClickListener(v -> holder[0].dismiss());"));

@@ -148,7 +148,7 @@ public final class WebLinkDialogs {
     private static void addCloseButton(LinearLayout root, final Host host, final Activity act,
                                        final Dialog d) {
         TextView close = new TextView(act);
-        close.setText("关闭");
+        close.setText(CommonLabels.close());
         close.setTextColor(host.col(R.color.muted));
         close.setTextSize(13);
         close.setGravity(Gravity.CENTER);
@@ -271,7 +271,7 @@ public final class WebLinkDialogs {
         btnRow.setLayoutParams(btnRowLp);
 
         Button cancelBtn = host.ghostBtn(CommonLabels.cancel());
-        Button saveBtn = host.primaryBtn("保存", host.col(R.color.onAccent));
+        Button saveBtn = host.primaryBtn(CommonLabels.save(), host.col(R.color.onAccent));
         btnRow.addView(cancelBtn);
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);

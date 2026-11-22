@@ -14,6 +14,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.linyuan.app.R;
+import com.linyuan.app.core.CommonLabels;
 import com.linyuan.app.data.AppDatabase;
 
 import java.text.SimpleDateFormat;
@@ -77,7 +78,7 @@ public final class AsstHistoryDialog {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         rlp.setMargins(0, host.dp(10), 0, 0);
         row.setLayoutParams(rlp);
-        TextView close = mkSheetBtn(host, "关闭");
+        TextView close = mkSheetBtn(host, CommonLabels.close());
         close.setTextColor(host.col(R.color.muted));
         close.setBackgroundResource(R.drawable.btn_ghost);
         close.setMinimumHeight(host.dp(34));   // 不许被压扁（主对话那张历史弹窗同一处坑）

@@ -243,7 +243,7 @@ public final class AsstDialogs {
     }
 
     private static TextView addNoteSave(Ui ui, LinearLayout row) {
-        TextView save = ui.mkSheetBtn("保存");
+        TextView save = ui.mkSheetBtn(CommonLabels.save());
         save.setTextColor(ui.col(R.color.onAccent));
         save.setBackgroundResource(R.drawable.btn_primary);
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
@@ -374,7 +374,7 @@ public final class AsstDialogs {
         row.addView(reset);
 
         row.addView(new View(act), new LinearLayout.LayoutParams(0, 1, 1f));
-        TextView save = ui.mkSheetBtn("保存");
+        TextView save = ui.mkSheetBtn(CommonLabels.save());
         save.setTextColor(ui.col(R.color.onAccent));
         save.setBackgroundResource(R.drawable.btn_primary);
         save.setPadding(ui.dp(18), ui.dp(6), ui.dp(18), ui.dp(6));

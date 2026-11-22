@@ -10,6 +10,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.linyuan.app.R;
+import com.linyuan.app.core.CommonLabels;
 import com.linyuan.app.core.StyledDialog;
 import com.linyuan.app.dsh.DshClient;
 
@@ -155,7 +156,7 @@ public final class DshPickers {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         slp.topMargin = host.dp(8);
         card.addView(scroll, slp);
-        Button close = StyledDialog.ghostBtn(host.activity(), "关闭");
+        Button close = StyledDialog.ghostBtn(host.activity(), CommonLabels.close());
         card.addView(StyledDialog.buttonRows(host.activity(), close));
         holder[0] = StyledDialog.show(host.activity(), card, 0.92f);
         close.setOnClickListener(v -> holder[0].dismiss());
@@ -192,7 +193,7 @@ public final class DshPickers {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         slp.topMargin = host.dp(8);
         card.addView(scroll, slp);
-        Button close = StyledDialog.ghostBtn(host.activity(), "关闭");
+        Button close = StyledDialog.ghostBtn(host.activity(), CommonLabels.close());
         card.addView(StyledDialog.buttonRows(host.activity(), close));
         holder[0] = StyledDialog.show(host.activity(), card, 0.92f);
         close.setOnClickListener(v -> holder[0].dismiss());

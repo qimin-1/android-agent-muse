@@ -107,7 +107,7 @@ public class AsstProviderPanel {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         flp.setMargins(0, host.dp(10), 0, 0);
         foot.setLayoutParams(flp);
-        TextView close = mkSheetBtn("关闭");
+        TextView close = mkSheetBtn(CommonLabels.close());
         close.setOnClickListener(v -> d.dismiss());
         foot.addView(close);
         root.addView(foot);
@@ -568,7 +568,7 @@ public class AsstProviderPanel {
         cancel.setOnClickListener(v -> d.dismiss());
         row.addView(cancel);
         row.addView(new View(act), new LinearLayout.LayoutParams(0, 1, 1f));
-        TextView save = mkSheetBtn("保存");
+        TextView save = mkSheetBtn(CommonLabels.save());
         save.setTextColor(host.col(R.color.onAccent));
         save.setBackgroundResource(R.drawable.btn_primary);
         save.setPadding(host.dp(18), host.dp(6), host.dp(18), host.dp(6));

@@ -677,7 +677,7 @@ public class TimerSheet {
         cancel.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         cancel.setOnClickListener(v -> d.dismiss());
 
-        TextView save = mkSheetBtn("保存");
+        TextView save = mkSheetBtn(CommonLabels.save());
         save.setTextColor(ui.col(R.color.onAccent));
         save.setTypeface(null, Typeface.BOLD);
         save.setBackgroundResource(R.drawable.btn_primary);

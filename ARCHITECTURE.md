@@ -706,6 +706,10 @@ MainActivity（应用壳，9,327 行；工具执行已拆到 tools/，提示词�
 
 新增 `core/CommonLabels`（`cancel`/`confirm`/`close`/`save`/`done`/`delete` 六个静态方法，无 Android 依赖）；`ui` 包 10 个文件的 16 处 `"取消"`（`mkSheetBtn`/`ghostBtn`/`smallButton`/`setText`）与 `TimerSheet` 的 2 处 `"确定"` 改为委托并补 import；`GmShellText.cancelLabel` 与 `DestructiveConfirmText.cancelButton` 同步改为委托，值不变；新增 `CommonLabelsTest`（2 例，含无 Android 依赖守卫）；公开树 518 → 519 个测试类、3,408 → 3,410 用例，0 失败；Checkstyle 保持 5,072（0 新增）。
 
+### 4.140 第 488 轮：`ui` 包「关闭/保存/完成」收口到 `CommonLabels`
+
+16 个文件的 30 处按钮字面量改为委托：`"关闭"` 17 处（`ghostBtn`/`mkSheetBtn`/`smallButton`/`setText` 等）、`"保存"` 11 处（含 `TaskPanel` 两处 `isNew ? "创建" : "保存"` 三元）、`"完成"` 2 处（含 `readOnly ? "关闭" : "完成"` 三元）；缺 import 的文件按字典序补 `CommonLabels`；6 个结构测试的断言同步改为 `CommonLabels.close()`；公开树 519 类 / 3,410 用例不变，0 失败；Checkstyle 保持 5,072（0 新增）。
+
 ## 5. 不能碰的边界（重构时强制执行）
 
 1. **applicationId / namespace / 数据库 schema / 权限声明 / 现有组件的完整类名**，不改。

@@ -13,6 +13,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.linyuan.app.R;
+import com.linyuan.app.core.CommonLabels;
 
 /** 「最终发给 AI 的提示词」预览弹窗：只负责展示和复制，取数/拼装由宿主完成。 */
 public final class PromptPreviewPanel {
@@ -154,7 +155,7 @@ public final class PromptPreviewPanel {
         btnRow.addView(copyBtn);
 
         Button closeBtn = new Button(ctx);
-        closeBtn.setText("关闭");
+        closeBtn.setText(CommonLabels.close());
         closeBtn.setTextColor(host.color(R.color.onAccent));
         closeBtn.setTextSize(14);
         closeBtn.setTypeface(null, Typeface.BOLD);

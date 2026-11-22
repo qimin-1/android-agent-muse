@@ -66,7 +66,7 @@ public class HistoryPanel {
         root.addView(scroll);
 
         Button close = new Button(act);
-        close.setText("关闭");
+        close.setText(CommonLabels.close());
         close.setTextColor(host.col(R.color.text));
         close.setAllCaps(false);
         close.setBackgroundResource(R.drawable.btn_secondary);
@@ -398,7 +398,7 @@ public class HistoryPanel {
 
     private Button addSaveButton(LinearLayout btnRow) {
         Button saveBtn = new Button(act);
-        saveBtn.setText("保存");
+        saveBtn.setText(CommonLabels.save());
         saveBtn.setTextColor(host.col(R.color.onAccent));
         saveBtn.setTextSize(13);
         saveBtn.setTypeface(null, android.graphics.Typeface.BOLD);

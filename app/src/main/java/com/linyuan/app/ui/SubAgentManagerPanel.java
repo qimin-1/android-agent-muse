@@ -202,7 +202,7 @@ public class SubAgentManagerPanel {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         rlp.setMargins(0, host.dp(8), 0, 0);
         row.setLayoutParams(rlp);
-        TextView close = mkSheetBtn("关闭");
+        TextView close = mkSheetBtn(CommonLabels.close());
         close.setTextColor(host.col(R.color.muted));
         close.setBackgroundResource(R.drawable.btn_ghost);
         close.setOnClickListener(v -> {
@@ -667,7 +667,7 @@ public class SubAgentManagerPanel {
         row.addView(cancel);
         row.addView(new View(act), new LinearLayout.LayoutParams(0, 1, 1f));
 
-        TextView save = mkSheetBtn("保存");
+        TextView save = mkSheetBtn(CommonLabels.save());
         save.setTextColor(host.col(R.color.onAccent));
         save.setBackgroundResource(R.drawable.btn_primary);
         save.setPadding(host.dp(18), host.dp(6), host.dp(18), host.dp(6));
@@ -791,7 +791,7 @@ public class SubAgentManagerPanel {
         cancel.setOnClickListener(v -> fd.dismiss());
         row.addView(cancel);
         row.addView(new View(act), new LinearLayout.LayoutParams(0, 1, 1f));
-        TextView ok = mkSheetBtn(readOnly ? "关闭" : "完成");
+        TextView ok = mkSheetBtn(readOnly ? CommonLabels.close() : CommonLabels.done());
         ok.setTextColor(host.col(R.color.onAccent));
         ok.setBackgroundResource(R.drawable.btn_primary);
         ok.setPadding(host.dp(18), host.dp(6), host.dp(18), host.dp(6));
@@ -962,7 +962,7 @@ public class SubAgentManagerPanel {
         });
         row.addView(onlyWeb);
         row.addView(new View(act), new LinearLayout.LayoutParams(0, 1, 1f));
-        TextView done = mkSheetBtn("完成");
+        TextView done = mkSheetBtn(CommonLabels.done());
         done.setTextColor(host.col(R.color.onAccent));
         done.setBackgroundResource(R.drawable.btn_primary);
         done.setPadding(host.dp(18), host.dp(6), host.dp(18), host.dp(6));
@@ -1056,7 +1056,7 @@ public class SubAgentManagerPanel {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         rlp.setMargins(0, host.dp(8), 0, 0);
         row.setLayoutParams(rlp);
-        TextView close = mkSheetBtn("关闭");
+        TextView close = mkSheetBtn(CommonLabels.close());
         close.setTextColor(host.col(R.color.muted));
         close.setBackgroundResource(R.drawable.btn_ghost);
         close.setOnClickListener(v -> d.dismiss());

@@ -186,7 +186,7 @@ public class SubAgentManagerPanelManagerDialogStructureTest {
         String b = bodyText(SIG_CLOSE);
         assertTrue(b.contains("row.setGravity(Gravity.END);"));
         assertTrue(b.contains("rlp.setMargins(0, host.dp(8), 0, 0);"));
-        assertTrue(b.contains("TextView close = mkSheetBtn(\"关闭\");"));
+        assertTrue(b.contains("TextView close = mkSheetBtn(CommonLabels.close());"));
         assertTrue(b.contains("close.setBackgroundResource(R.drawable.btn_ghost);"));
         assertTrue(b.contains("d.dismiss();"));
         assertTrue(b.contains("if (onChanged != null) onChanged.run();"));

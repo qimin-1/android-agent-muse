@@ -10,6 +10,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.linyuan.app.R;
+import com.linyuan.app.core.CommonLabels;
 import com.linyuan.app.core.StyledDialog;
 import com.linyuan.app.data.AppDatabase;
 
@@ -159,7 +160,7 @@ public final class SavedLoginsDialog {
     }
 
     private static void addCloseButton(LinearLayout root, Host host, Activity act, Dialog dlg) {
-        android.widget.Button close = StyledDialog.ghostBtn(act, "关闭");
+        android.widget.Button close = StyledDialog.ghostBtn(act, CommonLabels.close());
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
         clp.setMargins(0, host.dp(14), 0, 0);

@@ -199,7 +199,7 @@ public class TaskPanelShowTaskManagerStructureTest {
         String b = bodyText(SIG_CLOSE);
         assertTrue(b.contains("cRow.setGravity(Gravity.END);"));
         assertTrue(b.contains("crLp.setMargins(0, host.dp(6), 0, 0);"));
-        assertTrue(b.contains("Button cBtn = host.ghostBtn(\"关闭\");"));
+        assertTrue(b.contains("Button cBtn = host.ghostBtn(CommonLabels.close());"));
         assertTrue(b.contains("root.addView(cRow, crLp);"));
         assertTrue(b.contains("return cBtn;"));
     }

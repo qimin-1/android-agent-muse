@@ -1,5 +1,6 @@
 package com.linyuan.app.ui;
 
+import com.linyuan.app.core.CommonLabels;
 import com.linyuan.app.core.StyledDialog;
 import com.linyuan.app.R;
 import com.linyuan.app.ai.ImageGen;
@@ -183,7 +184,7 @@ public class GalleryView {
         Button save = StyledDialog.primaryBtn(act, "💾 保存到相册");
         Button params = StyledDialog.ghostBtn(act, "ℹ️ 参数");
         Button del = StyledDialog.dangerBtn(act, "🗑 删除");
-        Button close = StyledDialog.ghostBtn(act, "关闭");
+        Button close = StyledDialog.ghostBtn(act, CommonLabels.close());
         root.addView(StyledDialog.buttonRows(act, save, params, del, close));
 
         final android.app.Dialog dlg = StyledDialog.showFixedHeight(act, root, 0.9f, 0.82f);

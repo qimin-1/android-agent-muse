@@ -200,7 +200,7 @@ public class DshPickersStructureTest {
         String b = body(pickLines(), "    private void attachDshPickerCard(LinearLayout card, NestedLimitScrollView scroll,");
         assertTrue(b.contains("holder[0] = StyledDialog.show(host.activity(), card, 0.92f);"));
         assertTrue(b.contains("close.setOnClickListener(v -> holder[0].dismiss());"));
-        assertTrue(b.contains("Button close = StyledDialog.ghostBtn(host.activity(), \"关闭\");"));
+        assertTrue(b.contains("Button close = StyledDialog.ghostBtn(host.activity(), CommonLabels.close());"));
     }
 
     @Test

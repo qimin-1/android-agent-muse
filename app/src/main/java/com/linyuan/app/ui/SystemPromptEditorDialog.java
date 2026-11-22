@@ -145,7 +145,7 @@ public final class SystemPromptEditorDialog {
 
     private static Button addSaveButton(LinearLayout btnRow, Host host, Activity act) {
         Button saveBtn = new Button(act);
-        saveBtn.setText("保存");
+        saveBtn.setText(CommonLabels.save());
         saveBtn.setTextColor(host.col(R.color.onAccent));
         saveBtn.setTextSize(14);
         saveBtn.setTypeface(null, android.graphics.Typeface.BOLD);

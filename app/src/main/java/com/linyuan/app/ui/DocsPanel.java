@@ -11,6 +11,7 @@ import android.widget.TextView;
 
 import com.linyuan.app.FileProvider;
 import com.linyuan.app.R;
+import com.linyuan.app.core.CommonLabels;
 import com.linyuan.app.data.AppDatabase;
 
 import java.io.File;
@@ -372,7 +373,7 @@ public class DocsPanel extends ContextWrapper {
         });
         row.addView(copy);
         row.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
-        Button close = ghostBtn("关闭");
+        Button close = ghostBtn(CommonLabels.close());
         shrinkDocBtn(close);
         close.setOnClickListener(v -> d.dismiss());
         row.addView(close);
