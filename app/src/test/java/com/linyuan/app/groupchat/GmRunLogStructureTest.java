@@ -33,6 +33,15 @@ public class GmRunLogStructureTest {
         assertTrue(src.contains("GmRunLog.threadDied(roomId, t)"));
         assertTrue(src.contains("GmRunLog.poolStat("));
         assertTrue(src.contains("GmRunLog.poolUnavailable()"));
+        assertTrue(src.contains("GmRunLog.apiFail(err)"));
+        assertTrue(src.contains("GmRunLog.repeatDrift(cur.name, res.repeatCount,"));
+        assertTrue(src.contains("GmRunLog.repeatAdminReview(cur.name, speakLimits.repeatRetry + 1)"));
+        assertTrue(src.contains("GmRunLog.toolFailAnomaly(res.toolFailCount)"));
+        assertTrue(src.contains("GmRunLog.toolFailRetry(cur.name, res.toolFailCount,"));
+        assertTrue(src.contains("GmRunLog.toolFailAdopted(cur.name)"));
+        assertTrue(src.contains("GmRunLog.adminApprovedRetry(cur.name)"));
+        assertTrue(src.contains("GmRunLog.takeoverExhausted(cur.name, takeoverCount)"));
+        assertTrue(src.contains("GmRunLog.skipUnapproved(cur.name)"));
         assertFalse(src.contains("\"已申请唤醒锁（熄屏后讨论继续）\""));
         assertFalse(src.contains("\"申请唤醒锁失败: \""));
         assertFalse(src.contains("\"已释放唤醒锁\""));
@@ -41,6 +50,14 @@ public class GmRunLogStructureTest {
         assertFalse(src.contains("\"讨论线程异常退出 room=\""));
         assertFalse(src.contains("\"讨论池 active=\""));
         assertFalse(src.contains("\"讨论池状态不可用\""));
+        assertFalse(src.contains("\"角色调用失败：\""));
+        assertFalse(src.contains("\"本轮生成循环（\""));
+        assertFalse(src.contains("\"次生成循环，转管理员校验\""));
+        assertFalse(src.contains("\"次工具调用失败\""));
+        assertFalse(src.contains("\"工具反复失败且重跑用尽\""));
+        assertFalse(src.contains("\"管理员/用户已批准重试「\""));
+        assertFalse(src.contains("\"不再重复，跳过该角色\""));
+        assertFalse(src.contains("\"反复失败且管理员未批准重试\""));
     }
 
     @Test
@@ -55,6 +72,15 @@ public class GmRunLogStructureTest {
         assertTrue(src.contains("static String threadDied(long roomId, Throwable t)"));
         assertTrue(src.contains("static String poolStat(int discussActive, int discussMax, int queued,"));
         assertTrue(src.contains("static String poolUnavailable()"));
+        assertTrue(src.contains("static String apiFail(String err)"));
+        assertTrue(src.contains("static String repeatDrift(String role, int count, String sample, int next, int max)"));
+        assertTrue(src.contains("static String repeatAdminReview(String role, int attempts)"));
+        assertTrue(src.contains("static String toolFailAnomaly(int count)"));
+        assertTrue(src.contains("static String toolFailRetry(String role, int count, int next, int max)"));
+        assertTrue(src.contains("static String toolFailAdopted(String role)"));
+        assertTrue(src.contains("static String adminApprovedRetry(String role)"));
+        assertTrue(src.contains("static String takeoverExhausted(String role, int count)"));
+        assertTrue(src.contains("static String skipUnapproved(String role)"));
         assertTrue(src.contains("已申请唤醒锁（熄屏后讨论继续）"));
         assertTrue(src.contains("讨论池 active="));
         assertFalse(src.contains("import android."));

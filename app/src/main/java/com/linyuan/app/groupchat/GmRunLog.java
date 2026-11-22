@@ -40,4 +40,42 @@ final class GmRunLog {
    static String poolUnavailable() {
       return "讨论池状态不可用";
    }
+
+   static String apiFail(String err) {
+      return "角色调用失败：" + (err == null ? "未知" : err);
+   }
+
+   static String repeatDrift(String role, int count, String sample, int next, int max) {
+      return "「" + role + "」本轮生成循环（" + count + " 次 × " + sample + "），"
+              + "丢弃并原参数重跑第 " + next + "/" + max + " 次";
+   }
+
+   static String repeatAdminReview(String role, int attempts) {
+      return "「" + role + "」连续 " + attempts + " 次生成循环，转管理员校验";
+   }
+
+   static String toolFailAnomaly(int count) {
+      return "本轮有 " + count + " 次工具调用失败";
+   }
+
+   static String toolFailRetry(String role, int count, int next, int max) {
+      return "「" + role + "」本轮有 " + count + " 次工具调用失败，丢弃产出重跑第 "
+              + next + "/" + max + " 次";
+   }
+
+   static String toolFailAdopted(String role) {
+      return "「" + role + "」工具反复失败且重跑用尽，照常采信本轮产出（不阻塞讨论）";
+   }
+
+   static String adminApprovedRetry(String role) {
+      return "管理员/用户已批准重试「" + role + "」，重新发起请求";
+   }
+
+   static String takeoverExhausted(String role, int count) {
+      return "「" + role + "」本轮已让管理员接管 " + count + " 次，不再重复，跳过该角色";
+   }
+
+   static String skipUnapproved(String role) {
+      return "「" + role + "」反复失败且管理员未批准重试，跳过该角色";
+   }
 }

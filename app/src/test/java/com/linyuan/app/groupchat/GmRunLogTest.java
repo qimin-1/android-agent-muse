@@ -44,4 +44,37 @@ public class GmRunLogTest {
     public void poolUnavailableIsReadable() {
         assertTrue(GmRunLog.poolUnavailable().contains("讨论池状态不可用"));
     }
+
+    @Test
+    public void apiFailKeepsUnknownLiteral() {
+        assertEquals("角色调用失败：boom", GmRunLog.apiFail("boom"));
+        assertEquals("角色调用失败：未知", GmRunLog.apiFail(null));
+    }
+
+    @Test
+    public void repeatDriftAndAdminReview() {
+        assertEquals("「架构师」本轮生成循环（3 次 × 重复片段），丢弃并原参数重跑第 1/2 次",
+                GmRunLog.repeatDrift("架构师", 3, "重复片段", 1, 2));
+        assertEquals("「架构师」连续 3 次生成循环，转管理员校验",
+                GmRunLog.repeatAdminReview("架构师", 3));
+    }
+
+    @Test
+    public void toolFailFamily() {
+        assertEquals("本轮有 2 次工具调用失败", GmRunLog.toolFailAnomaly(2));
+        assertEquals("「架构师」本轮有 2 次工具调用失败，丢弃产出重跑第 1/3 次",
+                GmRunLog.toolFailRetry("架构师", 2, 1, 3));
+        assertEquals("「架构师」工具反复失败且重跑用尽，照常采信本轮产出（不阻塞讨论）",
+                GmRunLog.toolFailAdopted("架构师"));
+    }
+
+    @Test
+    public void adminDecisionLogs() {
+        assertEquals("管理员/用户已批准重试「架构师」，重新发起请求",
+                GmRunLog.adminApprovedRetry("架构师"));
+        assertEquals("「架构师」本轮已让管理员接管 2 次，不再重复，跳过该角色",
+                GmRunLog.takeoverExhausted("架构师", 2));
+        assertEquals("「架构师」反复失败且管理员未批准重试，跳过该角色",
+                GmRunLog.skipUnapproved("架构师"));
+    }
 }

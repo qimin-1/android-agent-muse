@@ -2573,7 +2573,7 @@ public class GroupChatManager {
       this.clearLiveMemberCard(roomId);
 
       this.db.insertGmAnomaly(roomId, round, cur.id, cur.name, "api_fail",
-              "角色调用失败：" + (err == null ? "未知" : err), null);
+              GmRunLog.apiFail(err), null);
       if (stopped) {
          this.db.insertGmMessage(roomId, 0L, "系统", "⚠️", GmRunNotices.callSkipped(cur.name, err), false, "system", 0);
          this.ui.post(this::renderChat);
@@ -2601,16 +2601,14 @@ public class GroupChatManager {
               GmRunNotices.repeatSummary(res.repeatCount),
               res.repeatSample);
       if (repeatRetryCount < speakLimits.repeatRetry) {
-         android.util.Log.w("VC_GM", "「" + cur.name + "」本轮生成循环（"
-                 + res.repeatCount + " 次 × " + res.repeatSample + "），"
-                 + "丢弃并原参数重跑第 " + (repeatRetryCount + 1) + "/" + speakLimits.repeatRetry + " 次");
+         android.util.Log.w("VC_GM", GmRunLog.repeatDrift(cur.name, res.repeatCount,
+                 res.repeatSample, repeatRetryCount + 1, speakLimits.repeatRetry));
          this.db.insertGmAnomaly(roomId, round, cur.id, cur.name, "repeat_retry",
                  GmRunNotices.repeatRetry(repeatRetryCount + 1, speakLimits.repeatRetry), null);
          return true;
       }
 
-      android.util.Log.w("VC_GM", "「" + cur.name + "」连续 "
-              + (speakLimits.repeatRetry + 1) + " 次生成循环，转管理员校验");
+      android.util.Log.w("VC_GM", GmRunLog.repeatAdminReview(cur.name, speakLimits.repeatRetry + 1));
       return false;
    }
 
@@ -2619,16 +2617,14 @@ public class GroupChatManager {
                                       final AppDatabase.GmMember cur, final AiClient.GmSpeakResult res,
                                       final AiClient.SpeakLimits speakLimits, final int repeatRetryCount) {
       this.db.insertGmAnomaly(roomId, round, cur.id, cur.name, "tool_fail",
-              "本轮有 " + res.toolFailCount + " 次工具调用失败", null);
+              GmRunLog.toolFailAnomaly(res.toolFailCount), null);
       if (repeatRetryCount < speakLimits.repeatRetry) {
-         android.util.Log.w("VC_GM", "「" + cur.name + "」本轮有 "
-                 + res.toolFailCount + " 次工具调用失败，丢弃产出重跑第 "
-                 + (repeatRetryCount + 1) + "/" + speakLimits.repeatRetry + " 次");
+         android.util.Log.w("VC_GM", GmRunLog.toolFailRetry(cur.name, res.toolFailCount,
+                 repeatRetryCount + 1, speakLimits.repeatRetry));
          this.clearLiveMemberCard(roomId);
          return true;
       }
-      android.util.Log.w("VC_GM", "「" + cur.name + "」工具反复失败且重跑用尽，"
-              + "照常采信本轮产出（不阻塞讨论）");
+      android.util.Log.w("VC_GM", GmRunLog.toolFailAdopted(cur.name));
       return false;
    }
 
@@ -2672,15 +2668,14 @@ public class GroupChatManager {
             return new FailureVerdict(FailureVerdict.Kind.SKIP, takeoverCount);
          }
          if (wait == AdminWait.APPROVED) {
-            android.util.Log.i("VC_GM", "管理员/用户已批准重试「" + cur.name + "」，重新发起请求");
+            android.util.Log.i("VC_GM", GmRunLog.adminApprovedRetry(cur.name));
             return new FailureVerdict(FailureVerdict.Kind.RETRY, takeoverCount);
          }
          try { this.db.setGmRoomBlockedUntil(roomId, 0L); } catch (Exception ignored) { }
       } else {
-         android.util.Log.w("VC_GM", "「" + cur.name + "」本轮已让管理员接管 "
-                 + takeoverCount + " 次，不再重复，跳过该角色");
+         android.util.Log.w("VC_GM", GmRunLog.takeoverExhausted(cur.name, takeoverCount));
       }
-      android.util.Log.w("VC_GM", "「" + cur.name + "」反复失败且管理员未批准重试，跳过该角色");
+      android.util.Log.w("VC_GM", GmRunLog.skipUnapproved(cur.name));
       return new FailureVerdict(FailureVerdict.Kind.SKIP, takeoverCount);
    }
 
