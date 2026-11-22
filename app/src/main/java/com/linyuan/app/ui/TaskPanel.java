@@ -747,16 +747,7 @@ public class TaskPanel extends ContextWrapper {
     }
 
     private String scheduleText(AppDatabase.ScheduledTask t) {
-        if (t.scheduleType == 0) {
-            return "只执行一次："
-                    + new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.CHINA)
-                        .format(new Date(t.timeMillis));
-        }
-        int hour = (int) (t.timeMillis / 60), minute = (int) (t.timeMillis % 60);
-        String hm = String.format(Locale.CHINA, "%02d:%02d", hour, minute);
-        if (t.scheduleType == 1) return "每天 " + hm;
-        String[] wd = {"", "周一", "周二", "周三", "周四", "周五", "周六", "周日"};
-        return "每" + wd[Math.max(1, Math.min(7, t.dayOfWeek))] + " " + hm;
+        return com.linyuan.app.core.TaskScheduleText.scheduleText(t.scheduleType, t.timeMillis, t.dayOfWeek);
     }
 
     private void showTaskEditor(final AppDatabase.ScheduledTask existing) {
@@ -810,8 +801,9 @@ public class TaskPanel extends ContextWrapper {
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         tlp.setMargins(0, host.dp(12), 0, 0);
-        typeBtn.setOnClickListener(v -> host.showStyledListPicker(typeBtn, "执行频率",
-                new String[]{"只执行一次", "每天", "每周"}, new String[]{"", "", ""},
+        typeBtn.setOnClickListener(v -> host.showStyledListPicker(typeBtn,
+                com.linyuan.app.core.TaskScheduleText.frequencyPickerTitle(),
+                com.linyuan.app.core.TaskScheduleText.frequencyNames(), new String[]{"", "", ""},
                 type[0], which -> { type[0] = which; refreshType.run(); }));
         form.addView(typeBtn, tlp);
     }
@@ -1024,10 +1016,8 @@ public class TaskPanel extends ContextWrapper {
 
     private void addTaskFrequencyRow(LinearLayout form, final int[] type) {
         final TextView typeBtn = new TextView(this);
-        final Runnable refreshType = () -> {
-            String[] names = {"只执行一次", "每天", "每周"};
-            typeBtn.setText("频率：" + names[Math.max(0, Math.min(2, type[0]))] + "  ▾");
-        };
+        final Runnable refreshType = () ->
+                typeBtn.setText(com.linyuan.app.core.TaskScheduleText.frequencyButton(type[0]));
         this.addFrequencyRow(form, typeBtn, type, refreshType);
     }
 
@@ -1039,8 +1029,10 @@ public class TaskPanel extends ContextWrapper {
             initHour = (int) (existing.timeMillis / 60);
             initMin = (int) (existing.timeMillis % 60);
         }
-        final EditText hourEt = host.field(form, "小时（0-23）", String.valueOf(initHour), "24 小时制，如 8");
-        final EditText minEt = host.field(form, "分钟（0-59）", String.valueOf(initMin), "如 0");
+        final EditText hourEt = host.field(form, com.linyuan.app.core.TaskScheduleText.hourLabel(),
+                String.valueOf(initHour), com.linyuan.app.core.TaskScheduleText.hourExample());
+        final EditText minEt = host.field(form, com.linyuan.app.core.TaskScheduleText.minuteLabel(),
+                String.valueOf(initMin), com.linyuan.app.core.TaskScheduleText.minuteExample());
         return new EditText[]{hourEt, minEt};
     }
 
@@ -1049,8 +1041,9 @@ public class TaskPanel extends ContextWrapper {
         int initDow = (!isNew && existing.scheduleType == 2) ? existing.dayOfWeek : 1;
         final int[] dow = {initDow};
         final TextView dowBtn = new TextView(this);
-        String[] wdNames = {"周一", "周二", "周三", "周四", "周五", "周六", "周日"};
-        final Runnable refreshDow = () -> dowBtn.setText("星期：" + wdNames[Math.max(0, Math.min(6, dow[0] - 1))] + "  ▾");
+        String[] wdNames = com.linyuan.app.core.TaskScheduleText.weekdayNames();
+        final Runnable refreshDow = () ->
+                dowBtn.setText(com.linyuan.app.core.TaskScheduleText.weekdayButton(dow[0]));
         this.addWeekdayRow(form, dowBtn, wdNames, dow, refreshDow);
         return dow;
     }
@@ -1063,8 +1056,8 @@ public class TaskPanel extends ContextWrapper {
             long remainMin = (existing.timeMillis - System.currentTimeMillis()) / 60000L;
             initDelay = (int) Math.max(1L, remainMin);
         }
-        return host.field(form, "多少分钟后执行（仅「只执行一次」用）",
-                String.valueOf(initDelay), "如 30 表示半小时后");
+        return host.field(form, com.linyuan.app.core.TaskScheduleText.delayLabel(),
+                String.valueOf(initDelay), com.linyuan.app.core.TaskScheduleText.delayExample());
     }
 
     private void addTaskModelRow(LinearLayout form, final String[] taskModel,
