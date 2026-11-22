@@ -48,8 +48,8 @@ public class TaskPanelEditorAndSaveStructureTest {
             "final android.app.Dialog dlg = new android.app.Dialog(act);",
             "LinearLayout root = buildAutoReplyEditorRoot();",
             "LinearLayout form = addAutoReplyForm(root);",
-            "final EditText nameEt = host.field(form, \"名称（随便起，方便你自己认）\",",
-            "isNew ? \"\" : r.name, \"如：晚上回消息\");",
+            "final EditText nameEt = host.field(form, com.linyuan.app.core.TaskFormText.ruleNameLabel(),",
+            "isNew ? \"\" : r.name, com.linyuan.app.core.TaskFormText.ruleNameHint());",
             "addDaysLabel(form);",
             "final int[] mask = {isNew ? 0x7F : r.dayMask};",
             "final int[] startMin = {isNew ? 1380 : r.startMinute};",
@@ -75,7 +75,7 @@ public class TaskPanelEditorAndSaveStructureTest {
     private static final String[] SAVE_MAIN = {
             "String title = titleEt.getText().toString().trim();",
             "String prompt = promptEt.getText().toString().trim();",
-            "if (prompt.isEmpty()) { host.toast(\"请填「到点要做什么」\"); return; }",
+            "if (prompt.isEmpty()) { host.toast(com.linyuan.app.core.TaskFormText.promptRequired()); return; }",
             "if (title.isEmpty()) title = prompt.length() > 12 ? prompt.substring(0, 12) : prompt;",
             "int[] hm = parseTimeFields(hourEt, minEt, delayEt);",
             "int h = hm[0], m = hm[1], delay = hm[2];",
@@ -232,7 +232,7 @@ public class TaskPanelEditorAndSaveStructureTest {
         assertTrue(b.contains("if (t != null && ((taskModel[0] != null && !taskModel[0].isEmpty()) || taskThink[0] >= 0)) {"));
         assertTrue(b.contains("t.baseUrl = taskBase[0];"));
         assertTrue(b.contains("TaskScheduler.schedule(this, t);"));
-        assertTrue(b.contains("host.toast(\"已创建：\" + scheduleText(t));"));
+        assertTrue(b.contains("host.toast(com.linyuan.app.core.TaskFormText.created(scheduleText(t)));"));
     }
 
     @Test
@@ -245,7 +245,7 @@ public class TaskPanelEditorAndSaveStructureTest {
         assertTrue(b.contains("if (existing.enabled) {"));
         assertTrue(b.contains("AppDatabase.ScheduledTask fresh = host.db().getScheduledTask(existing.id);"));
         assertTrue(b.contains("TaskScheduler.schedule(this, fresh);"));
-        assertTrue(b.contains("host.toast(\"已保存\");"));
+        assertTrue(b.contains("host.toast(com.linyuan.app.core.TaskFormText.saved());"));
     }
 
     @Test

@@ -154,7 +154,7 @@ public class TaskPanelAutoReplyCardStructureTest {
     @Test
     public void titleKeepsIconAndStateSuffixes() {
         String b = bodyText(SIG_TITLE);
-        assertTrue(b.contains("String nm = (r.name == null || r.name.isEmpty()) ? \"微信自动回复\" : r.name;"));
+        assertTrue(b.contains("String nm = (r.name == null || r.name.isEmpty()) ? com.linyuan.app.core.TaskFormText.defaultRuleName() : r.name;"));
         assertTrue(b.contains("title.setText(\"📱 \" + nm + (r.enabled ? \"\" : \"（已暂停）\")"));
         assertTrue(b.contains("+ (masterNote && !AutoReply.enabled(this) ? \"（总开关关着）\" : \"\"));"));
         assertTrue(b.contains("title.setTextColor(r.enabled ? host.col(R.color.text) : host.col(R.color.muted));"));

@@ -165,7 +165,7 @@ public class TaskPanel extends ContextWrapper {
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
         TextView ht = new TextView(this);
-        ht.setText("微信自动回复");
+        ht.setText(com.linyuan.app.core.TaskFormText.defaultRuleName());
         ht.setTextColor(host.col(R.color.text));
         ht.setTextSize(16);
         ht.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -282,7 +282,7 @@ public class TaskPanel extends ContextWrapper {
         List<AutoReplyRule> rules = AutoReplyRule.list(this, false);
         if (rules.isEmpty()) {
             TextView empty = new TextView(this);
-            empty.setText("还没有设定时段。");
+            empty.setText(com.linyuan.app.core.TaskFormText.ruleEmpty());
             empty.setTextColor(host.col(R.color.muted));
             empty.setTextSize(13);
             empty.setLineSpacing(host.dp(3), 1f);
@@ -488,7 +488,7 @@ public class TaskPanel extends ContextWrapper {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         thlp.setMargins(0, host.dp(10), 0, 0);
         String[] ruleThinkItems = new String[ReasoningNegotiator.LEVEL_COUNT + 1];
-        ruleThinkItems[0] = "跟随全局设置";
+        ruleThinkItems[0] = com.linyuan.app.core.TaskFormText.followGlobal();
         for (int i = 0; i < ReasoningNegotiator.LEVEL_COUNT; i++) {
             ruleThinkItems[i + 1] = ReasoningNegotiator.levelNames()[i];
         }
@@ -504,9 +504,9 @@ public class TaskPanel extends ContextWrapper {
                                    int[] mask, int[] startMin, int[] endMin,
                                    String[] ruleModel, String[] ruleBase, String[] ruleKey,
                                    int[] ruleThink, final android.app.Dialog dlg) {
-        if (mask[0] == 0) { host.toast("至少选一天"); return; }
+        if (mask[0] == 0) { host.toast(com.linyuan.app.core.TaskFormText.atLeastOneDay()); return; }
         r.name = nameEt.getText().toString().trim();
-        if (r.name.isEmpty()) r.name = "微信自动回复";
+        if (r.name.isEmpty()) r.name = com.linyuan.app.core.TaskFormText.defaultRuleName();
         r.dayMask = mask[0];
         r.startMinute = startMin[0];
         r.endMinute = endMin[0];
@@ -518,7 +518,7 @@ public class TaskPanel extends ContextWrapper {
         if (isNew) r.enabled = true;
         AutoReplyRule.upsert(this, r);
         dlg.dismiss();
-        host.toast(isNew ? "已创建时段：" + r.describe() : "已保存");
+        host.toast(isNew ? com.linyuan.app.core.TaskFormText.ruleCreated(r.describe()) : com.linyuan.app.core.TaskFormText.saved());
         showAutoReplyManager();
     }
 
@@ -530,8 +530,8 @@ public class TaskPanel extends ContextWrapper {
         LinearLayout root = buildAutoReplyEditorRoot();
         LinearLayout form = addAutoReplyForm(root);
 
-        final EditText nameEt = host.field(form, "名称（随便起，方便你自己认）",
-                isNew ? "" : r.name, "如：晚上回消息");
+        final EditText nameEt = host.field(form, com.linyuan.app.core.TaskFormText.ruleNameLabel(),
+                isNew ? "" : r.name, com.linyuan.app.core.TaskFormText.ruleNameHint());
         addDaysLabel(form);
 
         final int[] mask = {isNew ? 0x7F : r.dayMask};
@@ -659,8 +659,8 @@ public class TaskPanel extends ContextWrapper {
         final TextView modelBtn = new TextView(this);
         final Runnable refreshModel = () -> {
             String show = (ruleModel[0] == null || ruleModel[0].isEmpty())
-                    ? "跟随全局设置" : ruleModel[0];
-            modelBtn.setText("模型：" + show + "  ▾");
+                    ? com.linyuan.app.core.TaskFormText.followGlobal() : ruleModel[0];
+            modelBtn.setText(com.linyuan.app.core.TaskFormText.modelButton(show));
         };
         this.addModelPickerRow(form, modelBtn, ruleModel, ruleBase, ruleKey, refreshModel);
     }
@@ -669,9 +669,9 @@ public class TaskPanel extends ContextWrapper {
     private void addRuleThinkRow(LinearLayout form, final int[] ruleThink) {
         final TextView thinkBtn = new TextView(this);
         final Runnable refreshThink = () -> {
-            String show = ruleThink[0] < 0 ? "跟随全局设置"
+            String show = ruleThink[0] < 0 ? com.linyuan.app.core.TaskFormText.followGlobal()
                     : ReasoningNegotiator.levelName(ruleThink[0]);
-            thinkBtn.setText("思考深度：" + show + "  ▾");
+            thinkBtn.setText(com.linyuan.app.core.TaskFormText.thinkButton(show));
         };
         this.addThinkPickerRow(form, thinkBtn, ruleThink, refreshThink);
     }
@@ -865,7 +865,7 @@ public class TaskPanel extends ContextWrapper {
                                    String[] taskKey, int[] taskThink) {
         String title = titleEt.getText().toString().trim();
         String prompt = promptEt.getText().toString().trim();
-        if (prompt.isEmpty()) { host.toast("请填「到点要做什么」"); return; }
+        if (prompt.isEmpty()) { host.toast(com.linyuan.app.core.TaskFormText.promptRequired()); return; }
         if (title.isEmpty()) title = prompt.length() > 12 ? prompt.substring(0, 12) : prompt;
         int[] hm = parseTimeFields(hourEt, minEt, delayEt);
         int h = hm[0], m = hm[1], delay = hm[2];
@@ -914,7 +914,7 @@ public class TaskPanel extends ContextWrapper {
             t = host.db().getScheduledTask(id);
         }
         TaskScheduler.schedule(this, t);
-        host.toast("已创建：" + scheduleText(t));
+        host.toast(com.linyuan.app.core.TaskFormText.created(scheduleText(t)));
     }
 
     /** 保存已有：写回全部字段 → 取消旧排班 → 仍启用就重新排班 → 报「已保存」。 */
@@ -940,7 +940,7 @@ public class TaskPanel extends ContextWrapper {
             AppDatabase.ScheduledTask fresh = host.db().getScheduledTask(existing.id);
             TaskScheduler.schedule(this, fresh);
         }
-        host.toast("已保存");
+        host.toast(com.linyuan.app.core.TaskFormText.saved());
     }
 
     private void showNormalTaskEditor(final AppDatabase.ScheduledTask existing) {
@@ -949,9 +949,10 @@ public class TaskPanel extends ContextWrapper {
         LinearLayout root = buildTaskEditorRoot();
         LinearLayout form = addTaskEditorForm(root);
 
-        final EditText titleEt = host.field(form, "任务名称", isNew ? "" : existing.title, "如：AI新闻早报");
-        final EditText promptEt = host.field(form, "到点要做什么", isNew ? "" : existing.prompt,
-                "写给 AI 的指令，如：搜一下 AI短剧 和 可灵AI 的最新消息，各3条，写回这个对话");
+        final EditText titleEt = host.field(form, com.linyuan.app.core.TaskFormText.taskTitleLabel(),
+                isNew ? "" : existing.title, com.linyuan.app.core.TaskFormText.taskTitleHint());
+        final EditText promptEt = host.field(form, com.linyuan.app.core.TaskFormText.taskPromptLabel(),
+                isNew ? "" : existing.prompt, com.linyuan.app.core.TaskFormText.taskPromptHint());
         promptEt.setMinLines(3);
         promptEt.setGravity(Gravity.TOP);
 
@@ -1062,8 +1063,8 @@ public class TaskPanel extends ContextWrapper {
         final TextView modelBtn = new TextView(this);
         final Runnable refreshModel = () -> {
             String show = (taskModel[0] == null || taskModel[0].isEmpty())
-                    ? "跟随全局设置" : taskModel[0];
-            modelBtn.setText("模型：" + show + "  ▾");
+                    ? com.linyuan.app.core.TaskFormText.followGlobal() : taskModel[0];
+            modelBtn.setText(com.linyuan.app.core.TaskFormText.modelButton(show));
         };
         this.addTaskModelPickerRow(form, modelBtn, taskModel, taskBase, taskKey, refreshModel);
     }
@@ -1071,9 +1072,9 @@ public class TaskPanel extends ContextWrapper {
     private void addTaskThinkRow(LinearLayout form, final int[] taskThink) {
         final TextView thinkBtn = new TextView(this);
         final Runnable refreshThink = () -> {
-            String show = taskThink[0] < 0 ? "跟随全局设置"
+            String show = taskThink[0] < 0 ? com.linyuan.app.core.TaskFormText.followGlobal()
                     : ReasoningNegotiator.levelName(taskThink[0]);
-            thinkBtn.setText("思考深度：" + show + "  ▾");
+            thinkBtn.setText(com.linyuan.app.core.TaskFormText.thinkButton(show));
         };
         this.addThinkPickerRow(form, thinkBtn, taskThink, refreshThink);
     }
@@ -1099,7 +1100,7 @@ public class TaskPanel extends ContextWrapper {
 
     private void showEmptyTaskManager(android.app.Dialog dlg, LinearLayout root) {
         TextView empty = new TextView(this);
-        empty.setText("还没有任务。");
+        empty.setText(com.linyuan.app.core.TaskFormText.taskEmpty());
         empty.setTextColor(host.col(R.color.muted));
         empty.setTextSize(13);
         empty.setLineSpacing(host.dp(3), 1f);
@@ -1160,7 +1161,7 @@ public class TaskPanel extends ContextWrapper {
     /** 标题：📱 + 名称 +（已暂停）+（总开关关着），暂停时字色转灰。 */
     private TextView buildAutoReplyTitle(AutoReplyRule r, boolean masterNote) {
         TextView title = new TextView(this);
-        String nm = (r.name == null || r.name.isEmpty()) ? "微信自动回复" : r.name;
+        String nm = (r.name == null || r.name.isEmpty()) ? com.linyuan.app.core.TaskFormText.defaultRuleName() : r.name;
         title.setText("📱 " + nm + (r.enabled ? "" : "（已暂停）")
                 + (masterNote && !AutoReply.enabled(this) ? "（总开关关着）" : ""));
         title.setTextColor(r.enabled ? host.col(R.color.text) : host.col(R.color.muted));
@@ -1194,7 +1195,7 @@ public class TaskPanel extends ContextWrapper {
         Button del = host.smallButton("删除");
         del.setTextColor(host.col(R.color.danger));
         del.setOnClickListener(v -> host.showStyledConfirm("删除这个回复时段？",
-                ((r.name == null || r.name.isEmpty()) ? "微信自动回复" : r.name)
+                ((r.name == null || r.name.isEmpty()) ? com.linyuan.app.core.TaskFormText.defaultRuleName() : r.name)
                         + "\n" + r.describe()
                         + "\n\n删除后这个时段不再触发自动回复，无法恢复。",
                 "删除", true, () -> {
