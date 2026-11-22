@@ -171,7 +171,7 @@ public class MemoryPanel extends ContextWrapper {
         box.setPadding(host.dp(16), host.dp(16), host.dp(16), host.dp(12));
 
         TextView h = new TextView(this);
-        h.setText("📦 已归档的记忆（" + totalArchived + " 条）");
+        h.setText(com.linyuan.app.core.MemoryPanelText.archivedTitle(totalArchived));
         h.setTextColor(host.col(R.color.text));
         h.setTextSize(16);
         h.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -351,10 +351,8 @@ public class MemoryPanel extends ContextWrapper {
         TextView meta = new TextView(this);
         // 既然两侧混列，就逐条标清归属。
         boolean isAsstRow = it.store != null && it.store.startsWith("asst:");
-        meta.setText((isAsstRow ? "🤖 助手·" : "👤 用户·")
-                + (it.category == null ? "其他" : it.category)
-                + " · " + fmt.format(new Date(it.createdAt))
-                + " · 召回 " + it.useCount + " 次");
+        meta.setText(com.linyuan.app.core.MemoryPanelText.archivedMeta(
+                isAsstRow, it.category, fmt.format(new Date(it.createdAt)), it.useCount));
         meta.setTextColor(host.col(R.color.faint));
         meta.setTextSize(11);
         meta.setPadding(0, host.dp(6), 0, 0);
@@ -531,16 +529,16 @@ public class MemoryPanel extends ContextWrapper {
 
     /** 侧别标签：内置助手维度用它的短标签，用户/自述各有前缀。 */
     private String storeTagOf(AppDatabase.MemoryItem item) {
-        String storeTag = "";
         if (AssistantMemory.isAssistantStore(item.store)) {
-            String tg = AssistantMemory.tag(item.store);
-            if (!tg.isEmpty()) storeTag = tg + " · ";
-        } else if ("self".equals(item.store)) {
-            storeTag = "🪞 它的 · ";
-        } else if ("user".equals(item.store)) {
-            storeTag = "👤 用户 · ";
+            return com.linyuan.app.core.MemoryPanelText.assistantStoreTag(AssistantMemory.tag(item.store));
         }
-        return storeTag;
+        if ("self".equals(item.store)) {
+            return com.linyuan.app.core.MemoryPanelText.selfStoreTag();
+        }
+        if ("user".equals(item.store)) {
+            return com.linyuan.app.core.MemoryPanelText.userStoreTag();
+        }
+        return "";
     }
 
     /** 元信息行：侧别 + 分类 + 时间 + 置顶 + 展示分/重要度/召回次数。 */
@@ -551,11 +549,8 @@ public class MemoryPanel extends ContextWrapper {
         double shown = host.displayScore(item);
 
         String storeTag = storeTagOf(item);
-        meta.setText(storeTag + (item.category == null ? "其他" : item.category) + " · " + date
-                + (item.pinned ? " · 已置顶" : "")
-                + " · ⭐ " + String.format(java.util.Locale.CHINA, "%.2f", shown)
-                + "（重要 " + String.format(java.util.Locale.CHINA, "%.1f", item.importance)
-                + " · 召回 " + item.useCount + " 次）");
+        meta.setText(com.linyuan.app.core.MemoryPanelText.cardMeta(
+                storeTag, item.category, date, item.pinned, shown, item.importance, item.useCount));
         meta.setTextColor(host.col(R.color.faint));
         meta.setTextSize(11);
         LinearLayout.LayoutParams metaParams = new LinearLayout.LayoutParams(
@@ -612,16 +607,10 @@ public class MemoryPanel extends ContextWrapper {
 
     public void showFilterMenu() {
         Button anchor = act.findViewById(R.id.memoryFilterDropdownButton);
-        final java.util.List<String> it = new ArrayList<>();
-        final java.util.List<String> sb2 = new ArrayList<>();
-        it.add("📋 全部"); sb2.add("不筛选，把所有记忆都列出来");
-        it.add("📌 只看置顶"); sb2.add("只列出我标记为置顶的记忆");
-        it.add("🪞 它的记忆（自述）"); sb2.add("AI 给自己写的私人笔记，按十维归类");
-        for (String d : MemoryDim.USER_DIMS) {
-            it.add("· " + d);
-            sb2.add(userDimHint(d));
-        }
-        it.add("📦 已归档"); sb2.add("很久没用、已被自动归档的记忆（可恢复）");
+        final java.util.List<String> it = new java.util.ArrayList<>(
+                java.util.Arrays.asList(com.linyuan.app.core.MemoryPanelText.userFilterItems(MemoryDim.USER_DIMS)));
+        final java.util.List<String> sb2 = new java.util.ArrayList<>(
+                java.util.Arrays.asList(com.linyuan.app.core.MemoryPanelText.userFilterSubs(MemoryDim.USER_DIMS)));
         final String[] items = it.toArray(new String[0]);
         final String[] subs = sb2.toArray(new String[0]);
         int current = 0;
@@ -631,7 +620,8 @@ public class MemoryPanel extends ContextWrapper {
                 if (MemoryDim.USER_DIMS[i].equals(memoryStoreFilter)) { current = 3 + i; break; }
             }
         } else if (memoryPinnedOnly) current = 1;
-        host.showStyledListPicker(anchor, "记忆（筛选）", items, subs, current, which -> {
+        host.showStyledListPicker(anchor, com.linyuan.app.core.MemoryPanelText.memoryFilterTitle(),
+                items, subs, current, which -> {
             if (which == 0) {
                 memoryPinnedOnly = false;
                 memoryStoreFilter = null;
@@ -654,40 +644,18 @@ public class MemoryPanel extends ContextWrapper {
         });
     }
 
-    private String userDimHint(String dim) {
-        if ("称呼".equals(dim)) return "该叫他什么、他让你怎么自称";
-        if ("身份".equals(dim)) return "他是谁：职业、背景、本事、经历";
-        if ("性格".equals(dim)) return "他的性格、思维方式、做决定的路子";
-        if ("沟通".equals(dim)) return "他喜欢你怎么跟他说话";
-        if ("偏好".equals(dim)) return "他喜欢什么、讨厌什么、忌讳什么";
-        if ("学习".equals(dim)) return "他想学什么、正在学什么";
-        if ("工作方式".equals(dim)) return "他希望你怎么办事、要报告到什么程度";
-        if ("目标".equals(dim)) return "他想要什么、在做什么东西";
-        if ("环境".equals(dim)) return "他的设备、网络、在用的服务和工具";
-        if ("纠正".equals(dim)) return "他纠正过你的事（最重要）";
-        if ("安全".equals(dim)) return "他强调过的安全底线、不能碰的东西";
-        if ("重要".equals(dim)) return "重要的日子、重要的人、要替他办的事";
-        return "你替他记下的结论";
-    }
-
     public void showAssistantFilterMenu() {
         Button anchor = act.findViewById(R.id.memoryFilterDropdownButton);
-        final String[] items = {"📋 全部", "📌 只看置顶", "🗂 序", "📋 事", "⚖️ 判", "🪞 自述", "📦 已归档"};
-        String[] subs = {
-                "助手全部的长期记忆",
-                "只列出置顶的条目",
-                "偏好 / 惯例 / 规则 / 技能——长期成立、每次开工必读",
-                "做过的事与结果——需要时检索",
-                "关键判断与规则变更史——改规则前先查",
-                "它给自己写的私人笔记",
-                "很久没用、已被自动归档的记忆（可恢复）"};
+        final String[] items = com.linyuan.app.core.MemoryPanelText.assistantFilterItems();
+        String[] subs = com.linyuan.app.core.MemoryPanelText.assistantFilterSubs();
         int current = 0;
         if (AssistantMemory.STORE_ORDER.equals(memoryStoreFilter)) current = 2;
         else if (AssistantMemory.STORE_EPISODE.equals(memoryStoreFilter)) current = 3;
         else if (AssistantMemory.STORE_JUDGE.equals(memoryStoreFilter)) current = 4;
         else if (AssistantMemory.STORE_SELF.equals(memoryStoreFilter)) current = 5;
         else if (memoryPinnedOnly) current = 1;
-        host.showStyledListPicker(anchor, "助手记忆（筛选）", items, subs, current, which -> {
+        host.showStyledListPicker(anchor, com.linyuan.app.core.MemoryPanelText.assistantFilterTitle(),
+                items, subs, current, which -> {
             memoryAssistantView = true;
             if (which == 0) {
                 memoryPinnedOnly = false;
