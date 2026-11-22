@@ -4634,7 +4634,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                         .putString("chatModel", m)
                         .apply();
                 updateThinkLevelUi();
-                toast("已切换到：" + m);
+                toast(com.linyuan.app.core.ProviderChoiceText.switchedModel(m));
             }
         };
     }
@@ -4665,7 +4665,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         final List<AppDatabase.GmProvider> providers = db.listGmProviders();
         if (providers.isEmpty()) {
             TextView empty = new TextView(this);
-            empty.setText("还没有服务商。服务商 = 请求地址 + 一组模型，先在「设置 → 🏢 服务商（全局）」里添加。");
+            empty.setText(com.linyuan.app.core.ProviderChoiceText.emptyProviders());
             empty.setTextColor(col(R.color.muted));
             empty.setTextSize(12);
             empty.setLineSpacing(dp(2), 1f);
@@ -4726,7 +4726,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         row.setPadding(dp(14), dp(10), dp(14), dp(10));
 
         TextView t = new TextView(this);
-        t.setText("🏢 " + p.name + (current ? "（当前）" : ""));
+        t.setText(com.linyuan.app.core.ProviderChoiceText.providerRow(p.name, current));
         t.setTextColor(col(current ? R.color.accent : R.color.text));
         t.setTextSize(14);
         if (current) t.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -4768,9 +4768,9 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 .apply();
         updateThinkLevelUi();
         if (models.isEmpty()) {
-            toast("已切到服务商：" + p.name + "（它的模型列表是空的，去「服务商（全局）」里补上）");
+            toast(com.linyuan.app.core.ProviderChoiceText.appliedEmpty(p.name));
         } else {
-            toast("已切到服务商：" + p.name + " · " + next);
+            toast(com.linyuan.app.core.ProviderChoiceText.appliedWithModel(p.name, next));
         }
     }
 
@@ -4787,7 +4787,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 .apply();
         if (settingsThinkingSwitch != null) settingsThinkingSwitch.setChecked(settings.enableThinking);
         updateThinkLevelUi();
-        toast("思考：" + ReasoningNegotiator.levelName(thinkLevel) + "（已生效）");
+        toast(com.linyuan.app.core.ProviderChoiceText.thinkApplied(ReasoningNegotiator.levelName(thinkLevel)));
     }
 
     private void syncSingleChatThinking() {
