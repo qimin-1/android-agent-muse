@@ -8025,7 +8025,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     private void processVrSample(boolean enroll, File wavFile) {
         try {
             float[] emb = withTimeout(() -> voiceprint.embedding(wavFile), 20000L, "声纹分析超时");
-            if (emb == null) throw new Exception("声纹分析超时（模型可能仍在加载，请再试一次）");
+            if (emb == null) throw new Exception(com.linyuan.app.core.VoiceprintText.analyzeTimeoutMessage());
             wavFile.delete();
             if (enroll) {
                 recordVrEnrollment(emb);
@@ -8034,7 +8034,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             }
         } catch (Exception e) {
             wavFile.delete();
-            onVrDone(enroll, "声纹处理失败：" + e.getMessage());
+            onVrDone(enroll, com.linyuan.app.core.VoiceprintText.processingFailed(e.getMessage()));
         }
     }
 
@@ -8059,8 +8059,8 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         float sim = ref == null ? 0f : VoiceprintManager.cosine(emb, ref);
         boolean ok = sim >= settings.voiceprintThreshold;
         android.util.Log.i("VC_VOICEPRINT", "test sim=" + sim + " threshold=" + settings.voiceprintThreshold);
-        onVrDone(false, "匹配度 " + Math.round(sim * 100) + "% — "
-                + (ok ? "✅ 是主人的声音" : "❌ 不像主人（低于阈值 " + String.format("%.2f", settings.voiceprintThreshold) + "）"));
+        onVrDone(false, com.linyuan.app.core.VoiceprintText.matchResult(
+                Math.round(sim * 100), ok, settings.voiceprintThreshold));
     }
 
     /** 采集被拒：记日志并把原因写到状态栏。 */
@@ -8085,7 +8085,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
                     finalizeEnrollment();
                 } else {
-                    onVrDone(enroll, "听不到说话声，已自动取消（请靠近手机再说）");
+                    onVrDone(enroll, com.linyuan.app.core.VoiceprintText.noSpeech());
                 }
             }
         };
@@ -8093,7 +8093,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     }
 
     private void finalizeEnrollment() {
-        if (vrEnrollSamples.isEmpty()) { onVrDone(true, "没录到有效声音，请重新注册"); return; }
+        if (vrEnrollSamples.isEmpty()) { onVrDone(true, com.linyuan.app.core.VoiceprintText.noSamples()); return; }
         float[] mean = VoiceprintManager.average(vrEnrollSamples);
 
         float minSim = 1f;

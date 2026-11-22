@@ -34,6 +34,14 @@ public class VoiceprintTextStructureTest {
         assertFalse(src.contains("注册需录 3 句话"));
         assertFalse(src.contains("开始录音… 说一句话"));
         assertFalse(src.contains("注册质量良好"));
+        assertTrue(src.contains("VoiceprintText.analyzeTimeoutMessage()"));
+        assertTrue(src.contains("VoiceprintText.processingFailed(e.getMessage())"));
+        assertTrue(src.contains("VoiceprintText.matchResult("));
+        assertTrue(src.contains("VoiceprintText.noSpeech()"));
+        assertTrue(src.contains("VoiceprintText.noSamples()"));
+        assertFalse(src.contains("声纹分析超时（模型可能仍在加载"));
+        assertFalse(src.contains("声纹处理失败：\" + e.getMessage()"));
+        assertFalse(src.contains("\"匹配度 \" + Math.round(sim * 100)"));
     }
 
     @Test
@@ -47,6 +55,12 @@ public class VoiceprintTextStructureTest {
         assertTrue(src.contains("已注册 ✅（阈值 "));
         assertTrue(src.contains("注册需录 3 句话"));
         assertTrue(src.contains("注册质量良好"));
+        assertTrue(src.contains("public static String analyzeTimeoutMessage()"));
+        assertTrue(src.contains("public static String processingFailed(String message)"));
+        assertTrue(src.contains("public static String matchResult(int percent, boolean ok, "
+                + "double threshold)"));
+        assertTrue(src.contains("public static String noSpeech()"));
+        assertTrue(src.contains("public static String noSamples()"));
         assertFalse(src.contains("import android."));
     }
 }

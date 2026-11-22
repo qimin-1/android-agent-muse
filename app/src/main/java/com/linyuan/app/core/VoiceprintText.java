@@ -88,4 +88,27 @@ public final class VoiceprintText {
     public static String retry(String reason) {
         return reason + " 请再试一次";
     }
+
+    public static String analyzeTimeoutMessage() {
+        return "声纹分析超时（模型可能仍在加载，请再试一次）";
+    }
+
+    public static String processingFailed(String message) {
+        return "声纹处理失败：" + message;
+    }
+
+    public static String matchResult(int percent, boolean ok, double threshold) {
+        return "匹配度 " + percent + "% — "
+                + (ok ? "✅ 是主人的声音"
+                : "❌ 不像主人（低于阈值 "
+                        + String.format(java.util.Locale.getDefault(), "%.2f", threshold) + "）");
+    }
+
+    public static String noSpeech() {
+        return "听不到说话声，已自动取消（请靠近手机再说）";
+    }
+
+    public static String noSamples() {
+        return "没录到有效声音，请重新注册";
+    }
 }

@@ -74,11 +74,11 @@ public class MainActivityVadCallbackStructureTest {
         },
         {
             "float[] emb = withTimeout(() -> voiceprint.embedding(wavFile), 20000L, \"声纹分析超时\");",
-            "if (emb == null) throw new Exception(\"声纹分析超时（模型可能仍在加载，请再试一次）\");",
+            "if (emb == null) throw new Exception(com.linyuan.app.core.VoiceprintText.analyzeTimeoutMessage());",
             "wavFile.delete();",
             "recordVrEnrollment(emb);",
             "reportVrMatch(emb);",
-            "onVrDone(enroll, \"声纹处理失败：\" + e.getMessage());",
+            "onVrDone(enroll, com.linyuan.app.core.VoiceprintText.processingFailed(e.getMessage()));",
         },
         {
             "vrEnrollSamples.add(emb);",
@@ -94,7 +94,7 @@ public class MainActivityVadCallbackStructureTest {
             "float sim = ref == null ? 0f : VoiceprintManager.cosine(emb, ref);",
             "boolean ok = sim >= settings.voiceprintThreshold;",
             "android.util.Log.i(\"VC_VOICEPRINT\", \"test sim=\" + sim + \" threshold=\" + settings.voiceprintThreshold);",
-            "(ok ? \"✅ 是主人的声音\" : \"❌ 不像主人（低于阈值 \"",
+            "com.linyuan.app.core.VoiceprintText.matchResult(",
         },
         {
             "android.util.Log.i(\"VC_VOICEPRINT\", \"capture rejected: \" + reason);",
@@ -278,7 +278,7 @@ public class MainActivityVadCallbackStructureTest {
         int decode = indexOfFrom(b, "VoiceprintManager.decode(settings.voiceprintEmbedding)", 0);
         int cosine = indexOfFrom(b, "VoiceprintManager.cosine(emb, ref)", 0);
         int cmp = indexOfFrom(b, "sim >= settings.voiceprintThreshold", 0);
-        int report = indexOfFrom(b, "onVrDone(false, \"匹配度 ", 0);
+        int report = indexOfFrom(b, "onVrDone(false, com.linyuan.app.core.VoiceprintText.matchResult(", 0);
         assertTrue("先取已存声纹", decode >= 0);
         assertTrue("再算余弦", cosine > decode);
         assertTrue("和阈值比较是 >=（等于也算像）", cmp > cosine);

@@ -68,4 +68,42 @@ public class VoiceprintTextTest {
     public void retryKeepsNullAsText() {
         assertEquals("null 请再试一次", VoiceprintText.retry(null));
     }
+
+    @Test
+    public void analyzeTimeoutMessageIsExact() {
+        assertEquals("声纹分析超时（模型可能仍在加载，请再试一次）",
+                VoiceprintText.analyzeTimeoutMessage());
+    }
+
+    @Test
+    public void processingFailedKeepsMessage() {
+        assertEquals("声纹处理失败：boom", VoiceprintText.processingFailed("boom"));
+    }
+
+    @Test
+    public void processingFailedKeepsNullAsText() {
+        assertEquals("声纹处理失败：null", VoiceprintText.processingFailed(null));
+    }
+
+    @Test
+    public void matchResultOwner() {
+        assertEquals("匹配度 92% — ✅ 是主人的声音",
+                VoiceprintText.matchResult(92, true, 0.6));
+    }
+
+    @Test
+    public void matchResultStrangerKeepsThreshold() {
+        assertEquals("匹配度 41% — ❌ 不像主人（低于阈值 0.60）",
+                VoiceprintText.matchResult(41, false, 0.6));
+    }
+
+    @Test
+    public void noSpeechIsExact() {
+        assertEquals("听不到说话声，已自动取消（请靠近手机再说）", VoiceprintText.noSpeech());
+    }
+
+    @Test
+    public void noSamplesIsExact() {
+        assertEquals("没录到有效声音，请重新注册", VoiceprintText.noSamples());
+    }
 }
