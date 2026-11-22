@@ -50,6 +50,14 @@ public class GmRunLogStructureTest {
         assertTrue(src.contains("GmRunLog.failureNotifyFailed(ne.getMessage())"));
         assertTrue(src.contains("GmRunLog.feedbackNotifyFailed(ne.getMessage())"));
         assertTrue(src.contains("GmRunLog.endNotifyFailed(e.getMessage())"));
+        assertTrue(src.contains("GmRunLog.adminReadBasicInfoFailed(e.getMessage())"));
+        assertTrue(src.contains("GmRunLog.adminReadArchiveFailed(e.getMessage())"));
+        assertTrue(src.contains("GmRunLog.orderEvalFailed(e.getMessage())"));
+        assertTrue(src.contains("GmRunLog.repeatReviewFailed(e.getMessage())"));
+        assertTrue(src.contains("GmRunLog.takeoverEventFailed(e.getMessage())"));
+        assertTrue(src.contains("GmRunLog.failedRoleScanFailed(e.getMessage())"));
+        assertTrue(src.contains("GmRunLog.resumePointFailed(e.getMessage())"));
+        assertTrue(src.contains("GmRunLog.visionFailed(e.getMessage())"));
         assertFalse(src.contains("\"已申请唤醒锁（熄屏后讨论继续）\""));
         assertFalse(src.contains("\"申请唤醒锁失败: \""));
         assertFalse(src.contains("\"已释放唤醒锁\""));
@@ -74,6 +82,14 @@ public class GmRunLogStructureTest {
         assertFalse(src.contains("\"失败通知发送异常: \""));
         assertFalse(src.contains("\"反馈通知发送异常: \""));
         assertFalse(src.contains("\"讨论结束通知失败: \""));
+        assertFalse(src.contains("\"adminReadBasicInfo 读基础信息失败: \""));
+        assertFalse(src.contains("\"adminReadBasicInfo 读信息库失败: \""));
+        assertFalse(src.contains("\"管理员顺序评估失败: \""));
+        assertFalse(src.contains("\"管理员核验生成循环失败: \""));
+        assertFalse(src.contains("\"管理员接管失败事件出错: \""));
+        assertFalse(src.contains("\"判定失败角色异常: \""));
+        assertFalse(src.contains("\"推断续跑点失败: \""));
+        assertFalse(src.contains("\"群聊图片识别失败: \""));
     }
 
     @Test
@@ -105,6 +121,14 @@ public class GmRunLogStructureTest {
         assertTrue(src.contains("static String failureNotifyFailed(String msg)"));
         assertTrue(src.contains("static String feedbackNotifyFailed(String msg)"));
         assertTrue(src.contains("static String endNotifyFailed(String msg)"));
+        assertTrue(src.contains("static String adminReadBasicInfoFailed(String msg)"));
+        assertTrue(src.contains("static String adminReadArchiveFailed(String msg)"));
+        assertTrue(src.contains("static String orderEvalFailed(String msg)"));
+        assertTrue(src.contains("static String repeatReviewFailed(String msg)"));
+        assertTrue(src.contains("static String takeoverEventFailed(String msg)"));
+        assertTrue(src.contains("static String failedRoleScanFailed(String msg)"));
+        assertTrue(src.contains("static String resumePointFailed(String msg)"));
+        assertTrue(src.contains("static String visionFailed(String msg)"));
         assertTrue(src.contains("已申请唤醒锁（熄屏后讨论继续）"));
         assertTrue(src.contains("讨论池 active="));
         assertFalse(src.contains("import android."));

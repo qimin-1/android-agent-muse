@@ -91,6 +91,22 @@ public class GmRunLogTest {
     }
 
     @Test
+    public void adminSubsystemFailuresKeepPrefixes() {
+        assertEquals("adminReadBasicInfo 读基础信息失败: boom", GmRunLog.adminReadBasicInfoFailed("boom"));
+        assertEquals("adminReadBasicInfo 读信息库失败: boom", GmRunLog.adminReadArchiveFailed("boom"));
+        assertEquals("管理员顺序评估失败: boom", GmRunLog.orderEvalFailed("boom"));
+        assertEquals("管理员核验生成循环失败: boom", GmRunLog.repeatReviewFailed("boom"));
+        assertEquals("管理员接管失败事件出错: boom", GmRunLog.takeoverEventFailed("boom"));
+    }
+
+    @Test
+    public void resumeAndVisionFailures() {
+        assertEquals("判定失败角色异常: boom", GmRunLog.failedRoleScanFailed("boom"));
+        assertEquals("推断续跑点失败: boom", GmRunLog.resumePointFailed("boom"));
+        assertEquals("群聊图片识别失败: boom", GmRunLog.visionFailed("boom"));
+    }
+
+    @Test
     public void adminDecisionLogs() {
         assertEquals("管理员/用户已批准重试「架构师」，重新发起请求",
                 GmRunLog.adminApprovedRetry("架构师"));

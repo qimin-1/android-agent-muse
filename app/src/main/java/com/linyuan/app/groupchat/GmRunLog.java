@@ -110,4 +110,36 @@ final class GmRunLog {
    static String endNotifyFailed(String msg) {
       return "讨论结束通知失败: " + msg;
    }
+
+   static String adminReadBasicInfoFailed(String msg) {
+      return "adminReadBasicInfo 读基础信息失败: " + msg;
+   }
+
+   static String adminReadArchiveFailed(String msg) {
+      return "adminReadBasicInfo 读信息库失败: " + msg;
+   }
+
+   static String orderEvalFailed(String msg) {
+      return "管理员顺序评估失败: " + msg;
+   }
+
+   static String repeatReviewFailed(String msg) {
+      return "管理员核验生成循环失败: " + msg;
+   }
+
+   static String takeoverEventFailed(String msg) {
+      return "管理员接管失败事件出错: " + msg;
+   }
+
+   static String failedRoleScanFailed(String msg) {
+      return "判定失败角色异常: " + msg;
+   }
+
+   static String resumePointFailed(String msg) {
+      return "推断续跑点失败: " + msg;
+   }
+
+   static String visionFailed(String msg) {
+      return "群聊图片识别失败: " + msg;
+   }
 }

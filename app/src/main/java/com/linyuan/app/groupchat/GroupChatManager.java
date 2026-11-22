@@ -1439,7 +1439,7 @@ public class GroupChatManager {
                     injected.contains(b.id)));
          }
       } catch (Exception e) {
-         android.util.Log.w("VC_GM", "adminReadBasicInfo 读基础信息失败: " + e.getMessage());
+         android.util.Log.w("VC_GM", GmRunLog.adminReadBasicInfoFailed(e.getMessage()));
       }
       sb.append("],\"user_archive_demands\":[");
       try {
@@ -1453,7 +1453,7 @@ public class GroupChatManager {
             sb.append(GmAdminJson.demand(b.roomId, b.roomTitle, b.pairCount, b.answeredCount));
          }
       } catch (Exception e) {
-         android.util.Log.w("VC_GM", "adminReadBasicInfo 读信息库失败: " + e.getMessage());
+         android.util.Log.w("VC_GM", GmRunLog.adminReadArchiveFailed(e.getMessage()));
       }
       sb.append("],");
       sb.append(GmAdminJson.hintField());
@@ -1540,7 +1540,7 @@ public class GroupChatManager {
          try {
             this.runAdminOrderReview(roomId, round, orders);
          } catch (Exception e) {
-            android.util.Log.w("VC_GM", "管理员顺序评估失败: " + e.getMessage());
+            android.util.Log.w("VC_GM", GmRunLog.orderEvalFailed(e.getMessage()));
          } finally {
             this.endBgWork("discuss");
          }
@@ -1690,7 +1690,7 @@ public class GroupChatManager {
                  GmAdminFailureText.phantomReviewed(who, answer),
                  res != null ? res.reasoning : "", true, res != null ? res.toolLog : "");
       } catch (Exception e) {
-         android.util.Log.w("VC_GM", "管理员核验生成循环失败: " + e.getMessage());
+         android.util.Log.w("VC_GM", GmRunLog.repeatReviewFailed(e.getMessage()));
       }
       this.ui.post(() -> {
          this.refreshAdminButtonBadge();
@@ -1790,7 +1790,7 @@ public class GroupChatManager {
             if (this.currentRoomId == roomId && this.currentPage == 7) this.showAdminPage();
          });
       } catch (Exception e) {
-         android.util.Log.w("VC_GM", "管理员接管失败事件出错: " + e.getMessage());
+         android.util.Log.w("VC_GM", GmRunLog.takeoverEventFailed(e.getMessage()));
 
          try {
             this.db.insertGmAdminMessage(roomId, "assistant",
@@ -1987,7 +1987,7 @@ public class GroupChatManager {
          return GmResumeAnchor.pendingFailureRole(
                  this.db.listGmMessages(roomId, 200), this.db.listGmMembers(roomId));
       } catch (Exception e) {
-         android.util.Log.w("VC_GM", "判定失败角色异常: " + e.getMessage());
+         android.util.Log.w("VC_GM", GmRunLog.failedRoleScanFailed(e.getMessage()));
          return null;
       }
    }
@@ -2154,7 +2154,7 @@ public class GroupChatManager {
          long lastSpeaker = GmResumeAnchor.lastSpeakingMemberId(msgs);
          return lastSpeaker > 0L ? lastSpeaker : -1L;
       } catch (Exception e) {
-         android.util.Log.w("VC_GM", "推断续跑点失败: " + e.getMessage());
+         android.util.Log.w("VC_GM", GmRunLog.resumePointFailed(e.getMessage()));
          return -1L;
       }
    }
@@ -2217,7 +2217,7 @@ public class GroupChatManager {
             return AiClient.describeImage(this.settings,
                     b64, VisionUserPrompt.DESCRIBE_PROMPT);
          } catch (Exception e) {
-            android.util.Log.w("VC_IMG", "群聊图片识别失败: " + e.getMessage());
+            android.util.Log.w("VC_IMG", GmRunLog.visionFailed(e.getMessage()));
             return null;
          }
       });
