@@ -4061,7 +4061,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
                 ChatNotifier.notifyChatReply(getApplicationContext(), reply);
             } catch (Exception e) {
-                android.util.Log.w("VC_NOTIFY", "单聊提醒失败: " + e.getMessage());
+                android.util.Log.w("VC_NOTIFY", com.linyuan.app.core.IslandLogText.notifyFailed(e.getMessage()));
             }
         }
     }
@@ -4280,7 +4280,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             }
             if (sys.isAttached() && sys.island() != null) return sys.island();
         } catch (Throwable t) {
-            android.util.Log.w("VC_ISLAND", "系统岛不可用，回退应用内岛: " + t);
+            android.util.Log.w("VC_ISLAND", com.linyuan.app.core.IslandLogText.islandUnavailableFallback(t));
         }
         try {
             if (browserPanel == null) return null;
@@ -9157,7 +9157,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 }
             });
         } catch (Throwable t) {
-            android.util.Log.w("VC_ISLAND", "退后台开桌面常驻失败: " + t);
+            android.util.Log.w("VC_ISLAND", com.linyuan.app.core.IslandLogText.backgroundPinFailed(t));
         }
 
         try { if (mapPanel != null) mapPanel.onPause(); } catch (Throwable ignored) { }
@@ -9179,7 +9179,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 sys.exitStandby();
             }
         } catch (Throwable t) {
-            android.util.Log.w("VC_ISLAND", "通话岛开关失败: " + t);
+            android.util.Log.w("VC_ISLAND", com.linyuan.app.core.IslandLogText.callToggleFailed(t));
         }
     }
 
@@ -9216,7 +9216,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         try {
             SystemIslandService.get(this).setDesktopPersistent(false, null);
         } catch (Throwable t) {
-            android.util.Log.w("VC_ISLAND", "回前台关桌面常驻失败: " + t);
+            android.util.Log.w("VC_ISLAND", com.linyuan.app.core.IslandLogText.foregroundUnpinFailed(t));
         }
 
         buildOrRefreshPhoneAwarenessUi();
