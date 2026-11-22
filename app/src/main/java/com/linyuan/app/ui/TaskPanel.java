@@ -317,9 +317,9 @@ public class TaskPanel extends ContextWrapper {
             AutoReply.setEnabled(this, checked);
             if (checked) {
                 AutoReplyNotice.clearBlocked(this);
-                host.toast("已开启：在时段内收到微信消息会自动回复");
+                host.toast(com.linyuan.app.core.AutoReplyText.enabledToast());
             } else {
-                host.toast("已关闭自动回复");
+                host.toast(com.linyuan.app.core.AutoReplyText.disabledToast());
             }
             refreshAutoReplyPermHint(perm);
         });
@@ -329,11 +329,11 @@ public class TaskPanel extends ContextWrapper {
         if (tv == null) return;
         String s = AutoReply.lastEventText(this);
         if (s == null) {
-            tv.setText("还没有触发过。");
+            tv.setText(com.linyuan.app.core.AutoReplyText.neverTriggered());
             tv.setTextColor(host.col(R.color.faint));
             return;
         }
-        tv.setText("最近一次：" + s);
+        tv.setText(com.linyuan.app.core.AutoReplyText.lastTriggered(s));
 
         boolean blocked = s.contains("没动");
         tv.setTextColor(blocked ? host.col(R.color.danger) : host.col(R.color.accent));
@@ -344,15 +344,10 @@ public class TaskPanel extends ContextWrapper {
         boolean n = AutoReply.notifGranted(this);
         boolean a = AutoReply.accessibilityGranted(this);
         if (n && a) {
-            tv.setText("✔ 通知使用权、无障碍服务都已开启，可以正常工作。");
+            tv.setText(com.linyuan.app.core.AutoReplyText.permissionsReady());
             tv.setTextColor(host.col(R.color.accent));
         } else {
-            StringBuilder sb = new StringBuilder("⚠️ 还缺：");
-            if (!n) sb.append("通知使用权（门铃）");
-            if (!n && !a) sb.append("、");
-            if (!a) sb.append("无障碍服务（我的手和眼睛）");
-            sb.append("\n缺一个都不会生效。点这里去打开。");
-            tv.setText(sb.toString());
+            tv.setText(com.linyuan.app.core.AutoReplyText.missingPermissions(n, a));
             tv.setTextColor(host.col(R.color.danger));
             tv.setOnClickListener(v -> showAutoReplyPermissionPrompt());
         }
@@ -361,10 +356,10 @@ public class TaskPanel extends ContextWrapper {
     private void showAutoReplyPermissionPrompt() {
         String hint = AutoReply.missingPermissionHint(this);
         if (hint == null) {
-            host.toast("权限都齐了");
+            host.toast(com.linyuan.app.core.AutoReplyText.permissionsAllGood());
             return;
         }
-        host.showStyledConfirm("还不能开启自动回复", hint, "去打开", false, () -> {
+        host.showStyledConfirm(com.linyuan.app.core.AutoReplyText.cannotEnableTitle(), hint, "去打开", false, () -> {
 
             if (!AutoReply.notifGranted(this)) {
                 PhoneNotificationListener.openSettings(this);
@@ -379,9 +374,9 @@ public class TaskPanel extends ContextWrapper {
             Intent i = new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS);
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(i);
-            host.toast("请在列表里找到「lin渊无障碍控制」并打开");
+            host.toast(com.linyuan.app.core.AutoReplyText.accessibilityListHint());
         } catch (Throwable t) {
-            host.toast("请手动到 设置→无障碍 里打开「lin渊无障碍控制」");
+            host.toast(com.linyuan.app.core.AutoReplyText.accessibilitySettingsHint());
         }
     }
 
