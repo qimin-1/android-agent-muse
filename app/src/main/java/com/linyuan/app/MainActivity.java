@@ -3416,7 +3416,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     /** 开始播报：状态行提示并点亮波形。 */
     private void handleTtsStart() {
         runOnUiThread(() -> {
-            statusText.setText("正在播放回答");
+            statusText.setText(com.linyuan.app.core.TtsStatusText.playing());
             if (waveform != null) waveform.setActive(true);
         });
     }
@@ -3432,13 +3432,13 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 if (path != null) {
                     db.updateAudioPath(messageId, path);
                     renderAllMessages();
-                    statusText.setText("回答已保存，可随时播放");
+                    statusText.setText(com.linyuan.app.core.TtsStatusText.saveDone());
                 }
             } else if (com.linyuan.app.core.TtsUtterance.isReplay(utteranceId)) {
                 playback().markIdle();
-                statusText.setText("回放完成");
+                statusText.setText(com.linyuan.app.core.TtsStatusText.replayDone());
             } else {
-                statusText.setText("回答完成");
+                statusText.setText(com.linyuan.app.core.TtsStatusText.answerDone());
             }
             maybeAutoContinue();
         });
@@ -3450,9 +3450,9 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             if (waveform != null) waveform.setActive(false);
             if (com.linyuan.app.core.TtsUtterance.isSave(utteranceId)) {
                 pendingAudio.remove(com.linyuan.app.core.TtsUtterance.messageId(utteranceId));
-                statusText.setText("语音保存失败，仍可重播文字");
+                statusText.setText(com.linyuan.app.core.TtsStatusText.error(true));
             } else {
-                statusText.setText("语音播放失败");
+                statusText.setText(com.linyuan.app.core.TtsStatusText.error(false));
             }
         });
     }

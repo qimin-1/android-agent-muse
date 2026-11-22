@@ -173,7 +173,7 @@ public class MainActivityTtsInitStructureTest {
     @Test
     public void startShowsPlayingAndLightsWaveform() {
         String b = bodyText(SIG_START);
-        assertTrue(b.contains("statusText.setText(\"正在播放回答\");"));
+        assertTrue(b.contains("statusText.setText(com.linyuan.app.core.TtsStatusText.playing());"));
         assertTrue(b.contains("if (waveform != null) waveform.setActive(true);"));
     }
 
@@ -187,11 +187,11 @@ public class MainActivityTtsInitStructureTest {
         assertTrue(b.contains("String path = pendingAudio.remove(messageId);"));
         assertTrue(b.contains("db.updateAudioPath(messageId, path);"));
         assertTrue(b.contains("renderAllMessages();"));
-        assertTrue(b.contains("statusText.setText(\"回答已保存，可随时播放\");"));
+        assertTrue(b.contains("statusText.setText(com.linyuan.app.core.TtsStatusText.saveDone());"));
         assertTrue(b.contains("TtsUtterance.isReplay(utteranceId)"));
         assertTrue(b.contains("playback().markIdle();"));
-        assertTrue(b.contains("statusText.setText(\"回放完成\");"));
-        assertTrue(b.contains("statusText.setText(\"回答完成\");"));
+        assertTrue(b.contains("statusText.setText(com.linyuan.app.core.TtsStatusText.replayDone());"));
+        assertTrue(b.contains("statusText.setText(com.linyuan.app.core.TtsStatusText.answerDone());"));
         assertTrue(b.contains("maybeAutoContinue();"));
     }
 
@@ -200,8 +200,8 @@ public class MainActivityTtsInitStructureTest {
         String b = bodyText(SIG_ERROR);
         assertTrue(b.contains("if (waveform != null) waveform.setActive(false);"));
         assertTrue(b.contains("pendingAudio.remove(com.linyuan.app.core.TtsUtterance.messageId(utteranceId));"));
-        assertTrue(b.contains("statusText.setText(\"语音保存失败，仍可重播文字\");"));
-        assertTrue(b.contains("statusText.setText(\"语音播放失败\");"));
+        assertTrue(b.contains("statusText.setText(com.linyuan.app.core.TtsStatusText.error(true));"));
+        assertTrue(b.contains("statusText.setText(com.linyuan.app.core.TtsStatusText.error(false));"));
     }
 
     @Test
