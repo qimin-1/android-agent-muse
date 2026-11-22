@@ -2012,7 +2012,7 @@ public class GroupChatManager {
 
          List<AppDatabase.GmMember> members = this.db.listGmMembers(roomId);
          if (members.isEmpty()) {
-            this.showToast("先添加成员（点右上角「\ud83d\udc65 成员」）");
+            this.showToast(GmUserNotices.noMembers());
             return;
          }
          this.db.setGmRoomStarted(roomId, true);
@@ -2361,7 +2361,7 @@ public class GroupChatManager {
       if (this.currentRoomId <= 0L) {
          return false;
       } else if (this.isRoomRunning(this.currentRoomId)) {
-         this.showToast("这个群正在讨论中…可先暂停");
+         this.showToast(GmUserNotices.roomBusy());
          return false;
       } else {
          AppDatabase.GmRoom room = this.db.getGmRoom(this.currentRoomId);
@@ -2370,22 +2370,22 @@ public class GroupChatManager {
          } else {
             List<AppDatabase.GmMember> members = this.db.listGmMembers(this.currentRoomId);
             if (members.isEmpty()) {
-               this.showToast("先添加成员（点右上角「\ud83d\udc65 成员」）");
+               this.showToast(GmUserNotices.noMembers());
                return false;
             }
 
             final String textToStore = text.contains("@@IMG:") ? this.describeGroupImages(text) : text;
             final int visionFailed = this.lastImageVisionFailed;
-            if (visionFailed > 0) {
+            if (GmUserNotices.shouldWarnVision(visionFailed)) {
 
-               this.showToast("有 " + visionFailed + " 张图片没识别成功，可以点聊天区的「重新识别」再试");
+               this.showToast(GmUserNotices.visionFailed(visionFailed));
             }
 
             if (!room.started) {
 
                this.db.insertGmMessage(this.currentRoomId, 0L, "我", "\ud83d\ude4b", textToStore, false, "chat", 0);
                this.renderChat();
-               this.showToast("已记下你的需求。点下面「▶ 讨论」开启，他们就会开始讨论");
+               this.showToast(GmUserNotices.requirementsRecorded());
                return true;
             } else {
                this.db.insertGmMessage(this.currentRoomId, 0L, "我", "\ud83d\ude4b", textToStore, false, "chat", 0);
