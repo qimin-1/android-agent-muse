@@ -8260,7 +8260,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         int privateCount = 0, groupCount = 0;
         for (AppDatabase.MessageItem m : msgs) {
             String role = "user".equals(m.role) ? "我" : "AI";
-            String content = stripInternalMarkers(m.content);
+            String content = com.linyuan.app.core.PersonaDialogueText.stripInternalMarkers(m.content);
             if (content.isEmpty()) continue;
             sb.append("[").append(role).append("] ").append(content).append("\n");
             privateCount++;
@@ -8274,13 +8274,9 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 groupCount++;
             }
         }
-        if (privateCount + groupCount < 5) return null;
+        if (!com.linyuan.app.core.PersonaDialogueText.hasEnough(privateCount, groupCount)) return null;
 
-        String dialogue = sb.toString();
-        final int MAX_CHARS = 120000;
-        if (dialogue.length() > MAX_CHARS) {
-            dialogue = "（较早的对话已省略）\n" + dialogue.substring(dialogue.length() - MAX_CHARS);
-        }
+        String dialogue = com.linyuan.app.core.PersonaDialogueText.cap(sb.toString());
         return new PersonaDialogue(dialogue, privateCount, groupCount);
     }
 
@@ -8301,14 +8297,6 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         personaDistilling = false;
         final String err = e.getMessage();
         runOnUiThread(() -> { if (manual) toast("蒸馏失败：" + err); });
-    }
-
-    private String stripInternalMarkers(String content) {
-        if (content == null) return "";
-        String c = content;
-        int i = c.indexOf("@@");
-        if (i >= 0) c = c.substring(0, i);
-        return c.trim();
     }
 
     private void syncSelfPersonaToGroup() {

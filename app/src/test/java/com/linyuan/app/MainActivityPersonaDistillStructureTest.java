@@ -198,11 +198,12 @@ public class MainActivityPersonaDistillStructureTest {
         String b = bodyText("buildPersonaDialogue");
         assertTrue(b.contains("db.listRecentMessages(300)"));
         assertTrue(b.contains("db.listRecentGmMessages(300)"));
-        assertTrue(b.contains("stripInternalMarkers(m.content)"));
+        assertTrue(b.contains("PersonaDialogueText.stripInternalMarkers(m.content)"));
         assertTrue(b.contains("=== 群聊记录（多人讨论）==="));
-        assertTrue(b.contains("if (privateCount + groupCount < 5) return null;"));
-        assertTrue(b.contains("final int MAX_CHARS = 120000;"));
-        assertTrue(b.contains("（较早的对话已省略）"));
+        assertTrue(b.contains("PersonaDialogueText.hasEnough(privateCount, groupCount)"));
+        assertTrue(b.contains("PersonaDialogueText.cap(sb.toString())"));
+        assertFalse(b.contains("MAX_CHARS = 120000"));
+        assertFalse(b.contains("（较早的对话已省略）"));
         assertTrue(b.contains("return new PersonaDialogue(dialogue, privateCount, groupCount);"));
     }
 
