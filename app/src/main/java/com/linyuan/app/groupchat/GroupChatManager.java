@@ -1013,7 +1013,7 @@ public class GroupChatManager {
             return;
          }
 
-         this.confirmButton.setText("定稿 " + cf + "/" + a);
+         this.confirmButton.setText(GmConfirmText.button(cf, a));
          this.confirmButton.setTextColor(this.col(color.accent));
          this.confirmButton.setTypeface(null, cf >= a ? 1 : 0);
          this.confirmButton.setVisibility(0);
@@ -1035,17 +1035,16 @@ public class GroupChatManager {
       for (AppDatabase.GmMember m : members) {
          if (!m.active || c.notConfirmed.indexOf(m.name) < 0) continue;
          waiting++;
-         labels.add("\u23f3 " + m.name + "（还没确认）");
+         labels.add(GmConfirmText.pending(m.name));
          seqs.add(this.lastSeqOf(roomId, m.id));
       }
       for (AppDatabase.GmMember m : members) {
          if (!m.active || c.notConfirmed.indexOf(m.name) >= 0) continue;
-         labels.add("\u2705 " + m.name + "（已确认）");
+         labels.add(GmConfirmText.confirmed(m.name));
          seqs.add(this.lastSeqOf(roomId, m.id));
       }
 
-      String title = "定稿 " + c.confirmed + "/" + c.active
-              + (waiting == 0 ? "（全员已确认，讨论可以结束）" : "（还差 " + waiting + " 人）");
+      String title = GmConfirmText.title(c.confirmed, c.active, waiting);
       this.showActionSheet(title, labels.toArray(new String[0]), (w) -> {
          if (w >= 0 && w < seqs.size() && seqs.get(w) > 0) this.jumpToMessageSeq(seqs.get(w));
       });
