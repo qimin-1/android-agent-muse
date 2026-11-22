@@ -507,9 +507,9 @@ public class AiClient {
 
     private static String toolErrorJson(String message) {
         try {
-            return new JSONObject().put("error", message == null ? "未知错误" : message).toString();
+            return new JSONObject().put("error", message == null ? ToolErrorText.unknown() : message).toString();
         } catch (Exception e) {
-            return "{\"error\":\"工具执行失败\"}";
+            return ToolErrorText.executionFailedJson();
         }
     }
 
@@ -529,13 +529,12 @@ public class AiClient {
 
     private static String argsBrokenJson(JSONObject args) {
         String raw = args == null ? "" : args.optString(ARGS_BROKEN_KEY, "");
-        if (raw.length() > 500) raw = raw.substring(0, 500) + "…（已截断）";
+        if (raw.length() > 500) raw = raw.substring(0, 500) + ToolErrorText.truncatedSuffix();
         try {
             return new JSONObject().put("error",
-                    "工具参数不是合法 JSON，这次调用**没有执行**。请用完整合法的 JSON 重新发起调用。"
-                            + "收到的原始参数分片：" + raw).toString();
+                    ToolErrorText.badJsonExplanation(raw)).toString();
         } catch (Exception e) {
-            return "{\"error\":\"工具参数不是合法 JSON，这次调用没有执行，请重新发起\"}";
+            return ToolErrorText.badJsonJson();
         }
     }
 
