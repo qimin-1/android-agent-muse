@@ -33,7 +33,7 @@ Windows 中文路径下 `verify.sh` 会自动加 `-PasciiBuildDir`，避免 Grad
   ```bash
   ./gradlew :app:jacocoTestReport -PnoAmap
   ```
-  报告在 `app/build/reports/jacoco/jacocoTestReport/html/index.html`（中文路径下测试请加 `-PasciiBuildDir`，报告会落到 `~/.gradle/linyuan-ascii-build/app/reports/...`）。
+  报告在 `app/build/reports/jacoco/jacocoTestReport/html/index.html`（中文路径下测试请加 `-PasciiBuildDir`，报告会落到 `~/.gradle/linyuan-ascii-build-<hash>/app/reports/...`）。
 
 ## GitHub Actions
 
