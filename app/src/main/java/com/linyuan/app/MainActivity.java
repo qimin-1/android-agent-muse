@@ -1777,24 +1777,24 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             memoryScanBtn.setOnClickListener(v -> {
                 final java.util.List<Long> convs = db.conversationsWithUnprocessed();
                 if (convs.isEmpty()) {
-                    if (memoryScanStatus != null) memoryScanStatus.setText("没有待整理的对话（全部都已处理）");
-                    toast("没有待整理的对话");
+                    if (memoryScanStatus != null) memoryScanStatus.setText(com.linyuan.app.core.MemoryScanText.emptyStatus());
+                    toast(com.linyuan.app.core.MemoryScanText.emptyToast());
                     return;
                 }
                 memoryScanBtn.setEnabled(false);
                 if (memoryScanStatus != null) {
-                    memoryScanStatus.setText("开始扫描 " + convs.size() + " 个对话（按顺序逐个处理）…");
+                    memoryScanStatus.setText(com.linyuan.app.core.MemoryScanText.startStatus(convs.size()));
                 }
                 if (memoryLastErrorView != null) memoryLastErrorView.setVisibility(View.GONE);
-                toast("已开始扫描 " + convs.size() + " 个对话，按顺序来，请稍等");
+                toast(com.linyuan.app.core.MemoryScanText.startToast(convs.size()));
                 MemoryConsolidator.get(this, db).scanAllHistory(settings, () -> {
                     memoryScanBtn.setEnabled(true);
                     String err = MemoryConsolidator.lastErrorText();
                     if (memoryScanStatus != null) {
-                        memoryScanStatus.setText(err.isEmpty() ? "扫描完成（全部已整理）" : "扫描完成，但有条目失败（原因见下）");
+                        memoryScanStatus.setText(com.linyuan.app.core.MemoryScanText.doneStatus(!err.isEmpty()));
                     }
                     showMemoryLastError();
-                    toast(err.isEmpty() ? "历史对话扫描完成" : "扫描完成，但有整理失败——原因已显示在按钮下面");
+                    toast(com.linyuan.app.core.MemoryScanText.doneToast(!err.isEmpty()));
                 });
             });
         }
@@ -1828,8 +1828,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         String when = at > 0
                 ? new SimpleDateFormat("MM-dd HH:mm", java.util.Locale.CHINA).format(new java.util.Date(at))
                 : "";
-        v.setText("上次整理失败（" + when + "）：" + err
-                + "\n—— 修好上面的「记忆整理模型」后，点上面的按钮重新扫描。");
+        v.setText(com.linyuan.app.core.MemoryScanText.lastError(when, err));
         v.setVisibility(View.VISIBLE);
     }
 

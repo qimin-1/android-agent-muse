@@ -28,7 +28,7 @@ sdk.dir=C\:\\path\\to\\Android\\Sdk
 ```bash
 # 默认：没有高德 jar 时自动使用 noAmap 桩
 ./gradlew :app:assembleDebug
-./gradlew :app:testDebugUnitTest     # 2,684 个 JVM 单测
+./gradlew :app:testDebugUnitTest     # 2,696 个 JVM 单测
 ./gradlew :app:lintDebug             # Android Lint（冻结基线见 app/lint-baseline.xml）
 ./gradlew :app:checkstyleGate        # Checkstyle（冻结基线见 config/checkstyle/baseline.txt）
 ./gradlew :app:coverageGate          # JVM 单测覆盖率下限（当前 10% 行 / 11% 分支）
@@ -92,7 +92,7 @@ adb install -r /tmp/app-x86-aligned.apk
 
 每个 PR 至少：
 
-- [ ] `bash scripts/verify.sh` 通过（Lint + Checkstyle 基线 + 覆盖率下限 + 构建 + 2,684 个 JVM 单测）。
+- [ ] `bash scripts/verify.sh` 通过（Lint + Checkstyle 基线 + 覆盖率下限 + 构建 + 2,696 个 JVM 单测）。
 - [ ] `:app:assembleDebugAndroidTest` 通过；有 ARM 真机时跑 `:app:connectedDebugAndroidTest` 并写明结果（x86_64 模拟器装不了本包，见 §3）。
 - [ ] `bash scripts/check-repo.sh` 通过（含脱敏检查：私有域名 / API 凭据 / 内网 IP / 本机绝对路径 / 对话记录）。
 - [ ] 受影响路径在真机上冒烟（写明机型、Android 版本、操作步骤）；UI/系统集成改动没跑真机要说明。

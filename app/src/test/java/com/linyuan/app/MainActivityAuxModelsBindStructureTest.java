@@ -172,10 +172,10 @@ public class MainActivityAuxModelsBindStructureTest {
         String b = bodyText(SIG_SCAN);
         assertTrue(b.contains("final java.util.List<Long> convs = db.conversationsWithUnprocessed();"));
         assertTrue(b.contains("if (convs.isEmpty()) {"));
-        assertTrue(b.contains("memoryScanStatus.setText(\"没有待整理的对话（全部都已处理）\");"));
-        assertTrue(b.contains("toast(\"没有待整理的对话\");"));
+        assertTrue(b.contains("memoryScanStatus.setText(com.linyuan.app.core.MemoryScanText.emptyStatus());"));
+        assertTrue(b.contains("toast(com.linyuan.app.core.MemoryScanText.emptyToast());"));
         assertTrue(b.contains("memoryScanBtn.setEnabled(false);"));
-        assertTrue(b.contains("memoryScanStatus.setText(\"开始扫描 \" + convs.size() + \" 个对话（按顺序逐个处理）…\");"));
+        assertTrue(b.contains("memoryScanStatus.setText(com.linyuan.app.core.MemoryScanText.startStatus(convs.size()));"));
         assertTrue(b.contains("memoryLastErrorView.setVisibility(View.GONE);"));
         assertTrue(b.contains("MemoryConsolidator.get(this, db).scanAllHistory(settings, () -> {"));
         assertTrue(b.contains("memoryScanBtn.setEnabled(true);"));
