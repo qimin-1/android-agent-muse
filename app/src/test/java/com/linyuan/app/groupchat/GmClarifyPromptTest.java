@@ -40,4 +40,17 @@ public class GmClarifyPromptTest {
               GmClarifyPrompt.user("要不要缓存？", "缓存是什么"));
       assertEquals("你的原问题：\n用户的追问：解释一下", GmClarifyPrompt.user(null, "解释一下"));
    }
+
+   @Test
+   public void emptyReplyAndChatLabelsAreExact() {
+      assertEquals("（没返回内容）", GmClarifyPrompt.emptyReply());
+      assertEquals("【我的反问】缓存是什么", GmClarifyPrompt.mine("缓存是什么"));
+      assertEquals("【我的反问】", GmClarifyPrompt.mine(""));
+   }
+
+   @Test
+   public void responseLabelTrimsTheReply() {
+      assertEquals("【回应反问】缓存就是…", GmClarifyPrompt.response("  缓存就是…  "));
+      assertEquals("【回应反问】", GmClarifyPrompt.response("   "));
+   }
 }

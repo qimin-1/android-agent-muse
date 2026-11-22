@@ -3562,13 +3562,13 @@ public class GroupChatManager {
             b.put("max_tokens", 110000);
             b.put("enable_thinking", false);
             String reply = AiClient.simpleChat(base, key, b.toString());
-            if (reply == null || reply.trim().isEmpty()) reply = "（没返回内容）";
+            if (reply == null || reply.trim().isEmpty()) reply = GmClarifyPrompt.emptyReply();
 
-            this.db.insertGmMessage(roomId, 0L, "我", "\ud83d\ude4b", "【我的反问】" + ask, false, "chat", 0);
+            this.db.insertGmMessage(roomId, 0L, "我", "\ud83d\ude4b", GmClarifyPrompt.mine(ask), false, "chat", 0);
             long gmId = gm != null ? gm.id : 0L;
             String av = gm != null && gm.avatar != null ? gm.avatar : "\ud83e\udd16";
             this.db.insertGmMessage(roomId, gmId, GmShellText.memberName(asker), av,
-                    "【回应反问】" + reply.trim(), false, "chat", 0);
+                    GmClarifyPrompt.response(reply), false, "chat", 0);
             final String rp = reply.trim();
             this.ui.post(() -> {
                this.renderChat();

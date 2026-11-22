@@ -36,4 +36,16 @@ final class GmClarifyPrompt {
    static String user(String question, String ask) {
       return "你的原问题：" + (question == null ? "" : question) + "\n用户的追问：" + ask;
    }
+
+   static String emptyReply() {
+      return "（没返回内容）";
+   }
+
+   static String mine(String ask) {
+      return "【我的反问】" + ask;
+   }
+
+   static String response(String reply) {
+      return "【回应反问】" + reply.trim();
+   }
 }
