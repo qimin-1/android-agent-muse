@@ -11,6 +11,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.linyuan.app.R;
+import com.linyuan.app.core.CommonLabels;
 
 /** 系统提示词的整屏编辑弹窗：进来带当前文本，保存时回调新文本。 */
 public final class SystemPromptEditorDialog {
@@ -130,7 +131,7 @@ public final class SystemPromptEditorDialog {
 
     private static Button addCancelButton(LinearLayout btnRow, Host host, Activity act) {
         Button cancelBtn = new Button(act);
-        cancelBtn.setText("取消");
+        cancelBtn.setText(CommonLabels.cancel());
         cancelBtn.setTextColor(host.col(R.color.muted));
         cancelBtn.setTextSize(14);
         cancelBtn.setAllCaps(false);

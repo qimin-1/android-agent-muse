@@ -16,6 +16,7 @@ import android.widget.TextView;
 
 import com.linyuan.app.R;
 
+import com.linyuan.app.core.CommonLabels;
 import java.util.function.IntConsumer;
 
 /** 全局通用的两张弹窗：确认框（可危险操作）与单选列表（服务商/模型等都在用）。 */
@@ -102,7 +103,7 @@ public final class StyledDialogs {
         btnRow.setLayoutParams(btnRowLp);
 
         Button cancelBtn = new Button(act);
-        cancelBtn.setText("取消");
+        cancelBtn.setText(CommonLabels.cancel());
         cancelBtn.setTextColor(host.col(R.color.muted));
         cancelBtn.setTextSize(13);
         cancelBtn.setAllCaps(false);
@@ -225,7 +226,7 @@ public final class StyledDialogs {
 
     private static void addPickerFooter(Host host, LinearLayout card, final Dialog dlg) {
         Activity act = host.activity();
-        Button cancel = host.smallButton("取消");
+        Button cancel = host.smallButton(CommonLabels.cancel());
         LinearLayout btnRow = new LinearLayout(act);
         btnRow.setGravity(Gravity.END);
         LinearLayout.LayoutParams brLp = new LinearLayout.LayoutParams(

@@ -16,6 +16,7 @@ import android.widget.TextView;
 
 import com.linyuan.app.R;
 import com.linyuan.app.assistant.AssistTimer;
+import com.linyuan.app.core.CommonLabels;
 import com.linyuan.app.data.AssistTimerStore;
 
 import java.util.ArrayList;
@@ -670,7 +671,7 @@ public class TimerSheet {
         blp.setMargins(0, ui.dp(12), 0, 0);
         btnRow.setLayoutParams(blp);
 
-        TextView cancel = mkSheetBtn("取消");
+        TextView cancel = mkSheetBtn(CommonLabels.cancel());
         cancel.setTextColor(ui.col(R.color.muted));
         cancel.setBackgroundResource(R.drawable.btn_ghost);
         cancel.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -860,12 +861,12 @@ public class TimerSheet {
         brlp.setMargins(0, ui.dp(12), 0, 0);
         btnRow.setLayoutParams(brlp);
 
-        TextView cancel = mkSheetBtn("取消");
+        TextView cancel = mkSheetBtn(CommonLabels.cancel());
         cancel.setTextColor(ui.col(R.color.muted));
         cancel.setBackgroundResource(R.drawable.btn_ghost);
         cancel.setOnClickListener(v -> d.dismiss());
 
-        TextView ok = mkSheetBtn("确定");
+        TextView ok = mkSheetBtn(CommonLabels.confirm());
         ok.setTextColor(ui.col(R.color.onAccent));
         ok.setTypeface(null, Typeface.BOLD);
         ok.setBackgroundResource(R.drawable.btn_primary);
@@ -1028,13 +1029,13 @@ public class TimerSheet {
         rlp.setMargins(0, ui.dp(14), 0, 0);
         row.setLayoutParams(rlp);
 
-        TextView cancel = mkSheetBtn("取消");
+        TextView cancel = mkSheetBtn(CommonLabels.cancel());
         cancel.setTextColor(ui.col(R.color.muted));
         cancel.setBackgroundResource(R.drawable.btn_ghost);
         cancel.setOnClickListener(v -> d.dismiss());
         row.addView(cancel);
 
-        TextView ok = mkSheetBtn("确定");
+        TextView ok = mkSheetBtn(CommonLabels.confirm());
         ok.setTextColor(ui.col(R.color.onAccent));
         ok.setTypeface(null, Typeface.BOLD);
         ok.setBackgroundResource(R.drawable.btn_primary);

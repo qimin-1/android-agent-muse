@@ -17,6 +17,7 @@ import android.widget.TextView;
 
 import com.linyuan.app.R;
 
+import com.linyuan.app.core.CommonLabels;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
@@ -121,7 +122,7 @@ public final class AsstDialogs {
     }
 
     private static void addResendCancel(Ui ui, LinearLayout row, final Dialog d) {
-        TextView cancel = ui.mkSheetBtn("取消");
+        TextView cancel = ui.mkSheetBtn(CommonLabels.cancel());
         cancel.setTextColor(ui.col(R.color.muted));
         cancel.setBackgroundResource(R.drawable.btn_ghost);
         cancel.setOnClickListener(v -> d.dismiss());
@@ -234,7 +235,7 @@ public final class AsstDialogs {
     }
 
     private static void addNoteCancel(Ui ui, LinearLayout row, final Dialog d) {
-        TextView cancel = ui.mkSheetBtn("取消");
+        TextView cancel = ui.mkSheetBtn(CommonLabels.cancel());
         cancel.setTextColor(ui.col(R.color.muted));
         cancel.setBackgroundResource(R.drawable.btn_ghost);
         cancel.setOnClickListener(v -> d.dismiss());

@@ -16,6 +16,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.linyuan.app.R;
+import com.linyuan.app.core.CommonLabels;
 import com.linyuan.app.data.AppDatabase;
 
 /** 网页标签的长按操作（改名/删除）与改名弹窗。 */
@@ -269,7 +270,7 @@ public final class WebLinkDialogs {
         btnRowLp.setMargins(0, host.dp(18), 0, 0);
         btnRow.setLayoutParams(btnRowLp);
 
-        Button cancelBtn = host.ghostBtn("取消");
+        Button cancelBtn = host.ghostBtn(CommonLabels.cancel());
         Button saveBtn = host.primaryBtn("保存", host.col(R.color.onAccent));
         btnRow.addView(cancelBtn);
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(

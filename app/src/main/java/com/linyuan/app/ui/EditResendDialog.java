@@ -13,6 +13,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.linyuan.app.R;
+import com.linyuan.app.core.CommonLabels;
 import com.linyuan.app.core.EditableMessageText;
 
 /** 点用户气泡后的「✏️ 编辑并重新发送」弹窗。 */
@@ -122,7 +123,7 @@ public final class EditResendDialog {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         rlp.topMargin = host.dp(14);
         row.setLayoutParams(rlp);
-        Button cancel = host.ghostBtn("取消");
+        Button cancel = host.ghostBtn(CommonLabels.cancel());
         Button send = host.primaryBtn("重新发送", host.col(R.color.onAccent));
         row.addView(cancel);
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(

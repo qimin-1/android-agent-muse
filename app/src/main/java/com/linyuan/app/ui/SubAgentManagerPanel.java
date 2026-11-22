@@ -21,6 +21,7 @@ import android.widget.TextView;
 
 import com.linyuan.app.R;
 import com.linyuan.app.ai.ReasoningNegotiator;
+import com.linyuan.app.core.CommonLabels;
 import com.linyuan.app.data.SubAgentStore;
 
 import java.util.ArrayList;
@@ -661,7 +662,7 @@ public class SubAgentManagerPanel {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         rlp.setMargins(host.dp(16), host.dp(10), host.dp(16), host.dp(10));
         row.setLayoutParams(rlp);
-        TextView cancel = mkSheetBtn("取消");
+        TextView cancel = mkSheetBtn(CommonLabels.cancel());
         cancel.setOnClickListener(v -> d.dismiss());
         row.addView(cancel);
         row.addView(new View(act), new LinearLayout.LayoutParams(0, 1, 1f));
@@ -786,7 +787,7 @@ public class SubAgentManagerPanel {
                                   final Runnable onDone) {
         LinearLayout row = new LinearLayout(act);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        TextView cancel = mkSheetBtn("取消");
+        TextView cancel = mkSheetBtn(CommonLabels.cancel());
         cancel.setOnClickListener(v -> fd.dismiss());
         row.addView(cancel);
         row.addView(new View(act), new LinearLayout.LayoutParams(0, 1, 1f));

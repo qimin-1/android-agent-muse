@@ -61,7 +61,7 @@ final class GmShellText {
    }
 
    static String cancelLabel() {
-      return "取消";
+      return com.linyuan.app.core.CommonLabels.cancel();
    }
 
    static String deleteLabel() {

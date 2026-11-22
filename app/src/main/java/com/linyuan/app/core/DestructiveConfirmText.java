@@ -47,7 +47,7 @@ public final class DestructiveConfirmText {
     }
 
     public static String cancelButton() {
-        return "取消";
+        return CommonLabels.cancel();
     }
 
     public static String deleteRoomTitle() {

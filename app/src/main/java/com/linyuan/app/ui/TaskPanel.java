@@ -16,6 +16,7 @@ import android.widget.TextView;
 import com.linyuan.app.PhoneNotificationListener;
 import com.linyuan.app.R;
 import com.linyuan.app.ai.ReasoningNegotiator;
+import com.linyuan.app.core.CommonLabels;
 import com.linyuan.app.core.TaskScheduler;
 import com.linyuan.app.data.AppDatabase;
 import com.linyuan.app.groupchat.AutoReply;
@@ -684,7 +685,7 @@ public class TaskPanel extends ContextWrapper {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         rlp.setMargins(0, host.dp(14), 0, 0);
         row.setLayoutParams(rlp);
-        Button cancel = host.ghostBtn("取消");
+        Button cancel = host.ghostBtn(CommonLabels.cancel());
         Button okBtn = host.primaryBtn(isNew ? "创建" : "保存", host.col(R.color.onAccent));
         row.addView(cancel);
         LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(
@@ -1085,7 +1086,7 @@ public class TaskPanel extends ContextWrapper {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         rlp.setMargins(0, host.dp(14), 0, 0);
         row.setLayoutParams(rlp);
-        Button cancel = host.ghostBtn("取消");
+        Button cancel = host.ghostBtn(CommonLabels.cancel());
         Button ok = host.primaryBtn(isNew ? "创建" : "保存", host.col(R.color.onAccent));
         row.addView(cancel);
         LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(

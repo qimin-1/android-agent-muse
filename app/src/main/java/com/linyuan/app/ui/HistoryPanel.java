@@ -12,6 +12,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.linyuan.app.R;
+import com.linyuan.app.core.CommonLabels;
 import com.linyuan.app.data.AppDatabase;
 import com.linyuan.app.data.MemoryConsolidator;
 
@@ -379,7 +380,7 @@ public class HistoryPanel {
 
     private Button addCancelButton(LinearLayout btnRow) {
         Button cancelBtn = new Button(act);
-        cancelBtn.setText("取消");
+        cancelBtn.setText(CommonLabels.cancel());
         cancelBtn.setTextColor(host.col(R.color.muted));
         cancelBtn.setTextSize(13);
         cancelBtn.setAllCaps(false);

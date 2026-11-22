@@ -21,6 +21,7 @@ import com.linyuan.app.R;
 import com.linyuan.app.ai.AiClient;
 import com.linyuan.app.assistant.AsstProviderStore;
 
+import com.linyuan.app.core.CommonLabels;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -563,7 +564,7 @@ public class AsstProviderPanel {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         rlp.setMargins(0, host.dp(12), 0, 0);
         row.setLayoutParams(rlp);
-        TextView cancel = mkSheetBtn("取消");
+        TextView cancel = mkSheetBtn(CommonLabels.cancel());
         cancel.setOnClickListener(v -> d.dismiss());
         row.addView(cancel);
         row.addView(new View(act), new LinearLayout.LayoutParams(0, 1, 1f));
