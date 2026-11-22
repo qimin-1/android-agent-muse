@@ -892,19 +892,19 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
     private String sendDshTaskInternal(String title, String prompt) {
         if (!DshStore.isPaired(this)) {
-            return "手机还没连接电脑。请让用户在输入框「＋」→「连电脑」里扫码配对后再试。";
+            return com.linyuan.app.core.DshTaskText.notPaired();
         }
         if (!DshStore.enabled(this)) {
-            return "手机上的电脑连接已关闭。请用户在「＋」→「连电脑」里重新连接。";
+            return com.linyuan.app.core.DshTaskText.disabled();
         }
         String text = prompt == null ? "" : prompt.trim();
-        if (text.isEmpty()) return "任务内容是空的，没有发送。";
+        if (text.isEmpty()) return com.linyuan.app.core.DshTaskText.emptyTask();
         final long conv = currentConversationId;
-        if (conv <= 0) return "当前没有有效对话，无法绑定电脑会话。";
+        if (conv <= 0) return com.linyuan.app.core.DshTaskText.noConversation();
         DshClient client = DshClient.get(this);
         if (!client.isConnected()) {
             DshCompanionService.start(this);
-            return "电脑端当前未连接（" + dshControl().dshStateLabel(client.state()) + "）。已经让它在后台重连，请稍后再发一次。";
+            return com.linyuan.app.core.DshTaskText.disconnected(dshControl().dshStateLabel(client.state()));
         }
         String t = title == null ? "" : title.trim();
         if (t.isEmpty()) {
@@ -916,14 +916,12 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         long mid = db.insertDshTaskMessage(conv, requestId, t);
         boolean sent = client.sendTask(requestId, conv, t, text);
         if (!sent) {
-            client.failTaskLocally(requestId, "连接在发送瞬间断开，任务没有送到电脑");
+            client.failTaskLocally(requestId, com.linyuan.app.core.DshTaskText.droppedLocally());
             refreshDshChat(conv, mid);
-            return "任务没有发出去：连接刚好断了。任务卡显示为失败，可以点「重发」。";
+            return com.linyuan.app.core.DshTaskText.droppedReply();
         }
         refreshDshChat(conv, mid);
-        return "已投递到电脑（任务卡已插入当前对话，request_id=" + requestId + "）。"
-                + "电脑端会异步执行，完成后会自动通知用户；不要在回复里编造执行结果。"
-                + "用户问进度或结果时，用 action=task_status 读取。";
+        return com.linyuan.app.core.DshTaskText.delivered(requestId);
     }
 
     private String handleDshTool(JSONObject args) throws Exception {
