@@ -45,7 +45,8 @@ public class MainActivityAuxModelsBindStructureTest {
             "bindMemoryModelPicker(pickMemory, memoryBaseEt, memoryModelEt);",
             "if (memoryModelEt != null) memoryModelEt.setText(settings.memoryModel);",
             "if (memoryBaseEt != null) memoryBaseEt.setText(settings.memoryBaseUrl);",
-            "bindAuxThinkButton(R.id.memoryThinkButton, \"memoryThinkLevel\", \"记忆整理\");",
+            "bindAuxThinkButton(R.id.memoryThinkButton, \"memoryThinkLevel\", "
+            + "com.linyuan.app.core.ThinkLevelText.memoryLabel());",
             "bindMemorySaveButton(memorySaveBtn, memoryModelEt, memoryBaseEt);",
             "final Button memoryScanBtn = findViewById(R.id.memoryScanAllButton);",
             "final TextView memoryScanStatus = findViewById(R.id.memoryScanStatus);",

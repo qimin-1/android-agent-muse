@@ -1677,7 +1677,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         }
         if (personaModelEt != null) personaModelEt.setText(settings.personaModel);
         if (personaBaseEt != null) personaBaseEt.setText(settings.personaBaseUrl);
-        bindAuxThinkButton(R.id.personaThinkButton, "personaThinkLevel", "蒸馏");
+        bindAuxThinkButton(R.id.personaThinkButton, "personaThinkLevel", com.linyuan.app.core.ThinkLevelText.personaLabel());
         if (personaSaveBtn != null) {
             personaSaveBtn.setOnClickListener(v -> {
                 settings.personaModel = personaModelEt == null ? "" : personaModelEt.getText().toString().trim();
@@ -1707,7 +1707,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         }
         if (compactModelEt != null) compactModelEt.setText(settings.compactModel);
         if (compactBaseEt != null) compactBaseEt.setText(settings.compactBaseUrl);
-        bindAuxThinkButton(R.id.compactThinkButton, "compactThinkLevel", "压缩");
+        bindAuxThinkButton(R.id.compactThinkButton, "compactThinkLevel", com.linyuan.app.core.ThinkLevelText.compactLabel());
         if (compactSaveBtn != null) {
             compactSaveBtn.setOnClickListener(v -> {
                 settings.compactModel = compactModelEt == null ? "" : compactModelEt.getText().toString().trim();
@@ -1734,7 +1734,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         bindMemoryModelPicker(pickMemory, memoryBaseEt, memoryModelEt);
         if (memoryModelEt != null) memoryModelEt.setText(settings.memoryModel);
         if (memoryBaseEt != null) memoryBaseEt.setText(settings.memoryBaseUrl);
-        bindAuxThinkButton(R.id.memoryThinkButton, "memoryThinkLevel", "记忆整理");
+        bindAuxThinkButton(R.id.memoryThinkButton, "memoryThinkLevel", com.linyuan.app.core.ThinkLevelText.memoryLabel());
         bindMemorySaveButton(memorySaveBtn, memoryModelEt, memoryBaseEt);
 
         final Button memoryScanBtn = findViewById(R.id.memoryScanAllButton);
@@ -8310,16 +8310,16 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         };
         final Runnable refresh = () -> {
             int lv = ReasoningNegotiator.clampLevel(cur.getAsInt());
-            btn.setText("🧠 思考档位：" + ReasoningNegotiator.levelName(lv));
+            btn.setText(com.linyuan.app.core.ThinkLevelText.button(ReasoningNegotiator.levelName(lv)));
         };
         refresh.run();
-        btn.setOnClickListener(v -> showStyledListPicker(btn, label + " · 思考档位",
+        btn.setOnClickListener(v -> showStyledListPicker(btn, com.linyuan.app.core.ThinkLevelText.pickerTitle(label),
                 ReasoningNegotiator.levelNames(),
                 new String[ReasoningNegotiator.LEVEL_COUNT],
                 ReasoningNegotiator.clampLevel(cur.getAsInt()), which -> {
                     save.accept(which);
                     refresh.run();
-                    toast(label + "思考档位：" + ReasoningNegotiator.levelName(which) + "（已生效）");
+                    toast(com.linyuan.app.core.ThinkLevelText.applied(label, ReasoningNegotiator.levelName(which)));
                 }));
     }
 
