@@ -77,7 +77,7 @@ public final class ChatSendPipeline {
         WorkSound.resetThrottle();
 
         if (host.isGenerating()) {
-            host.toast("正在生成回复，请稍等");
+            host.toast(com.linyuan.app.core.ChatRunText.busyGenerating());
             return;
         }
         String text = host.inputText().trim();
@@ -99,12 +99,12 @@ public final class ChatSendPipeline {
         if (pendingImageB64 != null) {
             host.handleUserTextWithImage(text, pendingImageB64);
             pendingImageB64 = null;
-            host.setStatus("正在识别图片…");
+            host.setStatus(com.linyuan.app.core.ChatRunText.recognizingImage());
         } else {
             host.handleUserText(text);
         }
         if (host.callActive()) {
-            host.setStatus("通话中，AI 回复将自动朗读");
+            host.setStatus(com.linyuan.app.core.ChatRunText.callActiveStatus());
         }
     }
 
@@ -122,7 +122,7 @@ public final class ChatSendPipeline {
         host.beginGenerating();
         host.toast("正在读取文档…");
         host.runInBackground(() -> readPendingDocThenSend(text, docUri, docName));
-        if (host.callActive()) host.setStatus("通话中，AI 回复将自动朗读");
+        if (host.callActive()) host.setStatus(com.linyuan.app.core.ChatRunText.callActiveStatus());
     }
 
     private void readPendingDocThenSend(String text, Uri docUri, String docName) {
@@ -159,7 +159,7 @@ public final class ChatSendPipeline {
                                 sentText, docName, docContent, wasTruncated),
                         null, null, 0, docConvId);
                 host.renderAllMessages();
-                host.setStatus("正在思考…");
+                host.setStatus(com.linyuan.app.core.ChatRunText.thinking());
 
                 host.resetGenerating();
 
@@ -175,7 +175,7 @@ public final class ChatSendPipeline {
      * 第一张图走视觉链路，其余图片与文档正文一起作为文字上下文带进同一条消息。
      */
     private void sendAttachmentsBatch(String prompt, List<AttachmentSlots.Attach> batch) {
-        if (host.isGenerating()) { host.toast("正在生成回复，请稍等"); return; }
+        if (host.isGenerating()) { host.toast(com.linyuan.app.core.ChatRunText.busyGenerating()); return; }
         final String base = prompt == null ? "" : prompt.trim();
         host.runInBackground(() -> {
             StringBuilder docPart = new StringBuilder();

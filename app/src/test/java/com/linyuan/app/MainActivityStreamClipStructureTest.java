@@ -194,7 +194,7 @@ public class MainActivityStreamClipStructureTest {
         assertTrue(b.contains("pauseCallListeningDuringPlayback();"));
         assertTrue(b.contains("waveform.setActive(true);"));
         assertTrue(b.contains("currentSpeakingText = playing.text;"));
-        assertTrue(b.contains("statusText.setText(\"正在播报…\");"));
+        assertTrue(b.contains("statusText.setText(com.linyuan.app.core.ChatRunText.speaking());"));
         assertTrue(b.contains("biv.pushSpoken(playing.text, 0);"));
         assertTrue(b.contains("mainHandler.post(streamProgressRunnable);"));
     }

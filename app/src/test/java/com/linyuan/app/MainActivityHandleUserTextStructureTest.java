@@ -40,7 +40,7 @@ public class MainActivityHandleUserTextStructureTest {
     private static final String[][] REQUIRED = {
         {
             "renderAllMessages();",
-            "statusText.setText(\"正在思考…\");",
+            "statusText.setText(com.linyuan.app.core.ChatRunText.thinking());",
             "liveTranscript.setText(\"\");",
             "isGenerating = true;",
             "acquireChatWakeLock();",
@@ -269,7 +269,7 @@ public class MainActivityHandleUserTextStructureTest {
         String[] facts = {
             "if (text.trim().isEmpty()) return;",
             "if (isGenerating) {",
-            "toast(\"正在生成回复，请稍等\");",
+            "toast(com.linyuan.app.core.ChatRunText.busyGenerating());",
             "db.insertMessage(\"user\", text.trim(), null, null, 0, textConvId)",
             "final java.util.concurrent.atomic.AtomicBoolean stopToken = generatingStop;",
         };

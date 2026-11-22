@@ -378,6 +378,10 @@ MainActivity（应用壳，9,327 行；工具执行已拆到 tools/，提示词�
 
 `MainActivity` 的授权重试、授权弹窗标题与正文、复制按钮/复制成功、自动切回两态、切回成功/无记录/失败、未启用与测试提示、测试结果判定共十三处收进已有 `ImeChannelText`：`grantedRetry()`、`grantDialogTitle()`、`grantDialogBody(command)`、`copyButton()`、`copiedCommand()`、`restoreOn()`、`restoreOff()`、`switchedBack(savedIme)`（空名不带括号）、`noSavedIme()`、`switchBackFailed()`、`notEnabled()`、`testHint()`、`testResult(rawResult)`（只有 `"success":true` 算成功，null 显示「通道不可用」）。十三处调用点改为委托，`MainActivity` 9,324 → 9,320 行；新增 `ImeChannelTextFeedbackTest` 18 个行为用例与 `ImeChannelTextFeedbackStructureTest` 2 个结构用例；公开树 411 类 / 2,749 → 413 类 / 2,769，0 失败。
 
+### 4.58 第 406 轮：对话运行状态文案外提到 `core/ChatRunText`
+
+`MainActivity`、`chat/ChatSendPipeline` 与 `voice/SpeechPlayback` 的对话运行状态收进 `ChatRunText`：`busyGenerating()`（正在生成回复，请稍等，三处 Activity + 两处 Pipeline）、`thinking()`（正在思考…，Activity 与 Pipeline 各一处）、`recognizingImage()`（正在识别图片…，Activity 与 Pipeline 各一处）、`auxVisionFallback()`、`imageFailedStatus()`、`imageFailed(message)`（图片识别失败：原因，可改文字提问）、`replyDonePlayback()`（回复完成，点播放可听语音）、`speaking()`（正在播报…，Activity 与 SpeechPlayback 各一处）、`readingReply()`（正在朗读回复…）、`callActiveStatus()`（通话中，AI 回复将自动朗读，Pipeline 两处）。十八处调用点改为委托，`MainActivity` 行数保持 9,320；新增 `ChatRunTextTest` 11 个行为用例与 `ChatRunTextStructureTest` 2 个结构用例，并同步既有四个结构测试的断言；公开树 413 类 / 2,769 → 415 类 / 2,782，0 失败。
+
 ## 5. 不能碰的边界（重构时强制执行）
 
 1. **applicationId / namespace / 数据库 schema / 权限声明 / 现有组件的完整类名**，不改。
@@ -481,7 +485,7 @@ com.linyuan.app
 ## 8. 行为基线与测试
 
 - **行为基线**：单测、`docs/REGRESSION.md` 与 git 历史共同约束；内部开发日志 `CHANGELOG_DEV.md` 不随公开树分发。改行为前先查相关测试与历史。
-- **当前全量单测**：413 个测试类 / 2,769 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
+- **当前全量单测**：415 个测试类 / 2,782 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
 - **能脱离 Android 跑的工具逻辑，要直接跑真逻辑而不是只看结构**：`org.json` 是测试依赖、`AssistTimerStore.norm` 这类是纯函数，把私有方法用反射拉出来就能在 JVM 里喂真实输入（第 164 轮 `parseSelfTimes` 的 7 个用例就是反射 + 真 JSON 跑出来的）。
 - 注释密度不均：MainActivity 约 352 行、AppDatabase 210、SubAgentRunner 65、AssistantPanel 61、TaskPanel 1、MemoryPanel 16、SubAgentManagerPanel 14；而 GroupChatManager 只有 1 行、AmapMapPanel 1 行、PhoneAwareness 只在新拆的 promptBlock 分段方法上有 13 行。**不要假设注释覆盖了所有边界。**
 - 每个重构 PR 至少：`./gradlew :app:assembleDebug` 通过 + 受影响路径的真机冒烟；没测到的部分要在 PR 里写明。

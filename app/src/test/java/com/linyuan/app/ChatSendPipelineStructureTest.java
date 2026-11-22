@@ -179,7 +179,7 @@ public class ChatSendPipelineStructureTest {
         String[] order = {
             "WorkSound.resetThrottle();",
             "if (host.isGenerating()) {",
-            "host.toast(\"正在生成回复，请稍等\");",
+            "host.toast(com.linyuan.app.core.ChatRunText.busyGenerating());",
             "String text = host.inputText().trim();",
             "if (text.isEmpty() && !host.hasAttachments()",
             "&& pendingImageB64 == null && pendingDocUri == null) return;",
@@ -191,13 +191,13 @@ public class ChatSendPipelineStructureTest {
             "if (pendingImageB64 != null) {",
             "host.handleUserTextWithImage(text, pendingImageB64);",
             "pendingImageB64 = null;",
-            "host.setStatus(\"正在识别图片…\");",
+            "host.setStatus(com.linyuan.app.core.ChatRunText.recognizingImage());",
             "host.handleUserText(text);",
             "if (host.callActive()) {",
-            "host.setStatus(\"通话中，AI 回复将自动朗读\");",
+            "host.setStatus(com.linyuan.app.core.ChatRunText.callActiveStatus());",
         };
         expectOrder(b, order, "sendText");
-        assertEquals("only one voice-call status line", 1, occurrences(b, "通话中，AI 回复将自动朗读"));
+        assertEquals("only one voice-call status line", 1, occurrences(b, "ChatRunText.callActiveStatus()"));
     }
 
     @Test
@@ -220,7 +220,7 @@ public class ChatSendPipelineStructureTest {
             "host.beginGenerating();",
             "host.toast(\"正在读取文档…\");",
             "host.runInBackground(() -> readPendingDocThenSend(text, docUri, docName));",
-            "if (host.callActive()) host.setStatus(\"通话中，AI 回复将自动朗读\");",
+            "if (host.callActive()) host.setStatus(com.linyuan.app.core.ChatRunText.callActiveStatus());",
         }, "sendPendingDoc");
     }
 
@@ -239,7 +239,7 @@ public class ChatSendPipelineStructureTest {
             "host.setGeneratingConversationId(docConvId);",
             "host.db().insertMessage(\"user\",",
             "host.renderAllMessages();",
-            "host.setStatus(\"正在思考…\");",
+            "host.setStatus(com.linyuan.app.core.ChatRunText.thinking());",
             "host.resetGenerating();",
             "host.handleUserTextWithDoc(sentText, docContent, wasTruncated);",
             "host.toast(\"文档读取失败：\" + e.getMessage());",
@@ -253,7 +253,7 @@ public class ChatSendPipelineStructureTest {
         List<String> b = bodyAt(sourceLines(),
                 "    private void sendAttachmentsBatch(String prompt, List<AttachmentSlots.Attach> batch) {");
         String[] order = {
-            "if (host.isGenerating()) { host.toast(\"正在生成回复，请稍等\"); return; }",
+            "if (host.isGenerating()) { host.toast(com.linyuan.app.core.ChatRunText.busyGenerating()); return; }",
             "final String base = prompt == null ? \"\" : prompt.trim();",
             "host.runInBackground(() -> {",
             "if (\"img\".equals(a.kind)) {",

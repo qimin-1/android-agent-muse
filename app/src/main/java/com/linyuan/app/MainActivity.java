@@ -2275,7 +2275,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
     private void handleUserTextWithDoc(String prompt, String docContent, boolean truncated) {
         if (isGenerating) {
-            toast("正在生成回复，请稍等");
+            toast(com.linyuan.app.core.ChatRunText.busyGenerating());
             return;
         }
         isGenerating = true;
@@ -3117,7 +3117,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
     private void handleUserTextWithImage(String text, String imageB64) {
         if (isGenerating) {
-            toast("正在生成回复，请稍等");
+            toast(com.linyuan.app.core.ChatRunText.busyGenerating());
             return;
         }
         String userContent = com.linyuan.app.core.VisionUserPrompt.questionOr(text);
@@ -3129,7 +3129,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         generatingConversationId = imgConvId;
         final long userMsgId = db.insertMessage("user", storedContent, null, null, 0, imgConvId);
         renderAllMessages();
-        statusText.setText("正在识别图片…");
+        statusText.setText(com.linyuan.app.core.ChatRunText.recognizingImage());
         liveTranscript.setText("");
         isGenerating = true;
         acquireChatWakeLock();
@@ -3245,7 +3245,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             lastTotalTokens = fr2.totalTokens;
             rememberContextTokens(fr2.contextTokens);
             runOnUiThread(() -> {
-                toast("主模型不接受图片，这次改用辅助视觉模型识别");
+                toast(com.linyuan.app.core.ChatRunText.auxVisionFallback());
                 afterAiReply(fr2.content, fr2.reasoning, userContent, null);
             });
             return true;
@@ -3265,8 +3265,8 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         if (callSession().isActive()) {
             try { FloatBallService.postLoading(false); } catch (Exception ignored) {}
         }
-        statusText.setText("图片识别失败");
-        toast("图片识别失败：" + e.getMessage() + "，可改文字提问");
+        statusText.setText(com.linyuan.app.core.ChatRunText.imageFailedStatus());
+        toast(com.linyuan.app.core.ChatRunText.imageFailed(e.getMessage()));
     }
 
     private void initRecognizer() {
@@ -3659,7 +3659,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     private void handleUserText(String text) {
         if (text.trim().isEmpty()) return;
         if (isGenerating) {
-            toast("正在生成回复，请稍等");
+            toast(com.linyuan.app.core.ChatRunText.busyGenerating());
             return;
         }
 
@@ -3688,7 +3688,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     /** 界面切到「生成中」：刷新列表、状态条、录音转写、发送按钮，并占住唤醒锁。 */
     private void enterGeneratingState() {
         renderAllMessages();
-        statusText.setText("正在思考…");
+        statusText.setText(com.linyuan.app.core.ChatRunText.thinking());
         liveTranscript.setText("");
         isGenerating = true;
         acquireChatWakeLock();
@@ -4110,13 +4110,13 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
     /** 通话中就念出来（流式播报优先），否则只提示「点播放可听语音」。 */
     private void playbackAfterReply(long id, String reply) {
-        statusText.setText("回复完成，点播放可听语音");
+        statusText.setText(com.linyuan.app.core.ChatRunText.replyDonePlayback());
         if (callSession().isActive()) {
 
             if (playback().finishStreamingSpeech()) {
-                statusText.setText("正在播报…");
+                statusText.setText(com.linyuan.app.core.ChatRunText.speaking());
             } else {
-                statusText.setText("正在朗读回复…");
+                statusText.setText(com.linyuan.app.core.ChatRunText.readingReply());
                 playback().synthesizeAndPlay(id, reply);
             }
         }

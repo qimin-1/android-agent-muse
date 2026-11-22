@@ -349,7 +349,7 @@ public final class SpeechPlayback {
             host.pauseCallListening();
             host.setWaveformActive(true);
             currentSpeakingText = playing.text;
-            host.setStatus("正在播报…");
+            host.setStatus(com.linyuan.app.core.ChatRunText.speaking());
             refreshReplayButtons();
 
             

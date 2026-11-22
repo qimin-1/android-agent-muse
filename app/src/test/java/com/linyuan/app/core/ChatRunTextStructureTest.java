@@ -1,0 +1,89 @@
+package com.linyuan.app.core;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import org.junit.Test;
+
+/** 锁住 r406：对话运行状态文案改走 ChatRunText。 */
+public class ChatRunTextStructureTest {
+
+    private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    private static final Path PIPELINE = Path.of("src/main/java/com/linyuan/app/chat/ChatSendPipeline.java");
+    private static final Path SPEECH = Path.of("src/main/java/com/linyuan/app/voice/SpeechPlayback.java");
+    private static final Path HELPER = Path.of("src/main/java/com/linyuan/app/core/ChatRunText.java");
+
+    private static String read(Path path) throws IOException {
+        return new String(Files.readAllBytes(path), StandardCharsets.UTF_8);
+    }
+
+    @Test
+    public void activityDelegatesRunStatusTexts() throws IOException {
+        String src = read(ACTIVITY);
+        assertEquals(3, count(src, "toast(com.linyuan.app.core.ChatRunText.busyGenerating());"));
+        assertTrue(src.contains("statusText.setText(com.linyuan.app.core.ChatRunText.thinking());"));
+        assertTrue(src.contains("statusText.setText(com.linyuan.app.core.ChatRunText.recognizingImage());"));
+        assertTrue(src.contains("toast(com.linyuan.app.core.ChatRunText.auxVisionFallback());"));
+        assertTrue(src.contains("statusText.setText(com.linyuan.app.core.ChatRunText.imageFailedStatus());"));
+        assertTrue(src.contains("toast(com.linyuan.app.core.ChatRunText.imageFailed(e.getMessage()));"));
+        assertTrue(src.contains("statusText.setText(com.linyuan.app.core.ChatRunText.replyDonePlayback());"));
+        assertTrue(src.contains("statusText.setText(com.linyuan.app.core.ChatRunText.speaking());"));
+        assertTrue(src.contains("statusText.setText(com.linyuan.app.core.ChatRunText.readingReply());"));
+
+        assertFalse(src.contains("toast(\"正在生成回复，请稍等\");"));
+        assertFalse(src.contains("statusText.setText(\"正在思考…\");"));
+        assertFalse(src.contains("statusText.setText(\"正在识别图片…\");"));
+        assertFalse(src.contains("\"主模型不接受图片，这次改用辅助视觉模型识别\""));
+        assertFalse(src.contains("statusText.setText(\"图片识别失败\");"));
+        assertFalse(src.contains("\"图片识别失败：\" + e.getMessage()"));
+        assertFalse(src.contains("statusText.setText(\"回复完成，点播放可听语音\");"));
+        assertFalse(src.contains("statusText.setText(\"正在播报…\");"));
+        assertFalse(src.contains("statusText.setText(\"正在朗读回复…\");"));
+    }
+
+    @Test
+    public void pipelineAndHelperUseRunStatusTexts() throws IOException {
+        String pipe = read(PIPELINE);
+        assertEquals(2, count(pipe, "host.toast(com.linyuan.app.core.ChatRunText.busyGenerating());"));
+        assertTrue(pipe.contains("host.setStatus(com.linyuan.app.core.ChatRunText.recognizingImage());"));
+        assertTrue(pipe.contains("host.setStatus(com.linyuan.app.core.ChatRunText.thinking());"));
+        assertEquals(2, count(pipe, "host.setStatus(com.linyuan.app.core.ChatRunText.callActiveStatus());"));
+        assertFalse(pipe.contains("\"正在生成回复，请稍等\""));
+        assertFalse(pipe.contains("\"正在识别图片…\""));
+        assertFalse(pipe.contains("\"通话中，AI 回复将自动朗读\""));
+
+        String speech = read(SPEECH);
+        assertTrue(speech.contains("host.setStatus(com.linyuan.app.core.ChatRunText.speaking());"));
+        assertFalse(speech.contains("\"正在播报…\""));
+
+        String src = read(HELPER);
+        assertTrue(src.contains("public static String busyGenerating()"));
+        assertTrue(src.contains("public static String thinking()"));
+        assertTrue(src.contains("public static String recognizingImage()"));
+        assertTrue(src.contains("public static String auxVisionFallback()"));
+        assertTrue(src.contains("public static String imageFailedStatus()"));
+        assertTrue(src.contains("public static String imageFailed(String message)"));
+        assertTrue(src.contains("public static String replyDonePlayback()"));
+        assertTrue(src.contains("public static String speaking()"));
+        assertTrue(src.contains("public static String readingReply()"));
+        assertTrue(src.contains("public static String callActiveStatus()"));
+        assertTrue(src.contains("正在朗读回复…"));
+        assertFalse(src.contains("import android."));
+    }
+
+    private static int count(String text, String needle) {
+        int n = 0;
+        int at = 0;
+        while ((at = text.indexOf(needle, at)) >= 0) {
+            n++;
+            at += needle.length();
+        }
+        return n;
+    }
+}

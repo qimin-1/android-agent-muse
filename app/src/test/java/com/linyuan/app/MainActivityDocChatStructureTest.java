@@ -31,7 +31,7 @@ public class MainActivityDocChatStructureTest {
 
     private static final String[] MAIN = {
             "if (isGenerating) {",
-            "toast(\"正在生成回复，请稍等\");",
+            "toast(com.linyuan.app.core.ChatRunText.busyGenerating());",
             "return;",
             "}",
             "isGenerating = true;",
