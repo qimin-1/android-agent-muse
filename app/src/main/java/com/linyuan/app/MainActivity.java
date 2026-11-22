@@ -1242,9 +1242,9 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     /** 点空格子后选类型（与加号面板同三项）。 */
     private void showAttachChoosePicker() {
         TextView anchor = new TextView(this);
-        showStyledListPicker(anchor, "添加附件",
-                new String[]{"📷 拍照", "🖼 上传图片", "📄 上传文件"},
-                new String[]{"拍一张照片", "从相册选一张", "选一个文档（txt / pdf / word 等）"},
+        showStyledListPicker(anchor, com.linyuan.app.core.AttachPickerText.title(),
+                com.linyuan.app.core.AttachPickerText.labels(),
+                com.linyuan.app.core.AttachPickerText.hints(),
                 -1, which -> {
                     if (which == 0) launchCamera();
                     else if (which == 1) openGallery();
@@ -2414,15 +2414,15 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         popup.setVisibility(View.GONE);
         rootContent.addView(popup);
 
-        popup.addView(makePickerOption("📷 拍照", v -> {
+        popup.addView(makePickerOption(com.linyuan.app.core.AttachPickerText.camera(), v -> {
             hideImagePickerPopup();
             launchCamera();
         }));
-        popup.addView(makePickerOption("🖼 上传图片", v -> {
+        popup.addView(makePickerOption(com.linyuan.app.core.AttachPickerText.gallery(), v -> {
             hideImagePickerPopup();
             openGallery();
         }));
-        popup.addView(makePickerOption("📄 上传文件", v -> {
+        popup.addView(makePickerOption(com.linyuan.app.core.AttachPickerText.file(), v -> {
             hideImagePickerPopup();
             launchDocSendPicker();
         }));
