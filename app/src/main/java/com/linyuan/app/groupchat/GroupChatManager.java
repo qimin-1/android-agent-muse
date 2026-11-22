@@ -1731,8 +1731,7 @@ public class GroupChatManager {
 
       try {
          this.db.insertGmMessage(roomId, 0L, "系统", "\u26a0\ufe0f",
-                 who + " 连续 " + (count > 0 ? count : 0) + " 次出现生成循环（重复片段："
-                         + (sample == null ? "—" : sample.replace("\n", " ")) + "），已暂停等管理员核验。",
+                 GmAdminNotices.repeatPausedBody(who, count, sample),
                  false, "system", 0);
       } catch (Exception ignored) { }
       this.ui.post(() -> {
@@ -1745,8 +1744,8 @@ public class GroupChatManager {
          AppDatabase.GmRoom room = this.db.getGmRoom(roomId);
          ChatNotifier.notifyGroupFailure(this.activity.getApplicationContext(), roomId,
                  room == null ? "群聊" : room.title,
-                 "⚠️ " + who + " 生成循环，讨论已暂停等你判断",
-                 "重复内容：" + (sample == null ? "—" : sample.replace("\n", " ")));
+                 GmAdminNotices.repeatAlertTitle(who),
+                 GmAdminNotices.repeatAlertBody(sample));
       } catch (Exception ignored) { }
 
       this.bgExecute(this.executor, () -> {
@@ -1799,8 +1798,7 @@ public class GroupChatManager {
 
       try {
          this.db.insertGmMessage(roomId, 0L, "系统", "\u26a0\ufe0f",
-                 who + " 连续 " + attempts + " 次请求失败"
-                         + (rateLimited ? "（上游限流）" : "") + "，已交给管理员判断下一步。",
+                 GmAdminNotices.failurePausedBody(who, attempts, rateLimited),
                  false, "system", 0);
       } catch (Exception ignored) { }
       this.ui.post(() -> {
@@ -1813,8 +1811,8 @@ public class GroupChatManager {
       try {
          ChatNotifier.notifyGroupFailure(this.activity.getApplicationContext(), roomId,
                  this.roomTitleOf(roomId),
-                 "⚠️ " + who + " 反复请求失败，已交管理员判断",
-                 (errShown == null ? "" : errShown) + "\n（管理员会给你发消息说明情况）");
+                 GmAdminNotices.failureAlertTitle(who),
+                 GmAdminNotices.failureAlertBody(errShown));
       } catch (Exception ignored) { }
 
       this.bgExecute(this.executor, () -> {
@@ -1859,9 +1857,7 @@ public class GroupChatManager {
                  ? res.content.trim() : "";
          if (answer.isEmpty()) {
 
-            answer = "我收到了「" + who + "」反复请求失败的通知，但这次我没能给出判断"
-                    + "（我的模型请求可能也受到了同一问题影响）。\n"
-                    + "错误信息：" + (errShown == null ? "—" : errShown);
+            answer = GmAdminNotices.failureAnswerFallback(who, errShown);
          }
          this.db.insertGmAdminMessage(roomId, "assistant",
                  "⚠️ 「" + who + "」反复请求失败（已试 " + attempts + " 次），我的判断：\n\n" + answer,
