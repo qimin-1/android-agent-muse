@@ -230,14 +230,14 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                     | android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP);
             ctx.startActivity(i);
         } catch (Throwable t) {
-            android.util.Log.w("VC_TASK", "拉起主助手失败: " + t.getMessage());
+            android.util.Log.w("VC_TASK", com.linyuan.app.core.FeatureLogText.taskStartFailed(t.getMessage()));
             return null;
         }
         for (int i = 0; i < 24; i++) {
             try { Thread.sleep(500L); } catch (InterruptedException ie) { return null; }
             a = current();
             if (a != null) {
-                android.util.Log.i("VC_TASK", "主助手已拉起（等了 " + ((i + 1) * 500) + "ms）");
+                android.util.Log.i("VC_TASK", com.linyuan.app.core.FeatureLogText.taskStartedAfter((i + 1) * 500));
                 return a;
             }
         }
@@ -268,7 +268,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             return ft.get(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS);
         } catch (java.util.concurrent.TimeoutException te) {
             ft.cancel(true);
-            android.util.Log.w("VC_TIMEOUT", what + " 超时 " + timeoutMs + "ms");
+            android.util.Log.w("VC_TIMEOUT", com.linyuan.app.core.FeatureLogText.operationTimeout(what, timeoutMs));
             return null;
         } catch (Throwable e) {
             return null;
@@ -1132,7 +1132,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             primeBrowserIsland();
             try { PhoneAwareness.noteInAppStep(this, "打开网页"); } catch (Throwable ignored) { }
         } catch (Throwable t) {
-            android.util.Log.w("VC_WEBLINK", "打开网页失败: " + t);
+            android.util.Log.w("VC_WEBLINK", com.linyuan.app.core.FeatureLogText.webOpenFailed(t));
             toast(com.linyuan.app.core.ExternalActionText.webOpenFailed(t.getMessage()));
         }
     }
@@ -1927,7 +1927,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         browserPanel = new BrowserPanel(this);
 
         try { AmapHolder.init(this, settings.amapApiKey); }
-        catch (Throwable t) { android.util.Log.w("VC_AMAP", "高德初始化失败: " + t); }
+        catch (Throwable t) { android.util.Log.w("VC_AMAP", com.linyuan.app.core.FeatureLogText.amapInitFailed(t)); }
 
         groupChat.setWebToolHandler(this::handleWebToolPublic);
         groupChat.bind();

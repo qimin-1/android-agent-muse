@@ -526,6 +526,10 @@ MainActivity（应用壳，9,327 行；工具执行已拆到 tools/，提示词�
 
 把主对话侧的 3 处向量退化日志收进新 `EmbeddingLogText`：知识库分片算向量失败、记忆检索查询向量失败、知识库检索查询向量失败。`data/DocKnowledgeWriter` 里自有的两条同类日志保持原样（结构测试继续锁定它）；`MainActivity` 行数保持 9,313。新增 `EmbeddingLogTextTest`（6 个行为用例，含 `null`）与 `EmbeddingLogTextStructureTest`（2 个结构守卫，含 3 条字面量反向断言与 data 层归属断言），并同步 `MainActivityDocImportStructureTest`、`MainActivityMemoryContentsStructureTest` 的锁定行；公开树 467 → 469 个测试类、3,099 → 3,107 用例，0 失败。
 
+### 4.95 第 443 轮：外部能力诊断文案并入 `FeatureLogText`
+
+把助手面板拉起失败/拉起耗时、通用操作超时、打开网页失败、高德初始化失败 5 处日志收进新 `FeatureLogText`；超时消息保留 `what + ms` 的原格式。`MainActivity` 行数保持 9,313；新增 `FeatureLogTextTest`（7 个行为用例，含毫秒格式与 `null`）与 `FeatureLogTextStructureTest`（2 个结构守卫，含 5 条字面量反向断言），公开树 469 → 471 个测试类、3,107 → 3,116 用例，0 失败。
+
 ## 5. 不能碰的边界（重构时强制执行）
 
 1. **applicationId / namespace / 数据库 schema / 权限声明 / 现有组件的完整类名**，不改。
@@ -629,7 +633,7 @@ com.linyuan.app
 ## 8. 行为基线与测试
 
 - **行为基线**：单测、`docs/REGRESSION.md` 与 git 历史共同约束；内部开发日志 `CHANGELOG_DEV.md` 不随公开树分发。改行为前先查相关测试与历史。
-- **当前全量单测**：469 个测试类 / 3,107 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
+- **当前全量单测**：471 个测试类 / 3,116 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
 - **能脱离 Android 跑的工具逻辑，要直接跑真逻辑而不是只看结构**：`org.json` 是测试依赖、`AssistTimerStore.norm` 这类是纯函数，把私有方法用反射拉出来就能在 JVM 里喂真实输入（第 164 轮 `parseSelfTimes` 的 7 个用例就是反射 + 真 JSON 跑出来的）。
 - 注释密度不均：MainActivity 约 352 行、AppDatabase 210、SubAgentRunner 65、AssistantPanel 61、TaskPanel 1、MemoryPanel 16、SubAgentManagerPanel 14；而 GroupChatManager 只有 1 行、AmapMapPanel 1 行、PhoneAwareness 只在新拆的 promptBlock 分段方法上有 13 行。**不要假设注释覆盖了所有边界。**
 - 每个重构 PR 至少：`./gradlew :app:assembleDebug` 通过 + 受影响路径的真机冒烟；没测到的部分要在 PR 里写明。
