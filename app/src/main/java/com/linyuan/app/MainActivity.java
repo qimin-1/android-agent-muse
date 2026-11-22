@@ -4640,11 +4640,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     }
 
     private static boolean modelIn(List<String> models, String m) {
-        if (models == null || m == null || m.trim().isEmpty()) return false;
-        for (String x : models) {
-            if (x != null && x.trim().equalsIgnoreCase(m.trim())) return true;
-        }
-        return false;
+        return com.linyuan.app.core.ModelMatch.contains(models, m);
     }
 
     /** 主对话当前的服务商地址（助手面板"跟随主对话"时用它找清单）。 */
