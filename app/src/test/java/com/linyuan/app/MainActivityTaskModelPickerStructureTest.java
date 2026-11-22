@@ -41,11 +41,9 @@ public class MainActivityTaskModelPickerStructureTest {
     private static final String[] MAIN = {
             "List<AppDatabase.GmProvider> provs = db.listGmProviders();",
             "if (provs.isEmpty()) {",
-            "showStyledConfirm(\"还没有配置服务商\",",
-            "\"去「设置 → 群聊 → 服务商管理」里加一个服务商（地址 + 密钥 + 模型列表），\"",
-            "+ \"回来就能给每个任务单独选模型了。\\n\\n\"",
-            "+ \"现在这个任务会继续使用全局的模型设置。\",",
-            "\"知道了\", false, null);",
+            "showStyledConfirm(com.linyuan.app.core.TaskModelPickerText.notConfiguredTitle(),",
+            "com.linyuan.app.core.TaskModelPickerText.notConfiguredBody(),",
+            "com.linyuan.app.core.TaskModelPickerText.acknowledgeButton(), false, null);",
             "return;",
             "}",
             "final java.util.List<String> names = new java.util.ArrayList<>();",
@@ -53,7 +51,7 @@ public class MainActivityTaskModelPickerStructureTest {
             "final java.util.List<AppDatabase.GmProvider> ordered = new java.util.ArrayList<>();",
             "buildProviderChoices(provs, names, subs, ordered);",
             "int cur = taskModelCurrentIndex(ordered, baseOut, modelOut);",
-            "showStyledListPicker(null, \"选择服务商\",",
+            "showStyledListPicker(null, com.linyuan.app.core.TaskModelPickerText.providerPickerTitle(),",
             "names.toArray(new String[0]), subs.toArray(new String[0]), cur,",
             "which -> handleProviderPicked(which, ordered, modelOut, baseOut, keyOut, onDone));",
     };
@@ -155,8 +153,8 @@ public class MainActivityTaskModelPickerStructureTest {
     @Test
     public void choicesKeepSeedAndPerProviderRows() {
         String b = bodyText(SIG_CHOICES);
-        assertTrue(b.contains("names.add(\"跟随全局设置\");"));
-        assertTrue(b.contains("subs.add(\"用设置页里那个全局模型（默认）\");"));
+        assertTrue(b.contains("names.add(com.linyuan.app.core.TaskModelPickerText.followGlobal());"));
+        assertTrue(b.contains("subs.add(com.linyuan.app.core.TaskModelPickerText.followGlobalSubtitle());"));
         assertTrue(b.contains("ordered.add(null);"));
         assertTrue(b.contains("ProviderChoiceText.name(p.name, p.id)"));
         assertTrue(b.contains("ProviderChoiceText.subtitle(p.baseUrl, p.modelList().size())"));
@@ -184,7 +182,8 @@ public class MainActivityTaskModelPickerStructureTest {
         assertTrue(b.contains("if (p == null) return;"));
         assertTrue(b.contains("toast(com.linyuan.app.core.ModelConfigText.noModelsHint());"));
         assertTrue(b.contains("int mcur = models.indexOf(modelOut[0]);"));
-        assertTrue(b.contains("showStyledListPicker(null, \"选择模型（\" + p.name + \"）\","));
+        assertTrue(b.contains("showStyledListPicker(null, "
+                + "com.linyuan.app.core.TaskModelPickerText.modelPickerTitle(p.name),"));
         assertTrue(b.contains("modelOut[0] = models.get(mi);"));
         assertTrue(b.contains("baseOut[0] = p.baseUrl == null ? \"\" : p.baseUrl;"));
         assertTrue(b.contains("keyOut[0] = p.apiKey == null ? \"\" : p.apiKey;"));

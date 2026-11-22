@@ -6910,11 +6910,9 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         List<AppDatabase.GmProvider> provs = db.listGmProviders();
         if (provs.isEmpty()) {
 
-            showStyledConfirm("还没有配置服务商",
-                    "去「设置 → 群聊 → 服务商管理」里加一个服务商（地址 + 密钥 + 模型列表），"
-                            + "回来就能给每个任务单独选模型了。\n\n"
-                            + "现在这个任务会继续使用全局的模型设置。",
-                    "知道了", false, null);
+            showStyledConfirm(com.linyuan.app.core.TaskModelPickerText.notConfiguredTitle(),
+                    com.linyuan.app.core.TaskModelPickerText.notConfiguredBody(),
+                    com.linyuan.app.core.TaskModelPickerText.acknowledgeButton(), false, null);
             return;
         }
         final java.util.List<String> names = new java.util.ArrayList<>();
@@ -6923,7 +6921,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         buildProviderChoices(provs, names, subs, ordered);
 
         int cur = taskModelCurrentIndex(ordered, baseOut, modelOut);
-        showStyledListPicker(null, "选择服务商",
+        showStyledListPicker(null, com.linyuan.app.core.TaskModelPickerText.providerPickerTitle(),
                 names.toArray(new String[0]), subs.toArray(new String[0]), cur,
                 which -> handleProviderPicked(which, ordered, modelOut, baseOut, keyOut, onDone));
     }
@@ -6931,8 +6929,8 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     /** 服务商选择列表：首项「跟随全局设置」，其后每个服务商一行（地址 · 模型数）。 */
     private void buildProviderChoices(List<AppDatabase.GmProvider> provs, List<String> names,
                                       List<String> subs, List<AppDatabase.GmProvider> ordered) {
-        names.add("跟随全局设置");
-        subs.add("用设置页里那个全局模型（默认）");
+        names.add(com.linyuan.app.core.TaskModelPickerText.followGlobal());
+        subs.add(com.linyuan.app.core.TaskModelPickerText.followGlobalSubtitle());
         ordered.add(null);
         for (AppDatabase.GmProvider p : provs) {
             names.add(com.linyuan.app.core.ProviderChoiceText.name(p.name, p.id));
@@ -6973,7 +6971,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                     }
 
                     int mcur = models.indexOf(modelOut[0]);
-                    showStyledListPicker(null, "选择模型（" + p.name + "）",
+                    showStyledListPicker(null, com.linyuan.app.core.TaskModelPickerText.modelPickerTitle(p.name),
                             models.toArray(new String[0]), new String[models.size()], Math.max(0, mcur),
                             mi -> {
                                 modelOut[0] = models.get(mi);
@@ -7062,10 +7060,9 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                                        final java.util.function.Consumer<String> keySink) {
         final List<AppDatabase.GmProvider> providers = db.listGmProviders();
         if (providers.isEmpty()) {
-            showStyledConfirm("还没有服务商",
-                    "服务商 = 请求地址 + 一组模型。\n先到「设置 → 🏢 服务商（全局）」里添加，"
-                            + "之后所有需要填模型的地方都能直接选。\n\n现在去添加吗？",
-                    "去添加", false, () -> {
+            showStyledConfirm(com.linyuan.app.core.TaskModelPickerText.noProviderTitle(),
+                    com.linyuan.app.core.TaskModelPickerText.noProviderBody(),
+                    com.linyuan.app.core.TaskModelPickerText.addProviderButton(), false, () -> {
                         if (groupChat != null) groupChat.showProviderManagerDialog();
                     });
             return;
@@ -7075,7 +7072,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             choices.add(new ProviderPickerPlans.Choice(p.name, p.baseUrl, p.apiKey, p.modelList()));
         }
         ProviderPicker.pickIntoFields(pickerHost(), choices, baseUrlEt, apiKeyEt, modelEt, keySink,
-                "该服务商还没有模型，请到「服务商（全局）」里一键获取");
+                com.linyuan.app.core.TaskModelPickerText.missingModelsHint());
     }
 
     @Override public Button smallButton(String text) {
@@ -7872,10 +7869,9 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                                  final String[] keyOut, final Runnable onDone) {
         List<AppDatabase.GmProvider> provs = db.listGmProviders();
         if (provs.isEmpty()) {
-            showStyledConfirm("还没有服务商",
-                    "去「设置 → 🏢 服务商」里加一个服务商（地址 + 密钥 + 模型列表），"
-                            + "回来就能给这个助手选模型了。",
-                    "知道了", false, null);
+            showStyledConfirm(com.linyuan.app.core.TaskModelPickerText.noProviderTitle(),
+                    com.linyuan.app.core.TaskModelPickerText.providerModelPickerBody(),
+                    com.linyuan.app.core.TaskModelPickerText.acknowledgeButton(), false, null);
             return;
         }
         final java.util.List<ProviderPickerPlans.Choice> choices = new java.util.ArrayList<>();
@@ -7884,9 +7880,9 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                     com.linyuan.app.core.ProviderChoiceText.name(p.name, p.id),
                     p.baseUrl, p.apiKey, p.modelList()));
         }
-        ProviderPicker.pickArrays(pickerHost(), choices, "选择服务商",
+        ProviderPicker.pickArrays(pickerHost(), choices, com.linyuan.app.core.TaskModelPickerText.providerPickerTitle(),
                 modelOut, baseOut, keyOut, onDone,
-                "这个服务商还没填模型列表，先去「设置 → 🏢 服务商」补上");
+                com.linyuan.app.core.TaskModelPickerText.providerMissingModels());
     }
 
     /**
@@ -7908,10 +7904,9 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             provs = AsstProviderStore.list(this);
         }
         if (provs.isEmpty()) {
-            showStyledConfirm("还没有子智能体服务商",
-                    "子智能体只能用「主动式助手 → 设置 → 🏢 子智能体服务商」里的服务商，"
-                            + "跟设置里的全局那套是分开的。先去那里加一个（地址 + 密钥 + 模型列表）。",
-                    "知道了", false, null);
+            showStyledConfirm(com.linyuan.app.core.TaskModelPickerText.subagentNotConfiguredTitle(),
+                    com.linyuan.app.core.TaskModelPickerText.subagentNotConfiguredBody(),
+                    com.linyuan.app.core.TaskModelPickerText.acknowledgeButton(), false, null);
             return;
         }
         final java.util.List<ProviderPickerPlans.Choice> choices = new java.util.ArrayList<>();
@@ -7919,9 +7914,9 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             String name = p.name == null || p.name.isEmpty() ? "服务商" : p.name;
             choices.add(new ProviderPickerPlans.Choice(name, p.baseUrl, p.apiKey, p.modelList()));
         }
-        ProviderPicker.pickArrays(pickerHost(), choices, "选择服务商（子智能体专用）",
+        ProviderPicker.pickArrays(pickerHost(), choices, com.linyuan.app.core.TaskModelPickerText.subagentProviderPickerTitle(),
                 modelOut, baseOut, keyOut, onDone,
-                "这个服务商还没填模型列表，先去「子智能体服务商」补上");
+                com.linyuan.app.core.TaskModelPickerText.subagentMissingModels());
     }
 
     private AppSettings loadSettings() {
