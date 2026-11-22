@@ -697,7 +697,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             View sp = findViewById(R.id.settingsPanel);
             if (sp instanceof ViewGroup) MaskedFieldMenu.attachTree((ViewGroup) sp);
         } catch (Throwable t) {
-            android.util.Log.w("VC_SETTINGS", "设置页输入框粘贴按钮初始化失败: " + t);
+            android.util.Log.w("VC_SETTINGS", com.linyuan.app.core.SettingsLogText.pasteButtonInitFailed(t));
         }
     }
 
@@ -1580,7 +1580,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 if (ke != null) attachPasswordToggle(ke);
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_SETTINGS", "密钥打码初始化失败: " + e.getMessage());
+            android.util.Log.w("VC_SETTINGS", com.linyuan.app.core.SettingsLogText.secretMaskInitFailed(e.getMessage()));
         }
     }
 
@@ -1601,7 +1601,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 });
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_SETTINGS", "高德 SHA1 显示失败: " + e.getMessage());
+            android.util.Log.w("VC_SETTINGS", com.linyuan.app.core.SettingsLogText.amapSha1Failed(e.getMessage()));
         }
     }
 
@@ -5720,9 +5720,9 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
             hideSection(R.id.collapseContent_switch, com.linyuan.app.core.SettingsSectionText.searchApiTitle(), com.linyuan.app.core.SettingsSectionText.backgroundTitle());
 
-            android.util.Log.i("VC_SETTINGS", "基础功能设置已整段隐藏");
+            android.util.Log.i("VC_SETTINGS", com.linyuan.app.core.SettingsLogText.basicSettingsHidden());
         } catch (Throwable t) {
-            android.util.Log.w("VC_SETTINGS", "隐藏基础功能设置失败: " + t.getMessage());
+            android.util.Log.w("VC_SETTINGS", com.linyuan.app.core.SettingsLogText.basicSettingsHideFailed(t.getMessage()));
         }
     }
 
@@ -5742,14 +5742,14 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             if (start >= 0 && !endTitle.isEmpty() && t.startsWith(endTitle)) { end = i; break; }
         }
         if (start < 0) {
-            android.util.Log.w("VC_SETTINGS", "找不到段标题：" + startTitle);
+            android.util.Log.w("VC_SETTINGS", com.linyuan.app.core.SettingsLogText.sectionTitleMissing(startTitle));
             return;
         }
 
         for (int i = start; i < end; i++) {
             hideTree(g.getChildAt(i));
         }
-        android.util.Log.i("VC_SETTINGS", "隐藏段 [" + startTitle + "] 子节点 " + start + "~" + (end - 1));
+        android.util.Log.i("VC_SETTINGS", com.linyuan.app.core.SettingsLogText.sectionHidden(startTitle, start, end - 1));
     }
 
     private void hideTree(View v) {

@@ -147,7 +147,7 @@ public class MainActivityAuxProvidersBindStructureTest {
             assertTrue("key field must stay masked-toggleable: " + f, b.contains(f));
         }
         assertTrue(b.contains("if (ke != null) attachPasswordToggle(ke);"));
-        assertTrue(b.contains("VC_SETTINGS\", \"密钥打码初始化失败: \""));
+        assertTrue(b.contains("com.linyuan.app.core.SettingsLogText.secretMaskInitFailed(e.getMessage())"));
     }
 
     @Test
@@ -158,7 +158,7 @@ public class MainActivityAuxProvidersBindStructureTest {
         assertTrue(b.contains("sha.setText(com.linyuan.app.core.SystemPanelText.sha1Block(fp, getPackageName()));"));
         assertTrue(b.contains("cm.setPrimaryClip(android.content.ClipData.newPlainText(\"sha1\", fpCopy));"));
         assertTrue(b.contains("toast(com.linyuan.app.core.SystemPanelText.sha1Copied());"));
-        assertTrue(b.contains("VC_SETTINGS\", \"高德 SHA1 显示失败: \""));
+        assertTrue(b.contains("com.linyuan.app.core.SettingsLogText.amapSha1Failed(e.getMessage())"));
     }
 
     @Test
