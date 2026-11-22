@@ -28,4 +28,24 @@ public final class PersonaActionText {
     public static String noProfilePrompt() {
         return "还没有人格档案，先点「立即蒸馏」";
     }
+
+    public static String profileTitle() {
+        return "我的人格档案（四层结构）";
+    }
+
+    public static String copyAllButton() {
+        return "复制全文";
+    }
+
+    public static String copiedToClipboard() {
+        return "已复制到剪贴板";
+    }
+
+    public static String noProfile() {
+        return "还没有档案";
+    }
+
+    public static String profileCleared() {
+        return "档案已清除";
+    }
 }

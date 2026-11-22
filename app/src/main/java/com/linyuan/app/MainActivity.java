@@ -8375,7 +8375,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
     private TextView buildPersonaProfileHeader() {
         TextView h = new TextView(this);
-        h.setText("我的人格档案（四层结构）");
+        h.setText(com.linyuan.app.core.PersonaActionText.profileTitle());
         h.setTextColor(col(R.color.text));
         h.setTextSize(16);
         h.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -8386,7 +8386,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         LinearLayout row = new LinearLayout(this);
         row.setGravity(android.view.Gravity.END);
         Button copy = new Button(this);
-        copy.setText("复制全文");
+        copy.setText(com.linyuan.app.core.PersonaActionText.copyAllButton());
         copy.setTextColor(col(R.color.accent));
         copy.setTextSize(13);
         copy.setAllCaps(false);
@@ -8396,7 +8396,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             android.content.ClipboardManager cm = (android.content.ClipboardManager)
                     getSystemService(CLIPBOARD_SERVICE);
             if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("persona", settings.personaProfile));
-            toast("已复制到剪贴板");
+            toast(com.linyuan.app.core.PersonaActionText.copiedToClipboard());
         });
         row.addView(copy);
         return row;
@@ -8416,7 +8416,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     }
 
     private void confirmClearPersona() {
-        if (isBlank(settings.personaProfile)) { toast("还没有档案"); return; }
+        if (isBlank(settings.personaProfile)) { toast(com.linyuan.app.core.PersonaActionText.noProfile()); return; }
         showStyledConfirm("清除人格档案",
                 "将清除已蒸馏出的人格档案和进度，下次会从零开始重新学习。",
                 "清除", true,
@@ -8430,7 +8430,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                             .putLong("personaLastDistillAt", 0)
                             .apply();
                     updatePersonaStatusUi();
-                    toast("档案已清除");
+                    toast(com.linyuan.app.core.PersonaActionText.profileCleared());
                 });
     }
 

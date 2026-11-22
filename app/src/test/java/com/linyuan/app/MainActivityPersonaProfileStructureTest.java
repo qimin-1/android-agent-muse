@@ -159,7 +159,7 @@ public class MainActivityPersonaProfileStructureTest {
     @Test
     public void headerKeepsTitleStyle() {
         String b = bodyText(SIG_HEADER);
-        assertTrue(b.contains("h.setText(\"我的人格档案（四层结构）\");"));
+        assertTrue(b.contains("h.setText(com.linyuan.app.core.PersonaActionText.profileTitle());"));
         assertTrue(b.contains("h.setTextSize(16);"));
         assertTrue(b.contains("h.setTypeface(null, android.graphics.Typeface.BOLD);"));
         assertTrue(b.contains("return h;"));
@@ -169,13 +169,13 @@ public class MainActivityPersonaProfileStructureTest {
     public void copyRowKeepsClipboardAndToast() {
         String b = bodyText(SIG_COPY);
         assertTrue(b.contains("row.setGravity(android.view.Gravity.END);"));
-        assertTrue(b.contains("copy.setText(\"复制全文\");"));
+        assertTrue(b.contains("copy.setText(com.linyuan.app.core.PersonaActionText.copyAllButton());"));
         assertTrue(b.contains("copy.setTextColor(col(R.color.accent));"));
         assertTrue(b.contains("copy.setAllCaps(false);"));
         assertTrue(b.contains("copy.setBackgroundResource(R.drawable.btn_ghost);"));
         assertTrue(b.contains("copy.setMinHeight(0);"));
         assertTrue(b.contains("ClipData.newPlainText(\"persona\", settings.personaProfile)"));
-        assertTrue(b.contains("toast(\"已复制到剪贴板\");"));
+        assertTrue(b.contains("toast(com.linyuan.app.core.PersonaActionText.copiedToClipboard());"));
         assertTrue(b.contains("return row;"));
     }
 
