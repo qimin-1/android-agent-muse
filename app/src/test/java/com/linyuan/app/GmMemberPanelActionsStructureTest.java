@@ -187,7 +187,7 @@ public class GmMemberPanelActionsStructureTest {
     @Test
     public void editButtonKeepsPrimaryStyle() {
         String b = bodyText(SIG_EDIT);
-        assertTrue(b.contains("Button edit = this.primaryButton(\"编辑\", this.col(color.onAccent));"));
+        assertTrue(b.contains("Button edit = this.primaryButton(GmShellText.editLabel(), this.col(color.onAccent));"));
         assertTrue(b.contains("elp.setMarginStart(this.dp(8));"));
         assertTrue(b.contains("edit.setOnClickListener((v) -> this.showMemberEditor(m));"));
         assertTrue(b.contains("row.addView(edit, elp);"));

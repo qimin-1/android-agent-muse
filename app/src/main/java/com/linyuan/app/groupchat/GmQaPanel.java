@@ -201,7 +201,7 @@ final class GmQaPanel {
       footRow.setOrientation(0);
       footRow.setGravity(16);
       TextView del = new TextView(this.activity);
-      del.setText("删除");
+      del.setText(GmShellText.deleteLabel());
       del.setTextColor(this.col(color.danger));
       del.setTextSize(11.5F);
       del.setPadding(this.dp(8), this.dp(2), this.dp(2), this.dp(2));

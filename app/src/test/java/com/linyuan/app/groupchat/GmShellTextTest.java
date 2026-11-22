@@ -38,6 +38,12 @@ public class GmShellTextTest {
     }
 
     @Test
+    public void saveAndEditLabelsAreExact() {
+        assertEquals("保存", GmShellText.saveLabel());
+        assertEquals("编辑", GmShellText.editLabel());
+    }
+
+    @Test
     public void roleProbeMarkerIsExact() {
         assertEquals("阈值", GmShellText.roleProbeMarker());
     }

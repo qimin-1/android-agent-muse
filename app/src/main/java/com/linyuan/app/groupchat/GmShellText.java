@@ -65,15 +65,23 @@ final class GmShellText {
    }
 
    static String deleteLabel() {
-      return "删除";
+      return com.linyuan.app.core.CommonLabels.delete();
    }
 
    static String closeLabel() {
-      return "关闭";
+      return com.linyuan.app.core.CommonLabels.close();
    }
 
    static String doneLabel() {
-      return "完成";
+      return com.linyuan.app.core.CommonLabels.done();
+   }
+
+   static String saveLabel() {
+      return com.linyuan.app.core.CommonLabels.save();
+   }
+
+   static String editLabel() {
+      return com.linyuan.app.core.CommonLabels.edit();
    }
 
    static String inquiryBody(int count) {

@@ -259,7 +259,7 @@ final class GmTemplatePanel {
             del.setOnClickListener((v) -> {
                StyledDialog.confirm(this.activity, "删除模板",
                        "确定删除自定义模板「" + ct.title + "」吗？",
-                       "删除", true,
+                       GmShellText.deleteLabel(), true,
                        () -> {
                            this.db.deleteCustomTemplate(ct.id);
                            this.showToast("已删除模板「" + ct.title + "」");

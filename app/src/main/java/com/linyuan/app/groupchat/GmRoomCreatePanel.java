@@ -106,7 +106,7 @@ final class GmRoomCreatePanel {
 
    private Button addRoomCancelButton(LinearLayout row) {
       Button cancel = new Button(this.activity);
-      cancel.setText("取消");
+      cancel.setText(GmShellText.cancelLabel());
       cancel.setTextColor(this.col(color.muted));
       cancel.setTextSize(13.0F);
       cancel.setAllCaps(false);
@@ -260,7 +260,7 @@ final class GmRoomCreatePanel {
 
    private Button addTemplateCancel(LinearLayout row) {
       Button cancel = new Button(this.activity);
-      cancel.setText("取消");
+      cancel.setText(GmShellText.cancelLabel());
       cancel.setTextColor(this.col(color.muted));
       cancel.setTextSize(13.0F);
       cancel.setAllCaps(false);

@@ -324,7 +324,7 @@ final class GmAdminModelPanel {
       LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
       rlp.setMargins(0, this.dp(8), 0, 0);
       row.setLayoutParams(rlp);
-      Button ok = this.primaryButton("保存", this.col(color.onAccent));
+      Button ok = this.primaryButton(GmShellText.saveLabel(), this.col(color.onAccent));
       Button cancel = this.ghostButton(GmShellText.cancelLabel());
       LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(-2, -2);
       LinearLayout.LayoutParams clp3 = new LinearLayout.LayoutParams(-2, -2);

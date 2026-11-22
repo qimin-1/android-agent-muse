@@ -295,7 +295,7 @@ final class GmRoomListPanel {
       fblp.setMarginStart(this.dp(5));
       btnRow.addView(fb, fblp);
 
-      Button del = this.smallCardButton("删除", drawable.btn_ghost, color.danger, 11.0F);
+      Button del = this.smallCardButton(GmShellText.deleteLabel(), drawable.btn_ghost, color.danger, 11.0F);
       del.setOnClickListener((v) -> this.h.confirmDeleteRoom(r));
       LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(0, cardBtnH, 1.0F);
       blp.setMarginStart(this.dp(5));

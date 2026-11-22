@@ -306,7 +306,7 @@ final class GmMemberPanel {
    }
 
    private void addEditButton(LinearLayout row, AppDatabase.GmMember m) {
-      Button edit = this.primaryButton("编辑", this.col(color.onAccent));
+      Button edit = this.primaryButton(GmShellText.editLabel(), this.col(color.onAccent));
       LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(-2, -2);
       elp.setMarginStart(this.dp(8));
       edit.setOnClickListener((v) -> this.showMemberEditor(m));
@@ -503,7 +503,7 @@ final class GmMemberPanel {
       row.setLayoutParams(rlp);
       Button cancel = this.ghostButton(GmShellText.cancelLabel());
       row.addView(cancel);
-      Button ok = this.primaryButton("保存", this.col(color.onAccent));
+      Button ok = this.primaryButton(GmShellText.saveLabel(), this.col(color.onAccent));
       LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(-2, -2);
       olp.setMarginStart(this.dp(8));
       row.addView(ok, olp);

@@ -712,7 +712,7 @@ final class GmUiKit {
     }
 
     void confirmDanger(String title, String message, Runnable onConfirm) {
-        this.confirmDanger(title, message, "删除", onConfirm);
+        this.confirmDanger(title, message, GmShellText.deleteLabel(), onConfirm);
     }
 
     void confirmDanger(String title, String message, String okLabel, Runnable onConfirm) {
