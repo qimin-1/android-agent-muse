@@ -1830,7 +1830,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     }
 
     private void initCollapseSections() {
-        String[][] sections = {{"开关", "switch"}, {"模型与 API", "model"}, {"参数", "param"}, {"自我蒸馏", "persona"}, {"声纹", "voiceprint"}};
+        String[][] sections = com.linyuan.app.core.SettingsSectionText.sections();
         for (String[] sec : sections) {
             String title = sec[0], key = sec[1];
             View header = findViewById(getResources().getIdentifier("collapseHeader_" + key, "id", getPackageName()));
@@ -5718,7 +5718,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             hideNode(R.id.settingsWebSearchSwitch);
             hideNode(R.id.settingsMemoryUseVectorSwitch);
 
-            hideSection(R.id.collapseContent_switch, "搜索 API 地址（可选）", "🌀 后台运行");
+            hideSection(R.id.collapseContent_switch, com.linyuan.app.core.SettingsSectionText.searchApiTitle(), com.linyuan.app.core.SettingsSectionText.backgroundTitle());
 
             android.util.Log.i("VC_SETTINGS", "基础功能设置已整段隐藏");
         } catch (Throwable t) {
@@ -8676,7 +8676,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             if (x != null && x.getParent() == content) { entries.add(x); claimed.add(x); }
         }
         String[] keys = {"switch", "model", "param", "persona", "voiceprint"};
-        String[] titles = {"开关", "模型与 API", "参数", "自我蒸馏", "声纹"};
+        String[] titles = com.linyuan.app.core.SettingsSectionText.titles();
         java.util.List<View[]> sections = new java.util.ArrayList<>();
         for (int i = 0; i < keys.length; i++) {
             String k = keys[i];

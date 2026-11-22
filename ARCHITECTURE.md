@@ -478,6 +478,10 @@ MainActivity（应用壳，9,327 行；工具执行已拆到 tools/，提示词�
 
 把后台运行悬浮窗确认弹窗收进已有 `SystemPanelText`：`overlayConfirmTitle()`（开启后台运行）、`overlayConfirmBody()`（需要先允许「显示在其他应用上层」。）、`overlayConfirmButton()`（去开启）。`setupFloatBallAndBackground` 的 `StyledDialog.confirm` 三处文案改为委托，`MainActivity` 9,312 → 9,313 行；`SystemPanelTextTest` 新增 3 个行为用例，`SystemPanelTextStructureTest` 补充三条委托断言与字面量反向断言；公开树 453 类 / 2,997 → 3,000 用例，0 失败。
 
+### 4.83 第 431 轮：设置页折叠段标题外提到 `SettingsSectionText`
+
+把设置页五个折叠段标题（开关 / 模型与 API / 参数 / 自我蒸馏 / 声纹）、基础功能整段隐藏的首尾段名（搜索 API 地址（可选） / 🌀 后台运行）以及两处重复的段标题数组收进 `SettingsSectionText`：7 个单值入口 + `sections()`（标题与容器键配对）+ `titles()`（标题数组）。`initCollapseSections` 与 `collectTabletSettingsParts` 两处数组、`hideSection` 首尾段名共三处改为委托，重复的五段标题归并为一处；`MainActivity` 行数保持 9,313；`SettingsSectionTextTest` 9 个行为用例、`SettingsSectionTextStructureTest` 2 个结构用例；公开树 453 类 / 3,000 → 455 类 / 3,011，0 失败。
+
 ## 5. 不能碰的边界（重构时强制执行）
 
 1. **applicationId / namespace / 数据库 schema / 权限声明 / 现有组件的完整类名**，不改。
@@ -581,7 +585,7 @@ com.linyuan.app
 ## 8. 行为基线与测试
 
 - **行为基线**：单测、`docs/REGRESSION.md` 与 git 历史共同约束；内部开发日志 `CHANGELOG_DEV.md` 不随公开树分发。改行为前先查相关测试与历史。
-- **当前全量单测**：453 个测试类 / 3,000 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
+- **当前全量单测**：455 个测试类 / 3,011 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
 - **能脱离 Android 跑的工具逻辑，要直接跑真逻辑而不是只看结构**：`org.json` 是测试依赖、`AssistTimerStore.norm` 这类是纯函数，把私有方法用反射拉出来就能在 JVM 里喂真实输入（第 164 轮 `parseSelfTimes` 的 7 个用例就是反射 + 真 JSON 跑出来的）。
 - 注释密度不均：MainActivity 约 352 行、AppDatabase 210、SubAgentRunner 65、AssistantPanel 61、TaskPanel 1、MemoryPanel 16、SubAgentManagerPanel 14；而 GroupChatManager 只有 1 行、AmapMapPanel 1 行、PhoneAwareness 只在新拆的 promptBlock 分段方法上有 13 行。**不要假设注释覆盖了所有边界。**
 - 每个重构 PR 至少：`./gradlew :app:assembleDebug` 通过 + 受影响路径的真机冒烟；没测到的部分要在 PR 里写明。
