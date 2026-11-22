@@ -7022,7 +7022,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     private String appSigningSha1() {
         String sha1 = AmapHolder.signingSha1(this);
         if (sha1 != null) return sha1;
-        return "（读取失败，可在电脑上执行 apksigner verify --print-certs 查看）";
+        return com.linyuan.app.core.GuideText.sha1Unavailable();
     }
 
     /** 读输入框里的文字（按钮显示模型名用）。 */
@@ -7655,7 +7655,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                     keywordOnlyOut[0] = previewKnowledgeKeywordOnly;
                     return text;
                 } catch (Exception e) {
-                    return "（生成预览失败：" + e.getMessage() + "）";
+                    return com.linyuan.app.core.GuideText.previewFailed(e.getMessage());
                 } finally {
                     previewNoSideEffects = false;
                     previewPromptOverride = null;
@@ -7749,9 +7749,9 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             String names = SubAgentRunner.listText(SubAgentStore.list(this, agentId));
             try {
                 return new JSONObject().put("success", false)
-                        .put("error", "没有叫「" + who + "」的子智能体。可用的有：\n" + names).toString();
+                        .put("error", com.linyuan.app.core.GuideText.noSuchSubagent(who, names)).toString();
             } catch (Exception e) {
-                return "{\"success\":false,\"error\":\"没有这个子智能体\"}";
+                return com.linyuan.app.core.GuideText.subagentMissingErrorJson();
             }
         }
         return SubAgentRunner.dispatch(getApplicationContext(), this, sub, task, agentId,
@@ -7817,7 +7817,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 shortTerm += estimateTokens(m.content);
             }
         } catch (Throwable t) {
-            return "统计没跑起来：" + t.getMessage();
+            return com.linyuan.app.core.GuideText.statsFailed(t.getMessage());
         }
         AppSettings st = settings == null ? new AppSettings() : settings;
         int contextLimit = st.contextBudgetTokens > 0 ? st.contextBudgetTokens : 1000000;
@@ -9019,7 +9019,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                         android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
             } catch (Exception e2) {
                 android.widget.Toast.makeText(act,
-                        "请手动到 设置→电池→应用耗电管理 里把「lin渊」设为不限制",
+                        com.linyuan.app.core.GuideText.batteryOptimizationHint(),
                         android.widget.Toast.LENGTH_LONG).show();
             }
         }
