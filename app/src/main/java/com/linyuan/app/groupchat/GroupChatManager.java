@@ -2392,7 +2392,7 @@ public class GroupChatManager {
       this.ui.post(() -> this.resetRoomBuf(roomId));
       try {
          this.db.insertGmMessage(roomId, 0L, "系统", "⚠️",
-                 "讨论异常结束：" + t, false, "system", 0);
+                 GmRunNotices.crashNotice(String.valueOf(t)), false, "system", 0);
       } catch (Throwable ignored) { }
    }
 
@@ -3218,10 +3218,9 @@ public class GroupChatManager {
 
    /** 上下文接近上限：插一条系统提示并返回 true（调用方结束讨论）。 */
    private boolean stopForContextLimit(final long roomId, final int ctxBudget, final int ctxHardStop) {
-      if (this.estimateRoomTokens(roomId) < ctxHardStop) return false;
+      if (!GmRunNotices.hitsContextLimit(this.estimateRoomTokens(roomId), ctxHardStop)) return false;
       this.db.insertGmMessage(roomId, 0L, "系统", "\ud83d\udccc",
-              "上下文已接近上限（约 " + (ctxBudget / 10000) + " 万 token 预算），为安全起见结束讨论。"
-                      + "若还需继续，请导出方案后另开新群继续。",
+              GmRunNotices.contextLimitNotice(ctxBudget),
               false, "system", 0);
       return true;
    }
@@ -3278,7 +3277,7 @@ public class GroupChatManager {
       } catch (Throwable t) {
          String msg = String.valueOf(t.getMessage());
          try {
-            this.db.insertGmMessage(roomId, 0L, "系统", "⚠️", "讨论异常结束：" + msg, false, "system", 0);
+            this.db.insertGmMessage(roomId, 0L, "系统", "⚠️", GmRunNotices.crashNotice(msg), false, "system", 0);
          } catch (Throwable ignored) {
 
          }

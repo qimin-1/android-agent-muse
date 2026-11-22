@@ -28,4 +28,18 @@ final class GmRunNotices {
    static String repeatRetry(int next, int max) {
       return "第 " + next + "/" + max + " 次重跑（参数不变）";
    }
+
+   /** 估算 token 是否已到硬停线。 */
+   static boolean hitsContextLimit(int usedTokens, int hardStop) {
+      return usedTokens >= hardStop;
+   }
+
+   static String contextLimitNotice(int ctxBudget) {
+      return "上下文已接近上限（约 " + (ctxBudget / 10000) + " 万 token 预算），为安全起见结束讨论。"
+              + "若还需继续，请导出方案后另开新群继续。";
+   }
+
+   static String crashNotice(String message) {
+      return "讨论异常结束：" + message;
+   }
 }

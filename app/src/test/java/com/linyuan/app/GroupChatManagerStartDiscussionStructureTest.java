@@ -193,7 +193,7 @@ public class GroupChatManagerStartDiscussionStructureTest {
         assertTrue(b.contains("this.runningRoomId = 0L;"));
         assertTrue(b.contains("this.db.setGmRoomBlockedUntil(roomId, 0L);"));
         assertTrue(b.contains("this.ui.post(() -> this.resetRoomBuf(roomId));"));
-        assertTrue(b.contains("讨论异常结束：\" + t"));
+        assertTrue(b.contains("GmRunNotices.crashNotice(String.valueOf(t))"));
     }
 
     @Test
