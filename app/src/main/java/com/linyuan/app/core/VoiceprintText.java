@@ -36,6 +36,51 @@ public final class VoiceprintText {
                 + "，" + quality + "）。请点「✔️ 测试」验证";
     }
 
+    public static String selfCheckToast(String result) {
+        return "端上声纹自检：" + result;
+    }
+
+    public static String selfCheckStatus(String result) {
+        return "自检 " + result;
+    }
+
+    public static String busyRecording() {
+        return "正在录音中，请稍候";
+    }
+
+    public static String micPermission() {
+        return "需要先允许麦克风权限";
+    }
+
+    public static String listening() {
+        return "正在听… 说完请停一下";
+    }
+
+    public static String tooShort() {
+        return "太短了，请再说一句";
+    }
+
+    public static String analyzing() {
+        return "正在分析声音…";
+    }
+
+    /** 注册进度：第 recorded 句已录好，下一句是 recorded+1/total。 */
+    public static String enrollProgress(int recorded, int total) {
+        return "第 " + recorded + " 句已录好 ✅ 请说第 " + (recorded + 1) + "/" + total + " 句…";
+    }
+
+    public static String enrollButton() {
+        return "🎙 注册声纹";
+    }
+
+    public static String testButton() {
+        return "✔️ 测试";
+    }
+
+    public static String cleared() {
+        return "声纹已清除";
+    }
+
     private static String formatThreshold(double threshold) {
         return String.format(Locale.CHINA, "%.2f", threshold);
     }

@@ -637,8 +637,8 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             bgExecute(() -> {
                 final String r = voiceprint.selfTest();
                 runOnUiThread(() -> {
-                    toast("端上声纹自检：" + r);
-                    if (vrStatusText != null) vrStatusText.setText("自检 " + r);
+                    toast(com.linyuan.app.core.VoiceprintText.selfCheckToast(r));
+                    if (vrStatusText != null) vrStatusText.setText(com.linyuan.app.core.VoiceprintText.selfCheckStatus(r));
                 });
                 android.util.Log.i("VoiceprintSelftest", r);
                 new File(getFilesDir(), "selftest.flag").delete();
@@ -7949,11 +7949,11 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     }
 
     private void startVrCapture(final boolean enroll) {
-        if (vrCapturing) { toast("正在录音中，请稍候"); return; }
+        if (vrCapturing) { toast(com.linyuan.app.core.VoiceprintText.busyRecording()); return; }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
                 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             requestAudioPermissionIfNeeded();
-            toast("需要先允许麦克风权限");
+            toast(com.linyuan.app.core.VoiceprintText.micPermission());
             return;
         }
         vrCapturing = true;
@@ -7993,7 +7993,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
     /** 开始说话：状态栏提示「正在听…」。 */
     private void handleVrSpeechStart() {
-        if (vrStatusText != null) vrStatusText.setText("正在听… 说完请停一下");
+        if (vrStatusText != null) vrStatusText.setText(com.linyuan.app.core.VoiceprintText.listening());
     }
 
     /** 一句话录完：去重、退出清理、太短重来，其余交给 processVrSample 在后台分析。 */
@@ -8013,16 +8013,16 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         if (durationMs < 1500) {
             wavFile.delete();
             if (enroll) {
-                if (vrStatusText != null) vrStatusText.setText("太短了，请再说一句");
+                if (vrStatusText != null) vrStatusText.setText(com.linyuan.app.core.VoiceprintText.tooShort());
                 beginVrVad(true);
             } else {
-                onVrDone(false, "太短了，请再说一句");
+                onVrDone(false, com.linyuan.app.core.VoiceprintText.tooShort());
             }
             return;
         }
         try {
 
-            if (vrStatusText != null) vrStatusText.setText("正在分析声音…");
+            if (vrStatusText != null) vrStatusText.setText(com.linyuan.app.core.VoiceprintText.analyzing());
             bgExecute(() -> processVrSample(enroll, wavFile));
         } catch (java.util.concurrent.RejectedExecutionException rex) {
 
@@ -8054,7 +8054,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         if (have < VR_ENROLL_SAMPLES) {
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
-                if (vrStatusText != null) vrStatusText.setText("第 " + have + " 句已录好 ✅ 请说第 " + (have + 1) + "/" + VR_ENROLL_SAMPLES + " 句…");
+                if (vrStatusText != null) vrStatusText.setText(com.linyuan.app.core.VoiceprintText.enrollProgress(have, VR_ENROLL_SAMPLES));
                 beginVrVad(true);
             });
         } else {
@@ -8136,8 +8136,8 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 try { vrCaptureVad.stop(); } catch (Exception ignored) {}
                 vrCaptureVad = null;
             }
-            if (vrEnrollButton != null) { vrEnrollButton.setEnabled(true); vrEnrollButton.setText("🎙 注册声纹"); }
-            if (vrTestButton != null) { vrTestButton.setEnabled(true); vrTestButton.setText("✔️ 测试"); }
+            if (vrEnrollButton != null) { vrEnrollButton.setEnabled(true); vrEnrollButton.setText(com.linyuan.app.core.VoiceprintText.enrollButton()); }
+            if (vrTestButton != null) { vrTestButton.setEnabled(true); vrTestButton.setText(com.linyuan.app.core.VoiceprintText.testButton()); }
             if (vrClearButton != null) vrClearButton.setEnabled(true);
             updateVrStatusText();
             if (status != null) {
@@ -8148,7 +8148,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     }
 
     private void clearVoiceprint() {
-        if (vrCapturing) { toast("正在录音中，请稍候"); return; }
+        if (vrCapturing) { toast(com.linyuan.app.core.VoiceprintText.busyRecording()); return; }
         showStyledConfirm("清除声纹？",
                 "清除后，通话里的「只认你的声音」会立即失效（任何人的声音都会被识别）。\n\n"
                         + "重新使用需要再录制 3 句样本重新注册。清除后无法恢复。",
@@ -8160,7 +8160,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                             .putString("voiceprintEmbedding", "")
                             .apply();
                     updateVrStatusText();
-                    toast("声纹已清除");
+                    toast(com.linyuan.app.core.VoiceprintText.cleared());
                 });
     }
 

@@ -57,7 +57,7 @@ public class MainActivityVadCallbackStructureTest {
 
     private static final String[][] REQUIRED = {
         {
-            "if (vrStatusText != null) vrStatusText.setText(\"正在听… 说完请停一下\");",
+            "if (vrStatusText != null) vrStatusText.setText(com.linyuan.app.core.VoiceprintText.listening());",
         },
         {
             "if (handed[0]) { wavFile.delete(); return; }",
@@ -67,7 +67,7 @@ public class MainActivityVadCallbackStructureTest {
             "if (vrCaptureVad != null) vrCaptureVad.stop();",
             "if (durationMs < 1500) {",
             "beginVrVad(true);",
-            "onVrDone(false, \"太短了，请再说一句\");",
+            "onVrDone(false, com.linyuan.app.core.VoiceprintText.tooShort());",
             "bgExecute(() -> processVrSample(enroll, wavFile));",
             "} catch (java.util.concurrent.RejectedExecutionException rex) {",
             "try { wavFile.delete(); } catch (Exception ignored) {}",
