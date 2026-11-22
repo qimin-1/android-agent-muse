@@ -59,6 +59,26 @@ final class GmRoundPlan {
       return out;
    }
 
+   /** 少数派阶段还能被拉的成员名（换行分隔）；一个都没有时返回 null。 */
+   static String pullableNames(List<AppDatabase.GmMember> orderedMembers,
+                               List<String> notConfirmed,
+                               java.util.Set<Long> pulledIds) {
+      StringBuilder sb = new StringBuilder();
+      for (AppDatabase.GmMember m : orderedMembers) {
+         if (!m.active) {
+            continue;
+         }
+         if (notConfirmed.indexOf(m.name) >= 0) {
+            continue;
+         }
+         if (pulledIds.contains(m.id)) {
+            continue;
+         }
+         sb.append(m.name).append("\n");
+      }
+      return sb.length() == 0 ? null : sb.toString();
+   }
+
    /** 太短、重复、或一者是另一者的子串（且较短者≥6字）都算重复提问。 */
    static boolean shouldSkipQuestion(List<AppDatabase.GmInquiryItem> existing, String q) {
       String key = GroupChatRules.normalizeQuestion(q);

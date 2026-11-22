@@ -178,15 +178,8 @@ public class GroupChatManager {
    private String buildPullableNames(long roomId, RoomRun run) {
       if (run == null || !run.minorityPhase) return null;
       List<AppDatabase.GmMember> all = this.orderMembersForRound(this.db.listGmMembers(roomId));
-      StringBuilder sb = new StringBuilder();
       Convergence c = this.computeConvergence(roomId, run);
-      for (AppDatabase.GmMember m : all) {
-         if (!m.active) continue;
-         if (c.notConfirmed.indexOf(m.name) >= 0) continue;
-         if (run.pulledMemberIds.contains(m.id)) continue;
-         sb.append(m.name).append("\n");
-      }
-      return sb.length() == 0 ? null : sb.toString();
+      return GmRoundPlan.pullableNames(all, c.notConfirmed, run.pulledMemberIds);
    }
 
    private final java.util.concurrent.ConcurrentHashMap<Long, RoomRun> roomRuns = new java.util.concurrent.ConcurrentHashMap<>();
