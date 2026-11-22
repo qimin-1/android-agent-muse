@@ -2781,16 +2781,14 @@ public class GroupChatManager {
                                    String errShown, int retryCount, int cooldownSec,
                                    boolean rateLimited, boolean canAutoRetry) {
       this.db.insertGmMessage(roomId, 0L, "系统", "⚠️",
-              "⚠️ " + cur.name + " 请求失败：" + err, false, "system", 0);
+              GmFailureText.systemNotice(cur.name, err), false, "system", 0);
       android.util.Log.w("VC_GM", "角色请求失败 room=" + roomId + " role=" + cur.name
               + " cooldown=" + cooldownSec + "s rateLimited=" + rateLimited
               + " canAutoRetry=" + canAutoRetry + " retry=" + retryCount
               + " : " + errShown);
 
       this.db.insertGmAnomaly(roomId, round, cur.id, cur.name, "api_fail",
-              "请求失败" + (rateLimited ? "（限流，冷却 " + cooldownSec + "s）" : "（非限流）")
-                      + "，第 " + (retryCount + 1) + " 次失败"
-                      + (canAutoRetry ? "，将自动重试" : "，自动重试已用完，转管理员"),
+              GmFailureText.anomalySummary(rateLimited, cooldownSec, retryCount, canAutoRetry),
               errShown);
    }
 

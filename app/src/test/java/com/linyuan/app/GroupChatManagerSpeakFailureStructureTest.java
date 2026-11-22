@@ -122,11 +122,11 @@ public class GroupChatManagerSpeakFailureStructureTest {
     public void recordKeepsMessageAnomalyAndLog() {
         String b = bodyText(SIG_RECORD);
         assertTrue(b.contains("this.db.insertGmMessage(roomId, 0L, \"系统\", \"⚠️\","));
-        assertTrue(b.contains("\"⚠️ \" + cur.name + \" 请求失败：\" + err, false, \"system\", 0);"));
+        assertTrue(b.contains("GmFailureText.systemNotice(cur.name, err), false, \"system\", 0);"));
         assertTrue(b.contains("android.util.Log.w(\"VC_GM\", \"角色请求失败 room=\" + roomId + \" role=\" + cur.name"));
         assertTrue(b.contains("this.db.insertGmAnomaly(roomId, round, cur.id, cur.name, \"api_fail\","));
-        assertTrue(b.contains("\"请求失败\" + (rateLimited ? \"（限流，冷却 \" + cooldownSec + \"s）\" : \"（非限流）\")"));
-        assertTrue(b.contains("+ (canAutoRetry ? \"，将自动重试\" : \"，自动重试已用完，转管理员\"),"));
+        assertTrue(b.contains("GmFailureText.anomalySummary(rateLimited, cooldownSec, retryCount, canAutoRetry),"));
+        assertFalse("anomaly wording must live in GmFailureText", b.contains("自动重试已用完，转管理员"));
     }
 
     @Test
