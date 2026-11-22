@@ -1469,11 +1469,8 @@ public class GroupChatManager {
          for (int i = 0; i < all.size(); i++) {
             AppDatabase.GmBasicInfo b = all.get(i);
             if (i > 0) sb.append(",");
-            sb.append("{\"id\":").append(b.id)
-              .append(",\"title\":").append(org.json.JSONObject.quote(b.title == null ? "" : b.title))
-              .append(",\"content\":").append(org.json.JSONObject.quote(b.content == null ? "" : b.content))
-              .append(",\"category\":").append(org.json.JSONObject.quote(b.category == null ? "" : b.category))
-              .append(",\"already_injected\":").append(injected.contains(b.id));
+            sb.append(GmAdminJson.basicInfo(b.id, b.title, b.content, b.category,
+                    injected.contains(b.id)));
          }
       } catch (Exception e) {
          android.util.Log.w("VC_GM", "adminReadBasicInfo 读基础信息失败: " + e.getMessage());
@@ -1487,24 +1484,13 @@ public class GroupChatManager {
             if (b.roomId == roomId) continue;
             if (!first) sb.append(",");
             first = false;
-            sb.append("{\"demand_id\":").append(b.roomId)
-              .append(",\"demand\":").append(org.json.JSONObject.quote(
-                      b.roomTitle == null ? ("需求#" + b.roomId) : b.roomTitle))
-              .append(",\"pairs\":").append(b.pairCount)
-              .append(",\"answered\":").append(b.answeredCount).append("}");
+            sb.append(GmAdminJson.demand(b.roomId, b.roomTitle, b.pairCount, b.answeredCount));
          }
       } catch (Exception e) {
          android.util.Log.w("VC_GM", "adminReadBasicInfo 读信息库失败: " + e.getMessage());
       }
-      sb.append("],\"hint\":");
-      sb.append(org.json.JSONObject.quote(
-              "basic_info = 用户的基础事实（服务器/域名/营业执照…）。"
-              + "你判断当前这个群需不需要哪几条，然后用 apply_basic_info 传 ids 注入；"
-              + "已注入过的（already_injected=true）不用重复注入。\n"
-              + "user_archive_demands = 用户在**其它群**提过的需求清单（demand_id + 该需求下有多少组问答）。"
-              + "要看某个需求下具体「谁问了什么、用户怎么答的」，用 fetch_user_archive 传 demand_id 抓取"
-              + "（可加 keyword 只看相关的，或加 offset/limit 分页）。\n"
-              + "⚠️ 不要把所有需求都抓一遍——先看清单判断哪些与当前群相关，再抓那几个。"));
+      sb.append("],");
+      sb.append(GmAdminJson.hintField());
       sb.append("}");
       return sb.toString();
    }
