@@ -53,4 +53,38 @@ public class GmAdminNoticesTest {
                         + "错误信息：—",
                 GmAdminNotices.failureAnswerFallback("架构师", null));
     }
+
+    @Test
+    public void basicInfoEmptyClearsTheNotice() {
+        assertEquals("管理员已清空本群的基础信息公告。",
+                GmAdminNotices.basicInfoNote(0, 0, "", 0, 0));
+        assertEquals("管理员已清空本群的基础信息公告。",
+                GmAdminNotices.basicInfoNote(0, 0, "", 5, 5));
+    }
+
+    @Test
+    public void basicInfoNormalListsNames() {
+        assertEquals("管理员把 2 条基础信息设为本群公告（产品定位、目标用户）。",
+                GmAdminNotices.basicInfoNote(2, 2, "产品定位、目标用户", 0, 0));
+    }
+
+    @Test
+    public void basicInfoReportsAddedAndRemoved() {
+        assertEquals("管理员把 2 条基础信息设为本群公告（A、B）；本次新增 1 条、移除 2 条。",
+                GmAdminNotices.basicInfoNote(2, 2, "A、B", 1, 2));
+    }
+
+    @Test
+    public void basicInfoReportsUnknownIds() {
+        assertEquals("管理员把 2 条基础信息设为本群公告（A、B）。"
+                        + "（其中 2 个 id 在基础信息库里不存在，已忽略，请用 read_basic_info 核对后重传）",
+                GmAdminNotices.basicInfoNote(4, 2, "A、B", 0, 0));
+    }
+
+    @Test
+    public void basicInfoKeepsUnknownSuffixAfterChanges() {
+        assertEquals("管理员把 2 条基础信息设为本群公告（A、B）；本次新增 1 条、移除 0 条。"
+                        + "（其中 2 个 id 在基础信息库里不存在，已忽略，请用 read_basic_info 核对后重传）",
+                GmAdminNotices.basicInfoNote(4, 2, "A、B", 1, 0));
+    }
 }

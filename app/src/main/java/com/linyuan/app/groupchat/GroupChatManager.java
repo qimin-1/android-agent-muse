@@ -1577,19 +1577,8 @@ public class GroupChatManager {
    }
 
    private String basicInfoNote(java.util.Set<Long> want, int matched, StringBuilder names, int added, int removed) {
-      String unknownNote = want.size() > matched
-              ? "（其中 " + (want.size() - matched) + " 个 id 在基础信息库里不存在，已忽略，"
-                + "请用 read_basic_info 核对后重传）"
-              : "";
-      String note;
-      if (want.isEmpty()) {
-         note = "管理员已清空本群的基础信息公告。";
-      } else {
-         note = "管理员把 " + matched + " 条基础信息设为本群公告（" + names + "）"
-                 + (added > 0 || removed > 0 ? "；本次新增 " + added + " 条、移除 " + removed + " 条。" : "。")
-                 + unknownNote;
-      }
-      return note;
+      return GmAdminNotices.basicInfoNote(
+              want.size(), matched, String.valueOf(names), added, removed);
    }
 
    private void processRoundEndOrderRequests(long roomId, int round) {

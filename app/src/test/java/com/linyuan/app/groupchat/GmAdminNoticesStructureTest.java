@@ -35,8 +35,11 @@ public class GmAdminNoticesStructureTest {
         assertTrue(src.contains("GmAdminNotices.failureAlertTitle("));
         assertTrue(src.contains("GmAdminNotices.failureAlertBody("));
         assertTrue(src.contains("GmAdminNotices.failureAnswerFallback("));
+        assertTrue(src.contains("GmAdminNotices.basicInfoNote("));
         assertFalse(src.contains("次出现生成循环（重复片段："));
         assertFalse(src.contains("反复请求失败的通知"));
+        assertFalse(src.contains("管理员已清空本群的基础信息公告"));
+        assertFalse(src.contains("个 id 在基础信息库里不存在"));
     }
 
     @Test
@@ -44,7 +47,9 @@ public class GmAdminNoticesStructureTest {
         String src = read(NOTICES);
         assertTrue(src.contains("static String repeatPausedBody("));
         assertTrue(src.contains("static String failureAnswerFallback("));
+        assertTrue(src.contains("static String basicInfoNote("));
         assertTrue(src.contains("已暂停等管理员核验"));
         assertTrue(src.contains("管理员会给你发消息说明情况"));
+        assertTrue(src.contains("管理员已清空本群的基础信息公告"));
     }
 }

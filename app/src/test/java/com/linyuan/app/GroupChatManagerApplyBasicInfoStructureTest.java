@@ -163,13 +163,11 @@ public class GroupChatManagerApplyBasicInfoStructureTest {
     @Test
     public void noteKeepsEmptyAndSummary() {
         String b = bodyText(SIG_NOTE);
-        assertTrue(b.contains("String unknownNote = want.size() > matched"));
-        assertTrue(b.contains("在基础信息库里不存在"));
-        assertTrue(b.contains("read_basic_info 核对后重传"));
-        assertTrue(b.contains("if (want.isEmpty()) {"));
-        assertTrue(b.contains("管理员已清空本群的基础信息公告。"));
-        assertTrue(b.contains("本次新增 "));
-        assertTrue(b.contains("return note;"));
+        assertTrue(b.contains("GmAdminNotices.basicInfoNote("));
+        assertTrue(b.contains("want.size(), matched, String.valueOf(names), added, removed"));
+        assertFalse(b.contains("String unknownNote = want.size() > matched"));
+        assertFalse(b.contains("管理员已清空本群的基础信息公告。"));
+        assertFalse(b.contains("return note;"));
     }
 
     @Test

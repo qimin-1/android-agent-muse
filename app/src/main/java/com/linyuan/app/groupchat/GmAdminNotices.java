@@ -45,6 +45,21 @@ final class GmAdminNotices {
               + "错误信息：" + (errShown == null ? "—" : errShown);
    }
 
+   static String basicInfoNote(int requested, int matched, String names, int added, int removed) {
+      String unknownNote = requested > matched
+              ? "（其中 " + (requested - matched) + " 个 id 在基础信息库里不存在，已忽略，"
+              + "请用 read_basic_info 核对后重传）"
+              : "";
+      if (requested == 0) {
+         return "管理员已清空本群的基础信息公告。";
+      }
+      return "管理员把 " + matched + " 条基础信息设为本群公告（" + names + "）"
+              + (added > 0 || removed > 0
+              ? "；本次新增 " + added + " 条、移除 " + removed + " 条。"
+              : "。")
+              + unknownNote;
+   }
+
    private static String oneLine(String text) {
       return text == null ? "—" : text.replace("\n", " ");
    }
