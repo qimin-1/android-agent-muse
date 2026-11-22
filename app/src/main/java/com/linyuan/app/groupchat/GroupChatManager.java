@@ -1465,9 +1465,7 @@ public class GroupChatManager {
       try {
 
          if (args == null || !args.has("ids")) {
-            return "{\"success\":false,\"error\":\"缺少 ids 参数。要注入哪几条基础信息，请用 read_basic_info "
-                    + "拿到的 id 以逗号分隔传给 ids（例如 ids=\\\"3,7\\\"）。"
-                    + "确实想清空本群公告时，请显式传 ids=\\\"\\\"（空字符串）。\"}";
+            return GmAdminJson.missingIdsError();
          }
          String idsStr = args.optString("ids", "").trim();
          java.util.Set<Long> want = com.linyuan.app.core.IdSetText.parse(idsStr);
@@ -1486,11 +1484,10 @@ public class GroupChatManager {
          return new org.json.JSONObject()
                  .put("success", true)
                  .put("injected_count", matched)
-                 .put("message", note + " 下一轮起，所有角色都会在上下文顶部看到这些事实，"
-                         + "不会再为它们提问。你应该给用户写一条说明：你选了哪几条、为什么。")
+                 .put("message", GmAdminJson.appliedMessage(note))
                  .toString();
       } catch (Exception e) {
-         return "{\"success\":false,\"error\":\"注入基础信息时出错：" + e.getMessage() + "\"}";
+         return GmAdminJson.applyBasicInfoError(e.getMessage());
       }
    }
 

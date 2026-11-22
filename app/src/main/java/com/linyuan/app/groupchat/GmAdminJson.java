@@ -36,4 +36,19 @@ final class GmAdminJson {
    static String hintField() {
       return "\"hint\":" + JSONObject.quote(HINT);
    }
+
+   static String missingIdsError() {
+      return "{\"success\":false,\"error\":\"缺少 ids 参数。要注入哪几条基础信息，请用 read_basic_info "
+              + "拿到的 id 以逗号分隔传给 ids（例如 ids=\\\"3,7\\\"）。"
+              + "确实想清空本群公告时，请显式传 ids=\\\"\\\"（空字符串）。\"}";
+   }
+
+   static String applyBasicInfoError(String message) {
+      return "{\"success\":false,\"error\":\"注入基础信息时出错：" + message + "\"}";
+   }
+
+   static String appliedMessage(String note) {
+      return note + " 下一轮起，所有角色都会在上下文顶部看到这些事实，"
+              + "不会再为它们提问。你应该给用户写一条说明：你选了哪几条、为什么。";
+   }
 }

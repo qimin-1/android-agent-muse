@@ -65,4 +65,30 @@ public class GmAdminJsonTest {
         assertTrue(GmAdminJson.HINT.contains("apply_basic_info 传 ids 注入"));
         assertTrue(GmAdminJson.HINT.contains("fetch_user_archive 传 demand_id"));
     }
+
+    @Test
+    public void missingIdsErrorIsValidJsonWithExample() throws Exception {
+        JSONObject o = new JSONObject(GmAdminJson.missingIdsError());
+        assertEquals(false, o.getBoolean("success"));
+        String err = o.getString("error");
+        assertTrue(err.contains("缺少 ids 参数"));
+        assertTrue(err.contains("ids=\"3,7\""));
+        assertTrue(err.contains("ids=\"\""));
+    }
+
+    @Test
+    public void applyBasicInfoErrorKeepsMessage() throws Exception {
+        JSONObject o = new JSONObject(GmAdminJson.applyBasicInfoError("boom"));
+        assertEquals(false, o.getBoolean("success"));
+        assertEquals("注入基础信息时出错：boom", o.getString("error"));
+        assertEquals("注入基础信息时出错：null",
+                new JSONObject(GmAdminJson.applyBasicInfoError(null)).getString("error"));
+    }
+
+    @Test
+    public void appliedMessageAppendsNextRoundHint() {
+        assertEquals("已注入 2 条 下一轮起，所有角色都会在上下文顶部看到这些事实，"
+                        + "不会再为它们提问。你应该给用户写一条说明：你选了哪几条、为什么。",
+                GmAdminJson.appliedMessage("已注入 2 条"));
+    }
 }

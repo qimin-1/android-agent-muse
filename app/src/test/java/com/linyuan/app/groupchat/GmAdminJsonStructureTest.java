@@ -28,8 +28,14 @@ public class GmAdminJsonStructureTest {
         assertTrue(src.contains("GmAdminJson.basicInfo("));
         assertTrue(src.contains("GmAdminJson.demand("));
         assertTrue(src.contains("GmAdminJson.hintField()"));
+        assertTrue(src.contains("GmAdminJson.missingIdsError()"));
+        assertTrue(src.contains("GmAdminJson.applyBasicInfoError(e.getMessage())"));
+        assertTrue(src.contains("GmAdminJson.appliedMessage(note)"));
         assertFalse(src.contains("JSONObject.quote"));
         assertFalse(src.contains("basic_info = 用户的基础事实"));
+        assertFalse(src.contains("缺少 ids 参数"));
+        assertFalse(src.contains("注入基础信息时出错"));
+        assertFalse(src.contains("下一轮起，所有角色都会在上下文顶部看到这些事实"));
     }
 
     @Test
@@ -39,6 +45,9 @@ public class GmAdminJsonStructureTest {
                 + " String category, boolean injected)"));
         assertTrue(src.contains("static String demand(long demandId, String title, int pairs, int answered)"));
         assertTrue(src.contains("static String hintField()"));
+        assertTrue(src.contains("static String missingIdsError()"));
+        assertTrue(src.contains("static String applyBasicInfoError(String message)"));
+        assertTrue(src.contains("static String appliedMessage(String note)"));
         assertTrue(src.contains("JSONObject.quote"));
         assertTrue(src.contains("需求#"));
         assertTrue(src.contains("basic_info = 用户的基础事实"));
