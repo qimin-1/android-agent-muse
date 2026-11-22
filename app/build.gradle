@@ -2,6 +2,7 @@ import groovy.xml.XmlSlurper
 
 apply plugin: 'com.android.application'
 apply plugin: 'checkstyle'
+apply plugin: 'jacoco'
 
 def amapJar = file('libs/amap-navi-map-loc-search-11.3.100.jar')
 // The proprietary AMAP SDK is not redistributed.  When it is absent (or when
@@ -135,6 +136,7 @@ tasks.register('checkstyleGate') {
     description = 'Fails when Checkstyle violations increase over the frozen baseline.'
     group = 'verification'
     dependsOn tasks.named('checkstyleMain')
+    outputs.upToDateWhen { false }
 
     doLast {
         def report = layout.buildDirectory.file('reports/checkstyle/main.xml').get().asFile
@@ -186,5 +188,64 @@ tasks.register('checkstyleGate') {
         }
         logger.lifecycle("checkstyle: ${actualTotal} violations in ${actual.size()} files " +
             "(frozen baseline ${baselineTotal}; no file increased)")
+    }
+}
+
+// JVM unit-test coverage.  Android framework calls return defaults under
+// unitTests.returnDefaultValues, so this is a guard against regressions in the
+// pure-Java share of the app, not a substitute for device tests.
+def jacocoClassDirs = files(fileTree(
+    dir: layout.buildDirectory.dir('intermediates/javac/debug/compileDebugJavaWithJavac/classes'),
+    excludes: ['**/R.class', '**/R$*.class', '**/BuildConfig.*', '**/Manifest*.*']
+))
+def jacocoExec = files(layout.buildDirectory.file('jacoco/testDebugUnitTest.exec'))
+def jacocoSources = files('src/main/java')
+
+tasks.withType(Test).configureEach {
+    jacoco {
+        includeNoLocationClasses = true
+        excludes = ['jdk.internal.*']
+    }
+}
+
+tasks.register('jacocoTestReport', JacocoReport) {
+    description = 'Generates a JVM unit-test coverage report.'
+    group = 'verification'
+    dependsOn tasks.named('testDebugUnitTest')
+    classDirectories.setFrom(jacocoClassDirs)
+    sourceDirectories.setFrom(jacocoSources)
+    executionData.setFrom(jacocoExec)
+    reports {
+        xml.required = true
+        html.required = true
+        csv.required = false
+    }
+}
+
+// Baseline coverage gate.  The current suite is mostly pure-logic and
+// structure tests; Android-framework classes return defaults under JVM tests,
+// so the measured line ratio is intentionally low.  Freeze it here and only
+// raise it as real behavioral tests are added.
+tasks.register('coverageGate', JacocoCoverageVerification) {
+    description = 'Fails when JVM unit-test coverage drops below the frozen floor.'
+    group = 'verification'
+    dependsOn tasks.named('testDebugUnitTest')
+    outputs.upToDateWhen { false }
+    classDirectories.setFrom(jacocoClassDirs)
+    sourceDirectories.setFrom(jacocoSources)
+    executionData.setFrom(jacocoExec)
+    violationRules {
+        rule {
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                minimum = 0.10
+            }
+            limit {
+                counter = 'BRANCH'
+                value = 'COVEREDRATIO'
+                minimum = 0.11
+            }
+        }
     }
 }

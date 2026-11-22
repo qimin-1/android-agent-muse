@@ -15,6 +15,8 @@ First public collaboration snapshot.
 - Added Android Lint and Checkstyle baseline gates: existing findings are frozen
   (`app/lint-baseline.xml`, `config/checkstyle/baseline.txt`), and any increase
   fails the local verification script and CI.
+- Added a JaCoCo coverage floor for JVM unit tests (`coverageGate`): 10% line /
+  11% branch, above the measured 11.13% / 12.62% baseline.
 - Added `noAmap` build path: the proprietary AMAP SDK is optional; map tools
   report a clear "not enabled" error when it is absent.
 - Public tree uses the `Tts.Provider` socket; no third-party speech

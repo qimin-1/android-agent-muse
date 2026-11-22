@@ -13,6 +13,7 @@ bash scripts/check-repo.sh   # 密钥 / 私有地址 / 大文件 / wrapper / 测
 2. `:app:checkstyleGate`（Checkstyle，存量问题按文件冻结在 `config/checkstyle/baseline.txt`）
 3. `:app:assembleDebug`
 4. `:app:testDebugUnitTest`
+5. `:app:coverageGate`（JVM 单测覆盖率下限：当前 10% 行 / 11% 分支）
 
 Windows 中文路径下 `verify.sh` 会自动加 `-PasciiBuildDir`，避免 Gradle test worker 的 argfile 编码问题。
 
@@ -27,6 +28,11 @@ Windows 中文路径下 `verify.sh` 会自动加 `-PasciiBuildDir`，避免 Grad
   ./gradlew :app:checkstyleMain
   python scripts/update-checkstyle-baseline.py
   ```
+- **覆盖率**：`coverageGate` 用 JaCoCo 统计 JVM 单测，noAmap 下当前基线是行覆盖 11.13% / 分支 12.62%（完整高德构建约 10.87% / 12.33%），门禁下限设为 10% / 11%（留出小型重构的波动空间）。Android framework 类在 JVM 测试里返回默认值，因此这个数字只代表纯 Java 部分；设备集成仍看 `docs/REGRESSION.md`。生成 HTML 报告：
+  ```bash
+  ./gradlew :app:jacocoTestReport -PnoAmap
+  ```
+  报告在 `app/build/reports/jacoco/jacocoTestReport/html/index.html`（中文路径下测试请加 `-PasciiBuildDir`，报告会落到 `~/.gradle/linyuan-ascii-build/app/reports/...`）。
 
 ## GitHub Actions
 
@@ -34,7 +40,7 @@ Windows 中文路径下 `verify.sh` 会自动加 `-PasciiBuildDir`，避免 Grad
 
 1. `scripts/check-repo.sh`
 2. `./gradlew :app:lintDebug :app:checkstyleGate -PnoAmap`
-3. `./gradlew :app:testDebugUnitTest :app:assembleDebug -PnoAmap`
+3. `./gradlew :app:testDebugUnitTest :app:coverageGate :app:assembleDebug -PnoAmap`
 
 它不需要高德 SDK（走 stub），也不需要 SenseVoice 模型（assets 里没有模型时编译照常，只是离线转写不可用）。这样外部贡献者不需要私有依赖就能拿到绿色检查。
 

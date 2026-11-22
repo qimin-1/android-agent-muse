@@ -46,6 +46,9 @@ echo "==> assembleDebug ${args[*]:-}"
 echo "==> testDebugUnitTest"
 ./gradlew :app:testDebugUnitTest --console=plain "${args[@]}" "${test_args[@]}"
 
+echo "==> coverageGate"
+./gradlew :app:coverageGate --console=plain "${args[@]}" "${test_args[@]}"
+
 APK=app/build/outputs/apk/debug/app-debug.apk
 [ -f "$APK" ] || fail "构建结束但没找到 $APK"
 echo "OK: $APK ($(du -h "$APK" | cut -f1))"
