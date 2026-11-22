@@ -1246,7 +1246,7 @@ public class GroupChatManager {
       }
       this.db.insertGmAdminMessage(roomId, "user", userText, "");
       this.pendingAdminUserText = null;
-      this.db.insertGmAdminMessage(roomId, "assistant", "❌ 出错了：" + err, "",
+      this.db.insertGmAdminMessage(roomId, "assistant", GmAdminFailureText.turnFailed(err), "",
               false, toolBuf.toString().trim());
       this.ui.post(() -> {
          if (this.currentRoomId == roomId && this.currentPage == 7) this.showAdminPage();
@@ -1690,7 +1690,7 @@ public class GroupChatManager {
          String answer = GmAdminAnswerText.choose(
                  res != null ? res.content : null, null, false);
          this.db.insertGmAdminMessage(roomId, "assistant",
-                 "⚠️ 「" + who + "」生成循环，我已核验：\n\n" + answer,
+                 GmAdminFailureText.phantomReviewed(who, answer),
                  res != null ? res.reasoning : "", true, res != null ? res.toolLog : "");
       } catch (Exception e) {
          android.util.Log.w("VC_GM", "管理员核验生成循环失败: " + e.getMessage());
@@ -1778,7 +1778,7 @@ public class GroupChatManager {
             answer = GmAdminNotices.failureAnswerFallback(who, errShown);
          }
          this.db.insertGmAdminMessage(roomId, "assistant",
-                 "⚠️ 「" + who + "」反复请求失败（已试 " + attempts + " 次），我的判断：\n\n" + answer,
+                 GmAdminFailureText.takeoverReviewed(who, attempts, answer),
                  res != null ? res.reasoning : "", true, res != null ? res.toolLog : "");
 
          final String firstLine = GmAdminNotices.alertPreview(answer);
@@ -1797,8 +1797,7 @@ public class GroupChatManager {
 
          try {
             this.db.insertGmAdminMessage(roomId, "assistant",
-                    "⚠️ 有角色反复请求失败，但我在尝试分析时也出错了："
-                            + (e.getMessage() == null ? "未知错误" : e.getMessage()),
+                    GmAdminFailureText.takeoverAnalysisFailed(e.getMessage()),
                     "", true, "");
             this.ui.post(() -> this.refreshAdminButtonBadge());
          } catch (Exception ignored) { }

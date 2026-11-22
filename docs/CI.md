@@ -3,7 +3,7 @@
 ## 本地（所有贡献者都能跑）
 
 ```bash
-bash scripts/verify.sh       # 静态检查 + 构建 + 3,281 个 JVM 单测；没有高德 jar 时自动 -PnoAmap
+bash scripts/verify.sh       # 静态检查 + 构建 + 3,288 个 JVM 单测；没有高德 jar 时自动 -PnoAmap
 bash scripts/check-repo.sh   # 脱敏 / 密钥 / 私有地址 / 内网 IP / 本机路径 / 对话记录 / 大文件 / wrapper 检查
 ```
 
