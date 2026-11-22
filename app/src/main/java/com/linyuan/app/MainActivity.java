@@ -8340,23 +8340,8 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
     private void updatePersonaStatusUi() {
         if (personaStatusText == null) return;
-        StringBuilder sb = new StringBuilder();
-        if (isBlank(settings.personaProfile)) {
-            sb.append("尚未蒸馏。点「立即蒸馏」，模型会分析你的所有对话（单聊 + 群聊），");
-            sb.append("提炼出你的思维方式（表达习惯 / 心智模型 / 决策规则 / 价值观）。");
-        } else {
-            sb.append("已蒸馏 ").append(settings.personaDistilledMsgCount).append(" 条对话");
-            if (settings.personaLastDistillAt > 0) {
-                sb.append("（")
-                  .append(new java.text.SimpleDateFormat("M月d日 HH:mm", java.util.Locale.CHINA)
-                          .format(new java.util.Date(settings.personaLastDistillAt)))
-                  .append("）");
-            }
-            int preview = Math.min(200, settings.personaProfile.length());
-            sb.append("\n\n档案预览：\n").append(settings.personaProfile, 0, preview);
-            if (settings.personaProfile.length() > preview) sb.append("…");
-        }
-        personaStatusText.setText(sb.toString());
+        personaStatusText.setText(com.linyuan.app.core.PersonaStatusText.build(
+                settings.personaProfile, settings.personaDistilledMsgCount, settings.personaLastDistillAt));
     }
 
     private void showPersonaProfile() {
