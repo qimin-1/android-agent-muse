@@ -2120,19 +2120,19 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 sendButton.setText("");
                 sendButton.setRotation(0f);
                 sendButton.setBackgroundResource(R.drawable.ic_pause_ring);
-                sendButton.setContentDescription("暂停生成");
+                sendButton.setContentDescription(com.linyuan.app.core.SendButtonMode.pauseDescription());
             } else if (hasSendableContent()) {
                 sendButton.setText("↑");
                 sendButton.setTextSize(14);
                 sendButton.setRotation(0f);
                 sendButton.setBackgroundResource(R.drawable.fab_accent);
-                sendButton.setContentDescription("发送");
+                sendButton.setContentDescription(com.linyuan.app.core.SendButtonMode.sendDescription());
             } else {
                 sendButton.setText("");
-                sendButton.setRotation(inputPlusPanel != null
-                        && inputPlusPanel.getVisibility() == View.VISIBLE ? 45f : 0f);
+                sendButton.setRotation(com.linyuan.app.core.SendButtonMode.moreRotation(
+                        inputPlusPanel != null && inputPlusPanel.getVisibility() == View.VISIBLE));
                 sendButton.setBackgroundResource(R.drawable.ic_plus_ring);
-                sendButton.setContentDescription("更多");
+                sendButton.setContentDescription(com.linyuan.app.core.SendButtonMode.moreDescription());
             }
         });
     }
