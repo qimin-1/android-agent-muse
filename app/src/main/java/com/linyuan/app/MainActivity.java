@@ -3380,7 +3380,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             int result = tts.setLanguage(Locale.CHINESE);
             if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
                 ttsReady = false;
-                toast("本机没有可用中文语音");
+                toast(com.linyuan.app.core.FeatureGateText.noChineseVoice());
                 return;
             }
             ttsReady = true;
@@ -3388,7 +3388,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             tts.setOnUtteranceProgressListener(createTtsProgressListener());
         } else {
             ttsReady = false;
-            toast("语音合成初始化失败");
+            toast(com.linyuan.app.core.FeatureGateText.ttsInitFailed());
         }
     }
 
@@ -3489,7 +3489,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
                         if (callSession().isActive()) callSession().startListening();
                     } else {
-                        toast("需要麦克风权限才能语音通话");
+                        toast(com.linyuan.app.core.FeatureGateText.micPermission());
                     }
                     break;
                 }
@@ -3509,7 +3509,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 if (cameraOk && storageOk) {
                     launchCameraNow();
                 } else {
-                    toast("未获得相机权限，无法拍照");
+                    toast(com.linyuan.app.core.FeatureGateText.cameraPermission());
                 }
             }
         }
@@ -3527,7 +3527,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
     private void startListening() {
         if (isGenerating) {
-            toast("正在生成回复，请稍后再说话");
+            toast(com.linyuan.app.core.FeatureGateText.busyCannotSpeak());
             return;
         }
         if (isListening) return;

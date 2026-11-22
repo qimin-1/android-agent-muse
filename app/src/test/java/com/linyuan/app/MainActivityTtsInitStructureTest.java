@@ -153,11 +153,11 @@ public class MainActivityTtsInitStructureTest {
         assertTrue(b.contains("int result = tts.setLanguage(Locale.CHINESE);"));
         assertTrue(b.contains("if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {"));
         assertTrue(b.contains("ttsReady = false;"));
-        assertTrue(b.contains("toast(\"本机没有可用中文语音\");"));
+        assertTrue(b.contains("toast(com.linyuan.app.core.FeatureGateText.noChineseVoice());"));
         assertTrue(b.contains("ttsReady = true;"));
         assertTrue(b.contains("applyTtsRate();"));
         assertTrue(b.contains("tts.setOnUtteranceProgressListener(createTtsProgressListener());"));
-        assertTrue(b.contains("toast(\"语音合成初始化失败\");"));
+        assertTrue(b.contains("toast(com.linyuan.app.core.FeatureGateText.ttsInitFailed());"));
     }
 
     @Test
