@@ -24,4 +24,16 @@ public final class SystemPanelText {
     public static String sha1Copied() {
         return "已复制 SHA1";
     }
+
+    public static String overlayConfirmTitle() {
+        return "开启后台运行";
+    }
+
+    public static String overlayConfirmBody() {
+        return "需要先允许「显示在其他应用上层」。";
+    }
+
+    public static String overlayConfirmButton() {
+        return "去开启";
+    }
 }

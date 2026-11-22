@@ -30,12 +30,19 @@ public class SystemPanelTextStructureTest {
         assertTrue(src.contains("sha.setText(com.linyuan.app.core.SystemPanelText.sha1Block("
                 + "fp, getPackageName()));"));
         assertTrue(src.contains("toast(com.linyuan.app.core.SystemPanelText.sha1Copied());"));
+        assertTrue(src.contains("StyledDialog.confirm(this, "
+                + "com.linyuan.app.core.SystemPanelText.overlayConfirmTitle(),"));
+        assertTrue(src.contains("com.linyuan.app.core.SystemPanelText.overlayConfirmBody(),"));
+        assertTrue(src.contains("com.linyuan.app.core.SystemPanelText.overlayConfirmButton(), false, () -> {"));
 
         assertFalse(src.contains("\"后台运行已就绪（熄屏不中断）\""));
         assertFalse(src.contains("\"请开启「显示在其他应用上层」"));
         assertFalse(src.contains("\"请手动到 设置→应用→lin渊→悬浮窗 开启\""));
         assertFalse(src.contains("\"本机签名 SHA1：\\n\" + fp"));
         assertFalse(src.contains("\"已复制 SHA1\""));
+        assertFalse(src.contains("\"开启后台运行\""));
+        assertFalse(src.contains("\"需要先允许「显示在其他应用上层」。\""));
+        assertFalse(src.contains("\"去开启\", false, () -> {"));
     }
 
     @Test
@@ -46,6 +53,9 @@ public class SystemPanelTextStructureTest {
         assertTrue(src.contains("public static String overlayManual()"));
         assertTrue(src.contains("public static String sha1Block(String fingerprint, String packageName)"));
         assertTrue(src.contains("public static String sha1Copied()"));
+        assertTrue(src.contains("public static String overlayConfirmTitle()"));
+        assertTrue(src.contains("public static String overlayConfirmBody()"));
+        assertTrue(src.contains("public static String overlayConfirmButton()"));
         assertTrue(src.contains("本机签名 SHA1"));
         assertFalse(src.contains("import android."));
     }

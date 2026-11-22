@@ -739,8 +739,9 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
         if (sp.getBoolean("overlayPromptShown", false)) return;
         sp.edit().putBoolean("overlayPromptShown", true).apply();
-        StyledDialog.confirm(this, "开启后台运行",
-                "需要先允许「显示在其他应用上层」。", "去开启", false, () -> {
+        StyledDialog.confirm(this, com.linyuan.app.core.SystemPanelText.overlayConfirmTitle(),
+                com.linyuan.app.core.SystemPanelText.overlayConfirmBody(),
+                com.linyuan.app.core.SystemPanelText.overlayConfirmButton(), false, () -> {
                     try {
                         Intent intent = new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                                 android.net.Uri.parse("package:" + getPackageName()));

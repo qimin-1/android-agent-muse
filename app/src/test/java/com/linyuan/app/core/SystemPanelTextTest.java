@@ -39,4 +39,19 @@ public class SystemPanelTextTest {
     public void sha1CopiedIsExact() {
         assertEquals("已复制 SHA1", SystemPanelText.sha1Copied());
     }
+
+    @Test
+    public void overlayConfirmTitleIsExact() {
+        assertEquals("开启后台运行", SystemPanelText.overlayConfirmTitle());
+    }
+
+    @Test
+    public void overlayConfirmBodyIsExact() {
+        assertEquals("需要先允许「显示在其他应用上层」。", SystemPanelText.overlayConfirmBody());
+    }
+
+    @Test
+    public void overlayConfirmButtonIsExact() {
+        assertEquals("去开启", SystemPanelText.overlayConfirmButton());
+    }
 }
