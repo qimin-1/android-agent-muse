@@ -1252,8 +1252,7 @@ public class TaskPanel extends ContextWrapper {
     private void addTaskCardHeader(LinearLayout card, AppDatabase.ScheduledTask t,
                                    java.text.SimpleDateFormat fmt) {
         TextView title = new TextView(this);
-        title.setText("⏰ " + (t.title == null || t.title.isEmpty() ? "定时任务" : t.title)
-                + (t.enabled ? "" : com.linyuan.app.core.AutoReplyText.pausedSuffix()));
+        title.setText(com.linyuan.app.core.TaskCardText.title(t.title, t.enabled));
         title.setTextColor(t.enabled ? host.col(R.color.text) : host.col(R.color.muted));
         title.setTextSize(15);
         title.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -1268,7 +1267,7 @@ public class TaskPanel extends ContextWrapper {
         card.addView(when);
 
         TextView prompt = new TextView(this);
-        prompt.setText("要做的事：" + (t.prompt == null ? "" : t.prompt));
+        prompt.setText(com.linyuan.app.core.TaskCardText.promptLine(t.prompt));
         prompt.setTextColor(host.col(R.color.text2));
         prompt.setTextSize(12);
         prompt.setLineSpacing(host.dp(2), 1.1f);
@@ -1276,9 +1275,7 @@ public class TaskPanel extends ContextWrapper {
         card.addView(prompt);
 
         TextView stat = new TextView(this);
-        stat.setText("已执行 " + t.runCount + " 次"
-                + (t.failCount > 0 ? "　·　连续失败 " + t.failCount + " 次" : "")
-                + (t.onlyIfImportant ? "　·　仅在有内容时提醒" : ""));
+        stat.setText(com.linyuan.app.core.TaskCardText.statusLine(t.runCount, t.failCount, t.onlyIfImportant));
         stat.setTextColor(host.col(R.color.faint));
         stat.setTextSize(10);
         stat.setPadding(0, host.dp(4), 0, 0);
@@ -1286,13 +1283,7 @@ public class TaskPanel extends ContextWrapper {
 
         if ((t.model != null && !t.model.isEmpty()) || t.thinkLevel >= 0) {
             TextView mdl = new TextView(this);
-            StringBuilder mb = new StringBuilder("🤖 ");
-            mb.append(t.model == null || t.model.isEmpty() ? "全局模型" : t.model);
-            if (t.thinkLevel >= 0) {
-                String[] tn = {"关", "低", "中", "高", "最高"};
-                mb.append("　·　思考：").append(tn[ReasoningNegotiator.clampLevel(t.thinkLevel)]);
-            }
-            mdl.setText(mb.toString());
+            mdl.setText(com.linyuan.app.core.TaskCardText.modelLine(t.model, t.thinkLevel));
             mdl.setTextColor(host.col(R.color.accent));
             mdl.setTextSize(10);
             mdl.setPadding(0, host.dp(3), 0, 0);
@@ -1311,9 +1302,9 @@ public class TaskPanel extends ContextWrapper {
 
         Button del = host.smallButton("删除");
         del.setTextColor(host.col(R.color.danger));
-        del.setOnClickListener(v -> host.showStyledConfirm("删除这个定时任务？",
-                (t.title == null ? "定时任务" : t.title) + "\n" + scheduleText(t)
-                        + "\n\n删除后不会再执行，无法恢复。",
+        del.setOnClickListener(v -> host.showStyledConfirm(
+                com.linyuan.app.core.TaskCardText.deleteTitle(),
+                com.linyuan.app.core.TaskCardText.deleteBody(t.title, scheduleText(t)),
                 "删除", true, () -> {
                     TaskScheduler.cancel(this, t.id);
                     host.db().deleteScheduledTask(t.id);
