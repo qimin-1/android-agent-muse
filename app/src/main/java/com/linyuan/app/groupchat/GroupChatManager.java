@@ -1223,16 +1223,14 @@ public class GroupChatManager {
          }
 
          public void onToolStart(String name, String argSummary) {
-            String line = "调用 " + name
-                    + (argSummary != null && !argSummary.isEmpty() ? "（" + argSummary + "）" : "");
+            String line = GmText.toolCallLine(name, argSummary);
             if (toolBuf.length() > 0) toolBuf.append("\n");
             toolBuf.append(line);
             GroupChatManager.this.appendLiveAdminTool(roomId, line, true);
          }
 
          public void onToolEnd(String name, String resultSummary) {
-            String line = "✅ " + name + " 返回"
-                    + (resultSummary != null && !resultSummary.isEmpty() ? "：" + resultSummary : "");
+            String line = GmText.toolResultLine(name, resultSummary);
             if (toolBuf.length() > 0) toolBuf.append("\n");
             toolBuf.append(line);
             GroupChatManager.this.appendLiveAdminTool(roomId, line, false);
@@ -1602,13 +1600,11 @@ public class GroupChatManager {
                  public void onContentDelta(String delta) { streamed[0] += delta; }
                  public void onToolStart(String name, String argSummary) {
                     if (toolBuf.length() > 0) toolBuf.append("\n");
-                    toolBuf.append("调用 ").append(name)
-                            .append(argSummary != null && !argSummary.isEmpty() ? "（" + argSummary + "）" : "");
+                    toolBuf.append(GmText.toolCallLine(name, argSummary));
                  }
                  public void onToolEnd(String name, String resultSummary) {
                     if (toolBuf.length() > 0) toolBuf.append("\n");
-                    toolBuf.append("✅ ").append(name).append(" 返回")
-                            .append(resultSummary != null && !resultSummary.isEmpty() ? "：" + resultSummary : "");
+                    toolBuf.append(GmText.toolResultLine(name, resultSummary));
                  }
               });
 
@@ -2776,11 +2772,11 @@ public class GroupChatManager {
          }
 
          public void onToolStart(String name, String argSummary) {
-            GroupChatManager.this.appendLiveMemberTool(roomId, cur.name, cur.avatar, "调用 " + name + (argSummary != null && !argSummary.isEmpty() ? "（" + argSummary + "）" : ""), true);
+            GroupChatManager.this.appendLiveMemberTool(roomId, cur.name, cur.avatar, GmText.toolCallLine(name, argSummary), true);
          }
 
          public void onToolEnd(String name, String resultSummary) {
-            GroupChatManager.this.appendLiveMemberTool(roomId, cur.name, cur.avatar, "✅ " + name + " 返回" + (resultSummary != null && !resultSummary.isEmpty() ? "：" + resultSummary : ""), false);
+            GroupChatManager.this.appendLiveMemberTool(roomId, cur.name, cur.avatar, GmText.toolResultLine(name, resultSummary), false);
          }
 
          public void onRoundDiscarded(String reason) {

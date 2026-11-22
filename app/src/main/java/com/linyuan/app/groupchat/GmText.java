@@ -26,6 +26,18 @@ final class GmText {
         return sb.toString();
     }
 
+    /** 工具调用行：参数摘要为空时不带括号。 */
+    static String toolCallLine(String name, String argSummary) {
+        return "调用 " + name
+                + (argSummary != null && !argSummary.isEmpty() ? "（" + argSummary + "）" : "");
+    }
+
+    /** 工具返回行：结果摘要为空时不带冒号。 */
+    static String toolResultLine(String name, String resultSummary) {
+        return "✅ " + name + " 返回"
+                + (resultSummary != null && !resultSummary.isEmpty() ? "：" + resultSummary : "");
+    }
+
     static String describeProposal(AppDatabase.GmAdminProposal p) {
         try {
             if ("add_member".equals(p.kind)) {

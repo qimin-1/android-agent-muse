@@ -33,7 +33,7 @@ public class ArchitectureMethodBudgetTest {
     private static final int BUDGET = 55;
 
     /**
-     * §5.7 例外清单（2026-11-22 重扫的 28 处；公开树不含 EdgeTts/EdgeTtsDrm）。键 = 文件名#方法名。
+     * §5.7 例外清单（2026-11-22 重扫的 27 处；公开树不含 EdgeTts/EdgeTtsDrm）。键 = 文件名#方法名。
      * 新增条目必须同时改 ARCHITECTURE §5.7 并写明理由。
      */
     private static final String[] ALLOWED = {
@@ -62,7 +62,6 @@ public class ArchitectureMethodBudgetTest {
             "GroupChatManager#runClarification",
             "GroupChatManager#runAdminFailureTakeover",
             "GroupChatManager#runDiscussionLoop",
-            "GroupChatManager#runAdminOrderReview",
             "MainActivity#messageListHost",
             "MainActivity#callSessionHost",
     };
@@ -107,7 +106,7 @@ public class ArchitectureMethodBudgetTest {
         for (String sig : ALLOWED) {
             assertTrue("§5.7 登记已失效（方法变短或改名），请从清单移除：" + sig, found.contains(sig));
         }
-        assertEquals("§5.7 当前应有 28 处 ≥" + BUDGET + " 行的方法", 28, ALLOWED.length);
+        assertEquals("§5.7 当前应有 27 处 ≥" + BUDGET + " 行的方法", 27, ALLOWED.length);
     }
 
     private static List<File> javaSources(File dir) {
