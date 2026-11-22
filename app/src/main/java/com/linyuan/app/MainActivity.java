@@ -1127,7 +1127,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
     /** 点网页标签 → 在内置浏览器里打开（跟助手 browser_open 走同一条路）。 */
     private void openWebLink(String url) {
-        if (url == null || url.trim().isEmpty()) { toast("这个网页没有地址"); return; }
+        if (url == null || url.trim().isEmpty()) { toast(com.linyuan.app.core.ExternalActionText.webUrlMissing()); return; }
         try {
             if (browserPanel == null) browserPanel = new BrowserPanel(this);
             browserPanel.openUrl(url, true);
@@ -1135,7 +1135,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             try { PhoneAwareness.noteInAppStep(this, "打开网页"); } catch (Throwable ignored) { }
         } catch (Throwable t) {
             android.util.Log.w("VC_WEBLINK", "打开网页失败: " + t);
-            toast("打不开这个网页：" + t.getMessage());
+            toast(com.linyuan.app.core.ExternalActionText.webOpenFailed(t.getMessage()));
         }
     }
 
@@ -5894,7 +5894,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 startActivity(launch);
             } catch (Exception e) {
-                toast("打开应用失败：" + e.getMessage());
+                toast(com.linyuan.app.core.ExternalActionText.appOpenFailed(e.getMessage()));
             }
         });
         return toolOk("正在打开 " + app);
@@ -5959,13 +5959,13 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 intent = new Intent(Intent.ACTION_CALL, android.net.Uri.parse("tel:" + number));
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             } else {
-                toast("未授予直接拨号权限，已打开拨号盘，请手动按拨打");
+                toast(com.linyuan.app.core.ExternalActionText.dialPermissionMissing());
                 intent = new Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:" + number));
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             }
             startActivity(intent);
         } catch (Exception e) {
-            toast("拨号失败：" + e.getMessage());
+            toast(com.linyuan.app.core.ExternalActionText.dialFailed(e.getMessage()));
         }
     }
 
