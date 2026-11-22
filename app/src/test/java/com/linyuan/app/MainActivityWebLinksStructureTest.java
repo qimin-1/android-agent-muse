@@ -150,7 +150,7 @@ public class MainActivityWebLinksStructureTest {
     @Test
     public void emptyHintKeepsCopyAndStyle() {
         String b = bodyText(SIG_EMPTY);
-        assertTrue(b.contains("empty.setText(\"还没有。把你的网页地址发给我，我就加到这里。\");"));
+        assertTrue(b.contains("empty.setText(com.linyuan.app.core.WebLinkText.emptyHint());"));
         assertTrue(b.contains("empty.setTextColor(col(R.color.muted));"));
         assertTrue(b.contains("empty.setTextSize(11.5F);"));
         assertTrue(b.contains("empty.setLineSpacing(dp(3), 1.0F);"));
@@ -160,7 +160,7 @@ public class MainActivityWebLinksStructureTest {
     @Test
     public void rowKeepsStyleAndBothGestures() {
         String b = bodyText(SIG_ROW);
-        assertTrue(b.contains("row.setText(\"🌐 \" + w.title);"));
+        assertTrue(b.contains("row.setText(com.linyuan.app.core.WebLinkText.row(w.title));"));
         assertTrue(b.contains("row.setTextSize(12.5F);"));
         assertTrue(b.contains("row.setSingleLine(true);"));
         assertTrue(b.contains("row.setEllipsize(android.text.TextUtils.TruncateAt.END);"));
@@ -175,7 +175,7 @@ public class MainActivityWebLinksStructureTest {
     @Test
     public void footerHintKeepsCopy() {
         String b = bodyText(SIG_FOOT);
-        assertTrue(b.contains("hint.setText(\"长按可改名或删除 · 发给助手就能继续加\");"));
+        assertTrue(b.contains("hint.setText(com.linyuan.app.core.WebLinkText.footerHint());"));
         assertTrue(b.contains("hint.setTextColor(col(R.color.faint));"));
         assertTrue(b.contains("hint.setTextSize(10);"));
         assertTrue(b.contains("hint.setGravity(android.view.Gravity.CENTER);"));

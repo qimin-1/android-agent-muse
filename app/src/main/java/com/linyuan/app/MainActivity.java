@@ -1027,7 +1027,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     /** 空状态那一行说明（唯一提示：教用户把地址发给助手）。 */
     private void addWebLinksEmptyHint(LinearLayout host) {
         TextView empty = new TextView(this);
-        empty.setText("还没有。把你的网页地址发给我，我就加到这里。");
+        empty.setText(com.linyuan.app.core.WebLinkText.emptyHint());
         empty.setTextColor(col(R.color.muted));
         empty.setTextSize(11.5F);
         empty.setLineSpacing(dp(3), 1.0F);
@@ -1038,7 +1038,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     /** 一行网页：🌐 标题、单行、尾巴省略；点击打开、长按改名/删除。 */
     private TextView buildWebLinkRow(final AppDatabase.WebLink w) {
         TextView row = new TextView(this);
-        row.setText("🌐 " + w.title);
+        row.setText(com.linyuan.app.core.WebLinkText.row(w.title));
         row.setTextColor(col(R.color.text));
         row.setTextSize(12.5F);
         row.setSingleLine(true);
@@ -1063,7 +1063,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     /** 页尾一句操作提示。 */
     private void addWebLinksFooterHint(LinearLayout host) {
         TextView hint = new TextView(this);
-        hint.setText("长按可改名或删除 · 发给助手就能继续加");
+        hint.setText(com.linyuan.app.core.WebLinkText.footerHint());
         hint.setTextColor(col(R.color.faint));
         hint.setTextSize(10);
         hint.setGravity(android.view.Gravity.CENTER);
@@ -4397,7 +4397,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(i);
         } catch (Exception e) {
-            toast("无法打开链接：" + e.getMessage());
+            toast(com.linyuan.app.core.WebLinkText.openFailed(e.getMessage()));
         }
     }
 

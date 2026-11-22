@@ -1,0 +1,47 @@
+package com.linyuan.app.core;
+
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import org.junit.Test;
+
+/** 锁住 r402：网页链接列表文案改走 WebLinkText。 */
+public class WebLinkTextStructureTest {
+
+    private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    private static final Path HELPER = Path.of("src/main/java/com/linyuan/app/core/WebLinkText.java");
+
+    private static String read(Path path) throws IOException {
+        return new String(Files.readAllBytes(path), StandardCharsets.UTF_8);
+    }
+
+    @Test
+    public void activityDelegatesWebLinkTexts() throws IOException {
+        String src = read(ACTIVITY);
+        assertTrue(src.contains("empty.setText(com.linyuan.app.core.WebLinkText.emptyHint());"));
+        assertTrue(src.contains("row.setText(com.linyuan.app.core.WebLinkText.row(w.title));"));
+        assertTrue(src.contains("hint.setText(com.linyuan.app.core.WebLinkText.footerHint());"));
+        assertTrue(src.contains("toast(com.linyuan.app.core.WebLinkText.openFailed(e.getMessage()));"));
+        assertFalse(src.contains("\"还没有。把你的网页地址发给我，我就加到这里。\""));
+        assertFalse(src.contains("🌐 \" + w.title"));
+        assertFalse(src.contains("\"长按可改名或删除 · 发给助手就能继续加\""));
+        assertFalse(src.contains("\"无法打开链接：\" + e.getMessage()"));
+    }
+
+    @Test
+    public void helperOwnsWebLinkTexts() throws IOException {
+        String src = read(HELPER);
+        assertTrue(src.contains("public static String emptyHint()"));
+        assertTrue(src.contains("public static String row(String title)"));
+        assertTrue(src.contains("public static String footerHint()"));
+        assertTrue(src.contains("public static String openFailed(String message)"));
+        assertTrue(src.contains("长按可改名或删除"));
+        assertTrue(src.contains("无法打开链接："));
+        assertFalse(src.contains("import android."));
+    }
+}
