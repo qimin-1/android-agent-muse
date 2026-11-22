@@ -36,4 +36,44 @@ public class NavigationTextTest {
     public void perceptionOpenFailedKeepsNullAsText() {
         assertEquals("感知树打开失败：null", NavigationText.perceptionOpenFailed(null));
     }
+
+    @Test
+    public void homeTitleIsExact() {
+        assertEquals("lin渊", NavigationText.homeTitle());
+    }
+
+    @Test
+    public void settingsTitleIsExact() {
+        assertEquals("设置", NavigationText.settingsTitle());
+    }
+
+    @Test
+    public void tabTitleUsesHomeForZero() {
+        assertEquals("lin渊", NavigationText.tabTitle(0));
+    }
+
+    @Test
+    public void tabTitleUsesSettingsForOne() {
+        assertEquals("设置", NavigationText.tabTitle(1));
+    }
+
+    @Test
+    public void tabTitleUsesSettingsForAnyNonZero() {
+        assertEquals("设置", NavigationText.tabTitle(-3));
+    }
+
+    @Test
+    public void docsLibraryTitleIsExact() {
+        assertEquals("文档库", NavigationText.docsLibraryTitle());
+    }
+
+    @Test
+    public void memoryLibraryTitleIsExact() {
+        assertEquals("记忆库", NavigationText.memoryLibraryTitle());
+    }
+
+    @Test
+    public void galleryTitleIsExact() {
+        assertEquals("画廊", NavigationText.galleryTitle());
+    }
 }

@@ -466,6 +466,10 @@ MainActivity（应用壳，9,327 行；工具执行已拆到 tools/，提示词�
 
 把提示音按钮后追加的「　⚠️ 系统已关闭该通知」收进已有 `SoundLabelText`：`channelBlocked()` 给出带全角前导空格的警告串，`blockedSuffix(blocked)` 在通道被系统关闭时返回它、否则返回空串。`refreshToneButtons` 两处三元改为 `blockedSuffix(ChatNotifier.isChannelBlocked(...))`，行数保持 9,312；`SoundLabelTextTest` 新增 3 个行为用例，`SoundLabelTextStructureTest` 补充两条委托断言与字面量反向断言；公开树 453 类 / 2,982 → 2,985 用例，0 失败。
 
+### 4.80 第 428 轮：页头与面板标题并入 `NavigationText`
+
+把页头/返回标题收进已有 `NavigationText`：`homeTitle()`、`settingsTitle()`、`tabTitle(tab)`（0 → 首页，其余 → 设置）、`docsLibraryTitle()`、`memoryLibraryTitle()`、`galleryTitle()`。`switchTab` 的页头与返回标题、文档库/记忆库/画廊三个面板的页头共五处改为委托；`MainActivity` 行数保持 9,312；`NavigationTextTest` 新增 8 个行为用例，`NavigationTextStructureTest` 补充五条委托断言与字面量反向断言；公开树 453 类 / 2,985 → 2,993 用例，0 失败。
+
 ## 5. 不能碰的边界（重构时强制执行）
 
 1. **applicationId / namespace / 数据库 schema / 权限声明 / 现有组件的完整类名**，不改。
@@ -569,7 +573,7 @@ com.linyuan.app
 ## 8. 行为基线与测试
 
 - **行为基线**：单测、`docs/REGRESSION.md` 与 git 历史共同约束；内部开发日志 `CHANGELOG_DEV.md` 不随公开树分发。改行为前先查相关测试与历史。
-- **当前全量单测**：453 个测试类 / 2,985 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
+- **当前全量单测**：453 个测试类 / 2,993 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
 - **能脱离 Android 跑的工具逻辑，要直接跑真逻辑而不是只看结构**：`org.json` 是测试依赖、`AssistTimerStore.norm` 这类是纯函数，把私有方法用反射拉出来就能在 JVM 里喂真实输入（第 164 轮 `parseSelfTimes` 的 7 个用例就是反射 + 真 JSON 跑出来的）。
 - 注释密度不均：MainActivity 约 352 行、AppDatabase 210、SubAgentRunner 65、AssistantPanel 61、TaskPanel 1、MemoryPanel 16、SubAgentManagerPanel 14；而 GroupChatManager 只有 1 行、AmapMapPanel 1 行、PhoneAwareness 只在新拆的 promptBlock 分段方法上有 13 行。**不要假设注释覆盖了所有边界。**
 - 每个重构 PR 至少：`./gradlew :app:assembleDebug` 通过 + 受影响路径的真机冒烟；没测到的部分要在 PR 里写明。

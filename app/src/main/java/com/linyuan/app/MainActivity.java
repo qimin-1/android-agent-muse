@@ -5157,7 +5157,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             return false;
         }
         docsPanel.setVisibility(View.VISIBLE);
-        if (headerTitle != null) headerTitle.setText("文档库");
+        if (headerTitle != null) headerTitle.setText(com.linyuan.app.core.NavigationText.docsLibraryTitle());
         return true;
     }
 
@@ -7119,13 +7119,13 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
         if (tab != 0 && scrollDownArrow != null) scrollDownArrow.setVisibility(View.GONE);
         if (settingsBackBar != null) settingsBackBar.setVisibility(tab == 1 ? View.VISIBLE : View.GONE);
-        if (settingsBackTitle != null) settingsBackTitle.setText("设置");
+        if (settingsBackTitle != null) settingsBackTitle.setText(com.linyuan.app.core.NavigationText.settingsTitle());
 
         if (headerActions != null) {
             headerActions.setVisibility(tab == 0 || callSession().isActive() ? View.VISIBLE : View.GONE);
         }
         if (headerTitle != null) {
-            headerTitle.setText(tab == 0 ? "lin渊" : "设置");
+            headerTitle.setText(com.linyuan.app.core.NavigationText.tabTitle(tab));
 
             headerTitle.setVisibility(tab == 0 ? View.VISIBLE : View.GONE);
             if (statusText != null && tab != 0) statusText.setVisibility(View.GONE);
@@ -7167,7 +7167,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         settingsPanel.setVisibility(View.GONE);
         memoryPanel.setVisibility(View.VISIBLE);
 
-        if (headerTitle != null) headerTitle.setText("记忆库");
+        if (headerTitle != null) headerTitle.setText(com.linyuan.app.core.NavigationText.memoryLibraryTitle());
 
         loadMemoryUi();
         loadKnowledgeUi();
@@ -7214,7 +7214,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         }
         if (galleryView == null) galleryView = new GalleryView(this, galleryPanel);
         galleryView.show();
-        if (headerTitle != null) headerTitle.setText("画廊");
+        if (headerTitle != null) headerTitle.setText(com.linyuan.app.core.NavigationText.galleryTitle());
     }
 
     /**

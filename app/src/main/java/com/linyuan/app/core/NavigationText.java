@@ -24,4 +24,28 @@ public final class NavigationText {
     public static String perceptionOpenFailed(String message) {
         return "感知树打开失败：" + message;
     }
+
+    public static String homeTitle() {
+        return "lin渊";
+    }
+
+    public static String settingsTitle() {
+        return "设置";
+    }
+
+    public static String tabTitle(int tab) {
+        return tab == 0 ? homeTitle() : settingsTitle();
+    }
+
+    public static String docsLibraryTitle() {
+        return "文档库";
+    }
+
+    public static String memoryLibraryTitle() {
+        return "记忆库";
+    }
+
+    public static String galleryTitle() {
+        return "画廊";
+    }
 }

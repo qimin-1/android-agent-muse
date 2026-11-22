@@ -28,12 +28,22 @@ public class NavigationTextStructureTest {
         assertTrue(src.contains("toast(com.linyuan.app.core.NavigationText.docsOpenFailed());"));
         assertTrue(src.contains("toast(com.linyuan.app.core.NavigationText.galleryOpenFailed());"));
         assertTrue(src.contains("toast(com.linyuan.app.core.NavigationText.perceptionOpenFailed(t.getMessage()));"));
+        assertTrue(src.contains("headerTitle.setText(com.linyuan.app.core.NavigationText.docsLibraryTitle());"));
+        assertTrue(src.contains("settingsBackTitle.setText(com.linyuan.app.core.NavigationText.settingsTitle());"));
+        assertTrue(src.contains("headerTitle.setText(com.linyuan.app.core.NavigationText.tabTitle(tab));"));
+        assertTrue(src.contains("headerTitle.setText(com.linyuan.app.core.NavigationText.memoryLibraryTitle());"));
+        assertTrue(src.contains("headerTitle.setText(com.linyuan.app.core.NavigationText.galleryTitle());"));
 
         assertFalse(src.contains("statusText.setText(\"对话\" + no);"));
         assertFalse(src.contains("toast(\"已切换到对话\" + no);"));
         assertFalse(src.contains("\"文档库界面打开失败\""));
         assertFalse(src.contains("\"画廊界面打开失败\""));
         assertFalse(src.contains("\"感知树打开失败：\" + t.getMessage()"));
+        assertFalse(src.contains("headerTitle.setText(\"文档库\")"));
+        assertFalse(src.contains("settingsBackTitle.setText(\"设置\")"));
+        assertFalse(src.contains("tab == 0 ? \"lin渊\" : \"设置\""));
+        assertFalse(src.contains("setText(\"记忆库\")"));
+        assertFalse(src.contains("setText(\"画廊\")"));
     }
 
     @Test
@@ -44,6 +54,12 @@ public class NavigationTextStructureTest {
         assertTrue(src.contains("public static String docsOpenFailed()"));
         assertTrue(src.contains("public static String galleryOpenFailed()"));
         assertTrue(src.contains("public static String perceptionOpenFailed(String message)"));
+        assertTrue(src.contains("public static String homeTitle()"));
+        assertTrue(src.contains("public static String settingsTitle()"));
+        assertTrue(src.contains("public static String tabTitle(int tab)"));
+        assertTrue(src.contains("public static String docsLibraryTitle()"));
+        assertTrue(src.contains("public static String memoryLibraryTitle()"));
+        assertTrue(src.contains("public static String galleryTitle()"));
         assertTrue(src.contains("感知树打开失败"));
         assertFalse(src.contains("import android."));
     }
