@@ -2790,7 +2790,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                     emb = EmbeddingClient.floatsToBytes(vec);
                 } catch (Exception e) {
 
-                    android.util.Log.w("VC_EMB", "知识库分片算向量失败（该片将无向量，仅关键词可搜）: " + e.getMessage());
+                    android.util.Log.w("VC_EMB", com.linyuan.app.core.EmbeddingLogText.chunkVectorFailed(e.getMessage()));
                 }
             }
             db.insertKnowledgeChunk(title, c.text, title, c.index, emb);
@@ -4816,7 +4816,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             try { queryVec = EmbeddingClient.embed(settings, queryText.trim()); }
             catch (Exception e) {
 
-                android.util.Log.w("VC_EMB", "记忆检索查询向量失败（本轮退化为纯关键词排序）: " + e.getMessage());
+                android.util.Log.w("VC_EMB", com.linyuan.app.core.EmbeddingLogText.memoryQueryVectorFailed(e.getMessage()));
             }
         }
 
@@ -4900,7 +4900,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             try { queryVec = EmbeddingClient.embed(settings, queryText.trim()); }
             catch (Exception e) {
 
-                android.util.Log.w("VC_EMB", "知识库检索查询向量失败（本轮退化为纯关键词命中）: " + e.getMessage());
+                android.util.Log.w("VC_EMB", com.linyuan.app.core.EmbeddingLogText.knowledgeQueryVectorFailed(e.getMessage()));
             }
         }
         if (queryVec != null) {

@@ -151,7 +151,8 @@ public class MainActivityMemoryContentsStructureTest {
         String b = bodyText(SIG_SORT);
         assertTrue(b.contains("if (settings.memoryUseVector && queryText != null && !queryText.trim().isEmpty()) {"));
         assertTrue(b.contains("try { queryVec = EmbeddingClient.embed(settings, queryText.trim()); }"));
-        assertTrue(b.contains("VC_EMB\", \"记忆检索查询向量失败（本轮退化为纯关键词排序）: \""));
+        assertTrue(b.contains(
+                "com.linyuan.app.core.EmbeddingLogText.memoryQueryVectorFailed(e.getMessage())"));
         assertTrue(b.contains("settings.memoryTimeDecay > 0 ? settings.memoryTimeDecay : 0.95"));
         assertTrue(b.contains("if (a.pinned != b.pinned) return a.pinned ? -1 : 1;"));
         assertTrue(b.contains("if (aProfile != bProfile) return aProfile ? -1 : 1;"));

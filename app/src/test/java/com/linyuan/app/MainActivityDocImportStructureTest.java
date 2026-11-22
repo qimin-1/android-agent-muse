@@ -181,7 +181,8 @@ public class MainActivityDocImportStructureTest {
         assertTrue(b.contains("if (settings.memoryUseVector) {"));
         assertTrue(b.contains("float[] vec = EmbeddingClient.embed(settings, c.text);"));
         assertTrue(b.contains("emb = EmbeddingClient.floatsToBytes(vec);"));
-        assertTrue(b.contains("知识库分片算向量失败（该片将无向量，仅关键词可搜）"));
+        assertTrue(b.contains(
+                "com.linyuan.app.core.EmbeddingLogText.chunkVectorFailed(e.getMessage())"));
         assertTrue(b.indexOf("db.insertKnowledgeChunk(") > b.indexOf("emb = EmbeddingClient.floatsToBytes(vec);"));
         assertTrue(b.contains("saved++;"));
         assertTrue(b.contains("return saved;"));
