@@ -52,4 +52,12 @@ public final class ImportStatusText {
     public static String docComplete(int raw) {
         return "已完整导入 " + raw + " 字";
     }
+
+    public static String unnamedDocument() {
+        return "未命名文档";
+    }
+
+    public static String cannotOpenFile() {
+        return "无法打开文件";
+    }
 }

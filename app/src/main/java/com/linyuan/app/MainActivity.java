@@ -2627,7 +2627,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 bgExecute(() -> {
                     try {
                         java.io.InputStream is = getContentResolver().openInputStream(docUri);
-                        if (is == null) throw new RuntimeException("无法打开文件");
+                        if (is == null) throw new RuntimeException(com.linyuan.app.core.ImportStatusText.cannotOpenFile());
                         DocExtractor.DocResult r;
                         try {
                             r = DocExtractor.extract(is, docName);
@@ -2824,7 +2824,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             }
         } catch (Exception ignored) {}
         String last = uri.getLastPathSegment();
-        return last == null ? "未命名文档" : last;
+        return last == null ? com.linyuan.app.core.ImportStatusText.unnamedDocument() : last;
     }
 
     private DocKnowledgeWriter.Host knowledgeHost() {

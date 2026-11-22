@@ -40,6 +40,9 @@ public class ImportStatusTextStructureTest {
         assertTrue(src.contains("com.linyuan.app.core.ImportStatusText.docTruncated("
                 + "imp.body.length(), imp.rawLength)"));
         assertTrue(src.contains("com.linyuan.app.core.ImportStatusText.docComplete(imp.rawLength)"));
+        assertTrue(src.contains("new RuntimeException("
+                + "com.linyuan.app.core.ImportStatusText.cannotOpenFile())"));
+        assertTrue(src.contains("com.linyuan.app.core.ImportStatusText.unnamedDocument()"));
         assertFalse(src.contains("\"正在读取\" + label"));
         assertFalse(src.contains("label + \"读取失败\""));
         assertFalse(src.contains("label + \"已加入输入框"));
@@ -55,6 +58,8 @@ public class ImportStatusTextStructureTest {
         assertFalse(src.contains("\"正在导入 \" + uris.size()"));
         assertFalse(src.contains("\"已导入 \" + imp.body.length()"));
         assertFalse(src.contains("\"已完整导入 \" + imp.rawLength"));
+        assertFalse(src.contains("\"未命名文档\""));
+        assertFalse(src.contains("new RuntimeException(\"无法打开文件\")"));
     }
 
     @Test
@@ -71,6 +76,8 @@ public class ImportStatusTextStructureTest {
         assertTrue(src.contains("public static String noneSelected()"));
         assertTrue(src.contains("public static String importing(int count)"));
         assertTrue(src.contains("public static String docTruncated(int loaded, int raw)"));
+        assertTrue(src.contains("public static String unnamedDocument()"));
+        assertTrue(src.contains("public static String cannotOpenFile()"));
         assertTrue(src.contains("public static String docComplete(int raw)"));
         assertTrue(src.contains("正在读取"));
         assertFalse(src.contains("import android."));

@@ -84,4 +84,14 @@ public class ImportStatusTextTest {
     public void docCompleteShowsRawCount() {
         assertEquals("已完整导入 5000 字", ImportStatusText.docComplete(5000));
     }
+
+    @Test
+    public void unnamedDocumentIsExact() {
+        assertEquals("未命名文档", ImportStatusText.unnamedDocument());
+    }
+
+    @Test
+    public void cannotOpenFileIsExact() {
+        assertEquals("无法打开文件", ImportStatusText.cannotOpenFile());
+    }
 }
