@@ -4599,10 +4599,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
     /** 比地址前去掉末尾斜杠：设置页里手打的地址常常只差一个 "/"。 */
     private static String normBaseUrl(String u) {
-        if (u == null) return "";
-        String s = u.trim();
-        while (s.endsWith("/")) s = s.substring(0, s.length() - 1);
-        return s;
+        return com.linyuan.app.core.BaseUrlText.normalize(u);
     }
 
     /**
