@@ -265,8 +265,7 @@ public class GroupChatManager {
       if (minority.isEmpty()) return;
       run.minorityPhase = true;
       run.minorityStartRound = startRound;
-      android.util.Log.i("VC_GM", "续跑恢复少数派续议 room=" + roomId
-              + " round=" + startRound + " minority=" + minority.size());
+      android.util.Log.i("VC_GM", GmRunLog.minorityRestored(roomId, startRound, minority.size()));
    }
 
    private boolean isRoomRunning(long roomId) {
@@ -1851,7 +1850,7 @@ public class GroupChatManager {
 
       AppDatabase.GmInquiry q = this.db.latestGmInquiry(roomId);
       if (q != null && "pending".equals(q.status)) return;
-      android.util.Log.i("VC_GM", "自动续跑被中断的讨论 room=" + roomId + " round=" + r.lastRound);
+      android.util.Log.i("VC_GM", GmRunLog.autoResumed(roomId, r.lastRound));
       this.startDiscussion();
    }
 
@@ -2146,8 +2145,8 @@ public class GroupChatManager {
          if (failed != null) {
             long anchor = GmResumeAnchor.anchorBefore(
                     this.orderMembersForRound(members), failed.id);
-            android.util.Log.i("VC_GM", "续跑锚点=重试失败角色 room=" + roomId
-                    + " failed=" + failed.name + "(id=" + failed.id + ") anchor=" + anchor);
+            android.util.Log.i("VC_GM",
+                    GmRunLog.resumeAnchorRetry(roomId, failed.name, failed.id, anchor));
             return anchor;
          }
 
@@ -2310,7 +2309,7 @@ public class GroupChatManager {
             return false;
          }
 
-         android.util.Log.w("VC_GM", "room=" + roomId + " 上一场讨论迟迟未收尾，强制接管重启");
+         android.util.Log.w("VC_GM", GmRunLog.forcedRestart(roomId));
          this.roomRuns.remove(roomId);
       }
       this.pendingStartTries.remove(roomId);
@@ -3033,8 +3032,8 @@ public class GroupChatManager {
          this.db.insertGmMessage(roomId, 0L, "系统", "\ud83e\udd1d",
                  GmMinorityNotice.activated(conv.confirmed, conv.active, minority),
                  false, "system", 0);
-         android.util.Log.i("VC_GM", "少数派续议激活 room=" + roomId + " round=" + round
-                 + " minority=" + minority.size() + "/" + orderedAll.size());
+         android.util.Log.i("VC_GM",
+                 GmRunLog.minorityActivated(roomId, round, minority.size(), orderedAll.size()));
          this.ui.post(this::renderChat);
          return null;
       }
@@ -3139,8 +3138,7 @@ public class GroupChatManager {
       final GmResumeAnchor.Resume resume =
               GmResumeAnchor.resolve(lastRound, lastMemberId, inferredAnchor, MAX_DISCUSSION_ROUNDS);
       if (lastRound <= 0 && inferredAnchor >= 0L) {
-         android.util.Log.i("VC_GM", "断点由消息历史推断 room=" + roomId
-                 + " anchor=" + inferredAnchor + "（本次之前跑的讨论没有断点字段）");
+         android.util.Log.i("VC_GM", GmRunLog.breakpointInferred(roomId, inferredAnchor));
       }
 
       final int resumeRound = resume.round;
@@ -3151,8 +3149,7 @@ public class GroupChatManager {
          this.db.insertGmMessage(roomId, 0L, "系统", "\u23e9",
                  GmDiscussionText.resumedFrom(rr0), false, "system", 0);
          this.ui.post(this::renderChat);
-         android.util.Log.i("VC_GM", "断点续跑 room=" + roomId + " round=" + rr0
-                 + " afterMember=" + resumeAfterMemberId);
+         android.util.Log.i("VC_GM", GmRunLog.breakpointResumed(roomId, rr0, resumeAfterMemberId));
       }
 
       this.restoreMinorityIfNeeded(roomId, run, startRound);

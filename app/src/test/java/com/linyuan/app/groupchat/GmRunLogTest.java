@@ -107,6 +107,30 @@ public class GmRunLogTest {
     }
 
     @Test
+    public void resumeFamilyLogs() {
+        assertEquals("续跑恢复少数派续议 room=7 round=3 minority=2",
+                GmRunLog.minorityRestored(7L, 3, 2));
+        assertEquals("自动续跑被中断的讨论 room=7 round=5", GmRunLog.autoResumed(7L, 5));
+        assertEquals("续跑锚点=重试失败角色 room=7 failed=架构师(id=3) anchor=42",
+                GmRunLog.resumeAnchorRetry(7L, "架构师", 3L, 42L));
+    }
+
+    @Test
+    public void minorityAndRestartLogs() {
+        assertEquals("room=7 上一场讨论迟迟未收尾，强制接管重启", GmRunLog.forcedRestart(7L));
+        assertEquals("少数派续议激活 room=7 round=4 minority=2/9",
+                GmRunLog.minorityActivated(7L, 4, 2, 9));
+    }
+
+    @Test
+    public void breakpointFamilyLogs() {
+        assertEquals("断点由消息历史推断 room=7 anchor=42（本次之前跑的讨论没有断点字段）",
+                GmRunLog.breakpointInferred(7L, 42L));
+        assertEquals("断点续跑 room=7 round=4 afterMember=3",
+                GmRunLog.breakpointResumed(7L, 4, 3L));
+    }
+
+    @Test
     public void adminDecisionLogs() {
         assertEquals("管理员/用户已批准重试「架构师」，重新发起请求",
                 GmRunLog.adminApprovedRetry("架构师"));

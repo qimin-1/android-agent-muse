@@ -58,6 +58,13 @@ public class GmRunLogStructureTest {
         assertTrue(src.contains("GmRunLog.failedRoleScanFailed(e.getMessage())"));
         assertTrue(src.contains("GmRunLog.resumePointFailed(e.getMessage())"));
         assertTrue(src.contains("GmRunLog.visionFailed(e.getMessage())"));
+        assertTrue(src.contains("GmRunLog.minorityRestored(roomId, startRound, minority.size())"));
+        assertTrue(src.contains("GmRunLog.autoResumed(roomId, r.lastRound)"));
+        assertTrue(src.contains("GmRunLog.resumeAnchorRetry(roomId, failed.name, failed.id, anchor)"));
+        assertTrue(src.contains("GmRunLog.forcedRestart(roomId)"));
+        assertTrue(src.contains("GmRunLog.minorityActivated(roomId, round, minority.size(), orderedAll.size())"));
+        assertTrue(src.contains("GmRunLog.breakpointInferred(roomId, inferredAnchor)"));
+        assertTrue(src.contains("GmRunLog.breakpointResumed(roomId, rr0, resumeAfterMemberId)"));
         assertFalse(src.contains("\"已申请唤醒锁（熄屏后讨论继续）\""));
         assertFalse(src.contains("\"申请唤醒锁失败: \""));
         assertFalse(src.contains("\"已释放唤醒锁\""));
@@ -90,6 +97,13 @@ public class GmRunLogStructureTest {
         assertFalse(src.contains("\"判定失败角色异常: \""));
         assertFalse(src.contains("\"推断续跑点失败: \""));
         assertFalse(src.contains("\"群聊图片识别失败: \""));
+        assertFalse(src.contains("\"续跑恢复少数派续议 room=\""));
+        assertFalse(src.contains("\"自动续跑被中断的讨论 room=\""));
+        assertFalse(src.contains("\"续跑锚点=重试失败角色 room=\""));
+        assertFalse(src.contains("\"上一场讨论迟迟未收尾，强制接管重启\""));
+        assertFalse(src.contains("\"少数派续议激活 room=\""));
+        assertFalse(src.contains("\"断点由消息历史推断 room=\""));
+        assertFalse(src.contains("\"断点续跑 room=\""));
     }
 
     @Test
@@ -129,6 +143,13 @@ public class GmRunLogStructureTest {
         assertTrue(src.contains("static String failedRoleScanFailed(String msg)"));
         assertTrue(src.contains("static String resumePointFailed(String msg)"));
         assertTrue(src.contains("static String visionFailed(String msg)"));
+        assertTrue(src.contains("static String minorityRestored(long roomId, int startRound, int minority)"));
+        assertTrue(src.contains("static String autoResumed(long roomId, int lastRound)"));
+        assertTrue(src.contains("static String resumeAnchorRetry(long roomId, String name, long id, long anchor)"));
+        assertTrue(src.contains("static String forcedRestart(long roomId)"));
+        assertTrue(src.contains("static String minorityActivated(long roomId, int round, int minority, int total)"));
+        assertTrue(src.contains("static String breakpointInferred(long roomId, long anchor)"));
+        assertTrue(src.contains("static String breakpointResumed(long roomId, int round, long afterMember)"));
         assertTrue(src.contains("已申请唤醒锁（熄屏后讨论继续）"));
         assertTrue(src.contains("讨论池 active="));
         assertFalse(src.contains("import android."));

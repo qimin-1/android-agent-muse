@@ -150,7 +150,7 @@ public class GroupChatManagerStartDiscussionStructureTest {
         assertTrue(b.contains("int tries = this.pendingStartTries.merge(roomId, 1, Integer::sum);"));
         assertTrue(b.contains("if (GmStartGate.shouldWait(tries)) {"));
         assertTrue(b.contains("this.ui.postDelayed(this::startDiscussion, 300L);"));
-        assertTrue(b.contains("上一场讨论迟迟未收尾，强制接管重启"));
+        assertTrue(b.contains("GmRunLog.forcedRestart(roomId)"));
         assertTrue(b.contains("this.roomRuns.remove(roomId);"));
         assertTrue(b.contains("if (GmStartGate.atLimit(this.roomRuns.size(), MAX_PARALLEL_ROOMS)) {"));
         assertTrue(b.contains("GmStartGate.limitMessage("));

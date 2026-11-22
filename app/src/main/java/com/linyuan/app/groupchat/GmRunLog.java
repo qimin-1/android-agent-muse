@@ -142,4 +142,33 @@ final class GmRunLog {
    static String visionFailed(String msg) {
       return "群聊图片识别失败: " + msg;
    }
+
+   static String minorityRestored(long roomId, int startRound, int minority) {
+      return "续跑恢复少数派续议 room=" + roomId + " round=" + startRound + " minority=" + minority;
+   }
+
+   static String autoResumed(long roomId, int lastRound) {
+      return "自动续跑被中断的讨论 room=" + roomId + " round=" + lastRound;
+   }
+
+   static String resumeAnchorRetry(long roomId, String name, long id, long anchor) {
+      return "续跑锚点=重试失败角色 room=" + roomId + " failed=" + name
+              + "(id=" + id + ") anchor=" + anchor;
+   }
+
+   static String forcedRestart(long roomId) {
+      return "room=" + roomId + " 上一场讨论迟迟未收尾，强制接管重启";
+   }
+
+   static String minorityActivated(long roomId, int round, int minority, int total) {
+      return "少数派续议激活 room=" + roomId + " round=" + round + " minority=" + minority + "/" + total;
+   }
+
+   static String breakpointInferred(long roomId, long anchor) {
+      return "断点由消息历史推断 room=" + roomId + " anchor=" + anchor + "（本次之前跑的讨论没有断点字段）";
+   }
+
+   static String breakpointResumed(long roomId, int round, long afterMember) {
+      return "断点续跑 room=" + roomId + " round=" + round + " afterMember=" + afterMember;
+   }
 }
