@@ -45,6 +45,47 @@ public final class AutoReplyText {
         return "权限都齐了";
     }
 
+    public static String newManageLabel() {
+        return "新建 / 管理";
+    }
+
+    public static String newRuleButton() {
+        return "＋ 新建时段";
+    }
+
+    public static String cardTitle(String name, boolean enabled, boolean masterOff) {
+        return "📱 " + name + (enabled ? "" : pausedSuffix())
+                + (masterOff ? "（总开关关着）" : "");
+    }
+
+    public static String pausedSuffix() {
+        return "（已暂停）";
+    }
+
+    public static String whenLine(String desc, boolean inWindow, boolean enabled) {
+        return "时段：" + desc + (inWindow && enabled ? "　·　✔ 当前在时段内" : "");
+    }
+
+    public static String deleteTitle() {
+        return "删除这个回复时段？";
+    }
+
+    public static String deleteBody(String name, String desc) {
+        return name + "\n" + desc + "\n\n删除后这个时段不再触发自动回复，无法恢复。";
+    }
+
+    public static String toggleLabel(boolean enabled) {
+        return enabled ? "暂停" : "启用";
+    }
+
+    public static String toggleToast(boolean enabled) {
+        return enabled ? "该时段已启用" : "该时段已暂停";
+    }
+
+    public static String taskToggleToast(boolean nowEnabled) {
+        return nowEnabled ? "已启用" : "已暂停";
+    }
+
     public static String cannotEnableTitle() {
         return "还不能开启自动回复";
     }

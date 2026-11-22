@@ -170,7 +170,7 @@ public class TaskPanelShowTaskManagerStructureTest {
     @Test
     public void labelAndHintKeepCopyAndVisibility() {
         String label = bodyText(SIG_LABEL);
-        assertTrue(label.contains("newLabel.setText(\"新建 / 管理\");"));
+        assertTrue(label.contains("newLabel.setText(com.linyuan.app.core.AutoReplyText.newManageLabel());"));
         assertTrue(label.contains("newLabel.setTextColor(host.col(R.color.muted));"));
         assertTrue(label.contains("newLabel.setTextSize(11);"));
         String hint = bodyText(SIG_HINT);

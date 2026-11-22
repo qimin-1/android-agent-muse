@@ -106,7 +106,7 @@ public class TaskPanel extends ContextWrapper {
     /** 「新建 / 管理」小标题。 */
     private TextView buildTaskManagerNewLabel() {
         TextView newLabel = new TextView(this);
-        newLabel.setText("新建 / 管理");
+        newLabel.setText(com.linyuan.app.core.AutoReplyText.newManageLabel());
         newLabel.setTextColor(host.col(R.color.muted));
         newLabel.setTextSize(11);
         newLabel.setPadding(0, host.dp(10), 0, 0);
@@ -256,7 +256,7 @@ public class TaskPanel extends ContextWrapper {
         LinearLayout.LayoutParams brlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         brlp.setMargins(0, host.dp(10), 0, 0);
-        Button add = host.primaryBtn("＋ 新建时段", host.col(R.color.onAccent));
+        Button add = host.primaryBtn(com.linyuan.app.core.AutoReplyText.newRuleButton(), host.col(R.color.onAccent));
         add.setOnClickListener(v -> {
 
             dlg.dismiss();
@@ -1162,20 +1162,19 @@ public class TaskPanel extends ContextWrapper {
     private TextView buildAutoReplyTitle(AutoReplyRule r, boolean masterNote) {
         TextView title = new TextView(this);
         String nm = (r.name == null || r.name.isEmpty()) ? com.linyuan.app.core.TaskFormText.defaultRuleName() : r.name;
-        title.setText("📱 " + nm + (r.enabled ? "" : "（已暂停）")
-                + (masterNote && !AutoReply.enabled(this) ? "（总开关关着）" : ""));
+        title.setText(com.linyuan.app.core.AutoReplyText.cardTitle(nm, r.enabled,
+                masterNote && !AutoReply.enabled(this)));
         title.setTextColor(r.enabled ? host.col(R.color.text) : host.col(R.color.muted));
         title.setTextSize(15);
         title.setTypeface(null, android.graphics.Typeface.BOLD);
         return title;
     }
 
-    /** 时段行：describe 文本 + 命中窗口且启用时追加「当前在时段内」提示。 */
+    /** 时段行：describe 文本 + 命中窗口且启用时追加窗口提示（文案在 whenLine）。 */
     private TextView buildAutoReplyWhen(AutoReplyRule r) {
         TextView when = new TextView(this);
         boolean nowIn = AutoReply.inTimeWindow(this, System.currentTimeMillis());
-        when.setText("时段：" + r.describe()
-                + (nowIn && r.enabled ? "　·　✔ 当前在时段内" : ""));
+        when.setText(com.linyuan.app.core.AutoReplyText.whenLine(r.describe(), nowIn, r.enabled));
         when.setTextColor(nowIn && r.enabled ? host.col(R.color.accent) : host.col(R.color.text2));
         when.setTextSize(12);
         when.setPadding(0, host.dp(5), 0, 0);
@@ -1194,10 +1193,12 @@ public class TaskPanel extends ContextWrapper {
 
         Button del = host.smallButton("删除");
         del.setTextColor(host.col(R.color.danger));
-        del.setOnClickListener(v -> host.showStyledConfirm("删除这个回复时段？",
-                ((r.name == null || r.name.isEmpty()) ? com.linyuan.app.core.TaskFormText.defaultRuleName() : r.name)
-                        + "\n" + r.describe()
-                        + "\n\n删除后这个时段不再触发自动回复，无法恢复。",
+        del.setOnClickListener(v -> host.showStyledConfirm(
+                com.linyuan.app.core.AutoReplyText.deleteTitle(),
+                com.linyuan.app.core.AutoReplyText.deleteBody(
+                        (r.name == null || r.name.isEmpty())
+                                ? com.linyuan.app.core.TaskFormText.defaultRuleName() : r.name,
+                        r.describe()),
                 "删除", true, () -> {
                     AutoReplyRule.delete(this, r.id);
                     dlg.dismiss();
@@ -1205,14 +1206,14 @@ public class TaskPanel extends ContextWrapper {
                 }));
         row.addView(del);
 
-        Button toggle = host.smallButton(r.enabled ? "暂停" : "启用");
+        Button toggle = host.smallButton(com.linyuan.app.core.AutoReplyText.toggleLabel(r.enabled));
         toggle.setTextColor(host.col(R.color.accent));
         toggle.setOnClickListener(v -> {
             r.enabled = !r.enabled;
             AutoReplyRule.upsert(this, r);
             dlg.dismiss();
                     if (masterNote) showTaskManager(); else showAutoReplyManager();
-            host.toast(r.enabled ? "该时段已启用" : "该时段已暂停");
+            host.toast(com.linyuan.app.core.AutoReplyText.toggleToast(r.enabled));
         });
         row.addView(toggle);
 
@@ -1252,7 +1253,7 @@ public class TaskPanel extends ContextWrapper {
                                    java.text.SimpleDateFormat fmt) {
         TextView title = new TextView(this);
         title.setText("⏰ " + (t.title == null || t.title.isEmpty() ? "定时任务" : t.title)
-                + (t.enabled ? "" : "（已暂停）"));
+                + (t.enabled ? "" : com.linyuan.app.core.AutoReplyText.pausedSuffix()));
         title.setTextColor(t.enabled ? host.col(R.color.text) : host.col(R.color.muted));
         title.setTextSize(15);
         title.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -1322,7 +1323,7 @@ public class TaskPanel extends ContextWrapper {
                 }));
         row.addView(del);
 
-        Button toggle = host.smallButton(t.enabled ? "暂停" : "启用");
+        Button toggle = host.smallButton(com.linyuan.app.core.AutoReplyText.toggleLabel(t.enabled));
         toggle.setTextColor(host.col(R.color.accent));
         toggle.setOnClickListener(v -> {
             boolean nowEnabled = !t.enabled;
@@ -1335,7 +1336,7 @@ public class TaskPanel extends ContextWrapper {
             }
             dlg.dismiss();
             showTaskManager();
-            host.toast(nowEnabled ? "已启用" : "已暂停");
+            host.toast(com.linyuan.app.core.AutoReplyText.taskToggleToast(nowEnabled));
         });
         row.addView(toggle);
 

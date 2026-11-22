@@ -155,8 +155,8 @@ public class TaskPanelAutoReplyCardStructureTest {
     public void titleKeepsIconAndStateSuffixes() {
         String b = bodyText(SIG_TITLE);
         assertTrue(b.contains("String nm = (r.name == null || r.name.isEmpty()) ? com.linyuan.app.core.TaskFormText.defaultRuleName() : r.name;"));
-        assertTrue(b.contains("title.setText(\"📱 \" + nm + (r.enabled ? \"\" : \"（已暂停）\")"));
-        assertTrue(b.contains("+ (masterNote && !AutoReply.enabled(this) ? \"（总开关关着）\" : \"\"));"));
+        assertTrue(b.contains("title.setText(com.linyuan.app.core.AutoReplyText.cardTitle(nm, r.enabled,"));
+        assertTrue(b.contains("masterNote && !AutoReply.enabled(this)));"));
         assertTrue(b.contains("title.setTextColor(r.enabled ? host.col(R.color.text) : host.col(R.color.muted));"));
         assertTrue(b.contains("title.setTextSize(15);"));
         assertTrue(b.contains("title.setTypeface(null, android.graphics.Typeface.BOLD);"));
@@ -167,8 +167,7 @@ public class TaskPanelAutoReplyCardStructureTest {
     public void whenKeepsWindowHint() {
         String b = bodyText(SIG_WHEN);
         assertTrue(b.contains("boolean nowIn = AutoReply.inTimeWindow(this, System.currentTimeMillis());"));
-        assertTrue(b.contains("when.setText(\"时段：\" + r.describe()"));
-        assertTrue(b.contains("+ (nowIn && r.enabled ? \"　·　✔ 当前在时段内\" : \"\"));"));
+        assertTrue(b.contains("when.setText(com.linyuan.app.core.AutoReplyText.whenLine(r.describe(), nowIn, r.enabled));"));
         assertTrue(b.contains("when.setTextColor(nowIn && r.enabled ? host.col(R.color.accent) : host.col(R.color.text2));"));
         assertTrue(b.contains("when.setTextSize(12);"));
         assertTrue(b.contains("when.setPadding(0, host.dp(5), 0, 0);"));
@@ -181,13 +180,14 @@ public class TaskPanelAutoReplyCardStructureTest {
         assertTrue(b.contains("row.setGravity(Gravity.END);"));
         assertTrue(b.contains("rlp.setMargins(0, host.dp(8), 0, 0);"));
         assertTrue(b.contains("Button del = host.smallButton(\"删除\");"));
-        assertTrue(b.contains("host.showStyledConfirm(\"删除这个回复时段？\","));
-        assertTrue(b.contains("+ \"\\n\\n删除后这个时段不再触发自动回复，无法恢复。\","));
+        assertTrue(b.contains("host.showStyledConfirm("));
+        assertTrue(b.contains("com.linyuan.app.core.AutoReplyText.deleteTitle(),"));
+        assertTrue(b.contains("com.linyuan.app.core.AutoReplyText.deleteBody("));
         assertTrue(b.contains("AutoReplyRule.delete(this, r.id);"));
-        assertTrue(b.contains("Button toggle = host.smallButton(r.enabled ? \"暂停\" : \"启用\");"));
+        assertTrue(b.contains("Button toggle = host.smallButton(com.linyuan.app.core.AutoReplyText.toggleLabel(r.enabled));"));
         assertTrue(b.contains("r.enabled = !r.enabled;"));
         assertTrue(b.contains("AutoReplyRule.upsert(this, r);"));
-        assertTrue(b.contains("host.toast(r.enabled ? \"该时段已启用\" : \"该时段已暂停\");"));
+        assertTrue(b.contains("host.toast(com.linyuan.app.core.AutoReplyText.toggleToast(r.enabled));"));
         assertTrue(b.contains("Button edit = host.smallButton(\"编辑\");"));
         assertTrue(b.contains("showAutoReplyEditor(r);"));
         assertTrue(b.contains("return row;"));

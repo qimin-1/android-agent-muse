@@ -610,6 +610,10 @@ MainActivity（应用壳，9,327 行；工具执行已拆到 tools/，提示词�
 
 `groupchat/GmShellText` 新增 `memberName`（null →「成员」，空串保留）；`GroupChatManager` 的 9 处群聊标题回退与 4 处成员名回退统一改走 `GmShellText.roomTitle` / `memberName`（共 13 处），删除各处内联三元。`GroupChatManager` 保持 4,366；`GmShellTextTest` +1 例（共 11 例），`GmShellTextStructureTest` 补 `memberName` 与两条「不再内联回退」反向断言，并同步 `GroupChatManagerSpeakFailureStructureTest` 的标题回退锁定行；公开树 505 类不变、3,312 → 3,313 用例，0 失败；Checkstyle 保持 5,072（0 新增）。
 
+### 4.116 第 464 轮：自动回复卡片与管理页文案收口
+
+扩展 `core/AutoReplyText`：`newManageLabel` / `newRuleButton`、`cardTitle` + `pausedSuffix`、`whenLine`、`deleteTitle` / `deleteBody`、`toggleLabel` / `toggleToast` / `taskToggleToast` 共 10 个入口。`TaskPanel` 的自动回复卡片标题/时段行/删除确认/暂停启用与总览页入口、任务卡片暂停后缀共 11 处改为委托（累计 21 处），1,352 → 1,353；`AutoReplyTextTest` +5 例（共 13 例），结构测试同步到 21 处委托并补卡片反向断言，`TaskPanelAutoReplyCardStructureTest` / `TaskPanelShowTaskManagerStructureTest` 的锁定行同步为断言委托；公开树 505 类不变、3,313 → 3,318 用例，0 失败；Checkstyle 保持 5,072（0 新增）。
+
 ## 5. 不能碰的边界（重构时强制执行）
 
 1. **applicationId / namespace / 数据库 schema / 权限声明 / 现有组件的完整类名**，不改。
@@ -713,7 +717,7 @@ com.linyuan.app
 ## 8. 行为基线与测试
 
 - **行为基线**：单测、`docs/REGRESSION.md` 与 git 历史共同约束；内部开发日志 `CHANGELOG_DEV.md` 不随公开树分发。改行为前先查相关测试与历史。
-- **当前全量单测**：505 个测试类 / 3,313 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
+- **当前全量单测**：505 个测试类 / 3,318 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
 - **能脱离 Android 跑的工具逻辑，要直接跑真逻辑而不是只看结构**：`org.json` 是测试依赖、`AssistTimerStore.norm` 这类是纯函数，把私有方法用反射拉出来就能在 JVM 里喂真实输入（第 164 轮 `parseSelfTimes` 的 7 个用例就是反射 + 真 JSON 跑出来的）。
 - 注释密度不均：MainActivity 约 352 行、AppDatabase 210、SubAgentRunner 65、AssistantPanel 61、TaskPanel 1、MemoryPanel 16、SubAgentManagerPanel 14；而 GroupChatManager 只有 1 行、AmapMapPanel 1 行、PhoneAwareness 只在新拆的 promptBlock 分段方法上有 13 行。**不要假设注释覆盖了所有边界。**
 - 每个重构 PR 至少：`./gradlew :app:assembleDebug` 通过 + 受影响路径的真机冒烟；没测到的部分要在 PR 里写明。

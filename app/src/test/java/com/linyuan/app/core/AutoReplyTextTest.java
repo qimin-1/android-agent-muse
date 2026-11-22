@@ -60,4 +60,47 @@ public class AutoReplyTextTest {
         assertEquals("请手动到 设置→无障碍 里打开「lin渊无障碍控制」",
                 AutoReplyText.accessibilitySettingsHint());
     }
+
+    @Test
+    public void managerEntriesAreExact() {
+        assertEquals("新建 / 管理", AutoReplyText.newManageLabel());
+        assertEquals("＋ 新建时段", AutoReplyText.newRuleButton());
+    }
+
+    @Test
+    public void cardTitleCombinesPauseAndMasterSuffixes() {
+        assertEquals("（已暂停）", AutoReplyText.pausedSuffix());
+        assertEquals("📱 夜间回复", AutoReplyText.cardTitle("夜间回复", true, false));
+        assertEquals("📱 夜间回复（已暂停）", AutoReplyText.cardTitle("夜间回复", false, false));
+        assertEquals("📱 夜间回复（已暂停）（总开关关着）",
+                AutoReplyText.cardTitle("夜间回复", false, true));
+        assertEquals("📱 夜间回复（总开关关着）", AutoReplyText.cardTitle("夜间回复", true, true));
+    }
+
+    @Test
+    public void whenLineOnlyShowsInWindowWhenEnabled() {
+        assertEquals("时段：每天 08:00-18:00",
+                AutoReplyText.whenLine("每天 08:00-18:00", false, true));
+        assertEquals("时段：每天 08:00-18:00　·　✔ 当前在时段内",
+                AutoReplyText.whenLine("每天 08:00-18:00", true, true));
+        assertEquals("时段：每天 08:00-18:00",
+                AutoReplyText.whenLine("每天 08:00-18:00", true, false));
+    }
+
+    @Test
+    public void deleteCopyKeepsNameAndDescription() {
+        assertEquals("删除这个回复时段？", AutoReplyText.deleteTitle());
+        assertEquals("夜间回复\n每天 08:00-18:00\n\n删除后这个时段不再触发自动回复，无法恢复。",
+                AutoReplyText.deleteBody("夜间回复", "每天 08:00-18:00"));
+    }
+
+    @Test
+    public void toggleLabelAndToastFollowState() {
+        assertEquals("暂停", AutoReplyText.toggleLabel(true));
+        assertEquals("启用", AutoReplyText.toggleLabel(false));
+        assertEquals("该时段已启用", AutoReplyText.toggleToast(true));
+        assertEquals("该时段已暂停", AutoReplyText.toggleToast(false));
+        assertEquals("已启用", AutoReplyText.taskToggleToast(true));
+        assertEquals("已暂停", AutoReplyText.taskToggleToast(false));
+    }
 }
