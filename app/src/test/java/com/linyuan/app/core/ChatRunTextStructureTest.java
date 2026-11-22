@@ -35,6 +35,17 @@ public class ChatRunTextStructureTest {
         assertTrue(src.contains("statusText.setText(com.linyuan.app.core.ChatRunText.replyDonePlayback());"));
         assertTrue(src.contains("statusText.setText(com.linyuan.app.core.ChatRunText.speaking());"));
         assertTrue(src.contains("statusText.setText(com.linyuan.app.core.ChatRunText.readingReply());"));
+        assertTrue(src.contains("setLiveStatus(com.linyuan.app.core.ChatRunText.liveAnalyzingDocument())"));
+        assertEquals(3, count(src, "com.linyuan.app.core.ChatRunText.liveGenerating()"));
+        assertTrue(src.contains("setLiveStatus(com.linyuan.app.core.ChatRunText.liveRecognizingImage())"));
+        assertTrue(src.contains("setLiveStatus(com.linyuan.app.core.ChatRunText.liveOrganizingImage())"));
+        assertTrue(src.contains("setLiveStatus(com.linyuan.app.core.ChatRunText.liveViewingImage())"));
+        assertTrue(src.contains("setLiveStatus(com.linyuan.app.core.ChatRunText.liveLoadingContext())"));
+        assertTrue(src.contains("setLiveStatus(com.linyuan.app.core.ChatRunText.liveStreamFallback())"));
+        assertTrue(src.contains("setLiveStatus(com.linyuan.app.core.ChatRunText.liveRateLimitedRetry())"));
+        assertTrue(src.contains("setLiveStatus(com.linyuan.app.core.ChatRunText.liveRateLimitedFallback())"));
+        assertEquals(2, count(src, "com.linyuan.app.core.ChatRunText.liveRequestFailed(err)"));
+        assertEquals(2, count(src, "com.linyuan.app.core.ChatRunText.livePausedNoContent()"));
 
         assertFalse(src.contains("toast(\"正在生成回复，请稍等\");"));
         assertFalse(src.contains("statusText.setText(\"正在思考…\");"));
@@ -45,6 +56,17 @@ public class ChatRunTextStructureTest {
         assertFalse(src.contains("statusText.setText(\"回复完成，点播放可听语音\");"));
         assertFalse(src.contains("statusText.setText(\"正在播报…\");"));
         assertFalse(src.contains("statusText.setText(\"正在朗读回复…\");"));
+        assertFalse(src.contains("\"⏳ 正在分析文档…\""));
+        assertFalse(src.contains("\"⏳ 正在生成…\""));
+        assertFalse(src.contains("\"⏳ 正在识别图片…\""));
+        assertFalse(src.contains("\"⏳ 正在整理…\""));
+        assertFalse(src.contains("\"⏳ 正在看图…\""));
+        assertFalse(src.contains("\"⏳ 正在加载记忆与上下文…\""));
+        assertFalse(src.contains("\"⏳ 流式不可用"));
+        assertFalse(src.contains("\"⏳ 接口限流"));
+        assertFalse(src.contains("\"⏳ 仍在限流"));
+        assertFalse(src.contains("\"⚠️ 请求失败：\" + err"));
+        assertFalse(src.contains("\"（已暂停，还没有生成内容）\""));
     }
 
     @Test
@@ -73,6 +95,17 @@ public class ChatRunTextStructureTest {
         assertTrue(src.contains("public static String speaking()"));
         assertTrue(src.contains("public static String readingReply()"));
         assertTrue(src.contains("public static String callActiveStatus()"));
+        assertTrue(src.contains("public static String liveAnalyzingDocument()"));
+        assertTrue(src.contains("public static String liveGenerating()"));
+        assertTrue(src.contains("public static String liveRecognizingImage()"));
+        assertTrue(src.contains("public static String liveOrganizingImage()"));
+        assertTrue(src.contains("public static String liveViewingImage()"));
+        assertTrue(src.contains("public static String liveLoadingContext()"));
+        assertTrue(src.contains("public static String liveStreamFallback()"));
+        assertTrue(src.contains("public static String liveRateLimitedRetry()"));
+        assertTrue(src.contains("public static String liveRateLimitedFallback()"));
+        assertTrue(src.contains("public static String liveRequestFailed(String error)"));
+        assertTrue(src.contains("public static String livePausedNoContent()"));
         assertTrue(src.contains("正在朗读回复…"));
         assertFalse(src.contains("import android."));
     }

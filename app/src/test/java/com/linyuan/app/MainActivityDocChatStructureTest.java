@@ -42,11 +42,11 @@ public class MainActivityDocChatStructureTest {
             "final DocTurn turn = buildDocTurn(prompt, docContent);",
             "if (callSession().isActive()) FloatBallService.postLoading(true);",
             "showLiveProcess();",
-            "setLiveStatus(\"⏳ 正在分析文档…\");",
+            "setLiveStatus(com.linyuan.app.core.ChatRunText.liveAnalyzingDocument());",
             "bgExecute(() -> {",
             "try {",
             "List<AppDatabase.MessageItem> recent = buildContextByTokenBudget(turn.msgAnchor);",
-            "setLiveStatus(\"⏳ 正在生成…\");",
+            "setLiveStatus(com.linyuan.app.core.ChatRunText.liveGenerating());",
             "AiClient.resetLiveToolLog();",
             "AiClient.ChatResult result = runDocChat(recent, turn, userText);",
             "final AiClient.ChatResult fr = result;",
@@ -217,7 +217,7 @@ public class MainActivityDocChatStructureTest {
     public void failureKeepsToolLogAndLandsInHistory() {
         String b = bodyText("handleDocChatFailure");
         assertTrue(b.contains("String err = describeAiError(e);"));
-        assertTrue(b.contains("setLiveStatus(\"⚠️ 请求失败：\" + err);"));
+        assertTrue(b.contains("setLiveStatus(com.linyuan.app.core.ChatRunText.liveRequestFailed(err));"));
         assertTrue(b.contains("MemoryExtractor.mockReply(userText, new ArrayList<>())"));
         assertTrue(b.contains("fallback.toolLog = AiClient.takeLiveToolLog();"));
         assertTrue(b.contains("afterAiReply(fallback.content, fallback.reasoning, userText, err)"));

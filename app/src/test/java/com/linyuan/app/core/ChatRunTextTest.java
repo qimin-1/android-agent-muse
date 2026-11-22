@@ -23,6 +23,69 @@ public class ChatRunTextTest {
     }
 
     @Test
+    public void liveAnalyzingDocumentIsExact() {
+        assertEquals("⏳ 正在分析文档…", ChatRunText.liveAnalyzingDocument());
+    }
+
+    @Test
+    public void liveGeneratingIsExact() {
+        assertEquals("⏳ 正在生成…", ChatRunText.liveGenerating());
+    }
+
+    @Test
+    public void liveRecognizingImageIsExact() {
+        assertEquals("⏳ 正在识别图片…", ChatRunText.liveRecognizingImage());
+    }
+
+    @Test
+    public void liveOrganizingImageIsExact() {
+        assertEquals("⏳ 正在整理…", ChatRunText.liveOrganizingImage());
+    }
+
+    @Test
+    public void liveViewingImageIsExact() {
+        assertEquals("⏳ 正在看图…", ChatRunText.liveViewingImage());
+    }
+
+    @Test
+    public void liveLoadingContextIsExact() {
+        assertEquals("⏳ 正在加载记忆与上下文…", ChatRunText.liveLoadingContext());
+    }
+
+    @Test
+    public void liveStreamFallbackIsExact() {
+        assertEquals("⏳ 流式不可用，改用完整回复模式（要等生成完才显示）…",
+                ChatRunText.liveStreamFallback());
+    }
+
+    @Test
+    public void liveRateLimitedRetryIsExact() {
+        assertEquals("⏳ 接口限流，重试中（若仍不行会自动改用完整回复模式）…",
+                ChatRunText.liveRateLimitedRetry());
+    }
+
+    @Test
+    public void liveRateLimitedFallbackIsExact() {
+        assertEquals("⏳ 仍在限流，改用完整回复模式（要等生成完才显示）…",
+                ChatRunText.liveRateLimitedFallback());
+    }
+
+    @Test
+    public void liveRequestFailedKeepsError() {
+        assertEquals("⚠️ 请求失败：boom", ChatRunText.liveRequestFailed("boom"));
+    }
+
+    @Test
+    public void liveRequestFailedKeepsNullAsText() {
+        assertEquals("⚠️ 请求失败：null", ChatRunText.liveRequestFailed(null));
+    }
+
+    @Test
+    public void livePausedNoContentIsExact() {
+        assertEquals("（已暂停，还没有生成内容）", ChatRunText.livePausedNoContent());
+    }
+
+    @Test
     public void auxVisionFallbackIsExact() {
         assertEquals("主模型不接受图片，这次改用辅助视觉模型识别", ChatRunText.auxVisionFallback());
     }

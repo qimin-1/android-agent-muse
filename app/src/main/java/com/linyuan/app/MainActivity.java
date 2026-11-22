@@ -2286,11 +2286,11 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         if (callSession().isActive()) FloatBallService.postLoading(true);
 
         showLiveProcess();
-        setLiveStatus("⏳ 正在分析文档…");
+        setLiveStatus(com.linyuan.app.core.ChatRunText.liveAnalyzingDocument());
         bgExecute(() -> {
             try {
                 List<AppDatabase.MessageItem> recent = buildContextByTokenBudget(turn.msgAnchor);
-                setLiveStatus("⏳ 正在生成…");
+                setLiveStatus(com.linyuan.app.core.ChatRunText.liveGenerating());
                 AiClient.resetLiveToolLog();
                 AiClient.ChatResult result = runDocChat(recent, turn, userText);
 
@@ -2365,7 +2365,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     private void handleDocChatFailure(Exception e, String userText) {
         String err = describeAiError(e);
         android.util.Log.e("VC_STREAM", "对话请求失败: " + err, e);
-        setLiveStatus("⚠️ 请求失败：" + err);
+        setLiveStatus(com.linyuan.app.core.ChatRunText.liveRequestFailed(err));
         AiClient.ChatResult fallback = new AiClient.ChatResult(MemoryExtractor.mockReply(userText, new ArrayList<>()), "");
         // 请求虽然断了，但已经做完的操作不能丢：取回来一起落进历史，
         // 下次让它继续时它知道自己做到哪了（不注入"请继续"之类的指令）。
@@ -3136,12 +3136,12 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         if (callSession().isActive()) FloatBallService.postLoading(true);
 
         showLiveProcess();
-        setLiveStatus("⏳ 正在识别图片…");
+        setLiveStatus(com.linyuan.app.core.ChatRunText.liveRecognizingImage());
 
         bgExecute(() -> {
             try {
                 VisionInput input = resolveVisionInput(imageB64);
-                setLiveStatus("⏳ 正在生成…");
+                setLiveStatus(com.linyuan.app.core.ChatRunText.liveGenerating());
 
                 final String vision = input.visionText;
 
@@ -3155,7 +3155,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 lastToolLog = fr.toolLog == null ? "" : fr.toolLog;
                 lastTotalTokens = fr.totalTokens;
                 rememberContextTokens(fr.contextTokens);
-                setLiveStatus("⏳ 正在整理…");
+                setLiveStatus(com.linyuan.app.core.ChatRunText.liveOrganizingImage());
                 runOnUiThread(() -> afterAiReply(fr.content, fr.reasoning, userContent, null));
             } catch (Exception e) {
                 android.util.Log.e("VC_IMG", "image flow error: " + e.getMessage(), e);
@@ -3180,7 +3180,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     private VisionInput resolveVisionInput(String imageB64) throws Exception {
         if (settings.visionUseMainModel) {
             android.util.Log.i("VC_IMG", "模式=主模型直传图片 b64len=" + (imageB64 == null ? "null" : imageB64.length()));
-            setLiveStatus("⏳ 正在看图…");
+            setLiveStatus(com.linyuan.app.core.ChatRunText.liveViewingImage());
             return new VisionInput(null, imageB64);
         }
         android.util.Log.i("VC_IMG", "模式=辅助视觉模型 describeImage b64len=" + (imageB64 == null ? "null" : imageB64.length()));
@@ -3671,7 +3671,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         interruptedPlayedRatio = 0f;
 
         showLiveProcess();
-        setLiveStatus("⏳ 正在加载记忆与上下文…");
+        setLiveStatus(com.linyuan.app.core.ChatRunText.liveLoadingContext());
 
         final String cleanUserText = com.linyuan.app.core.DurationMarker.strip(text).trim();
         final String userText = cleanUserText;
@@ -3709,7 +3709,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                         interruptedNote, null, System.currentTimeMillis()));
             }
 
-            setLiveStatus("⏳ 正在生成…");
+            setLiveStatus(com.linyuan.app.core.ChatRunText.liveGenerating());
             AiClient.resetLiveToolLog();
             ChatOutcome outcome = runChatLadder(userText, modelText, recent, stopToken);
             if (outcome.paused) {
@@ -3724,19 +3724,19 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             rememberContextTokens(fr.contextTokens);
             final String frText = (fr.content == null || fr.content.trim().isEmpty())
                     && AiClient.isAborted(stopToken)
-                    ? "（已暂停，还没有生成内容）" : fr.content;
+                    ? com.linyuan.app.core.ChatRunText.livePausedNoContent() : fr.content;
             runOnUiThread(() -> afterAiReply(frText, fr.reasoning, userText, null));
         } catch (Exception e) {
             if (AiClient.isAborted(stopToken)) {
 
                 android.util.Log.i("VC_STREAM", "用户暂停 → 丢弃这次请求，按暂停处理");
-                runOnUiThread(() -> afterAiReply("（已暂停，还没有生成内容）", "", userText, null));
+                runOnUiThread(() -> afterAiReply(com.linyuan.app.core.ChatRunText.livePausedNoContent(), "", userText, null));
                 return;
             }
 
             String err = describeAiError(e);
             android.util.Log.e("VC_STREAM", "对话请求失败: " + err, e);
-            setLiveStatus("⚠️ 请求失败：" + err);
+            setLiveStatus(com.linyuan.app.core.ChatRunText.liveRequestFailed(err));
             AiClient.ChatResult fallback = new AiClient.ChatResult(MemoryExtractor.mockReply(userText, new ArrayList<>()), "");
             // 请求断了但操作已经做过：取回来记进历史，别让用户白等一场。
             // （用户主动暂停走的是上面那条分支，不会走到这里。）
@@ -3789,11 +3789,11 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             String em = se.getMessage() == null ? "" : se.getMessage();
             if (!com.linyuan.app.core.AiErrorText.isRateLimited(em)) {
                 android.util.Log.w("VC_STREAM", "stream failed, fallback to non-stream: " + em);
-                setLiveStatus("⏳ 流式不可用，改用完整回复模式（要等生成完才显示）…");
+                setLiveStatus(com.linyuan.app.core.ChatRunText.liveStreamFallback());
                 return new ChatOutcome(chatWithToolsFull(userText, modelText, systemPrompt, recent, maxIters), false);
             }
 
-            setLiveStatus("⏳ 接口限流，重试中（若仍不行会自动改用完整回复模式）…");
+            setLiveStatus(com.linyuan.app.core.ChatRunText.liveRateLimitedRetry());
             android.util.Log.w("VC_STREAM", "流式被限流，3 秒后重试一次: " + em);
             try { Thread.sleep(3000L); } catch (InterruptedException ignored) { }
 
@@ -3810,7 +3810,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 }
                 return new ChatOutcome(r, false);
             } catch (Exception se2) {
-                setLiveStatus("⏳ 仍在限流，改用完整回复模式（要等生成完才显示）…");
+                setLiveStatus(com.linyuan.app.core.ChatRunText.liveRateLimitedFallback());
                 android.util.Log.w("VC_STREAM", "重试仍失败，降级非流式: " + se2.getMessage());
                 return new ChatOutcome(chatWithToolsFull(userText, modelText, systemPrompt, recent, maxIters), false);
             }

@@ -44,4 +44,48 @@ public final class ChatRunText {
     public static String callActiveStatus() {
         return "通话中，AI 回复将自动朗读";
     }
+
+    public static String liveAnalyzingDocument() {
+        return "⏳ 正在分析文档…";
+    }
+
+    public static String liveGenerating() {
+        return "⏳ 正在生成…";
+    }
+
+    public static String liveRecognizingImage() {
+        return "⏳ 正在识别图片…";
+    }
+
+    public static String liveOrganizingImage() {
+        return "⏳ 正在整理…";
+    }
+
+    public static String liveViewingImage() {
+        return "⏳ 正在看图…";
+    }
+
+    public static String liveLoadingContext() {
+        return "⏳ 正在加载记忆与上下文…";
+    }
+
+    public static String liveStreamFallback() {
+        return "⏳ 流式不可用，改用完整回复模式（要等生成完才显示）…";
+    }
+
+    public static String liveRateLimitedRetry() {
+        return "⏳ 接口限流，重试中（若仍不行会自动改用完整回复模式）…";
+    }
+
+    public static String liveRateLimitedFallback() {
+        return "⏳ 仍在限流，改用完整回复模式（要等生成完才显示）…";
+    }
+
+    public static String liveRequestFailed(String error) {
+        return "⚠️ 请求失败：" + error;
+    }
+
+    public static String livePausedNoContent() {
+        return "（已暂停，还没有生成内容）";
+    }
 }
