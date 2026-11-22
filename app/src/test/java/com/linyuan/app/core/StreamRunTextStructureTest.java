@@ -1,0 +1,69 @@
+package com.linyuan.app.core;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import org.junit.Test;
+
+/** 锁住 r438：流式失败/限流文案改走 StreamRunText。 */
+public class StreamRunTextStructureTest {
+
+    private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    private static final Path HELPER =
+            Path.of("src/main/java/com/linyuan/app/core/StreamRunText.java");
+
+    private static String read(Path path) throws IOException {
+        return new String(Files.readAllBytes(path), StandardCharsets.UTF_8);
+    }
+
+    @Test
+    public void activityDelegatesStreamRunTexts() throws IOException {
+        String src = read(ACTIVITY);
+        assertEquals(2, count(src,
+                "android.util.Log.e(\"VC_STREAM\", "
+                        + "com.linyuan.app.core.StreamRunText.requestFailed(err), e);"));
+        assertTrue(src.contains(
+                "android.util.Log.i(\"VC_STREAM\", com.linyuan.app.core.StreamRunText.pausedDiscard());"));
+        assertTrue(src.contains(
+                "android.util.Log.w(\"VC_STREAM\", com.linyuan.app.core.StreamRunText.rateLimitedRetry(em));"));
+        assertTrue(src.contains(
+                "android.util.Log.i(\"VC_STREAM\", "
+                        + "com.linyuan.app.core.StreamRunText.pausedDuringRateLimit());"));
+        assertTrue(src.contains(
+                "android.util.Log.w(\"VC_STREAM\", com.linyuan.app.core.StreamRunText.retryDowngraded("
+                        + "se2.getMessage()));"));
+
+        assertFalse(src.contains("\"对话请求失败: \" + err"));
+        assertFalse(src.contains("\"用户暂停 → 丢弃这次请求，按暂停处理\""));
+        assertFalse(src.contains("\"流式被限流，3 秒后重试一次: \""));
+        assertFalse(src.contains("\"限流等待期间用户已暂停，不再重试\""));
+        assertFalse(src.contains("\"重试仍失败，降级非流式: \""));
+    }
+
+    @Test
+    public void helperStaysPureJvm() throws IOException {
+        String src = read(HELPER);
+        assertTrue(src.contains("public static String requestFailed(String error)"));
+        assertTrue(src.contains("public static String pausedDiscard()"));
+        assertTrue(src.contains("public static String rateLimitedRetry(String message)"));
+        assertTrue(src.contains("public static String pausedDuringRateLimit()"));
+        assertTrue(src.contains("public static String retryDowngraded(String message)"));
+        assertFalse(src.contains("import android."));
+    }
+
+    private static int count(String text, String needle) {
+        int n = 0;
+        int at = 0;
+        while ((at = text.indexOf(needle, at)) >= 0) {
+            n++;
+            at += needle.length();
+        }
+        return n;
+    }
+}

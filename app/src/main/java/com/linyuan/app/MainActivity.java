@@ -2364,7 +2364,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     /** 带文档这一轮彻底失败：状态栏如实报错、取回已执行工具日志、插入本地兜底并落库。 */
     private void handleDocChatFailure(Exception e, String userText) {
         String err = describeAiError(e);
-        android.util.Log.e("VC_STREAM", "对话请求失败: " + err, e);
+        android.util.Log.e("VC_STREAM", com.linyuan.app.core.StreamRunText.requestFailed(err), e);
         setLiveStatus(com.linyuan.app.core.ChatRunText.liveRequestFailed(err));
         AiClient.ChatResult fallback = new AiClient.ChatResult(MemoryExtractor.mockReply(userText, new ArrayList<>()), "");
         // 请求虽然断了，但已经做完的操作不能丢：取回来一起落进历史，
@@ -3729,13 +3729,13 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         } catch (Exception e) {
             if (AiClient.isAborted(stopToken)) {
 
-                android.util.Log.i("VC_STREAM", "用户暂停 → 丢弃这次请求，按暂停处理");
+                android.util.Log.i("VC_STREAM", com.linyuan.app.core.StreamRunText.pausedDiscard());
                 runOnUiThread(() -> afterAiReply(com.linyuan.app.core.ChatRunText.livePausedNoContent(), "", userText, null));
                 return;
             }
 
             String err = describeAiError(e);
-            android.util.Log.e("VC_STREAM", "对话请求失败: " + err, e);
+            android.util.Log.e("VC_STREAM", com.linyuan.app.core.StreamRunText.requestFailed(err), e);
             setLiveStatus(com.linyuan.app.core.ChatRunText.liveRequestFailed(err));
             AiClient.ChatResult fallback = new AiClient.ChatResult(MemoryExtractor.mockReply(userText, new ArrayList<>()), "");
             // 请求断了但操作已经做过：取回来记进历史，别让用户白等一场。
@@ -3794,11 +3794,11 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             }
 
             setLiveStatus(com.linyuan.app.core.ChatRunText.liveRateLimitedRetry());
-            android.util.Log.w("VC_STREAM", "流式被限流，3 秒后重试一次: " + em);
+            android.util.Log.w("VC_STREAM", com.linyuan.app.core.StreamRunText.rateLimitedRetry(em));
             try { Thread.sleep(3000L); } catch (InterruptedException ignored) { }
 
             if (stopToken != null && stopToken.get()) {
-                android.util.Log.i("VC_STREAM", "限流等待期间用户已暂停，不再重试");
+                android.util.Log.i("VC_STREAM", com.linyuan.app.core.StreamRunText.pausedDuringRateLimit());
                 return new ChatOutcome(null, true);
             }
             try {
@@ -3811,7 +3811,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 return new ChatOutcome(r, false);
             } catch (Exception se2) {
                 setLiveStatus(com.linyuan.app.core.ChatRunText.liveRateLimitedFallback());
-                android.util.Log.w("VC_STREAM", "重试仍失败，降级非流式: " + se2.getMessage());
+                android.util.Log.w("VC_STREAM", com.linyuan.app.core.StreamRunText.retryDowngraded(se2.getMessage()));
                 return new ChatOutcome(chatWithToolsFull(userText, modelText, systemPrompt, recent, maxIters), false);
             }
         }
