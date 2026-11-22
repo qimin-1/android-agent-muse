@@ -297,7 +297,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             executor.execute(task);
         } catch (java.util.concurrent.RejectedExecutionException e) {
 
-            android.util.Log.i("VC_LIFE", "后台任务在 Activity 销毁后到达，已丢弃: " + e.getMessage());
+            android.util.Log.i("VC_LIFE", com.linyuan.app.core.BackgroundRunText.taskDropped(e.getMessage()));
         }
     }
     private MediaRecorder recorder;
@@ -373,10 +373,10 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             }
             if (!chatWakeLock.isHeld()) {
                 chatWakeLock.acquire(2 * 3600_000L);
-                android.util.Log.i("VC_CHAT", "已申请唤醒锁（熄屏/退后台时主对话继续生成）");
+                android.util.Log.i("VC_CHAT", com.linyuan.app.core.BackgroundRunText.wakeLockAcquired());
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_CHAT", "申请唤醒锁失败: " + e.getMessage());
+            android.util.Log.w("VC_CHAT", com.linyuan.app.core.BackgroundRunText.wakeLockFailed(e.getMessage()));
         }
     }
 
@@ -384,7 +384,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         try {
             if (chatWakeLock != null && chatWakeLock.isHeld()) {
                 chatWakeLock.release();
-                android.util.Log.i("VC_CHAT", "已释放唤醒锁");
+                android.util.Log.i("VC_CHAT", com.linyuan.app.core.BackgroundRunText.wakeLockReleased());
             }
         } catch (Exception ignored) { }
     }
@@ -652,9 +652,9 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 try {
                     long t0 = System.currentTimeMillis();
                     voiceprint.warmUp();
-                    android.util.Log.i("VC_VOICEPRINT", "模型预热完成 " + (System.currentTimeMillis() - t0) + "ms");
+                    android.util.Log.i("VC_VOICEPRINT", com.linyuan.app.core.BackgroundRunText.prewarmDone(System.currentTimeMillis() - t0));
                 } catch (Throwable t) {
-                    android.util.Log.w("VC_VOICEPRINT", "模型预热失败（不影响功能，届时再加载）: " + t);
+                    android.util.Log.w("VC_VOICEPRINT", com.linyuan.app.core.BackgroundRunText.prewarmFailed(t));
                 }
             });
         }
