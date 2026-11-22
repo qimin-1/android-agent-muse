@@ -37,6 +37,95 @@ final class GmResumeAnchor {
       return false;
    }
 
+   /**
+    * 最近一条尚未恢复的失败通知对应的角色名：从末尾往前只扫连续的 system 消息，
+    * 找到「请求失败」且能解析角色、成员存在、之后没有非思考发言的那条即返回。
+    */
+   static String pendingFailureRole(List<AppDatabase.GmMessage> msgs,
+                                    List<AppDatabase.GmMember> members) {
+      if (msgs == null) {
+         return null;
+      }
+      for (int i = msgs.size() - 1; i >= 0; --i) {
+         AppDatabase.GmMessage m = msgs.get(i);
+         String kind = m.kind == null ? "" : m.kind;
+         if (!"system".equals(kind)) {
+            break;
+         }
+         String c = m.content == null ? "" : m.content;
+         if (!c.contains("请求失败")) {
+            continue;
+         }
+         String name = roleNameFromFailureNotice(c);
+         if (name == null) {
+            continue;
+         }
+         AppDatabase.GmMember failed = memberNamed(members, name);
+         if (failed == null) {
+            continue;
+         }
+         return spokeAfterIgnoringThought(msgs, m.id, failed.id) ? null : failed.name;
+      }
+      return null;
+   }
+
+   private static AppDatabase.GmMember memberNamed(List<AppDatabase.GmMember> members, String name) {
+      if (members == null) {
+         return null;
+      }
+      for (AppDatabase.GmMember m : members) {
+         if (name.equals(m.name)) {
+            return m;
+         }
+      }
+      return null;
+   }
+
+   /**
+    * 续跑锚点用：从末尾往前扫连续 system 消息，返回最近一个「失败后还没再发言」的成员；
+    * 已恢复的失败继续往前找。
+    */
+   static AppDatabase.GmMember unrecoveredFailureMember(List<AppDatabase.GmMessage> msgs,
+                                                        List<AppDatabase.GmMember> members) {
+      if (msgs == null) {
+         return null;
+      }
+      for (int i = msgs.size() - 1; i >= 0; --i) {
+         AppDatabase.GmMessage m = msgs.get(i);
+         String kind = m.kind == null ? "" : m.kind;
+         if (!"system".equals(kind)) {
+            break;
+         }
+         String c = m.content == null ? "" : m.content;
+         if (!c.contains("请求失败")) {
+            continue;
+         }
+         String name = roleNameFromFailureNotice(c);
+         if (name == null) {
+            continue;
+         }
+         AppDatabase.GmMember failed = memberNamed(members, name);
+         if (failed == null) {
+            continue;
+         }
+         if (memberSpokeAfter(msgs, m.id, failed.id)) {
+            continue;
+         }
+         return failed;
+      }
+      return null;
+   }
+
+   private static boolean spokeAfterIgnoringThought(List<AppDatabase.GmMessage> msgs,
+                                                    long msgId, long memberId) {
+      for (AppDatabase.GmMessage m : msgs) {
+         if (m.id > msgId && m.memberId == memberId && !m.isThought) {
+            return true;
+         }
+      }
+      return false;
+   }
+
    /** 目标成员在发言顺序里的前一位；目标不在列表里时返回最后一位（与原实现一致）。 */
    static long anchorBefore(List<AppDatabase.GmMember> ordered, long memberId) {
       long anchor = 0L;

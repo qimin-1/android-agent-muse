@@ -2021,32 +2021,8 @@ public class GroupChatManager {
 
    private String pendingFailureRoleName(long roomId) {
       try {
-         List<AppDatabase.GmMessage> msgs = this.db.listGmMessages(roomId, 200);
-         if (msgs.isEmpty()) return null;
-
-         for (int i = msgs.size() - 1; i >= 0; --i) {
-            AppDatabase.GmMessage m = msgs.get(i);
-            String kind = m.kind == null ? "" : m.kind;
-            if (!"system".equals(kind)) break;
-            String c = m.content == null ? "" : m.content;
-            if (!c.contains("请求失败")) continue;
-
-            String name = this.roleNameFromFailureNotice(c);
-            if (name == null) continue;
-
-            AppDatabase.GmMember failed = this.findMemberByName(roomId, name);
-            if (failed == null) continue;
-
-            boolean recovered = false;
-            for (AppDatabase.GmMessage mm : msgs) {
-               if (mm.id > m.id && mm.memberId == failed.id && !mm.isThought) {
-                  recovered = true;
-                  break;
-               }
-            }
-            return recovered ? null : failed.name;
-         }
-         return null;
+         return GmResumeAnchor.pendingFailureRole(
+                 this.db.listGmMessages(roomId, 200), this.db.listGmMembers(roomId));
       } catch (Exception e) {
          android.util.Log.w("VC_GM", "判定失败角色异常: " + e.getMessage());
          return null;
@@ -2202,22 +2178,11 @@ public class GroupChatManager {
          List<AppDatabase.GmMessage> msgs = this.db.listGmMessages(roomId, 200);
          if (msgs.isEmpty()) return -1L;
 
-         for (int i = msgs.size() - 1; i >= 0; --i) {
-            AppDatabase.GmMessage m = msgs.get(i);
-            String kind = m.kind == null ? "" : m.kind;
-            if (!"system".equals(kind)) break;
-            String c = m.content == null ? "" : m.content;
-            if (!c.contains("请求失败")) continue;
-
-            String name = GmResumeAnchor.roleNameFromFailureNotice(c);
-            if (name == null) continue;
-            AppDatabase.GmMember failed = this.findMemberByName(roomId, name);
-            if (failed == null) continue;
-
-            if (GmResumeAnchor.memberSpokeAfter(msgs, m.id, failed.id)) continue;
-
+         List<AppDatabase.GmMember> members = this.db.listGmMembers(roomId);
+         AppDatabase.GmMember failed = GmResumeAnchor.unrecoveredFailureMember(msgs, members);
+         if (failed != null) {
             long anchor = GmResumeAnchor.anchorBefore(
-                    this.orderMembersForRound(this.db.listGmMembers(roomId)), failed.id);
+                    this.orderMembersForRound(members), failed.id);
             android.util.Log.i("VC_GM", "续跑锚点=重试失败角色 room=" + roomId
                     + " failed=" + failed.name + "(id=" + failed.id + ") anchor=" + anchor);
             return anchor;
@@ -2229,18 +2194,6 @@ public class GroupChatManager {
          android.util.Log.w("VC_GM", "推断续跑点失败: " + e.getMessage());
          return -1L;
       }
-   }
-
-   private String roleNameFromFailureNotice(String content) {
-      return GmResumeAnchor.roleNameFromFailureNotice(content);
-   }
-
-   private AppDatabase.GmMember findMemberByName(long roomId, String name) {
-      if (name == null) return null;
-      for (AppDatabase.GmMember m : this.db.listGmMembers(roomId)) {
-         if (name.equals(m.name)) return m;
-      }
-      return null;
    }
 
    private void scrollChatToBottom() {
