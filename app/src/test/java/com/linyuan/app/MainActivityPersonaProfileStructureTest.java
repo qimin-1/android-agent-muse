@@ -37,7 +37,7 @@ public class MainActivityPersonaProfileStructureTest {
 
     private static final String[] MAIN = {
             "if (isBlank(settings.personaProfile)) {",
-            "toast(\"还没有人格档案，先点「立即蒸馏」\");",
+            "toast(com.linyuan.app.core.PersonaActionText.noProfilePrompt());",
             "return;",
             "}",
             "LinearLayout box = buildPersonaProfileCard();",

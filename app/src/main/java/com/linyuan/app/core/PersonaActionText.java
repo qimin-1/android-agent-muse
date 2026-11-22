@@ -1,0 +1,31 @@
+package com.linyuan.app.core;
+
+/** 人格蒸馏与档案入口的用户提示。 */
+public final class PersonaActionText {
+
+    private PersonaActionText() { }
+
+    public static String distilling() {
+        return "正在蒸馏中…";
+    }
+
+    public static String start() {
+        return "开始蒸馏（分析你的所有对话）…";
+    }
+
+    public static String tooFew() {
+        return "对话太少（少于 5 条），暂时无法判断你是什么样的人";
+    }
+
+    public static String done(int privateCount, int groupCount) {
+        return "蒸馏完成（分析了 " + privateCount + " 条单聊 + " + groupCount + " 条群聊）";
+    }
+
+    public static String failed(String err) {
+        return "蒸馏失败：" + err;
+    }
+
+    public static String noProfilePrompt() {
+        return "还没有人格档案，先点「立即蒸馏」";
+    }
+}

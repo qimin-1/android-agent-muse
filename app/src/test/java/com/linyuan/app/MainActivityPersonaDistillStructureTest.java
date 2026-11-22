@@ -29,16 +29,16 @@ public class MainActivityPersonaDistillStructureTest {
     private static final String SIG = "    private void runPersonaDistillation(boolean manual) {";
 
     private static final String[] MAIN = {
-            "if (personaDistilling) { if (manual) toast(\"正在蒸馏中…\"); return; }",
+            "if (personaDistilling) { if (manual) toast(com.linyuan.app.core.PersonaActionText.distilling()); return; }",
             "if (!settings.personaDistillEnabled && !manual) return;",
             "personaDistilling = true;",
-            "if (manual) toast(\"开始蒸馏（分析你的所有对话）…\");",
+            "if (manual) toast(com.linyuan.app.core.PersonaActionText.start());",
             "bgExecute(() -> {",
             "try {",
             "final PersonaDialogue dialogue = buildPersonaDialogue();",
             "if (dialogue == null) {",
             "personaDistilling = false;",
-            "runOnUiThread(() -> { if (manual) toast(\"对话太少（少于 5 条），暂时无法判断你是什么样的人\"); });",
+            "runOnUiThread(() -> { if (manual) toast(com.linyuan.app.core.PersonaActionText.tooFew()); });",
             "return;",
             "}",
             "String model = isBlank(settings.personaModel) ? settings.chatModel : settings.personaModel;",
@@ -52,7 +52,7 @@ public class MainActivityPersonaDistillStructureTest {
             "personaDistilling = false;",
             "final int pc = dialogue.privateCount, gc = dialogue.groupCount;",
             "runOnUiThread(() -> {",
-            "if (manual) toast(\"蒸馏完成（分析了 \" + pc + \" 条单聊 + \" + gc + \" 条群聊）\");",
+            "if (manual) toast(com.linyuan.app.core.PersonaActionText.done(pc, gc));",
             "updatePersonaStatusUi();",
             "});",
             "} catch (Exception e) {",
@@ -223,7 +223,7 @@ public class MainActivityPersonaDistillStructureTest {
         String b = bodyText("failPersonaDistillation");
         assertTrue(b.contains("personaDistilling = false;"));
         assertTrue(b.contains("final String err = e.getMessage();"));
-        assertTrue(b.contains("蒸馏失败："));
+        assertTrue(b.contains("PersonaActionText.failed(err)"));
     }
 
     @Test

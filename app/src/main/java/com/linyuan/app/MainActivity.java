@@ -8178,17 +8178,17 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     }
 
     private void runPersonaDistillation(boolean manual) {
-        if (personaDistilling) { if (manual) toast("正在蒸馏中…"); return; }
+        if (personaDistilling) { if (manual) toast(com.linyuan.app.core.PersonaActionText.distilling()); return; }
         if (!settings.personaDistillEnabled && !manual) return;
         personaDistilling = true;
-        if (manual) toast("开始蒸馏（分析你的所有对话）…");
+        if (manual) toast(com.linyuan.app.core.PersonaActionText.start());
 
         bgExecute(() -> {
             try {
                 final PersonaDialogue dialogue = buildPersonaDialogue();
                 if (dialogue == null) {
                     personaDistilling = false;
-                    runOnUiThread(() -> { if (manual) toast("对话太少（少于 5 条），暂时无法判断你是什么样的人"); });
+                    runOnUiThread(() -> { if (manual) toast(com.linyuan.app.core.PersonaActionText.tooFew()); });
                     return;
                 }
 
@@ -8204,7 +8204,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 personaDistilling = false;
                 final int pc = dialogue.privateCount, gc = dialogue.groupCount;
                 runOnUiThread(() -> {
-                    if (manual) toast("蒸馏完成（分析了 " + pc + " 条单聊 + " + gc + " 条群聊）");
+                    if (manual) toast(com.linyuan.app.core.PersonaActionText.done(pc, gc));
                     updatePersonaStatusUi();
                 });
             } catch (Exception e) {
@@ -8270,7 +8270,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     private void failPersonaDistillation(Exception e, boolean manual) {
         personaDistilling = false;
         final String err = e.getMessage();
-        runOnUiThread(() -> { if (manual) toast("蒸馏失败：" + err); });
+        runOnUiThread(() -> { if (manual) toast(com.linyuan.app.core.PersonaActionText.failed(err)); });
     }
 
     private void syncSelfPersonaToGroup() {
@@ -8340,7 +8340,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
     private void showPersonaProfile() {
         if (isBlank(settings.personaProfile)) {
-            toast("还没有人格档案，先点「立即蒸馏」");
+            toast(com.linyuan.app.core.PersonaActionText.noProfilePrompt());
             return;
         }
         LinearLayout box = buildPersonaProfileCard();
