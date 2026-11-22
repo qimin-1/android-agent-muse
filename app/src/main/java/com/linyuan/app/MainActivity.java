@@ -7946,9 +7946,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     private void updateVrStatusText() {
         if (vrStatusText == null) return;
         boolean en = settings.voiceprintEnrolled && !isBlank(settings.voiceprintEmbedding);
-        vrStatusText.setText(en
-                    ? "已注册 ✅（阈值 " + String.format("%.2f", settings.voiceprintThreshold) + "）"
-                    : "未注册");
+        vrStatusText.setText(com.linyuan.app.core.VoiceprintText.statusLabel(en, settings.voiceprintThreshold));
         if (vrClearButton != null) vrClearButton.setEnabled(en);
         if (vrTestButton != null) vrTestButton.setEnabled(en);
     }
@@ -7967,11 +7965,10 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         if (vrTestButton != null) vrTestButton.setEnabled(false);
         if (vrClearButton != null) vrClearButton.setEnabled(false);
 
-        if (vrEnrollButton != null) vrEnrollButton.setText(enroll ? "🎙 录音中…" : vrEnrollButton.getText());
-        if (vrTestButton != null) vrTestButton.setText(enroll ? "🎙 录音中…" : vrTestButton.getText());
-        if (vrStatusText != null) vrStatusText.setText(enroll
-                ? "注册需录 3 句话（每句 1-2 秒）。第 1/3 句，请说…"
-                : "开始录音… 说一句话，测匹配度");
+        if (vrEnrollButton != null) vrEnrollButton.setText(enroll ? com.linyuan.app.core.VoiceprintText.recordingButton() : vrEnrollButton.getText());
+        if (vrTestButton != null) vrTestButton.setText(enroll ? com.linyuan.app.core.VoiceprintText.recordingButton() : vrTestButton.getText());
+        if (vrStatusText != null) vrStatusText.setText(
+                com.linyuan.app.core.VoiceprintText.capturePrompt(enroll));
         beginVrVad(enroll);
     }
 
@@ -8129,8 +8126,8 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 .apply();
         vrEnrollSamples.clear();
         android.util.Log.i("VC_VOICEPRINT", "enrolled n=" + n + " minSim=" + minSim + " threshold=" + thr);
-        String quality = minSim >= 0.7 ? "注册质量良好" : (minSim >= 0.55 ? "注册质量一般，建议在安静处重录" : "注册质量偏低，建议在安静处重录");
-        onVrDone(true, "已注册 ✅（" + n + " 句平均，阈值自动 " + String.format("%.2f", thr) + "，" + quality + "）。请点「✔️ 测试」验证");
+        String quality = com.linyuan.app.core.VoiceprintText.qualityHint(minSim);
+        onVrDone(true, com.linyuan.app.core.VoiceprintText.enrollDone(n, thr, quality));
     }
 
     private void onVrDone(boolean enroll, String status) {

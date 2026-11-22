@@ -1,0 +1,42 @@
+package com.linyuan.app.core;
+
+import java.util.Locale;
+
+/** 声纹注册区的状态、录音提示与完成文案。 */
+public final class VoiceprintText {
+
+    private VoiceprintText() { }
+
+    public static String statusLabel(boolean ready, double threshold) {
+        return ready ? "已注册 ✅（阈值 " + formatThreshold(threshold) + "）" : "未注册";
+    }
+
+    public static String recordingButton() {
+        return "🎙 录音中…";
+    }
+
+    public static String capturePrompt(boolean enroll) {
+        return enroll
+                ? "注册需录 3 句话（每句 1-2 秒）。第 1/3 句，请说…"
+                : "开始录音… 说一句话，测匹配度";
+    }
+
+    public static String qualityHint(double minSimilarity) {
+        if (minSimilarity >= 0.7) {
+            return "注册质量良好";
+        }
+        if (minSimilarity >= 0.55) {
+            return "注册质量一般，建议在安静处重录";
+        }
+        return "注册质量偏低，建议在安静处重录";
+    }
+
+    public static String enrollDone(int samples, double threshold, String quality) {
+        return "已注册 ✅（" + samples + " 句平均，阈值自动 " + formatThreshold(threshold)
+                + "，" + quality + "）。请点「✔️ 测试」验证";
+    }
+
+    private static String formatThreshold(double threshold) {
+        return String.format(Locale.CHINA, "%.2f", threshold);
+    }
+}
