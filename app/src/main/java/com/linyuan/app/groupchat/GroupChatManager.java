@@ -623,7 +623,7 @@ public class GroupChatManager {
       } catch (Exception ignored) { }
       run.announcedPhases.add(wantPhase);
 
-      this.db.insertGmMessage(roomId, 0L, "系统", "\ud83d\udccc",
+      this.db.insertGmMessage(roomId, 0L, GmShellText.systemRole(), "\ud83d\udccc",
               GmPhaseNotice.text(stageName, conv.confirmed, conv.active, pending),
               false, "system", 0);
    }
@@ -1478,7 +1478,7 @@ public class GroupChatManager {
          for (Long id : before) if (!want.contains(id)) ++removed;
 
          String note = basicInfoNote(want, matched, names, added, removed);
-         this.db.insertGmMessage(roomId, 0L, "系统", "\ud83d\udccc", note, false, "system", 0);
+         this.db.insertGmMessage(roomId, 0L, GmShellText.systemRole(), "\ud83d\udccc", note, false, "system", 0);
          this.ui.post(this::renderChat);
          return new org.json.JSONObject()
                  .put("success", true)
@@ -1529,7 +1529,7 @@ public class GroupChatManager {
          if (names.length() > 0) names.append("、");
          names.append(GmShellText.memberName(f.author));
       }
-      this.db.insertGmMessage(roomId, 0L, "系统", "\ud83d\udd22",
+      this.db.insertGmMessage(roomId, 0L, GmShellText.systemRole(), "\ud83d\udd22",
               GmRunNotices.orderNotice(orders.size(), names.toString()),
               false, "system", 0);
       this.ui.post(this::renderChat);
@@ -1644,7 +1644,7 @@ public class GroupChatManager {
       catch (Exception ignored) { }
 
       try {
-         this.db.insertGmMessage(roomId, 0L, "系统", "\u26a0\ufe0f",
+         this.db.insertGmMessage(roomId, 0L, GmShellText.systemRole(), "\u26a0\ufe0f",
                  GmAdminNotices.repeatPausedBody(who, count, sample),
                  false, "system", 0);
       } catch (Exception ignored) { }
@@ -1711,7 +1711,7 @@ public class GroupChatManager {
       final String who = member == null ? "某个专家" : member.name;
 
       try {
-         this.db.insertGmMessage(roomId, 0L, "系统", "\u26a0\ufe0f",
+         this.db.insertGmMessage(roomId, 0L, GmShellText.systemRole(), "\u26a0\ufe0f",
                  GmAdminNotices.failurePausedBody(who, attempts, rateLimited),
                  false, "system", 0);
       } catch (Exception ignored) { }
@@ -1823,7 +1823,7 @@ public class GroupChatManager {
 
       AppDatabase.GmRoom room = this.db.getGmRoom(roomId);
       boolean started = room != null && room.started;
-      this.db.insertGmMessage(roomId, 0L, "系统", "\u25b6\ufe0f",
+      this.db.insertGmMessage(roomId, 0L, GmShellText.systemRole(), "\u25b6\ufe0f",
               GmDiscussionText.inquiryResumed(started),
               false, "system", 0);
       this.renderChat();
@@ -1927,7 +1927,7 @@ public class GroupChatManager {
 
          this.resetRoomBuf(roomId);
          this.detachLiveMemberCard();
-         this.db.insertGmMessage(roomId, 0L, "系统", "⚙️",
+         this.db.insertGmMessage(roomId, 0L, GmShellText.systemRole(), "⚙️",
                  GmControlText.pausedNotice(), false, "system", 0);
          this.renderChat();
       } else {
@@ -1944,12 +1944,12 @@ public class GroupChatManager {
          boolean hasAsk = this.db.countGmUserMessages(roomId) > 0;
          boolean alreadyDiscussed = this.db.countGmMemberMessages(roomId) > 0;
          if (hasAsk) {
-            this.db.insertGmMessage(roomId, 0L, "系统", "⚙️",
+            this.db.insertGmMessage(roomId, 0L, GmShellText.systemRole(), "⚙️",
                     GmControlText.startedNotice(hasAsk, alreadyDiscussed), false, "system", 0);
             this.renderChat();
             this.startDiscussion();
          } else {
-            this.db.insertGmMessage(roomId, 0L, "系统", "⚙️",
+            this.db.insertGmMessage(roomId, 0L, GmShellText.systemRole(), "⚙️",
                     GmControlText.startedNotice(hasAsk, alreadyDiscussed), false, "system", 0);
             this.showToast(GmControlText.startedToast());
             this.renderChat();
@@ -2327,7 +2327,7 @@ public class GroupChatManager {
       this.running = true;
       this.runningRoomId = roomId;
       this.refreshStartButton();
-      this.db.insertGmMessage(roomId, 0L, "系统", "⚙️", GmDiscussionText.startedBanner(), false, "system", 0);
+      this.db.insertGmMessage(roomId, 0L, GmShellText.systemRole(), "⚙️", GmDiscussionText.startedBanner(), false, "system", 0);
       this.renderChat();
    }
 
@@ -2359,7 +2359,7 @@ public class GroupChatManager {
       try { this.db.setGmRoomBlockedUntil(roomId, 0L); } catch (Throwable ignored) { }
       this.ui.post(() -> this.resetRoomBuf(roomId));
       try {
-         this.db.insertGmMessage(roomId, 0L, "系统", "⚠️",
+         this.db.insertGmMessage(roomId, 0L, GmShellText.systemRole(), "⚠️",
                  GmRunNotices.crashNotice(String.valueOf(t)), false, "system", 0);
       } catch (Throwable ignored) { }
    }
@@ -2390,7 +2390,7 @@ public class GroupChatManager {
 
       AppDatabase.GmRoom roomNow = this.db.getGmRoom(roomId);
       if (roomNow != null && roomNow.maxTotalMsgs > 0 && this.db.countGmMessages(roomId) >= roomNow.maxTotalMsgs) {
-         this.db.insertGmMessage(roomId, 0L, "系统", "⚙️", GmDiscussionText.messageLimit(), false, "system", 0);
+         this.db.insertGmMessage(roomId, 0L, GmShellText.systemRole(), "⚙️", GmDiscussionText.messageLimit(), false, "system", 0);
          return new SpeakGate(SpeakGate.Kind.END_LIMIT, null);
       }
 
@@ -2574,7 +2574,7 @@ public class GroupChatManager {
       this.db.insertGmAnomaly(roomId, round, cur.id, cur.name, "api_fail",
               GmRunLog.apiFail(err), null);
       if (stopped) {
-         this.db.insertGmMessage(roomId, 0L, "系统", "⚠️", GmRunNotices.callSkipped(cur.name, err), false, "system", 0);
+         this.db.insertGmMessage(roomId, 0L, GmShellText.systemRole(), "⚠️", GmRunNotices.callSkipped(cur.name, err), false, "system", 0);
          this.ui.post(this::renderChat);
          return new SpeakErrorStep(takeoverCount, false, false);
       }
@@ -2682,7 +2682,7 @@ public class GroupChatManager {
    private void recordSpeakFailure(long roomId, int round, AppDatabase.GmMember cur, String err,
                                    String errShown, int retryCount, int cooldownSec,
                                    boolean rateLimited, boolean canAutoRetry) {
-      this.db.insertGmMessage(roomId, 0L, "系统", "⚠️",
+      this.db.insertGmMessage(roomId, 0L, GmShellText.systemRole(), "⚠️",
               GmFailureText.systemNotice(cur.name, err), false, "system", 0);
       android.util.Log.w("VC_GM", "角色请求失败 room=" + roomId + " role=" + cur.name
               + " cooldown=" + cooldownSec + "s rateLimited=" + rateLimited
@@ -2872,7 +2872,7 @@ public class GroupChatManager {
             if (pullConv.notConfirmed.indexOf(cand.name) >= 0) continue;
             if (!run.pulledMemberIds.add(cand.id)) continue;
             String why = res.pulledReasons == null ? null : res.pulledReasons.get(pn);
-            this.db.insertGmMessage(roomId, 0L, "系统", "\ud83d\udd17",
+            this.db.insertGmMessage(roomId, 0L, GmShellText.systemRole(), "\ud83d\udd17",
                     GmRoundText.pulledBack(mem.name, cand.name, why),
                     false, "system", 0);
          }
@@ -2912,7 +2912,7 @@ public class GroupChatManager {
       if (onlyResumeSkipped) {
 
          this.db.setGmRoomProgress(roomId, round + 1, 0L);
-         this.db.insertGmMessage(roomId, 0L, "系统", "⚙️",
+         this.db.insertGmMessage(roomId, 0L, GmShellText.systemRole(), "⚙️",
                  GmRoundText.resumeSkipped(resumeSkipped, round + 1),
                  false, "system", 0);
          this.ui.post(this::renderChat);
@@ -2937,7 +2937,7 @@ public class GroupChatManager {
       GmRoundEnd.Kind endKind = GmRoundEnd.decide(conv, anySpokeThisRound, run.allSilentRounds);
       if (announceRoundEnd(roomId, conv, endKind)) return RoundOutcome.END;
 
-      this.db.insertGmMessage(roomId, 0L, "系统", "⚙️",
+      this.db.insertGmMessage(roomId, 0L, GmShellText.systemRole(), "⚙️",
               GmRoundText.roundSummary(round, conv.confirmed, conv.active),
               false, "system", 0);
       this.ui.post(this::renderChat);
@@ -2956,7 +2956,7 @@ public class GroupChatManager {
       final int qCount;
       if (!pend.isEmpty() && !hasOpenInquiry) {
 
-         this.db.insertGmMessage(roomId, 0L, "系统", "❓",
+         this.db.insertGmMessage(roomId, 0L, GmShellText.systemRole(), "❓",
                  GmRoundText.inquirySummary(pend.size(), urgentQuestion),
                  false, "system", 0);
          inqId = this.db.insertGmInquiry(roomId, "第 " + round + " 轮 · 需要你确认的问题", pend);
@@ -2986,14 +2986,14 @@ public class GroupChatManager {
    private boolean announceRoundEnd(final long roomId, final Convergence conv,
                                     final GmRoundEnd.Kind endKind) {
       if (endKind == GmRoundEnd.Kind.DONE) {
-         this.db.insertGmMessage(roomId, 0L, "系统", "\u2705",
+         this.db.insertGmMessage(roomId, 0L, GmShellText.systemRole(), "\u2705",
                  GmRoundText.done(conv.active),
                  false, "system", 0);
          return true;
       }
 
       if (endKind == GmRoundEnd.Kind.DONE_BY_DEFAULT) {
-         this.db.insertGmMessage(roomId, 0L, "系统", "\ud83d\udccc",
+         this.db.insertGmMessage(roomId, 0L, GmShellText.systemRole(), "\ud83d\udccc",
                  GmRoundText.doneByDefault(conv.confirmed, conv.active,
                          conv.notConfirmed.size(), GmText.joinNames(conv.notConfirmed, 6)),
                  false, "system", 0);
@@ -3001,7 +3001,7 @@ public class GroupChatManager {
       }
 
       if (endKind == GmRoundEnd.Kind.ALL_SILENT) {
-         this.db.insertGmMessage(roomId, 0L, "系统", "⚙️",
+         this.db.insertGmMessage(roomId, 0L, GmShellText.systemRole(), "⚙️",
                  GmRoundText.allSilent(conv.notConfirmed.isEmpty()
                          ? null : GmText.joinNames(conv.notConfirmed, 8)),
                  false, "system", 0);
@@ -3029,7 +3029,7 @@ public class GroupChatManager {
          run.minorityStartRound = round;
          run.allSilentRounds = 0;
 
-         this.db.insertGmMessage(roomId, 0L, "系统", "\ud83e\udd1d",
+         this.db.insertGmMessage(roomId, 0L, GmShellText.systemRole(), "\ud83e\udd1d",
                  GmMinorityNotice.activated(conv.confirmed, conv.active, minority),
                  false, "system", 0);
          android.util.Log.i("VC_GM",
@@ -3039,7 +3039,7 @@ public class GroupChatManager {
       }
 
       if (step == GmMinorityPhase.Step.END) {
-         this.db.insertGmMessage(roomId, 0L, "系统", "\u2705",
+         this.db.insertGmMessage(roomId, 0L, GmShellText.systemRole(), "\u2705",
                  GmMinorityNotice.doneAfter(round - run.minorityStartRound),
                  false, "system", 0);
          return RoundOutcome.END;
@@ -3146,7 +3146,7 @@ public class GroupChatManager {
       final int startRound = resume.startRound;
       if (resume.resumed) {
          final int rr0 = resumeRound;
-         this.db.insertGmMessage(roomId, 0L, "系统", "\u23e9",
+         this.db.insertGmMessage(roomId, 0L, GmShellText.systemRole(), "\u23e9",
                  GmDiscussionText.resumedFrom(rr0), false, "system", 0);
          this.ui.post(this::renderChat);
          android.util.Log.i("VC_GM", GmRunLog.breakpointResumed(roomId, rr0, resumeAfterMemberId));
@@ -3175,7 +3175,7 @@ public class GroupChatManager {
    /** 上下文接近上限：插一条系统提示并返回 true（调用方结束讨论）。 */
    private boolean stopForContextLimit(final long roomId, final int ctxBudget, final int ctxHardStop) {
       if (!GmRunNotices.hitsContextLimit(this.estimateRoomTokens(roomId), ctxHardStop)) return false;
-      this.db.insertGmMessage(roomId, 0L, "系统", "\ud83d\udccc",
+      this.db.insertGmMessage(roomId, 0L, GmShellText.systemRole(), "\ud83d\udccc",
               GmRunNotices.contextLimitNotice(ctxBudget),
               false, "system", 0);
       return true;
@@ -3233,7 +3233,7 @@ public class GroupChatManager {
       } catch (Throwable t) {
          String msg = String.valueOf(t.getMessage());
          try {
-            this.db.insertGmMessage(roomId, 0L, "系统", "⚠️", GmRunNotices.crashNotice(msg), false, "system", 0);
+            this.db.insertGmMessage(roomId, 0L, GmShellText.systemRole(), "⚠️", GmRunNotices.crashNotice(msg), false, "system", 0);
          } catch (Throwable ignored) {
 
          }

@@ -786,7 +786,7 @@ final class GmAdminToolHandler {
          if (!reason.isEmpty()) msg.append("\n原因：").append(reason);
          msg.append("\n（他们的确认状态已重置为「未确认」；请对照当前方案与用户的最新消息，"
                  + "觉得需要调整就直接发言，确认没问题就再确认一次。）");
-         this.h.db().insertGmMessage(roomId, 0L, "系统", "\ud83d\udd01", msg.toString(), false, "system", 0);
+         this.h.db().insertGmMessage(roomId, 0L, GmShellText.systemRole(), "\ud83d\udd01", msg.toString(), false, "system", 0);
          this.h.postRenderChat();
       }
       org.json.JSONObject out = new org.json.JSONObject();

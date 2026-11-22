@@ -105,7 +105,7 @@ public class GroupChatManagerApplyBasicInfoStructureTest {
                 "int matched = collectBasicInfoNames(want, names);",
                 "for (Long id : want) if (!before.contains(id)) ++added;",
                 "String note = basicInfoNote(want, matched, names, added, removed);",
-                "this.db.insertGmMessage(roomId, 0L, \"系统\"",
+                "this.db.insertGmMessage(roomId, 0L, GmShellText.systemRole()",
                 "this.ui.post(this::renderChat);",
                 ".put(\"injected_count\", matched)",
         };

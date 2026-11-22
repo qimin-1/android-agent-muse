@@ -474,7 +474,7 @@ final class GmExportFlow {
       final File savedFile = this.h.saveTextToDownloads(outName, full);
       final String savedName = savedFile == null ? null : outName;
       this.h.ui().post(() -> {
-         this.h.db().insertGmMessage(roomId, 0L, "系统", "\ud83d\udcc4",
+         this.h.db().insertGmMessage(roomId, 0L, GmShellText.systemRole(), "\ud83d\udcc4",
                  "已生成实施方案（" + model + "，约 " + full.length() + " 字）"
                          + (savedName == null ? "，在「设置 → 实施方案」里查看/导出。"
                                  : "，已保存到 手机存储/Download/" + savedName),

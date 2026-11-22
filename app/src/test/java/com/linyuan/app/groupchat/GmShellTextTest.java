@@ -20,6 +20,11 @@ public class GmShellTextTest {
     }
 
     @Test
+    public void systemRoleIsExact() {
+        assertEquals("系统", GmShellText.systemRole());
+    }
+
+    @Test
     public void startStopFollowsRunningState() {
         assertEquals("\u23f9 停止", GmShellText.startStop(true));
         assertEquals("\u25b6 讨论", GmShellText.startStop(false));

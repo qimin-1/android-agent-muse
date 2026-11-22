@@ -31,12 +31,14 @@ public class GmShellTextStructureTest {
         assertTrue(src.contains("GmShellText.speakingTitle(mName, retrying)"));
         assertTrue(src.contains("GmShellText.roomTitle("));
         assertTrue(src.contains("GmShellText.memberName("));
+        assertTrue(src.contains("GmShellText.systemRole()"));
         assertTrue(src.contains("GmShellText.inquiryBody(count)"));
         assertFalse(src.contains("🧑‍✈️ 管理员 \""));
         assertFalse(src.contains("群聊（\" +"));
         assertFalse(src.contains("有 \" + count + \" 个问题"));
         assertFalse(src.contains("? \"群聊\" :"));
         assertFalse(src.contains("? \"成员\" :"));
+        assertFalse("manager must delegate the system role", src.contains("\"系统\""));
     }
 
     @Test
@@ -48,6 +50,7 @@ public class GmShellTextStructureTest {
         assertTrue(src.contains("static String speakingTitle(String name, boolean retrying)"));
         assertTrue(src.contains("static String roomTitle(String title)"));
         assertTrue(src.contains("static String memberName(String name)"));
+        assertTrue(src.contains("static String systemRole()"));
         assertTrue(src.contains("static String inquiryBody(int count)"));
         assertTrue(src.contains("🧑‍✈️ 管理员"));
         assertTrue(src.contains("有 \" + count + \" 个问题需要你确认"));
