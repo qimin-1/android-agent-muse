@@ -692,7 +692,7 @@ MainActivity（应用壳，9,327 行；工具执行已拆到 tools/，提示词�
 
 ### 4.136 第 484 轮：删群确认、定稿与应用全部等固定文案收口
 
-`core/DestructiveConfirmText` 新增 `cancelButton`/`deleteRoomTitle`/`deleteRoomBody(title)`（删除按钮复用既有 `deleteButton`）；`core/GmExportText` 新增 `finalizeLabel`（「定稿」）；`GmProposalNotices` 新增 `applyAllLabel`；`GmShellText` 新增 `roleProbeMarker`（内部压测角色名的历史探针，带说明注释）。`GroupChatManager` 6 处改为委托并补 import，4,351 → 4,354；四个测试类各 +1 例；公开树 518 类不变、3,402 → 3,406 用例，0 失败；Checkstyle 保持 5,072（0 新增）。
+`core/DestructiveConfirmText` 新增 `cancelButton`/`deleteRoomTitle`/`deleteRoomBody(title)`（删除按钮复用既有 `deleteButton`）；`core/GmExportText` 新增 `finalizeLabel`（「定稿」）；`GmProposalNotices` 新增 `applyAllLabel`；`GmShellText` 新增 `roleProbeMarker`（内部压测角色名的历史探针，带说明注释）。`GroupChatManager` 6 处改为委托（跨包调用用全限定名，无新增行），保持 4,351；四个测试类各 +1 例；公开树 518 类不变、3,402 → 3,406 用例，0 失败；Checkstyle 保持 5,072（0 新增）。
 
 ## 5. 不能碰的边界（重构时强制执行）
 
