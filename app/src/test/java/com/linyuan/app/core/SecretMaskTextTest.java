@@ -32,9 +32,9 @@ public class SecretMaskTextTest {
 
     @Test
     public void maskedValueNeverContainsTheFullSecret() {
-        String key = "sk-abcdefghijklmnopqrstuvwxyz";
+        String key = "0123456789abcdefghij";
         String masked = SecretMaskText.mask(key);
         assertFalse(masked.contains(key));
-        assertEquals("sk-abc****wxyz", masked);
+        assertEquals("012345****ghij", masked);
     }
 }
