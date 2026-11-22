@@ -746,7 +746,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                                 android.net.Uri.parse("package:" + getPackageName()));
                         startActivity(intent);
                     } catch (Exception e) {
-                        toast("请手动到 设置→应用→lin渊→悬浮窗 开启");
+                        toast(com.linyuan.app.core.SystemPanelText.overlayManual());
                     }
                 });
     }
@@ -1528,7 +1528,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 boolean batteryOk = isIgnoringBatteryOptimizations(this);
                 if (overlayOk && batteryOk) {
                     FloatBallService.start(this);
-                    toast("后台运行已就绪（熄屏不中断）");
+                    toast(com.linyuan.app.core.SystemPanelText.backgroundReady());
                     return;
                 }
                 if (!overlayOk) {
@@ -1536,9 +1536,9 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                         Intent intent = new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                                 android.net.Uri.parse("package:" + getPackageName()));
                         startActivity(intent);
-                        toast("请开启「显示在其他应用上层」，返回后再点一次本按钮设置熄屏");
+                        toast(com.linyuan.app.core.SystemPanelText.overlayHint());
                     } catch (Exception e) {
-                        toast("请手动到 设置→应用→lin渊→悬浮窗 开启");
+                        toast(com.linyuan.app.core.SystemPanelText.overlayManual());
                     }
                     return;
                 }
@@ -1591,15 +1591,14 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             TextView sha = findViewById(R.id.amapSha1Text);
             if (sha != null) {
                 String fp = appSigningSha1();
-                sha.setText("本机签名 SHA1：\n" + fp
-                        + "\n包名：" + getPackageName());
+                sha.setText(com.linyuan.app.core.SystemPanelText.sha1Block(fp, getPackageName()));
                 final String fpCopy = fp;
                 sha.setOnClickListener(v -> {
                     android.content.ClipboardManager cm = (android.content.ClipboardManager)
                             getSystemService(android.content.Context.CLIPBOARD_SERVICE);
                     if (cm != null) {
                         cm.setPrimaryClip(android.content.ClipData.newPlainText("sha1", fpCopy));
-                        toast("已复制 SHA1");
+                        toast(com.linyuan.app.core.SystemPanelText.sha1Copied());
                     }
                 });
             }

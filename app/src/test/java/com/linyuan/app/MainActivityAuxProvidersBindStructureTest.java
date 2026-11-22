@@ -155,10 +155,9 @@ public class MainActivityAuxProvidersBindStructureTest {
         String b = bodyText(SIG_SHA);
         assertTrue(b.contains("TextView sha = findViewById(R.id.amapSha1Text);"));
         assertTrue(b.contains("String fp = appSigningSha1();"));
-        assertTrue(b.contains("sha.setText(\"本机签名 SHA1：\\n\" + fp"));
-        assertTrue(b.contains("+ \"\\n包名：\" + getPackageName());"));
+        assertTrue(b.contains("sha.setText(com.linyuan.app.core.SystemPanelText.sha1Block(fp, getPackageName()));"));
         assertTrue(b.contains("cm.setPrimaryClip(android.content.ClipData.newPlainText(\"sha1\", fpCopy));"));
-        assertTrue(b.contains("toast(\"已复制 SHA1\");"));
+        assertTrue(b.contains("toast(com.linyuan.app.core.SystemPanelText.sha1Copied());"));
         assertTrue(b.contains("VC_SETTINGS\", \"高德 SHA1 显示失败: \""));
     }
 
