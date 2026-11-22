@@ -46,7 +46,8 @@ public class MainActivityImeChannelDialogStructureTest {
             "final java.util.List<Runnable> runnables = new java.util.ArrayList<>();",
             "buildImeChannelActions(enabled, canSilent, actions, runnables);",
             "LinearLayout box = StyledDialog.card(this);",
-            "box.addView(StyledDialog.title(this, \"⌨️ 打字通道\"));",
+            "box.addView(StyledDialog.title(this, "
+                    + "com.linyuan.app.core.ImeChannelText.panelTitle()));",
             "box.addView(StyledDialog.body(this, summary));",
             "final android.app.Dialog[] holder = new android.app.Dialog[1];",
             "addImeChannelActionButtons(box, actions, runnables, holder);",
@@ -190,7 +191,8 @@ public class MainActivityImeChannelDialogStructureTest {
     @Test
     public void closeButtonKeepsTwelveDpAndDismiss() {
         String b = bodyText(SIG_CLOSE);
-        assertTrue(b.contains("Button imeClose = StyledDialog.ghostBtn(this, \"关闭\");"));
+        assertTrue(b.contains("Button imeClose = StyledDialog.ghostBtn(this, "
+                + "com.linyuan.app.core.ImeChannelText.closeButton());"));
         assertTrue(b.contains("imeCloseLp.topMargin = dp(12);"));
         assertTrue(b.contains("if (holder[0] != null) holder[0].dismiss();"));
         assertTrue(b.contains("box.addView(imeClose);"));

@@ -70,4 +70,26 @@ public class TapRecordingTextTest {
     public void overlayNotAttachedIsExact() {
         assertEquals("没能挂上录制层", TapRecordingText.overlayNotAttached());
     }
+
+    @Test
+    public void overlayLabelsAreExact() {
+        assertEquals("任意界面", TapRecordingText.anyScreenLabel());
+        assertEquals("本应用", TapRecordingText.thisAppLabel());
+    }
+
+    @Test
+    public void pointLabelIsOneBased() {
+        assertEquals("点位 1", TapRecordingText.pointLabel(0));
+        assertEquals("点位 5", TapRecordingText.pointLabel(4));
+    }
+
+    @Test
+    public void pointLabelForAppPrefixesAppName() {
+        assertEquals("微信 点位 3", TapRecordingText.pointLabelForApp("微信", 2));
+    }
+
+    @Test
+    public void clearConfirmReasonIsExact() {
+        assertEquals("用户按了「清空重录」并确认", TapRecordingText.clearConfirmReason());
+    }
 }

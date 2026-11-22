@@ -102,4 +102,22 @@ public class SystemPromptTextTest {
         in.perceptionSkeleton = null;
         assertEquals("36c99bc18ff8939d762303f5117a10ca42e6494a6e73eee2c105bb9e5a444c48", digest(in));
     }
+
+    @Test
+    public void defaultPersonaPromptIsExact() {
+        assertEquals("你是lin渊。回答自然、口语化、适合朗读，通常1-3句话，不要出现markdown。",
+                SystemPromptText.defaultPersonaPrompt());
+    }
+
+    @Test
+    public void selfPersonaPromptKeepsNameAndProfile() {
+        assertEquals("小渊的人格档案（自动蒸馏，随时间不断完善）：\n喜欢短句",
+                SystemPromptText.selfPersonaPrompt("小渊", "喜欢短句"));
+    }
+
+    @Test
+    public void selfPersonaRoleDescIsExact() {
+        assertEquals("用户本人的思维分身（由对话自动蒸馏，默认不参与讨论）",
+                SystemPromptText.selfPersonaRoleDesc());
+    }
 }

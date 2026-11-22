@@ -4857,7 +4857,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         if (settings.entityEnabled) {
             List<AppDatabase.EntityItem> entities = db.listEntities(100);
             for (AppDatabase.EntityItem ent : entities) {
-                result.add("[实体:" + ent.type + "] " + ent.name + (ent.attributes != null && !ent.attributes.isEmpty() && !ent.attributes.equals("null") ? " — " + ent.attributes : ""));
+                result.add(com.linyuan.app.core.ContextBlockText.entityBlock(ent.type, ent.name, ent.attributes));
                 db.touchEntity(ent.id);
             }
         }
@@ -4936,7 +4936,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             int t = estimateTokens(k.chunk);
             if (used + t > budget && !result.isEmpty()) break;
             String head = k.title != null && !k.title.isEmpty() ? k.title : com.linyuan.app.core.ImportStatusText.documentLabel();
-            result.add("[知识库 " + head + " #" + k.chunkIndex + "] " + k.chunk.trim());
+            result.add(com.linyuan.app.core.ContextBlockText.knowledgeBlock(head, k.chunkIndex, k.chunk));
             used += t;
         }
     }
@@ -4999,8 +4999,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
     private boolean previewKnowledgeKeywordOnly = false;
 
-    public static final String DEFAULT_SYSTEM_PROMPT =
-            "你是lin渊。回答自然、口语化、适合朗读，通常1-3句话，不要出现markdown。";
+    public static final String DEFAULT_SYSTEM_PROMPT = com.linyuan.app.core.SystemPromptText.defaultPersonaPrompt();
 
     private String buildSystemPromptWithMemory(String queryText) {
         return buildSystemPromptWithMemory(queryText, false, null);
@@ -5329,11 +5328,11 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 tapRecorderFlowDesc = null;
                 tapRecorderIds.clear();
                 TapRecorderOverlay.Listener lis = createTapRecorderListener(flow);
-                TapRecorderOverlay ov = TapRecorderOverlay.attachOverlay(MainActivity.this, "任意界面", lis);
+                TapRecorderOverlay ov = TapRecorderOverlay.attachOverlay(MainActivity.this, com.linyuan.app.core.TapRecordingText.anyScreenLabel(), lis);
                 if (ov != null) {
                     overlayUsed[0] = true;
                 } else {
-                    ov = TapRecorderOverlay.attach(MainActivity.this, "本应用", lis);
+                    ov = TapRecorderOverlay.attach(MainActivity.this, com.linyuan.app.core.TapRecordingText.thisAppLabel(), lis);
                 }
                 tapRecorder = ov;
                 if (ov == null) err[0] = com.linyuan.app.core.TapRecordingText.overlayNotAttached();
@@ -5367,8 +5366,9 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 String pkgNow = currentForegroundPackage();
                 String actNow = currentForegroundActivity();
                 String label = pkgNow.isEmpty()
-                        ? "点位 " + (index + 1)
-                        : PhoneAwareness.appLabel(MainActivity.this, pkgNow) + " 点位 " + (index + 1);
+                        ? com.linyuan.app.core.TapRecordingText.pointLabel(index)
+                        : com.linyuan.app.core.TapRecordingText.pointLabelForApp(
+                                PhoneAwareness.appLabel(MainActivity.this, pkgNow), index);
                 long id = db.insertTapScript(
                         label, pkgNow, actNow, screenTextSnapshot(),
                         xPercent, yPercent, index, flow, null);
@@ -5406,7 +5406,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                         com.linyuan.app.core.TapRecordingText.clearBody(tapRecorderIds.size()),
                         com.linyuan.app.core.TapRecordingText.clearButton(), true, () -> {
 
-                            stopTapRecordingFlow("用户按了「清空重录」并确认");
+                            stopTapRecordingFlow(com.linyuan.app.core.TapRecordingText.clearConfirmReason());
 
                             TapRecorderOverlay rec = tapRecorder;
                             if (rec != null) rec.clearAll();
@@ -7371,8 +7371,9 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             if (settingsPoolStatus != null) {
                 int n = AiClient.searchPoolSize();
                 settingsPoolStatus.setText(n > 0
-                        ? "池子状态：已启用 " + n + " 个密钥（轮询 + 冷却 " + Math.max(0, settings.searchPoolCooldownSec) + " 秒）"
-                        : "池子状态：未启用（用上面的单密钥）");
+                        ? com.linyuan.app.core.SettingsFeedbackText.searchPoolActive(
+                                n, settings.searchPoolCooldownSec)
+                        : com.linyuan.app.core.SettingsFeedbackText.searchPoolInactive());
             }
         }
         settingsWebSearchApiUrl.setText(settings.webSearchApiUrl);
@@ -7597,7 +7598,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             probe.readTimeout = settings.readTimeout;
             String msg;
             try {
-                org.json.JSONArray results = AiClient.searchWebPublic(probe, "测试");
+                org.json.JSONArray results = AiClient.searchWebPublic(probe, com.linyuan.app.core.SettingsFeedbackText.searchProbeKeyword());
                 msg = com.linyuan.app.core.SettingsFeedbackText.searchOk(results.length());
             } catch (Exception e) {
                 msg = com.linyuan.app.core.SettingsFeedbackText.searchFailed(e.getMessage());
@@ -7830,17 +7831,8 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         int total = order + episode + judge + self + shortTerm;
         int percent = contextLimit > 0 ? (int) Math.min(100L, total * 100L / contextLimit) : 0;
 
-        StringBuilder sb = new StringBuilder();
-        sb.append("这个助手自己的三本记忆 + 自述 + 这一段对话，都算在这里。\n\n");
-        sb.append("🗂 序（偏好/规则/技能）: ").append(Fmt.num(order)).append(" / ").append(Fmt.num(orderCap)).append(" tok\n");
-        sb.append("📋 事（做过的事与结果）: ").append(Fmt.num(episode)).append(" / ").append(Fmt.num(episodeCap)).append(" tok\n");
-        sb.append("⚖️ 判（判断与规则变更）: ").append(Fmt.num(judge)).append(" / ").append(Fmt.num(judgeCap)).append(" tok\n");
-        sb.append("🪞 自述（私人笔记）: ").append(Fmt.num(self)).append(" / ").append(Fmt.num(selfCap)).append(" tok\n");
-        sb.append("💬 这段对话: ").append(Fmt.num(shortTerm)).append(" / ").append(Fmt.num(shortCap)).append(" tok\n\n");
-        sb.append("总占用: ").append(Fmt.num(total)).append(" / ").append(Fmt.num(contextLimit))
-                .append(" tok（").append(percent).append("%）\n");
-        sb.append("剩余可用: ").append(Fmt.num(Math.max(0, contextLimit - total))).append(" tok\n");
-        return sb.toString();
+        return com.linyuan.app.core.ContextUsageText.build(order, orderCap, episode, episodeCap,
+                judge, judgeCap, self, selfCap, shortTerm, shortCap, total, contextLimit, percent);
     }
 
     int effectiveGlobalThinkLevel() {
@@ -8023,7 +8015,8 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     /** 后台分析一段录音：取声纹 → 注册就攒样本、测试就比阈值。 */
     private void processVrSample(boolean enroll, File wavFile) {
         try {
-            float[] emb = withTimeout(() -> voiceprint.embedding(wavFile), 20000L, "声纹分析超时");
+            float[] emb = withTimeout(() -> voiceprint.embedding(wavFile), 20000L,
+                    com.linyuan.app.core.VoiceprintText.analyzeTimeoutLabel());
             if (emb == null) throw new Exception(com.linyuan.app.core.VoiceprintText.analyzeTimeoutMessage());
             wavFile.delete();
             if (enroll) {
@@ -8223,17 +8216,18 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         StringBuilder sb = new StringBuilder();
         int privateCount = 0, groupCount = 0;
         for (AppDatabase.MessageItem m : msgs) {
-            String role = "user".equals(m.role) ? "我" : "AI";
+            String role = com.linyuan.app.core.GmExportText.roleLabel("user".equals(m.role));
             String content = com.linyuan.app.core.PersonaDialogueText.stripInternalMarkers(m.content);
             if (content.isEmpty()) continue;
             sb.append("[").append(role).append("] ").append(content).append("\n");
             privateCount++;
         }
         if (!gmMsgs.isEmpty()) {
-            sb.append("\n=== 群聊记录（多人讨论）===\n");
+            sb.append(com.linyuan.app.core.GmExportText.groupHeader());
             for (AppDatabase.GmMessage g : gmMsgs) {
                 if ("system".equals(g.kind)) continue;
-                sb.append("[").append(g.speaker == null ? "成员" : g.speaker).append("] ")
+                sb.append("[").append(g.speaker == null
+                        ? com.linyuan.app.core.GmExportText.memberFallback() : g.speaker).append("] ")
                         .append(g.content).append("\n");
                 groupCount++;
             }
@@ -8270,9 +8264,9 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             for (AppDatabase.GmRoom room : db.listGmRooms()) {
                 for (AppDatabase.GmMember m : db.listGmMembers(room.id)) {
                     if (PersonaLibrary.SELF_PERSONA_NAME.equals(m.name)) {
-                        m.prompt = PersonaLibrary.SELF_PERSONA_NAME + "的人格档案（自动蒸馏，随时间不断完善）：\n"
-                                + settings.personaProfile;
-                        m.roleDesc = "用户本人的思维分身（由对话自动蒸馏，默认不参与讨论）";
+                        m.prompt = com.linyuan.app.core.SystemPromptText.selfPersonaPrompt(
+                                PersonaLibrary.SELF_PERSONA_NAME, settings.personaProfile);
+                        m.roleDesc = com.linyuan.app.core.SystemPromptText.selfPersonaRoleDesc();
                         db.updateGmMember(m);
                     }
                 }
@@ -8892,7 +8886,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         buildImeChannelActions(enabled, canSilent, actions, runnables);
 
         LinearLayout box = StyledDialog.card(this);
-        box.addView(StyledDialog.title(this, "⌨️ 打字通道"));
+        box.addView(StyledDialog.title(this, com.linyuan.app.core.ImeChannelText.panelTitle()));
         box.addView(StyledDialog.body(this, summary));
         final android.app.Dialog[] holder = new android.app.Dialog[1];
         addImeChannelActionButtons(box, actions, runnables, holder);
@@ -8938,7 +8932,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     }
 
     private void addImeChannelCloseButton(LinearLayout box, final android.app.Dialog[] holder) {
-        Button imeClose = StyledDialog.ghostBtn(this, "关闭");
+        Button imeClose = StyledDialog.ghostBtn(this, com.linyuan.app.core.ImeChannelText.closeButton());
         LinearLayout.LayoutParams imeCloseLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         imeCloseLp.topMargin = dp(12);
@@ -9001,7 +8995,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         }
         toast(com.linyuan.app.core.ImeChannelText.testHint());
         new android.os.Handler(getMainLooper()).postDelayed(() -> bgExecute(() -> {
-            String r = typeViaImeChannel("lin渊打字通道测试", 40);
+            String r = typeViaImeChannel(com.linyuan.app.core.ImeChannelText.selfTestText(), 40);
             runOnUiThread(() -> toast(com.linyuan.app.core.ImeChannelText.testResult(r)));
         }), 3000);
     }

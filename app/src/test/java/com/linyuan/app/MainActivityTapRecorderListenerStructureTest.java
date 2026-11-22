@@ -134,8 +134,9 @@ public class MainActivityTapRecorderListenerStructureTest {
         String b = bodyText(SIG_CLASS);
         assertTrue(b.contains("String pkgNow = currentForegroundPackage();"));
         assertTrue(b.contains("String actNow = currentForegroundActivity();"));
-        assertTrue(b.contains("? \"点位 \" + (index + 1)"));
-        assertTrue(b.contains("PhoneAwareness.appLabel(MainActivity.this, pkgNow) + \" 点位 \" + (index + 1)"));
+        assertTrue(b.contains("? com.linyuan.app.core.TapRecordingText.pointLabel(index)"));
+        assertTrue(b.contains("TapRecordingText.pointLabelForApp("));
+        assertTrue(b.contains("PhoneAwareness.appLabel(MainActivity.this, pkgNow), index);"));
         assertTrue(b.contains("label, pkgNow, actNow, screenTextSnapshot(),"));
         assertTrue(b.contains("xPercent, yPercent, index, flow, null);"));
         assertTrue(b.contains("tapRecorderIds.add(id);"));
@@ -159,7 +160,8 @@ public class MainActivityTapRecorderListenerStructureTest {
         String b = bodyText(SIG_CLASS);
         assertTrue(b.contains("com.linyuan.app.core.TapRecordingText.clearTitle(),"));
         assertTrue(b.contains("com.linyuan.app.core.TapRecordingText.clearButton(), true, () -> {"));
-        assertTrue(b.contains("stopTapRecordingFlow(\"用户按了「清空重录」并确认\");"));
+        assertTrue(b.contains("stopTapRecordingFlow("
+                + "com.linyuan.app.core.TapRecordingText.clearConfirmReason());"));
         assertTrue(b.contains("TapRecorderOverlay rec = tapRecorder;"));
         assertTrue(b.contains("if (rec != null) rec.clearAll();"));
         assertTrue(b.contains("stopTapRecording(true);"));

@@ -111,4 +111,8 @@ public final class VoiceprintText {
     public static String noSamples() {
         return "没录到有效声音，请重新注册";
     }
+
+    public static String analyzeTimeoutLabel() {
+        return "声纹分析超时";
+    }
 }

@@ -73,4 +73,15 @@ public class ImeChannelTextActionsTest {
         assertEquals("立即切回我的输入法", out.get(out.size() - 2));
         assertEquals("测试一下能不能打进去", out.get(out.size() - 1));
     }
+
+    @Test
+    public void chromeTextIsExact() {
+        assertEquals("⌨️ 打字通道", ImeChannelText.panelTitle());
+        assertEquals("关闭", ImeChannelText.closeButton());
+    }
+
+    @Test
+    public void selfTestTextIsExact() {
+        assertEquals("lin渊打字通道测试", ImeChannelText.selfTestText());
+    }
 }

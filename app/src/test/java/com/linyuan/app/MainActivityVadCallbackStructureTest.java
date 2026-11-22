@@ -73,7 +73,8 @@ public class MainActivityVadCallbackStructureTest {
             "try { wavFile.delete(); } catch (Exception ignored) {}",
         },
         {
-            "float[] emb = withTimeout(() -> voiceprint.embedding(wavFile), 20000L, \"声纹分析超时\");",
+            "float[] emb = withTimeout(() -> voiceprint.embedding(wavFile), 20000L,",
+            "com.linyuan.app.core.VoiceprintText.analyzeTimeoutLabel());",
             "if (emb == null) throw new Exception(com.linyuan.app.core.VoiceprintText.analyzeTimeoutMessage());",
             "wavFile.delete();",
             "recordVrEnrollment(emb);",

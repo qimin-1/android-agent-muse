@@ -51,4 +51,27 @@ public class SettingsFeedbackTextTest {
     public void memoryRepairedCountsEntries() {
         assertEquals("已恢复 2 条被误归档的记忆", SettingsFeedbackText.memoryRepaired(2));
     }
+
+    @Test
+    public void searchProbeKeywordIsExact() {
+        assertEquals("测试", SettingsFeedbackText.searchProbeKeyword());
+    }
+
+    @Test
+    public void searchPoolActiveCountsKeysAndCooldown() {
+        assertEquals("池子状态：已启用 3 个密钥（轮询 + 冷却 30 秒）",
+                SettingsFeedbackText.searchPoolActive(3, 30));
+    }
+
+    @Test
+    public void searchPoolActiveClampsNegativeCooldown() {
+        assertEquals("池子状态：已启用 1 个密钥（轮询 + 冷却 0 秒）",
+                SettingsFeedbackText.searchPoolActive(1, -5));
+    }
+
+    @Test
+    public void searchPoolInactiveIsExact() {
+        assertEquals("池子状态：未启用（用上面的单密钥）",
+                SettingsFeedbackText.searchPoolInactive());
+    }
 }

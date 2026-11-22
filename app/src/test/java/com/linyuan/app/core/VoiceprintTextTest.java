@@ -106,4 +106,9 @@ public class VoiceprintTextTest {
     public void noSamplesIsExact() {
         assertEquals("没录到有效声音，请重新注册", VoiceprintText.noSamples());
     }
+
+    @Test
+    public void analyzeTimeoutLabelIsExact() {
+        assertEquals("声纹分析超时", VoiceprintText.analyzeTimeoutLabel());
+    }
 }

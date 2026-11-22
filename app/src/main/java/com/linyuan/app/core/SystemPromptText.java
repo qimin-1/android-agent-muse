@@ -271,5 +271,16 @@ public final class SystemPromptText {
     }
 
     private static boolean isBlank(String value) { return value == null || value.trim().isEmpty(); }
-}
 
+    public static String defaultPersonaPrompt() {
+        return "你是lin渊。回答自然、口语化、适合朗读，通常1-3句话，不要出现markdown。";
+    }
+
+    public static String selfPersonaPrompt(String personaName, String profile) {
+        return personaName + "的人格档案（自动蒸馏，随时间不断完善）：\n" + profile;
+    }
+
+    public static String selfPersonaRoleDesc() {
+        return "用户本人的思维分身（由对话自动蒸馏，默认不参与讨论）";
+    }
+}

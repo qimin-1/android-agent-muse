@@ -103,4 +103,16 @@ public final class ImeChannelText {
         }
         return "没打进去：" + (rawResult == null ? "通道不可用" : rawResult);
     }
+
+    public static String panelTitle() {
+        return "⌨️ 打字通道";
+    }
+
+    public static String closeButton() {
+        return "关闭";
+    }
+
+    public static String selfTestText() {
+        return "lin渊打字通道测试";
+    }
 }

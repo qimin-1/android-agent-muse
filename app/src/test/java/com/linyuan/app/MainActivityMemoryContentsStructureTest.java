@@ -180,9 +180,10 @@ public class MainActivityMemoryContentsStructureTest {
         String b = bodyText(SIG_ENTITY);
         assertTrue(b.contains("if (settings.entityEnabled) {"));
         assertTrue(b.contains("List<AppDatabase.EntityItem> entities = db.listEntities(100);"));
-        assertTrue(b.contains("\"[实体:\" + ent.type + \"] \" + ent.name"));
-        assertTrue(b.contains("!ent.attributes.equals(\"null\")"));
-        assertTrue(b.contains("\" — \" + ent.attributes"));
+        assertTrue(b.contains("com.linyuan.app.core.ContextBlockText.entityBlock("
+                + "ent.type, ent.name, ent.attributes)"));
+        assertFalse(b.contains("!ent.attributes.equals(\"null\")"));
+        assertFalse(b.contains("\" — \" + ent.attributes"));
         assertTrue(b.contains("db.touchEntity(ent.id);"));
     }
 

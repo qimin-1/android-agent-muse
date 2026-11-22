@@ -41,4 +41,24 @@ public final class TapRecordingText {
     public static String overlayNotAttached() {
         return "没能挂上录制层";
     }
+
+    public static String anyScreenLabel() {
+        return "任意界面";
+    }
+
+    public static String thisAppLabel() {
+        return "本应用";
+    }
+
+    public static String pointLabel(int index) {
+        return "点位 " + (index + 1);
+    }
+
+    public static String pointLabelForApp(String app, int index) {
+        return app + " 点位 " + (index + 1);
+    }
+
+    public static String clearConfirmReason() {
+        return "用户按了「清空重录」并确认";
+    }
 }
