@@ -28,7 +28,7 @@ sdk.dir=C\:\\path\\to\\Android\\Sdk
 ```bash
 # 默认：没有高德 jar 时自动使用 noAmap 桩
 ./gradlew :app:assembleDebug
-./gradlew :app:testDebugUnitTest     # 2,260 个 JVM 单测
+./gradlew :app:testDebugUnitTest     # 2,271 个 JVM 单测
 ./gradlew :app:lintDebug             # Android Lint（冻结基线见 app/lint-baseline.xml）
 ./gradlew :app:checkstyleGate        # Checkstyle（冻结基线见 config/checkstyle/baseline.txt）
 ./gradlew :app:coverageGate          # JVM 单测覆盖率下限（当前 10% 行 / 11% 分支）
@@ -44,7 +44,7 @@ bash scripts/check-repo.sh
 
 Windows 下可以用 Git Bash 跑 `./gradlew`，或直接 `gradlew.bat`。APK 在 `app/build/outputs/apk/debug/app-debug.apk`。
 
-Windows 工程路径含中文时，Gradle 8.x 的 test worker 用 `@argfile` 传 classpath、JVM 按本地编码读取，测试类会报 `ClassNotFoundException`（[gradle/gradle#30304](https://github.com/gradle/gradle/issues/30304)，官方计划 9.7 修复）。`verify.sh` 会自动加 `-PasciiBuildDir`，把测试构建输出临时放到 `~/.gradle/linyuan-ascii-build`；手动跑时加同一个参数即可。在 IDE 里跑测试请把仓库放到纯 ASCII 路径。
+Windows 工程路径含中文时，Gradle 8.x 的 test worker 用 `@argfile` 传 classpath、JVM 按本地编码读取，测试类会报 `ClassNotFoundException`（[gradle/gradle#30304](https://github.com/gradle/gradle/issues/30304)，官方计划 9.7 修复）。`verify.sh` 会自动加 `-PasciiBuildDir`，把测试构建输出临时放到 `~/.gradle/linyuan-ascii-build`；`app/build.gradle` 还会把 `app/libs/` 下的本地 jar/aar 复制到 `~/.gradle/linyuan-local-libs`，避免中文项目路径进入 classpath。手动跑测试时加 `-PasciiBuildDir` 即可；在 IDE 里跑测试建议把仓库放到纯 ASCII 路径。
 
 ### x86_64 模拟器
 
@@ -92,7 +92,7 @@ adb install -r /tmp/app-x86-aligned.apk
 
 每个 PR 至少：
 
-- [ ] `bash scripts/verify.sh` 通过（Lint + Checkstyle 基线 + 覆盖率下限 + 构建 + 2,260 个 JVM 单测）。
+- [ ] `bash scripts/verify.sh` 通过（Lint + Checkstyle 基线 + 覆盖率下限 + 构建 + 2,271 个 JVM 单测）。
 - [ ] `:app:assembleDebugAndroidTest` 通过；有 ARM 真机时跑 `:app:connectedDebugAndroidTest` 并写明结果（x86_64 模拟器装不了本包，见 §3）。
 - [ ] `bash scripts/check-repo.sh` 通过。
 - [ ] 受影响路径在真机上冒烟（写明机型、Android 版本、操作步骤）；UI/系统集成改动没跑真机要说明。

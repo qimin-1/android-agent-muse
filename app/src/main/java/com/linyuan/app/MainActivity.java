@@ -36,6 +36,7 @@ import com.linyuan.app.core.AppNameResolver;
 import com.linyuan.app.core.AppSettings;
 import com.linyuan.app.core.AssistantPromptBlocks;
 import com.linyuan.app.core.ProviderPickerPlans;
+import com.linyuan.app.core.SearchBackfill;
 import com.linyuan.app.core.SettingsForm;
 import com.linyuan.app.core.SettingsLoader;
 import com.linyuan.app.core.SettingsPrefs;
@@ -4199,53 +4200,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     }
 
     private String buildSearchBackfill(String reply) {
-        if (reply == null || reply.isEmpty()) return null;
-        if (lastSearchSessionResults == null) return null;
-        try {
-            JSONObject snap = new JSONObject(lastSearchSessionResults);
-            JSONArray results = snap.optJSONArray("results");
-            if (results == null || results.length() == 0) return null;
-
-            boolean referring = reply.contains("记得") || reply.contains("之前") || reply.contains("上次")
-                    || reply.contains("以前") || reply.contains("我们聊过") || reply.contains("你提到过")
-                    || reply.contains("你说过");
-
-            boolean contentHit = false;
-            String cited = "";
-            for (int i = 0; i < results.length(); i++) {
-                JSONObject r = results.optJSONObject(i);
-                if (r == null) continue;
-                String text = r.optString("text", "").trim();
-                if (text.length() < 4) continue;
-                String probe = text.length() > 12 ? text.substring(0, 12) : text;
-                if (reply.contains(probe)) { contentHit = true; cited = text; break; }
-
-                String[] words = probe.split("[，。！？、\\s:：]");
-                for (String w : words) {
-                    if (w.length() >= 2 && reply.contains(w)) { contentHit = true; cited = text; break; }
-                }
-                if (contentHit) break;
-            }
-            if (!referring && !contentHit) return null;
-
-            StringBuilder sb = new StringBuilder();
-            sb.append("📎 历史对话回忆\n");
-            sb.append("用户提到了相关旧话题，AI 从历史对话中检索到以下内容：\n");
-            int shown = 0;
-            for (int i = 0; i < results.length() && shown < 3; i++) {
-                JSONObject r = results.optJSONObject(i);
-                if (r == null) continue;
-                String text = r.optString("text", "").trim();
-                if (text.isEmpty()) continue;
-                if (text.startsWith("📎")) continue;
-                sb.append("- ").append(text).append("\n");
-                shown++;
-            }
-            if (shown == 0) return null;
-            return sb.toString().trim();
-        } catch (Exception e) {
-            return null;
-        }
+        return SearchBackfill.build(reply, lastSearchSessionResults);
     }
 
     private void removeProgressBubble() {

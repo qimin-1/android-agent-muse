@@ -9,7 +9,9 @@ First public collaboration snapshot.
 
 - Adopted the package layout (`core/`, `data/`, `ai/`, `voice/`, `groupchat/`,
   `ui/`, `tools/`, `assistant/`, `dsh/`, `perception/`, `chat/`).
-- Added 2,260 JVM unit tests and the `ArchitectureMethodBudgetTest` guard.
+- Added 2,271 JVM unit tests and the `ArchitectureMethodBudgetTest` guard.
+- Extracted the historical-search backfill rule from `MainActivity` into the
+  pure `core/SearchBackfill` helper, with behavior and structure tests.
 - Added the Gradle 8.7 wrapper and one-command local check (`scripts/verify.sh`).
 - Added CI for unit tests + static analysis + `assembleDebug` with the no-AMAP stubs.
 - Added Android Lint and Checkstyle baseline gates: existing findings are frozen

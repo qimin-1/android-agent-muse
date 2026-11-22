@@ -10,6 +10,25 @@ def amapJar = file('libs/amap-navi-map-loc-search-11.3.100.jar')
 // app/libs/noamap-stub.jar and still tests the rest of the app.
 def noAmap = project.hasProperty('noAmap') || !amapJar.exists()
 
+// Gradle 8.x on Windows writes the JVM test classpath to an @argfile.  If the
+// project path contains non-ASCII characters, the JDK reads that file with the
+// platform charset and local file dependencies become unreadable.  Copy only
+// the local jars to an ASCII Gradle-home cache; everything else is already in
+// the ASCII Gradle cache.
+def asciiLib = { File src ->
+    if (!src.exists() || !src.absolutePath.any { it > 127 }) {
+        return src
+    }
+    def dir = new File(gradle.gradleUserHomeDir, 'linyuan-local-libs')
+    dir.mkdirs()
+    def dst = new File(dir, src.name)
+    if (!dst.exists() || dst.length() != src.length() || dst.lastModified() < src.lastModified()) {
+        java.nio.file.Files.copy(src.toPath(), dst.toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+    }
+    return dst
+}
+
 android {
     namespace 'com.linyuan.app'
     compileSdk 35
@@ -81,16 +100,16 @@ android {
 
 dependencies {
     // On-device speaker verification: sherpa-onnx (Apache-2.0, arm64/armv7).
-    implementation files('libs/sherpa-onnx-1.13.6-slim.aar')
+    implementation files(asciiLib(file('libs/sherpa-onnx-1.13.6-slim.aar')))
     implementation 'org.jetbrains.kotlin:kotlin-stdlib:1.9.24'
 
     if (noAmap) {
         // Prebuilt stubs (source in app/src/noAmap/).  Keeps the rest of the
         // app compilable and testable without the proprietary AMAP SDK.
-        implementation files('libs/noamap-stub.jar')
+        implementation files(asciiLib(file('libs/noamap-stub.jar')))
     } else {
         // Proprietary AMAP SDK; download it yourself (see README).
-        implementation files('libs/amap-navi-map-loc-search-11.3.100.jar')
+        implementation files(asciiLib(file('libs/amap-navi-map-loc-search-11.3.100.jar')))
     }
 
     implementation 'org.commonmark:commonmark:0.24.0'
