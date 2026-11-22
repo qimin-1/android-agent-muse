@@ -1096,7 +1096,7 @@ public class AiClient {
 
         if (toolLog == null || toolLog.trim().isEmpty()) {
             if (ReplyGuard.findFabricatedToolLine(full) != null) {
-                android.util.Log.w("VC_AGENT", "最终答复里仍有伪造工具记录行 → 已清除");
+                android.util.Log.w("VC_AGENT", UpstreamCompatText.forgedLinesCleared());
                 full = ReplyGuard.stripFabricatedToolLines(full);
             }
         }
@@ -1198,7 +1198,7 @@ public class AiClient {
             String userText, String toolLog) {
         try {
             String digest = toolLog == null ? "" : toolLog.trim();
-            android.util.Log.w("VC_AGENT", "轮数用光仍无正文 → 撤掉工具带资料再要一次结论");
+            android.util.Log.w("VC_AGENT", UpstreamCompatText.noContentFallback());
             String ask = "[Tool rounds are used up - write the conclusion now, call no tool]\n\n"
                     + "[Data already gathered]\n" + (digest.isEmpty() ? "(nothing)" : digest)
                     + "\n\n[Original request]\n" + (userText == null ? "" : userText);
@@ -1208,7 +1208,7 @@ public class AiClient {
                 return forced.content.trim();
             }
         } catch (Throwable t) {
-            android.util.Log.w("VC_AGENT", "撤工具重问失败: " + t.getMessage());
+            android.util.Log.w("VC_AGENT", UpstreamCompatText.retryWithoutToolsFailed(t.getMessage()));
         }
         return "";
     }
@@ -1349,7 +1349,7 @@ public class AiClient {
             final java.util.concurrent.atomic.AtomicBoolean stopFlag, int iter, boolean sendTools)
             throws Exception {
         if (code == 400 && !HttpErrorRules.isRateLimited(code, err)) {
-            android.util.Log.w("VC_USAGE", "上游拒绝 stream_options，摘掉后重发: " + safeSnippet(err));
+            android.util.Log.w("VC_USAGE", UpstreamCompatText.streamOptionsRejected(safeSnippet(err)));
             body.remove("stream_options");
 
             HttpURLConnection retry = (HttpURLConnection) new URL(endpoint).openConnection();
@@ -1634,8 +1634,8 @@ public class AiClient {
     private static int nudgeAnnouncement(JSONArray messages, StringBuilder contentAll,
             String content, int nudgedThisTurn) throws Exception {
         nudgedThisTurn++;
-        android.util.Log.i("VC_AGENT", "检测到『只说不做』(非流式，第 " + nudgedThisTurn
-                + " 次)，追加执行提醒: " + content.substring(0, Math.min(40, content.length())));
+        android.util.Log.i("VC_AGENT", UpstreamCompatText.lazyNudge(nudgedThisTurn,
+                content.substring(0, Math.min(40, content.length()))));
         messages.put(new JSONObject().put("role", "assistant").put("content", content));
         messages.put(new JSONObject().put("role", "user").put("content",
                 "The action you announced is still not actually finished — describing it in words does not count as doing it. "
@@ -2642,14 +2642,14 @@ public class AiClient {
     private static boolean handleGmHttpError(int code, String err, boolean usageWanted, boolean sendTools,
                                              GmTurn turn) {
         if (usageWanted && code == 400 && !HttpErrorRules.isRateLimited(code, err)) {
-            android.util.Log.w("VC_GROUP", "中转不接受 stream_options，摘掉重试（用量回退为估算）: HTTP " + code);
+            android.util.Log.w("VC_GROUP", UpstreamCompatText.relayStreamOptionsRejected(code));
             turn.retryWithoutUsage = true;
             return true;
         }
 
         if (sendTools && !HttpErrorRules.isRateLimited(code, err)
                 && HttpErrorRules.isToolsRejection(code, err)) {
-            android.util.Log.w("VC_GROUP", "端点拒绝 tools 参数，本轮降级为纯对话: HTTP " + code);
+            android.util.Log.w("VC_GROUP", UpstreamCompatText.toolsRejected(code));
             turn.retryWithoutTools = true;
             return true;
         }
@@ -2714,9 +2714,8 @@ public class AiClient {
             if (justTripped) {
                 turn.repeatTripped = true;
                 repeatAbort.set(true);
-                android.util.Log.w("VC_GROUP",
-                        "检测到退化重复：" + repeatGuard.hitCount() + " 次 × "
-                                + repeatGuard.hitSample().replace("\n", " "));
+                android.util.Log.w("VC_GROUP", UpstreamCompatText.groupRepeat(repeatGuard.hitCount(),
+                        repeatGuard.hitSample().replace("\n", " ")));
             }
         }
 
