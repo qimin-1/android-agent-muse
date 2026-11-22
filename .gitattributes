@@ -1,0 +1,4 @@
+# This project intentionally keeps mixed line endings: some Java files are
+# CRLF and several structure tests assert the exact EOL.  Disable Git's
+# end-of-line conversion so a clean clone is byte-identical on every platform.
+* -text
