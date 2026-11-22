@@ -4564,11 +4564,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     }
 
     private String shortModelLabel() {
-        String m = settings.model == null ? "" : settings.model.trim();
-        if (m.isEmpty()) return "选模型";
-        int i = m.lastIndexOf('/');
-        if (i >= 0 && i < m.length() - 1) m = m.substring(i + 1);
-        return m.toLowerCase(java.util.Locale.ROOT);
+        return com.linyuan.app.core.ModelLabel.shortName(settings.model);
     }
 
     /**
