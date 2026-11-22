@@ -140,8 +140,8 @@ public class AiClientStreamTurnStructureTest {
         assertTrue(b.contains("boolean stalledMidStream = contentBuf.length() > 0"));
         assertTrue(b.contains("&& (e instanceof java.io.IOException);"));
         assertTrue(b.contains("if (!stalledMidStream) throw e;"));
-        assertTrue(b.contains("\"流在中途断了（\" + e.getClass().getSimpleName()"));
-        assertTrue(b.contains("+ contentBuf.length() + \" 字 → 不当成失败，改判为截断\");"));
+        assertTrue(b.contains("StreamDiagText.streamBroke(e.getClass().getSimpleName(),"));
+        assertTrue(b.contains("safeSnippet(String.valueOf(e.getMessage())), contentBuf.length()));"));
     }
 
     @Test

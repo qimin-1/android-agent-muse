@@ -811,8 +811,7 @@ public class AiClient {
             StreamTurn turn = streamTurn(settings, endpoint, body, listener, stopFlag, iter, sendTools);
             if (turn.stopped) {
                 appendStoppedContent(contentAll, turn);
-                android.util.Log.i("VC_STREAM", "用户暂停 → 主动断开连接，保留已生成的 "
-                        + turn.content.length() + " 字");
+                android.util.Log.i("VC_STREAM", StreamDiagText.pausedKept(turn.content.length()));
                 break;
             }
             StringBuilder contentBuf = new StringBuilder(turn.content);
@@ -875,7 +874,7 @@ public class AiClient {
                 String fullReasoning = resolveFullReasoning(reasoningAll, reasoning, lastReasoning);
 
                 if ("length".equals(finishReason[0])) {
-                    android.util.Log.w("VC_AGENT", "本轮输出被 max_tokens 截断 (finish_reason=length)");
+                    android.util.Log.w("VC_AGENT", StreamDiagText.maxTokensCut());
                 }
 
                 String full = sanitizeFullContent(contentAll, content, toolLog);
@@ -903,10 +902,8 @@ public class AiClient {
             return false;
         }
         continueRounds[0]++;
-        android.util.Log.w("VC_STREAM", "回复被截断（finish_reason="
-                + (finishReason[0].isEmpty() ? "无" : finishReason[0])
-                + " 收到DONE=" + sawDone[0] + " 已有 " + content.length()
-                + " 字）→ 第 " + continueRounds[0] + " 次续写");
+        android.util.Log.w("VC_STREAM", StreamDiagText.truncated(finishReason[0], sawDone[0],
+                content.length(), continueRounds[0]));
         if (listener != null) {
             listener.onContinue(com.linyuan.app.core.StreamRunText.continueNotice(continueRounds[0]));
         }
@@ -926,7 +923,7 @@ public class AiClient {
                             thinkingLevelOf(settings), floatAttempt + 1);
             if (next != null) {
                 android.util.Log.i("VC_REASON",
-                        "思考为空且无正文 → 换参数风格重试: " + next.style.id + "（第 " + (floatAttempt + 2) + " 种）");
+                        StreamDiagText.reasoningRetry(next.style.id, floatAttempt + 2));
                 return next;
             }
         }
@@ -938,8 +935,7 @@ public class AiClient {
         if (contentBuf.length() > 0 && reasoning.isEmpty()
                 && thinkingLevelOf(settings) >= ReasoningNegotiator.LEVEL_LOW) {
 
-            android.util.Log.i("VC_REASON",
-                    "本轮有正文但无思考 → 不动界面内容，改为后台探测正确参数");
+            android.util.Log.i("VC_REASON", StreamDiagText.reasoningProbe());
             probeReasoningAsync(chatBase(settings), chatKey(settings), chatModel(settings),
                     thinkingLevelOf(settings), true);
         }
@@ -1293,9 +1289,8 @@ public class AiClient {
             boolean stalledMidStream = contentBuf.length() > 0
                     && (e instanceof java.io.IOException);
             if (!stalledMidStream) throw e;
-            android.util.Log.w("VC_STREAM", "流在中途断了（" + e.getClass().getSimpleName()
-                    + ": " + safeSnippet(String.valueOf(e.getMessage())) + "），已收到 "
-                    + contentBuf.length() + " 字 → 不当成失败，改判为截断");
+            android.util.Log.w("VC_STREAM", StreamDiagText.streamBroke(e.getClass().getSimpleName(),
+                    safeSnippet(String.valueOf(e.getMessage())), contentBuf.length()));
         }
     }
 
@@ -2344,7 +2339,7 @@ public class AiClient {
                     body, base, model, thinkLevel, acc.gcAttempt + 1);
             if (next != null) {
                 android.util.Log.i("VC_REASON",
-                        "群聊思考为空且无正文 → 换参数风格重试: " + next.style.id + "（第 " + (acc.gcAttempt + 2) + " 种）");
+                        StreamDiagText.groupReasoningRetry(next.style.id, acc.gcAttempt + 2));
                 acc.gcAttempt++;
                 acc.gcStyle = next.style;
                 acc.gcValueIndex = next.valueIndex;
@@ -2354,8 +2349,7 @@ public class AiClient {
         }
         if (contentBuf.length() > 0 && gcReasoning.isEmpty()
                 && thinkLevel >= ReasoningNegotiator.LEVEL_LOW) {
-            android.util.Log.i("VC_REASON",
-                    "群聊本轮有正文但无思考 → 不动界面内容，改为后台探测正确参数");
+            android.util.Log.i("VC_REASON", StreamDiagText.groupReasoningProbe());
 
             probeReasoningAsync(base, apiKey, model, thinkLevel, true);
         }

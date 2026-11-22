@@ -172,8 +172,8 @@ public class AiClientChatWithToolsStreamStructureTest {
         assertTrue(b.contains("if (!(roundCut && continueRounds[0] < maxContinues"));
         assertTrue(b.contains("&& (producedNew || continueRounds[0] == 0))) {"));
         assertTrue(b.contains("continueRounds[0]++;"));
-        assertTrue(b.contains("回复被截断（finish_reason="));
-        assertTrue(b.contains("第 \" + continueRounds[0] + \" 次续写"));
+        assertTrue(b.contains("StreamDiagText.truncated(finishReason[0], sawDone[0],"));
+        assertTrue(b.contains("content.length(), continueRounds[0]));"));
         assertTrue(b.contains("listener.onContinue(com.linyuan.app.core.StreamRunText.continueNotice(continueRounds[0]));"));
         assertTrue(b.contains("carry.append(content);"));
         assertTrue(b.contains("addContinueMessages(messages, content);"));
@@ -186,8 +186,7 @@ public class AiClientChatWithToolsStreamStructureTest {
         assertTrue(b.contains("ReasoningNegotiator.shouldRetry(thinkingLevelOf(settings), reasoning.length(),"));
         assertTrue(b.contains("floatAttempt, chatBase(settings), chatModel(settings))"));
         assertTrue(b.contains("thinkingLevelOf(settings), floatAttempt + 1);"));
-        assertTrue(b.contains("思考为空且无正文 → 换参数风格重试: "));
-        assertTrue(b.contains("（第 \" + (floatAttempt + 2) + \" 种）"));
+        assertTrue(b.contains("StreamDiagText.reasoningRetry(next.style.id, floatAttempt + 2)"));
         assertTrue(b.contains("return next;"));
         assertTrue(b.contains("return null;"));
     }
@@ -197,7 +196,7 @@ public class AiClientChatWithToolsStreamStructureTest {
         String b = bodyText(SIG_PROBE);
         assertTrue(b.contains("if (contentBuf.length() > 0 && reasoning.isEmpty()"));
         assertTrue(b.contains("&& thinkingLevelOf(settings) >= ReasoningNegotiator.LEVEL_LOW)"));
-        assertTrue(b.contains("本轮有正文但无思考 → 不动界面内容，改为后台探测正确参数"));
+        assertTrue(b.contains("StreamDiagText.reasoningProbe()"));
         assertTrue(b.contains("probeReasoningAsync(chatBase(settings), chatKey(settings), chatModel(settings),"));
     }
 

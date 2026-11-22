@@ -42,7 +42,7 @@ public class StreamDiagTextStructureTest {
     @Test
     public void clientDelegatesEveryDiagLine() {
         String src = read("AiClient.java");
-        assertEquals(4, count(src, "StreamDiagText."));
+        assertEquals(12, count(src, "StreamDiagText."));
         String[] gone = {
             "content 首增量 t+",
             "流结束 用时=",
@@ -50,6 +50,12 @@ public class StreamDiagTextStructureTest {
             "个增量全挤在 ",
             "上游没有分片下发",
             "上游是「批量推」",
+            "主动断开连接，保留已生成的 ",
+            "本轮输出被 max_tokens 截断",
+            "回复被截断（finish_reason=",
+            "流在中途断了（",
+            "换参数风格重试: ",
+            "改为后台探测正确参数",
         };
         for (String text : gone) {
             assertFalse("AiClient must delegate: " + text, src.contains(text));
@@ -62,7 +68,9 @@ public class StreamDiagTextStructureTest {
         assertFalse(src.contains("android."));
         assertFalse(src.contains("JSONObject"));
         assertFalse(src.contains("MainActivity"));
-        String[] methods = {"firstContent", "summary", "fewDeltas", "burstDeltas"};
+        String[] methods = {"firstContent", "summary", "fewDeltas", "burstDeltas",
+            "pausedKept", "maxTokensCut", "truncated", "streamBroke",
+            "reasoningRetry", "reasoningProbe", "groupReasoningRetry", "groupReasoningProbe"};
         for (String name : methods) {
             assertTrue("missing method: " + name,
                     src.contains("public static String " + name + "("));

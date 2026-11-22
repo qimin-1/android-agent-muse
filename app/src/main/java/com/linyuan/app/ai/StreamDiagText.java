@@ -31,4 +31,39 @@ public final class StreamDiagText {
         return "⚠️ 正文 " + count + " 个增量全挤在 " + spanMs
                 + "ms 内到达 → 上游是「批量推」，不是真流式";
     }
+
+    public static String pausedKept(int chars) {
+        return "用户暂停 → 主动断开连接，保留已生成的 " + chars + " 字";
+    }
+
+    public static String maxTokensCut() {
+        return "本轮输出被 max_tokens 截断 (finish_reason=length)";
+    }
+
+    public static String truncated(String finishReason, boolean sawDone, int chars, int round) {
+        return "回复被截断（finish_reason=" + (finishReason.isEmpty() ? "无" : finishReason)
+                + " 收到DONE=" + sawDone + " 已有 " + chars
+                + " 字）→ 第 " + round + " 次续写";
+    }
+
+    public static String streamBroke(String simpleName, String snippet, int chars) {
+        return "流在中途断了（" + simpleName + ": " + snippet + "），已收到 "
+                + chars + " 字 → 不当成失败，改判为截断";
+    }
+
+    public static String reasoningRetry(String styleId, int attempt) {
+        return "思考为空且无正文 → 换参数风格重试: " + styleId + "（第 " + attempt + " 种）";
+    }
+
+    public static String reasoningProbe() {
+        return "本轮有正文但无思考 → 不动界面内容，改为后台探测正确参数";
+    }
+
+    public static String groupReasoningRetry(String styleId, int attempt) {
+        return "群聊思考为空且无正文 → 换参数风格重试: " + styleId + "（第 " + attempt + " 种）";
+    }
+
+    public static String groupReasoningProbe() {
+        return "群聊本轮有正文但无思考 → 不动界面内容，改为后台探测正确参数";
+    }
 }
