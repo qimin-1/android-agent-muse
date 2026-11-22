@@ -43,7 +43,7 @@ public final class DestructiveConfirmText {
     }
 
     public static String deleteButton() {
-        return "删除";
+        return CommonLabels.delete();
     }
 
     public static String cancelButton() {

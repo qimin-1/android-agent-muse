@@ -722,6 +722,10 @@ MainActivity（应用壳，9,327 行；工具执行已拆到 tools/，提示词�
 
 5 个跨包文件的 13 处按钮字面量改为 `CommonLabels` 委托：`core/StyledDialog` 的「取消」1 处，`dsh/DshControl` 的「关闭」4 处（ghostBtn 3 + primaryBtn 1），`perception/PerceptionView` 的「关闭」3 处、「取消」1 处、「保存」1 处，`AssistantPanel` 的确认「删除」与「关闭」各 1 处，`DshPairActivity` 的 AlertDialog「取消」1 处；缺 import 的按字典序补（同包的 `StyledDialog` 不补，避免 RedundantImport）；4 处结构测试断言同步，其中两处经 `DshSourceView.denorm`（`host.activity()`→`this`）后匹配；公开树 519 类 / 3,411 用例不变，0 失败；Checkstyle 保持 5,072（0 新增）。
 
+### 4.144 第 492 轮：标签收尾（`DestructiveConfirmText`/`ImeChannelText`/`PerceptionView`/`GmQaPanel`）
+
+`DestructiveConfirmText.deleteButton` 与 `ImeChannelText.closeButton` 改为委托 `CommonLabels`（同包，不补 import）；`PerceptionView` 的 `flexBtn("删除")` 与归档确认 `"删除", true` 改委托；`GmQaPanel` 的保存按钮三元改为 `editing == null ? GmShellText.saveLabel() : "保存修改"`（保留「保存修改」这个本地面板变体）；`GmQaPanelBasicInfoEditorStructureTest` 断言同步；公开树 519 类 / 3,411 用例不变，0 失败；Checkstyle 保持 5,072（0 新增）。
+
 ## 5. 不能碰的边界（重构时强制执行）
 
 1. **applicationId / namespace / 数据库 schema / 权限声明 / 现有组件的完整类名**，不改。

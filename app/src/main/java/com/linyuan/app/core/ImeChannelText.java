@@ -109,7 +109,7 @@ public final class ImeChannelText {
     }
 
     public static String closeButton() {
-        return "关闭";
+        return CommonLabels.close();
     }
 
     public static String selfTestText() {

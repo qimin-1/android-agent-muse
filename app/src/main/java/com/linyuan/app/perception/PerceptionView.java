@@ -491,7 +491,7 @@ public class PerceptionView {
         Button close = flexBtn(CommonLabels.close());
         btnRow.addView(close, flexLp(0));
         if (!fixed) {
-            Button del = flexBtn("删除");
+            Button del = flexBtn(CommonLabels.delete());
             del.setTextColor(host.col(R.color.danger));
             Button addKid = flexBtn("＋子级");
             addKid.setTextColor(host.col(R.color.accent));
@@ -515,7 +515,7 @@ public class PerceptionView {
                 host.showStyledConfirm("删除「" + (n.title == null ? "" : n.title) + "」？",
                         (cnt > 1 ? "连它下面的 " + (cnt - 1) + " 个子级一起删。" : "")
                                 + "删除的内容会进归档，可以找回；归档只有你能彻底删。",
-                        "删除", true, () -> {
+                        CommonLabels.delete(), true, () -> {
                             long[] r = PerceptionStore.deleteSubtree(db, n.id);
                             if (r == null) { host.toast("这条已经不在了"); }
                             else if (r[0] == -2) { host.toast("这是固定标准节点，删不掉"); }

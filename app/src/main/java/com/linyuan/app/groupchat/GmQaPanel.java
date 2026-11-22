@@ -259,7 +259,7 @@ final class GmQaPanel {
 
       LinearLayout btnRow = new LinearLayout(this.activity);
       btnRow.setOrientation(0);
-      Button save = this.rowActionButton(editing == null ? "保存" : "保存修改", true, null);
+      Button save = this.rowActionButton(editing == null ? GmShellText.saveLabel() : "保存修改", true, null);
       save.setOnClickListener((v) -> this.saveBasicInfo(dlg, eBody, editing, onSaved));
       Button cancel = this.rowActionButton(GmShellText.cancelLabel(), false, (v) -> dlg.dismiss());
       btnRow.addView(save, new LinearLayout.LayoutParams(0, -2, 1.0F));

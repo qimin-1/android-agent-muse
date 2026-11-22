@@ -62,7 +62,7 @@ public class GmQaPanelBasicInfoEditorStructureTest {
             "bodyWrap.setMaxHeightPx((int) ((float) this.activity.getResources()",
             "elp.setMargins(0, this.dp(10), 0, 0);",
             "box.addView(bodyWrap, elp);",
-            "Button save = this.rowActionButton(editing == null ? \"保存\" : \"保存修改\", true, null);",
+            "Button save = this.rowActionButton(editing == null ? GmShellText.saveLabel() : \"保存修改\", true, null);",
             "save.setOnClickListener((v) -> this.saveBasicInfo(dlg, eBody, editing, onSaved));",
             "Button cancel = this.rowActionButton(GmShellText.cancelLabel(), false, (v) -> dlg.dismiss());",
             "clp.setMarginStart(this.dp(8));",
