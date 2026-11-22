@@ -1959,7 +1959,7 @@ public class GroupChatManager {
          this.resetRoomBuf(roomId);
          this.detachLiveMemberCard();
          this.db.insertGmMessage(roomId, 0L, "系统", "⚙️",
-                 "已暂停讨论（重新打开「▶ 讨论」后才能继续）。", false, "system", 0);
+                 GmControlText.pausedNotice(), false, "system", 0);
          this.renderChat();
       } else {
 
@@ -1976,14 +1976,13 @@ public class GroupChatManager {
          boolean alreadyDiscussed = this.db.countGmMemberMessages(roomId) > 0;
          if (hasAsk) {
             this.db.insertGmMessage(roomId, 0L, "系统", "⚙️",
-                    alreadyDiscussed ? "已开启讨论：接着之前的内容继续。"
-                                     : "已开启讨论：开始讨论你说的需求。", false, "system", 0);
+                    GmControlText.startedNotice(hasAsk, alreadyDiscussed), false, "system", 0);
             this.renderChat();
             this.startDiscussion();
          } else {
             this.db.insertGmMessage(roomId, 0L, "系统", "⚙️",
-                    "已开启讨论：说出你的需求，成员们就会开始讨论。", false, "system", 0);
-            this.showToast("已开启讨论：说出你的需求，他们就会开始");
+                    GmControlText.startedNotice(hasAsk, alreadyDiscussed), false, "system", 0);
+            this.showToast(GmControlText.startedToast());
             this.renderChat();
          }
       }
@@ -1994,7 +1993,7 @@ public class GroupChatManager {
       AppDatabase.GmRoom rr = this.db.getGmRoom(roomId);
       if (rr == null) return;
       if (!rr.started) {
-         this.showToast("先打开「▶ 讨论」开关，再点重试");
+         this.showToast(GmControlText.retryNeedsStart());
          return;
       }
 
@@ -2007,7 +2006,7 @@ public class GroupChatManager {
          this.showToast(GmRunNotices.retryToast(failed, left));
       } else {
 
-         this.showToast("重新开始讨论（从断掉的角色继续）");
+         this.showToast(GmControlText.retryRestart());
          this.startDiscussion();
       }
       this.refreshRetryButton();
@@ -2045,7 +2044,7 @@ public class GroupChatManager {
             this.renderChat();
             this.chatList.post(() -> this.jumpToMessageSeq(seq));
          } else {
-            this.showToast("找不到 #" + seq);
+            this.showToast(GmControlText.seqNotFound(seq));
          }
          return;
       }
