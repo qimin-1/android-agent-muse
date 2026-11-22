@@ -47,4 +47,9 @@ public final class AiErrorText {
         }
         return msg.isEmpty() ? cls : cls + "：" + msg;
     }
+
+    /** 云端接口不可用时的本地演示回复提示。 */
+    public static String localDemoFallback(String failure) {
+        return "AI接口失败，已用本地演示回复：" + failure;
+    }
 }

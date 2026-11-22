@@ -58,4 +58,14 @@ public class VoiceprintTextTest {
         assertEquals("已注册 ✅（0 句平均，阈值自动 0.00，注册质量偏低，建议在安静处重录）。请点「✔️ 测试」验证",
                 VoiceprintText.enrollDone(0, 0.0, "注册质量偏低，建议在安静处重录"));
     }
+
+    @Test
+    public void retryKeepsReason() {
+        assertEquals("匹配度偏低 请再试一次", VoiceprintText.retry("匹配度偏低"));
+    }
+
+    @Test
+    public void retryKeepsNullAsText() {
+        assertEquals("null 请再试一次", VoiceprintText.retry(null));
+    }
 }

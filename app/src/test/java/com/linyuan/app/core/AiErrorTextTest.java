@@ -94,4 +94,16 @@ public class AiErrorTextTest {
     public void nullThrowableGivesUnknown() {
         assertEquals("未知错误", AiErrorText.describe(null));
     }
+
+    @Test
+    public void localDemoFallbackKeepsFailure() {
+        assertEquals("AI接口失败，已用本地演示回复：boom",
+                AiErrorText.localDemoFallback("boom"));
+    }
+
+    @Test
+    public void localDemoFallbackKeepsNullAsText() {
+        assertEquals("AI接口失败，已用本地演示回复：null",
+                AiErrorText.localDemoFallback(null));
+    }
 }

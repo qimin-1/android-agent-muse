@@ -4024,7 +4024,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         long id = storeAssistantReply(stored, reply);
 
         if (failure != null) {
-            toast("AI接口失败，已用本地演示回复：" + failure);
+            toast(com.linyuan.app.core.AiErrorText.localDemoFallback(failure));
         }
 
         playbackAfterReply(id, reply);
@@ -4224,7 +4224,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 if (status == null || status.trim().isEmpty()) return;
                 BrowserIslandView v = browserIsland();
                 if (v != null) {
-                    v.pushStatus("导航：" + status);
+                    v.pushStatus(com.linyuan.app.core.IslandStatusText.navigation(status));
                     v.refreshNow();
                 }
             });
@@ -4334,7 +4334,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             if (!c.isEmpty()) {
                 v.setStream(c);
             } else if (isGenerating) {
-                v.pushStatus("正在处理…");
+                v.pushStatus(com.linyuan.app.core.IslandStatusText.processing());
             }
             v.refreshNow();
         } catch (Throwable ignored) { }
@@ -8067,7 +8067,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     private void handleVrRejected(String reason) {
 
         android.util.Log.i("VC_VOICEPRINT", "capture rejected: " + reason);
-        if (vrStatusText != null) vrStatusText.setText(reason + " 请再试一次");
+        if (vrStatusText != null) vrStatusText.setText(com.linyuan.app.core.VoiceprintText.retry(reason));
     }
 
     /** 采集出错：写状态栏，第一次出错就当作「这次录音结束」。 */

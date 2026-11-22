@@ -18,7 +18,16 @@ public final class IslandStatusText {
         while (s.length() > 0 && isStatusEmoji(cp = s.codePointAt(0))) {
             s = s.substring(Character.charCount(cp)).trim();
         }
-        return s.isEmpty() ? "正在处理…" : s;
+        return s.isEmpty() ? processing() : s;
+    }
+
+
+    public static String processing() {
+        return "正在处理…";
+    }
+
+    public static String navigation(String status) {
+        return "导航：" + status;
     }
 
     static boolean isStatusEmoji(int cp) {

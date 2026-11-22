@@ -98,7 +98,7 @@ public class MainActivityVadCallbackStructureTest {
         },
         {
             "android.util.Log.i(\"VC_VOICEPRINT\", \"capture rejected: \" + reason);",
-            "if (vrStatusText != null) vrStatusText.setText(reason + \" 请再试一次\");",
+            "if (vrStatusText != null) vrStatusText.setText(com.linyuan.app.core.VoiceprintText.retry(reason));",
         },
         {
             "if (vrStatusText != null) vrStatusText.setText(message);",

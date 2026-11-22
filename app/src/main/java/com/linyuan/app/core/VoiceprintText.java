@@ -84,4 +84,8 @@ public final class VoiceprintText {
     private static String formatThreshold(double threshold) {
         return String.format(Locale.CHINA, "%.2f", threshold);
     }
+
+    public static String retry(String reason) {
+        return reason + " 请再试一次";
+    }
 }

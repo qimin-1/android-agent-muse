@@ -51,4 +51,19 @@ public class IslandStatusTextTest {
         assertFalse(IslandStatusText.isStatusEmoji('a'));
         assertFalse(IslandStatusText.isStatusEmoji(0x1F600));
     }
+
+    @Test
+    public void processingIsExact() {
+        assertEquals("正在处理…", IslandStatusText.processing());
+    }
+
+    @Test
+    public void navigationKeepsStatus() {
+        assertEquals("导航：前方右转", IslandStatusText.navigation("前方右转"));
+    }
+
+    @Test
+    public void navigationKeepsNullAsText() {
+        assertEquals("导航：null", IslandStatusText.navigation(null));
+    }
 }
