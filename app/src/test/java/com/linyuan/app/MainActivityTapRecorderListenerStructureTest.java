@@ -157,8 +157,8 @@ public class MainActivityTapRecorderListenerStructureTest {
     @Test
     public void clearRequestedConfirmsThenStopsThenClears() {
         String b = bodyText(SIG_CLASS);
-        assertTrue(b.contains("showStyledConfirm(\"清空重录？\","));
-        assertTrue(b.contains("\"清空重录\", true, () -> {"));
+        assertTrue(b.contains("com.linyuan.app.core.TapRecordingText.clearTitle(),"));
+        assertTrue(b.contains("com.linyuan.app.core.TapRecordingText.clearButton(), true, () -> {"));
         assertTrue(b.contains("stopTapRecordingFlow(\"用户按了「清空重录」并确认\");"));
         assertTrue(b.contains("TapRecorderOverlay rec = tapRecorder;"));
         assertTrue(b.contains("if (rec != null) rec.clearAll();"));

@@ -5300,8 +5300,8 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         final boolean axOk = AssistantAccessibilityService.isEnabled();
         final String flow = "flow-" + System.currentTimeMillis();
         final OverlayAttach attach = attachTapRecorderOverlay(flow);
-        if (attach.error != null) return toolErr("录制层打开失败：" + attach.error);
-        if (!attach.attached) return toolErr("录制层打开失败（界面还没准备好）");
+        if (attach.error != null) return toolErr(com.linyuan.app.core.TapRecordingText.overlayOpenFailed(attach.error));
+        if (!attach.attached) return toolErr(com.linyuan.app.core.TapRecordingText.overlayNotReady());
         String note = com.linyuan.app.tools.TapRecordingNotes.startRecordingNote(axOk);
         return new JSONObject().put("ok", true)
                 .put("mode", attach.mode)
@@ -5338,7 +5338,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                     ov = TapRecorderOverlay.attach(MainActivity.this, "本应用", lis);
                 }
                 tapRecorder = ov;
-                if (ov == null) err[0] = "没能挂上录制层";
+                if (ov == null) err[0] = com.linyuan.app.core.TapRecordingText.overlayNotAttached();
             } catch (Throwable t) {
                 err[0] = String.valueOf(t.getMessage());
             }
@@ -5403,11 +5403,10 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             @Override
             public void onClearRequested() {
 
-                showStyledConfirm("清空重录？",
-                        "会删掉这次已录的全部 " + tapRecorderIds.size()
-                                + " 个点位，然后从第 1 个重新开始。\n\n"
-                                + "删掉后无法恢复；只想退掉最后几个点位的话，用「撤销」。",
-                        "清空重录", true, () -> {
+                showStyledConfirm(
+                        com.linyuan.app.core.TapRecordingText.clearTitle(),
+                        com.linyuan.app.core.TapRecordingText.clearBody(tapRecorderIds.size()),
+                        com.linyuan.app.core.TapRecordingText.clearButton(), true, () -> {
 
                             stopTapRecordingFlow("用户按了「清空重录」并确认");
 
@@ -5454,7 +5453,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         tapRecorderFlow = null;
         tapRecorderIds.clear();
         if (rec == null) {
-            return fromUi ? "录制已结束" : new JSONObject().quote("还没有在录制");
+            return fromUi ? com.linyuan.app.core.TapRecordingText.alreadyStopped() : new JSONObject().quote(com.linyuan.app.core.TapRecordingText.notRecording());
         }
         runOnUiThread(() -> {
             n[0] = rec.count();
@@ -5466,7 +5465,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         }
         if (fromUi) {
             final int cnt = n[0];
-            runOnUiThread(() -> toast("录制结束：记了 " + cnt + " 个点"));
+            runOnUiThread(() -> toast(com.linyuan.app.core.TapRecordingText.stoppedToast(cnt)));
             return null;
         }
         try {
