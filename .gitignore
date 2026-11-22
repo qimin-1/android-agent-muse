@@ -34,3 +34,6 @@ app/src/main/assets/sensevoice/
 
 # 插件依赖（deepseek/ 下 pnpm install 会生成，几十万文件，绝不入库）
 node_modules/
+
+# 私有主机清单（真实值，绝不入库；模板见 scripts/.private-hosts.example）
+scripts/.private-hosts

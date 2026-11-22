@@ -32,10 +32,9 @@ if [ -n "$hits" ]; then
   note "跟踪的文件里出现了疑似密钥"
 fi
 
-# 3. Private endpoints.
-if git grep -nE '(example.com|example.net|example.org|example.io)' -- . ':!scripts/check-repo.sh' >/dev/null 2>&1; then
-  note "出现了私有服务地址"
-fi
+# 3. Private endpoints — covered by check-desensitize.sh section 1, which reads
+#    its pattern list from the untracked scripts/.private-hosts. Kept out of this
+#    file on purpose: a hard-coded list would publish the hosts it protects.
 
 # 4. Identity and build constraints must not be "unified" by drive-by edits.
 grep -q "applicationId 'com.voicecompanion.app'" app/build.gradle || note "applicationId 被改了"

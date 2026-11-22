@@ -9,11 +9,22 @@ fail=0
 note() { echo "FAIL: $*"; fail=1; }
 
 # 1. Known maintainer endpoints and hosts (never ship real infrastructure).
-hits=$(git grep -nE '(203.0.113.10|203.0.113.11|203.0.113.12|203.0.113.13|203.0.113.14|203.0.113.15|203.0.113.16|203.0.113.17|example.com|example.net|example.org|example.io)' \
-  -- . ':!scripts/check-desensitize.sh' 2>/dev/null || true)
-if [ -n "$hits" ]; then
-  echo "$hits"
-  note "出现了维护者的私有地址或域名"
+#    The list itself is private: it is read from an untracked file, so that
+#    publishing this gate does not disclose the very hosts it protects.
+#    Copy scripts/.private-hosts.example to scripts/.private-hosts and fill it in.
+if [ -f scripts/.private-hosts ]; then
+  private_re=$(grep -vE '^[[:space:]]*(#|$)' scripts/.private-hosts | paste -sd'|' -)
+  if [ -n "$private_re" ]; then
+    hits=$(git grep -nE "($private_re)" \
+      -- . ':!scripts/check-desensitize.sh' ':!scripts/.private-hosts.example' 2>/dev/null || true)
+    if [ -n "$hits" ]; then
+      echo "$hits"
+      note "出现了维护者的私有地址或域名"
+    fi
+  fi
+else
+  echo "note: scripts/.private-hosts 不存在，跳过私有主机检查"
+  echo "      cp scripts/.private-hosts.example scripts/.private-hosts 然后填入你自己的主机"
 fi
 
 # 2. RFC1918 addresses. Loopback (127/8) and TEST-NET (192.0.2/24) are fine.
