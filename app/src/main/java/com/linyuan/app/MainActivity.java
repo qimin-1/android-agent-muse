@@ -5141,8 +5141,8 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     @Override public void switchConversation(long cid, int no) {
         setCurrentConversation(cid);
         renderAllMessages();
-        statusText.setText("对话" + no);
-        toast("已切换到对话" + no);
+        statusText.setText(com.linyuan.app.core.NavigationText.conversationStatus(no));
+        toast(com.linyuan.app.core.NavigationText.switchedConversation(no));
     }
 
     @Override public void onConversationDeleted(long cid) {
@@ -5157,7 +5157,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         settingsPanel.setVisibility(View.GONE);
         if (memoryPanel != null) memoryPanel.setVisibility(View.GONE);
         if (docsPanel == null) {
-            toast("文档库界面打开失败");
+            toast(com.linyuan.app.core.NavigationText.docsOpenFailed());
             return false;
         }
         docsPanel.setVisibility(View.VISIBLE);
@@ -7217,7 +7217,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         if (memoryPanel != null) memoryPanel.setVisibility(View.GONE);
         if (docsPanel != null) docsPanel.setVisibility(View.GONE);
         if (galleryPanel == null) {
-            toast("画廊界面打开失败");
+            toast(com.linyuan.app.core.NavigationText.galleryOpenFailed());
             return;
         }
         if (galleryView == null) galleryView = new GalleryView(this, galleryPanel);
@@ -7249,7 +7249,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             new PerceptionView(this, this, db).show();
         } catch (Throwable t) {
             android.util.Log.w("VC_PERCEPTION", "打开感知树失败: " + t);
-            toast("感知树打开失败：" + t.getMessage());
+            toast(com.linyuan.app.core.NavigationText.perceptionOpenFailed(t.getMessage()));
         }
     }
 
