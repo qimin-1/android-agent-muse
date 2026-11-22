@@ -16,4 +16,8 @@ public final class GmExportText {
     public static String memberFallback() {
         return "成员";
     }
+
+    public static String docGenerated(long docId, String title) {
+        return "文档已生成 id=" + docId + " title=" + (title == null ? "?" : title);
+    }
 }

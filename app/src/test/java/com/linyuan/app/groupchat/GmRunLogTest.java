@@ -131,6 +131,17 @@ public class GmRunLogTest {
     }
 
     @Test
+    public void miscRunLogs() {
+        assertEquals("后台任务在 shutdown 后到达，已丢弃: boom",
+                GmRunLog.bgTaskDiscarded("boom"));
+        assertEquals("轮末发现 2 条顺序类反馈，交给管理员分析 room=7",
+                GmRunLog.orderFeedbackDiscovered(2, 7L));
+        assertEquals("角色请求失败 room=7 role=架构师 cooldown=30s rateLimited=true"
+                        + " canAutoRetry=false retry=1 : HTTP 429",
+                GmRunLog.speakFailed(7L, "架构师", 30, true, false, 1, "HTTP 429"));
+    }
+
+    @Test
     public void adminDecisionLogs() {
         assertEquals("管理员/用户已批准重试「架构师」，重新发起请求",
                 GmRunLog.adminApprovedRetry("架构师"));

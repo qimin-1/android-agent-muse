@@ -171,4 +171,20 @@ final class GmRunLog {
    static String breakpointResumed(long roomId, int round, long afterMember) {
       return "断点续跑 room=" + roomId + " round=" + round + " afterMember=" + afterMember;
    }
+
+   static String bgTaskDiscarded(String msg) {
+      return "后台任务在 shutdown 后到达，已丢弃: " + msg;
+   }
+
+   static String orderFeedbackDiscovered(int count, long roomId) {
+      return "轮末发现 " + count + " 条顺序类反馈，交给管理员分析 room=" + roomId;
+   }
+
+   static String speakFailed(long roomId, String role, int cooldownSec, boolean rateLimited,
+                             boolean canAutoRetry, int retry, String errShown) {
+      return "角色请求失败 room=" + roomId + " role=" + role
+              + " cooldown=" + cooldownSec + "s rateLimited=" + rateLimited
+              + " canAutoRetry=" + canAutoRetry + " retry=" + retry
+              + " : " + errShown;
+   }
 }

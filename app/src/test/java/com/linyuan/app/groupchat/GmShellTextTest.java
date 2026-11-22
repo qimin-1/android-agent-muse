@@ -20,6 +20,12 @@ public class GmShellTextTest {
     }
 
     @Test
+    public void expertAndPoolFallbacks() {
+        assertEquals("某个专家", GmShellText.expertFallback());
+        assertEquals("预算超限移出", GmShellText.poolBudgetReason());
+    }
+
+    @Test
     public void selfRoleAndSettingsTitle() {
         assertEquals("我", GmShellText.selfRole());
         assertEquals("群聊设置", GmShellText.settingsTitle());

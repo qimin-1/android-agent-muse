@@ -1,6 +1,7 @@
 package com.linyuan.app.groupchat;
 
 import com.linyuan.app.core.StyledDialog;
+import com.linyuan.app.core.GmExportText;
 import com.linyuan.app.core.AppSettings;
 import com.linyuan.app.core.VisionUserPrompt;
 import com.linyuan.app.ui.MaskedFieldMenu;
@@ -143,7 +144,7 @@ public class GroupChatManager {
       try {
          pool.execute(task);
       } catch (java.util.concurrent.RejectedExecutionException e) {
-         android.util.Log.i("VC_GM", "后台任务在 shutdown 后到达，已丢弃: " + e.getMessage());
+         android.util.Log.i("VC_GM", GmRunLog.bgTaskDiscarded(e.getMessage()));
       }
    }
 
@@ -1157,7 +1158,7 @@ public class GroupChatManager {
          AppDatabase.GmRoom room = this.db.getGmRoom(roomId);
          String sys = AiClient.buildAdminSystemPrompt(
                  GmShellText.roomTitle(room == null ? null : room.title), members.size(), active)
-                 + "\n\n【你能装载的上下文上限】约 " + ctxLimit + " token。超出时更早的内容会被裁掉。";
+                 + GmContextText.capNote(ctxLimit);
 
          List<AppDatabase.MessageItem> history =
                  GmAdminHistory.build(this.db.listGmAdminMessages(roomId, 1000), userText);
@@ -1522,7 +1523,7 @@ public class GroupChatManager {
 
       for (AppDatabase.GmFeedback f : orders) this.handledOrderFeedback.add(f.id);
 
-      android.util.Log.i("VC_GM", "轮末发现 " + orders.size() + " 条顺序类反馈，交给管理员分析 room=" + roomId);
+      android.util.Log.i("VC_GM", GmRunLog.orderFeedbackDiscovered(orders.size(), roomId));
 
       StringBuilder names = new StringBuilder();
       for (AppDatabase.GmFeedback f : orders) {
@@ -1638,7 +1639,7 @@ public class GroupChatManager {
 
    private void askAdminForRepeatFailure(long roomId, AppDatabase.GmMember member, int round,
                                          String sample, int count) {
-      final String who = member == null ? "某个专家" : member.name;
+      final String who = member == null ? GmShellText.expertFallback() : member.name;
 
       try { this.db.setGmRoomBlockedUntil(roomId, System.currentTimeMillis() + 86400000L); }
       catch (Exception ignored) { }
@@ -1708,7 +1709,7 @@ public class GroupChatManager {
 
    private void askAdminToHandleFailure(long roomId, AppDatabase.GmMember member, int round,
                                         String errShown, boolean rateLimited, int cooldownSec, int attempts) {
-      final String who = member == null ? "某个专家" : member.name;
+      final String who = member == null ? GmShellText.expertFallback() : member.name;
 
       try {
          this.db.insertGmMessage(roomId, 0L, GmShellText.systemRole(), "\u26a0\ufe0f",
@@ -1749,7 +1750,7 @@ public class GroupChatManager {
          for (AppDatabase.GmMember m : members) if (m.active) active++;
 
          String base = AiClient.buildAdminSystemPrompt(this.roomTitleOf(roomId), members.size(), active)
-                 + "\n\n【你能装载的上下文上限】约 " + ctxLimit + " token。超出时更早的内容会被裁掉。";
+                 + GmContextText.capNote(ctxLimit);
 
          List<AppDatabase.MessageItem> history = new ArrayList<>();
          try {
@@ -1760,7 +1761,7 @@ public class GroupChatManager {
             }
          } catch (Exception ignored) { }
 
-         String who = member == null ? "某个专家" : member.name;
+         String who = member == null ? GmShellText.expertFallback() : member.name;
          String task = GmAdminPrompts.failureTakeover(who, round, attempts, rateLimited, cooldownSec, errShown);
          AiClient.ChatResult res = AiClient.chatWithToolsStream(
                  st, base, history, task,
@@ -2684,10 +2685,8 @@ public class GroupChatManager {
                                    boolean rateLimited, boolean canAutoRetry) {
       this.db.insertGmMessage(roomId, 0L, GmShellText.systemRole(), "⚠️",
               GmFailureText.systemNotice(cur.name, err), false, "system", 0);
-      android.util.Log.w("VC_GM", "角色请求失败 room=" + roomId + " role=" + cur.name
-              + " cooldown=" + cooldownSec + "s rateLimited=" + rateLimited
-              + " canAutoRetry=" + canAutoRetry + " retry=" + retryCount
-              + " : " + errShown);
+      android.util.Log.w("VC_GM", GmRunLog.speakFailed(roomId, cur.name, cooldownSec,
+              rateLimited, canAutoRetry, retryCount, errShown));
 
       this.db.insertGmAnomaly(roomId, round, cur.id, cur.name, "api_fail",
               GmFailureText.anomalySummary(rateLimited, cooldownSec, retryCount, canAutoRetry),
@@ -3347,7 +3346,7 @@ public class GroupChatManager {
       GmToolLog.Result r = GmToolLog.build(own, onlyCalls, digestTok);
       for (String ln : r.dropped) {
          try {
-            this.db.insertGmPoolItem(roomId, name, "预算超限移出", ln);
+            this.db.insertGmPoolItem(roomId, name, GmShellText.poolBudgetReason(), ln);
          } catch (Exception ignored) { }
       }
       if (stashMemberId > 0L) this.toolDetailTokOf.put(stashMemberId, r.retainedTok);
@@ -3573,8 +3572,8 @@ public class GroupChatManager {
    private void showPlanReadyDialog(long docId) {
 
       AppDatabase.GmDoc doc = this.db.getGmDoc(docId);
-      android.util.Log.i("VC_EXPORT", "文档已生成 id=" + docId
-              + " title=" + (doc == null ? "?" : doc.title));
+      android.util.Log.i("VC_EXPORT",
+              GmExportText.docGenerated(docId, doc == null ? null : doc.title));
    }
 
    private void showUsagePanel() { usage().showUsagePanel(); }

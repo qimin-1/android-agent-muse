@@ -17,6 +17,14 @@ import java.util.List;
 /** 角色上下文文本：发言顺序板、当前进度、历史窗口。 */
 public class GmContextTextTest {
 
+    @org.junit.Test
+    public void capNoteCarriesTokenBudget() {
+        org.junit.Assert.assertEquals(
+                "\n\n【你能装载的上下文上限】约 32000 token。超出时更早的内容会被裁掉。",
+                GmContextText.capNote(32000));
+    }
+
+
     @Test
     public void boardMarksSelfAndStates() {
         List<AppDatabase.GmMember> ordered = Arrays.asList(

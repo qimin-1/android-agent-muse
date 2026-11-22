@@ -180,4 +180,8 @@ final class GmContextText {
                 + "请基于你能看到的最新记录讨论，或请用户查看完整讨论记录。）"
               : "（群里还没有人发言，你是第一个。）";
    }
+
+   static String capNote(int tokens) {
+      return "\n\n【你能装载的上下文上限】约 " + tokens + " token。超出时更早的内容会被裁掉。";
+   }
 }

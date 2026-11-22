@@ -47,6 +47,14 @@ final class GmShellText {
               "\ud83d\udcca 用量", "\u2699 参数"};
    }
 
+   static String expertFallback() {
+      return "某个专家";
+   }
+
+   static String poolBudgetReason() {
+      return "预算超限移出";
+   }
+
    static String inquiryBody(int count) {
       return "有 " + count + " 个问题需要你确认，点开填写后继续讨论";
    }
