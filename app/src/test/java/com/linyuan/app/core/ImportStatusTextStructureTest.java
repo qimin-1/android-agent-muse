@@ -34,6 +34,12 @@ public class ImportStatusTextStructureTest {
         assertTrue(src.contains("toast(com.linyuan.app.core.ImportStatusText.saveFailed(label));"));
         assertTrue(src.contains("com.linyuan.app.core.ImportStatusText.docReadFailed(e.getMessage())"));
         assertTrue(src.contains("com.linyuan.app.core.ImportStatusText.docPickFailed(e.getMessage())"));
+        assertTrue(src.contains("if (uris.isEmpty()) { toast("
+                + "com.linyuan.app.core.ImportStatusText.noneSelected()); return; }"));
+        assertTrue(src.contains("toast(com.linyuan.app.core.ImportStatusText.importing(uris.size()));"));
+        assertTrue(src.contains("com.linyuan.app.core.ImportStatusText.docTruncated("
+                + "imp.body.length(), imp.rawLength)"));
+        assertTrue(src.contains("com.linyuan.app.core.ImportStatusText.docComplete(imp.rawLength)"));
         assertFalse(src.contains("\"正在读取\" + label"));
         assertFalse(src.contains("label + \"读取失败\""));
         assertFalse(src.contains("label + \"已加入输入框"));
@@ -45,6 +51,10 @@ public class ImportStatusTextStructureTest {
         assertFalse(src.contains("\"文档已加入待发送\""));
         assertFalse(src.contains("\"读取文档失败：\" + e.getMessage()"));
         assertFalse(src.contains("\"选择文档失败：\" + e.getMessage()"));
+        assertFalse(src.contains("\"未选择文件\""));
+        assertFalse(src.contains("\"正在导入 \" + uris.size()"));
+        assertFalse(src.contains("\"已导入 \" + imp.body.length()"));
+        assertFalse(src.contains("\"已完整导入 \" + imp.rawLength"));
     }
 
     @Test
@@ -58,6 +68,10 @@ public class ImportStatusTextStructureTest {
         assertTrue(src.contains("public static String saveFailed(String label)"));
         assertTrue(src.contains("public static String docReadFailed(String message)"));
         assertTrue(src.contains("public static String docPickFailed(String message)"));
+        assertTrue(src.contains("public static String noneSelected()"));
+        assertTrue(src.contains("public static String importing(int count)"));
+        assertTrue(src.contains("public static String docTruncated(int loaded, int raw)"));
+        assertTrue(src.contains("public static String docComplete(int raw)"));
         assertTrue(src.contains("正在读取"));
         assertFalse(src.contains("import android."));
     }

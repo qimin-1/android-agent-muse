@@ -41,8 +41,8 @@ public class MainActivityDocImportStructureTest {
 
     private static final String[] MAIN = {
             "List<android.net.Uri> uris = collectDocImportUris(data);",
-            "if (uris.isEmpty()) { toast(\"未选择文件\"); return; }",
-            "toast(\"正在导入 \" + uris.size() + \" 个文档…\");",
+            "if (uris.isEmpty()) { toast(com.linyuan.app.core.ImportStatusText.noneSelected()); return; }",
+            "toast(com.linyuan.app.core.ImportStatusText.importing(uris.size()));",
             "bgExecute(() -> {",
             "final com.linyuan.app.core.DocImportSummary.Tally tally =",
             "new com.linyuan.app.core.DocImportSummary.Tally();",

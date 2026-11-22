@@ -57,4 +57,31 @@ public class ImportStatusTextTest {
     public void docPickFailedKeepsMessage() {
         assertEquals("选择文档失败：bad", ImportStatusText.docPickFailed("bad"));
     }
+
+    @Test
+    public void noneSelectedIsExact() {
+        assertEquals("未选择文件", ImportStatusText.noneSelected());
+    }
+
+    @Test
+    public void importingCountsDocuments() {
+        assertEquals("正在导入 1 个文档…", ImportStatusText.importing(1));
+        assertEquals("正在导入 3 个文档…", ImportStatusText.importing(3));
+    }
+
+    @Test
+    public void importingKeepsZeroAsIs() {
+        assertEquals("正在导入 0 个文档…", ImportStatusText.importing(0));
+    }
+
+    @Test
+    public void docTruncatedShowsLoadedAndRawCounts() {
+        assertEquals("已导入 1200 字（原件 5000 字，超出部分未载入）",
+                ImportStatusText.docTruncated(1200, 5000));
+    }
+
+    @Test
+    public void docCompleteShowsRawCount() {
+        assertEquals("已完整导入 5000 字", ImportStatusText.docComplete(5000));
+    }
 }

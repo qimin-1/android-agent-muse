@@ -36,4 +36,20 @@ public final class ImportStatusText {
     public static String docPickFailed(String message) {
         return "选择文档失败：" + message;
     }
+
+    public static String noneSelected() {
+        return "未选择文件";
+    }
+
+    public static String importing(int count) {
+        return "正在导入 " + count + " 个文档…";
+    }
+
+    public static String docTruncated(int loaded, int raw) {
+        return "已导入 " + loaded + " 字（原件 " + raw + " 字，超出部分未载入）";
+    }
+
+    public static String docComplete(int raw) {
+        return "已完整导入 " + raw + " 字";
+    }
 }

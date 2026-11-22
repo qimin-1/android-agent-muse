@@ -2642,8 +2642,8 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                             groupChat.appendToInput(target, "\n📎【" + docName + "】\n" + trimmed);
                             statusText.setText(com.linyuan.app.core.ImportStatusText.addedToInput("文档"));
                             toast(imp.truncated
-                                    ? ("已导入 " + imp.body.length() + " 字（原件 " + imp.rawLength + " 字，超出部分未载入）")
-                                    : ("已完整导入 " + imp.rawLength + " 字"));
+                                    ? com.linyuan.app.core.ImportStatusText.docTruncated(imp.body.length(), imp.rawLength)
+                                    : com.linyuan.app.core.ImportStatusText.docComplete(imp.rawLength));
                         });
                     } catch (Exception e) {
                         runOnUiThread(() -> toast(com.linyuan.app.core.ImportStatusText.docReadFailed(e.getMessage())));
@@ -2722,8 +2722,8 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
     private void handleDocImportResult(Intent data) {
         List<android.net.Uri> uris = collectDocImportUris(data);
-        if (uris.isEmpty()) { toast("未选择文件"); return; }
-        toast("正在导入 " + uris.size() + " 个文档…");
+        if (uris.isEmpty()) { toast(com.linyuan.app.core.ImportStatusText.noneSelected()); return; }
+        toast(com.linyuan.app.core.ImportStatusText.importing(uris.size()));
         bgExecute(() -> {
             final com.linyuan.app.core.DocImportSummary.Tally tally =
                     new com.linyuan.app.core.DocImportSummary.Tally();
