@@ -109,4 +109,9 @@ public class TaskModelPickerTextTest {
         assertEquals("这个服务商还没填模型列表，先去「子智能体服务商」补上",
                 TaskModelPickerText.subagentMissingModels());
     }
+
+    @Test
+    public void goAddProviderButtonIsExact() {
+        assertEquals("去添加服务商", TaskModelPickerText.goAddProviderButton());
+    }
 }

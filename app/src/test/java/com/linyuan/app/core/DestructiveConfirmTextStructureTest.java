@@ -33,6 +33,7 @@ public class DestructiveConfirmTextStructureTest {
         assertTrue(src.contains("com.linyuan.app.core.DestructiveConfirmText.clearAllBody(),"));
         assertTrue(src.contains("com.linyuan.app.core.DestructiveConfirmText.clearAllButton(), true,"));
         assertTrue(src.contains("toast(com.linyuan.app.core.DestructiveConfirmText.clearedAll());"));
+        assertEquals(3, count(src, "com.linyuan.app.core.DestructiveConfirmText.deleteButton()"));
 
         assertFalse(src.contains("\"清除声纹？\""));
         assertFalse(src.contains("\"清空数据\""));
@@ -55,6 +56,7 @@ public class DestructiveConfirmTextStructureTest {
         assertTrue(src.contains("public static String personaClearTitle()"));
         assertTrue(src.contains("public static String personaClearBody()"));
         assertTrue(src.contains("public static String clearButton()"));
+        assertTrue(src.contains("public static String deleteButton()"));
         assertTrue(src.contains("无法恢复"));
         assertFalse(src.contains("import android."));
     }

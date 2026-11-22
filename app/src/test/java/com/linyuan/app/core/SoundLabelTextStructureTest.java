@@ -40,6 +40,10 @@ public class SoundLabelTextStructureTest {
         assertTrue(src.contains(
                 "settingsChatSoundButton.setText(com.linyuan.app.core.SoundLabelText.chat(name));"));
         assertTrue(src.contains("toast(com.linyuan.app.core.SoundLabelText.picked(group, name));"));
+        assertTrue(src.contains("? com.linyuan.app.core.SoundLabelText.silent() "
+                + ": ChatNotifier.soundName(this, picked)"));
+        assertTrue(src.contains("com.linyuan.app.core.SoundLabelText.eventRowSkipped("
+                + "ev, rowIds.length)"));
         assertFalse(src.contains("\"群聊提示音：\""));
         assertFalse(src.contains("\"单聊提示音：\""));
         assertFalse(src.contains("\"已设置\" + (group ? \"群聊\" : \"单聊\") + \"提示音：\""));
@@ -54,6 +58,8 @@ public class SoundLabelTextStructureTest {
         assertTrue(src.contains("public static String picked(boolean group, String name)"));
         assertTrue(src.contains("public static String channelBlocked()"));
         assertTrue(src.contains("public static String blockedSuffix(boolean blocked)"));
+        assertTrue(src.contains("public static String silent()"));
+        assertTrue(src.contains("public static String eventRowSkipped(int event, int rowCount)"));
         assertTrue(src.contains("群聊提示音："));
         assertTrue(src.contains("单聊提示音："));
         assertTrue(src.contains("已设置"));

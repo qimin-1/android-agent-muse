@@ -25,10 +25,10 @@ public class ImportStatusTextStructureTest {
     public void activityDelegatesImportStatusTexts() throws IOException {
         String src = read(ACTIVITY);
         assertTrue(src.contains("com.linyuan.app.core.ImportStatusText.reading(label)"));
-        assertTrue(src.contains("com.linyuan.app.core.ImportStatusText.reading(\"文档\")"));
+        assertTrue(src.contains("com.linyuan.app.core.ImportStatusText.reading(com.linyuan.app.core.ImportStatusText.documentLabel())"));
         assertTrue(src.contains("toast(com.linyuan.app.core.ImportStatusText.readFailed(label));"));
         assertTrue(src.contains("com.linyuan.app.core.ImportStatusText.addedToInput(label)"));
-        assertTrue(src.contains("com.linyuan.app.core.ImportStatusText.addedToInput(\"文档\")"));
+        assertTrue(src.contains("com.linyuan.app.core.ImportStatusText.addedToInput(com.linyuan.app.core.ImportStatusText.documentLabel())"));
         assertTrue(src.contains("toast(com.linyuan.app.core.ImportStatusText.imported(label));"));
         assertEquals(4, count(src, "com.linyuan.app.core.ImportStatusText.addedPending("));
         assertTrue(src.contains("toast(com.linyuan.app.core.ImportStatusText.saveFailed(label));"));
@@ -43,6 +43,21 @@ public class ImportStatusTextStructureTest {
         assertTrue(src.contains("new RuntimeException("
                 + "com.linyuan.app.core.ImportStatusText.cannotOpenFile())"));
         assertTrue(src.contains("com.linyuan.app.core.ImportStatusText.unnamedDocument()"));
+        assertEquals(2, count(src,
+                "com.linyuan.app.core.ImportStatusText.addedPending("
+                        + "com.linyuan.app.core.ImportStatusText.documentLabel())"));
+        assertTrue(src.contains("com.linyuan.app.core.ImportStatusText.imageLabel()"));
+        assertTrue(src.contains("com.linyuan.app.core.ImportStatusText.photoLabel()"));
+        assertTrue(src.contains("? k.title : "
+                + "com.linyuan.app.core.ImportStatusText.documentLabel()"));
+        assertTrue(src.contains(
+                "com.linyuan.app.core.ImportStatusText.uploadedDocBlock(docTrim)"));
+        assertFalse(src.contains("reading(\"文档\")"));
+        assertFalse(src.contains("addedToInput(\"文档\")"));
+        assertFalse(src.contains("addedPending(\"文档\")"));
+        assertFalse(src.contains("deliverPickedImage(data.getData(), \"图片\")"));
+        assertFalse(src.contains("deliverPickedImage(photoUri, \"照片\")"));
+        assertFalse(src.contains("【以下是用户上传的文档内容，请按要求回答】"));
         assertFalse(src.contains("\"正在读取\" + label"));
         assertFalse(src.contains("label + \"读取失败\""));
         assertFalse(src.contains("label + \"已加入输入框"));
@@ -78,6 +93,10 @@ public class ImportStatusTextStructureTest {
         assertTrue(src.contains("public static String docTruncated(int loaded, int raw)"));
         assertTrue(src.contains("public static String unnamedDocument()"));
         assertTrue(src.contains("public static String cannotOpenFile()"));
+        assertTrue(src.contains("public static String documentLabel()"));
+        assertTrue(src.contains("public static String imageLabel()"));
+        assertTrue(src.contains("public static String photoLabel()"));
+        assertTrue(src.contains("public static String uploadedDocBlock(String doc)"));
         assertTrue(src.contains("public static String docComplete(int raw)"));
         assertTrue(src.contains("正在读取"));
         assertFalse(src.contains("import android."));

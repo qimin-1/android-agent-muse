@@ -94,4 +94,31 @@ public class ImportStatusTextTest {
     public void cannotOpenFileIsExact() {
         assertEquals("无法打开文件", ImportStatusText.cannotOpenFile());
     }
+
+    @Test
+    public void documentLabelIsExact() {
+        assertEquals("文档", ImportStatusText.documentLabel());
+    }
+
+    @Test
+    public void imageLabelIsExact() {
+        assertEquals("图片", ImportStatusText.imageLabel());
+    }
+
+    @Test
+    public void photoLabelIsExact() {
+        assertEquals("照片", ImportStatusText.photoLabel());
+    }
+
+    @Test
+    public void uploadedDocBlockWrapsContent() {
+        assertEquals("\n\n【以下是用户上传的文档内容，请按要求回答】\n正文",
+                ImportStatusText.uploadedDocBlock("正文"));
+    }
+
+    @Test
+    public void uploadedDocBlockKeepsEmpty() {
+        assertEquals("\n\n【以下是用户上传的文档内容，请按要求回答】\n",
+                ImportStatusText.uploadedDocBlock(""));
+    }
 }

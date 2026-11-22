@@ -33,4 +33,20 @@ public class ProviderChoiceTextTest {
     public void emptyUrlStillShowsTheCount() {
         assertEquals("　·　12 个模型", ProviderChoiceText.subtitle("", 12));
     }
+
+    @Test
+    public void plainSubtitleKeepsSpacing() {
+        assertEquals("https://example.test/v1 · 3 个模型",
+                ProviderChoiceText.plainSubtitle("https://example.test/v1", 3));
+    }
+
+    @Test
+    public void genericNameIsExact() {
+        assertEquals("服务商", ProviderChoiceText.genericName());
+    }
+
+    @Test
+    public void defaultCurrentIsExact() {
+        assertEquals("默认（当前在用）", ProviderChoiceText.defaultCurrent());
+    }
 }

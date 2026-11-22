@@ -60,4 +60,20 @@ public final class ImportStatusText {
     public static String cannotOpenFile() {
         return "无法打开文件";
     }
+
+    public static String documentLabel() {
+        return "文档";
+    }
+
+    public static String imageLabel() {
+        return "图片";
+    }
+
+    public static String photoLabel() {
+        return "照片";
+    }
+
+    public static String uploadedDocBlock(String doc) {
+        return "\n\n【以下是用户上传的文档内容，请按要求回答】\n" + doc;
+    }
 }

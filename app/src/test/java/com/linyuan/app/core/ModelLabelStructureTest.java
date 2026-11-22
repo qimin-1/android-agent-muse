@@ -31,6 +31,8 @@ public class ModelLabelStructureTest {
         assertTrue(src.contains("ModelLabel.shortName(settings.model)"));
         assertFalse(src.contains("lastIndexOf('/')"));
         assertFalse(src.contains("\"选模型\""));
+        assertTrue(src.contains("? com.linyuan.app.core.ModelLabel.unknownModel() "
+                + ": item.model.trim()"));
     }
 
     @Test
@@ -40,6 +42,7 @@ public class ModelLabelStructureTest {
         assertTrue(src.contains("lastIndexOf('/')"));
         assertTrue(src.contains("toLowerCase(Locale.ROOT)"));
         assertTrue(src.contains("\"选模型\""));
+        assertTrue(src.contains("public static String unknownModel()"));
         assertFalse(src.contains("import android."));
     }
 }

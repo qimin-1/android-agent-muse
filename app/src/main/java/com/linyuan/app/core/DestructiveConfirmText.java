@@ -41,4 +41,8 @@ public final class DestructiveConfirmText {
     public static String clearButton() {
         return "清除";
     }
+
+    public static String deleteButton() {
+        return "删除";
+    }
 }

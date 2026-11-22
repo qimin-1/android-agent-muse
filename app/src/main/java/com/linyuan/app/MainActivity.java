@@ -1110,7 +1110,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             }
 
             @Override public void confirm(String t, String body, Runnable onDelete) {
-                showStyledConfirm(t, body, "删除", true, onDelete);
+                showStyledConfirm(t, body, com.linyuan.app.core.DestructiveConfirmText.deleteButton(), true, onDelete);
             }
 
             @Override public void toast(String msg) { MainActivity.this.toast(msg); }
@@ -1161,7 +1161,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             }
 
             @Override public void confirm(String title, String message, Runnable onConfirm) {
-                showStyledConfirm(title, message, "删除", true, onConfirm);
+                showStyledConfirm(title, message, com.linyuan.app.core.DestructiveConfirmText.deleteButton(), true, onConfirm);
             }
 
             @Override public void updateLink(long id, String title, String url) {
@@ -2325,7 +2325,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         final String modeHint = inputModeHint();
 
         final String docTrim = trimToBudget(docContent, settings.shortTermBudgetTokens > 0 ? settings.shortTermBudgetTokens : 300000);
-        final String fullUser = modeHint + prompt + "\n\n【以下是用户上传的文档内容，请按要求回答】\n" + docTrim;
+        final String fullUser = modeHint + prompt + com.linyuan.app.core.ImportStatusText.uploadedDocBlock(docTrim);
         return new DocTurn(modelText, msgAnchor, fullUser);
     }
 
@@ -2546,7 +2546,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             pendingCameraUri = null;
         }
         if (requestCode == REQ_PICK_IMAGE && resultCode == RESULT_OK && data != null && data.getData() != null) {
-            deliverPickedImage(data.getData(), "图片");
+            deliverPickedImage(data.getData(), com.linyuan.app.core.ImportStatusText.imageLabel());
             return;
         }
         if (requestCode == REQ_DOC_SEND && resultCode == RESULT_OK && data != null && data.getData() != null) {
@@ -2571,7 +2571,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     private void handleCameraPhotoResult() {
         final android.net.Uri photoUri = pendingCameraUri;
         pendingCameraUri = null;
-        deliverPickedImage(photoUri, "照片");
+        deliverPickedImage(photoUri, com.linyuan.app.core.ImportStatusText.photoLabel());
     }
 
     /**
@@ -2623,7 +2623,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 final android.net.Uri docUri = uri;
                 final String docName = sendPipeline().pendingDocName();
                 sendPipeline().setPendingDocUri(null);
-                statusText.setText(com.linyuan.app.core.ImportStatusText.reading("文档"));
+                statusText.setText(com.linyuan.app.core.ImportStatusText.reading(com.linyuan.app.core.ImportStatusText.documentLabel()));
                 bgExecute(() -> {
                     try {
                         java.io.InputStream is = getContentResolver().openInputStream(docUri);
@@ -2640,7 +2640,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                         final String trimmed = imp.withNote;
                         runOnUiThread(() -> {
                             groupChat.appendToInput(target, "\n📎【" + docName + "】\n" + trimmed);
-                            statusText.setText(com.linyuan.app.core.ImportStatusText.addedToInput("文档"));
+                            statusText.setText(com.linyuan.app.core.ImportStatusText.addedToInput(com.linyuan.app.core.ImportStatusText.documentLabel()));
                             toast(imp.truncated
                                     ? com.linyuan.app.core.ImportStatusText.docTruncated(imp.body.length(), imp.rawLength)
                                     : com.linyuan.app.core.ImportStatusText.docComplete(imp.rawLength));
@@ -2652,8 +2652,8 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             } else {
                 sendPipeline().setPendingDocUri(null);
                 addAttachment("doc", uri.toString(), sendPipeline().pendingDocName());
-                statusText.setText(com.linyuan.app.core.ImportStatusText.addedPending("文档"));
-                toast(com.linyuan.app.core.ImportStatusText.addedPending("文档"));
+                statusText.setText(com.linyuan.app.core.ImportStatusText.addedPending(com.linyuan.app.core.ImportStatusText.documentLabel()));
+                toast(com.linyuan.app.core.ImportStatusText.addedPending(com.linyuan.app.core.ImportStatusText.documentLabel()));
             }
         } catch (Exception e) {
             toast(com.linyuan.app.core.ImportStatusText.docPickFailed(e.getMessage()));
@@ -3904,7 +3904,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         for (int ev = 0; ev < WorkSound.EV_COUNT; ev++) {
             if (ev >= rowIds.length) {
                 android.util.Log.w("VC_SETTINGS",
-                        "音效事件 " + ev + " 没有对应的界面行（rowIds 长度 " + rowIds.length + "），已跳过");
+                        com.linyuan.app.core.SoundLabelText.eventRowSkipped(ev, rowIds.length));
                 break;
             }
             LinearLayout row = findViewById(rowIds[ev]);
@@ -3991,7 +3991,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 .putString(group ? ChatNotifier.KEY_GROUP_SOUND : ChatNotifier.KEY_CHAT_SOUND, store)
                 .apply();
 
-        String name = (picked == null) ? "静音" : ChatNotifier.soundName(this, picked);
+        String name = (picked == null) ? com.linyuan.app.core.SoundLabelText.silent() : ChatNotifier.soundName(this, picked);
         if (group) {
             if (settingsGroupSoundButton != null) settingsGroupSoundButton.setText(com.linyuan.app.core.SoundLabelText.group(name));
         } else {
@@ -4667,7 +4667,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             empty.setTextSize(12);
             empty.setLineSpacing(dp(2), 1f);
             box.addView(empty);
-            Button go = StyledDialog.primaryBtn(this, "去添加服务商");
+            Button go = StyledDialog.primaryBtn(this, com.linyuan.app.core.TaskModelPickerText.goAddProviderButton());
             LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             glp.topMargin = dp(10);
@@ -4730,7 +4730,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         row.addView(t);
 
         TextView d = new TextView(this);
-        d.setText(p.baseUrl + " · " + p.modelList().size() + " 个模型");
+        d.setText(com.linyuan.app.core.ProviderChoiceText.plainSubtitle(p.baseUrl, p.modelList().size()));
         d.setTextColor(col(R.color.muted));
         d.setTextSize(11);
         d.setPadding(0, dp(3), 0, 0);
@@ -4935,7 +4935,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         for (AppDatabase.KnowledgeItem k : hits) {
             int t = estimateTokens(k.chunk);
             if (used + t > budget && !result.isEmpty()) break;
-            String head = k.title != null && !k.title.isEmpty() ? k.title : "文档";
+            String head = k.title != null && !k.title.isEmpty() ? k.title : com.linyuan.app.core.ImportStatusText.documentLabel();
             result.add("[知识库 " + head + " #" + k.chunkIndex + "] " + k.chunk.trim());
             used += t;
         }
@@ -5253,7 +5253,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         runOnUiThread(() -> {
             try {
                 if (isFinishing() || isDestroyed()) { latch.countDown(); return; }
-                holder[0] = buildStyledConfirm(title, message, "删除", true,
+                holder[0] = buildStyledConfirm(title, message, com.linyuan.app.core.DestructiveConfirmText.deleteButton(), true,
                         () -> { ok[0] = true; latch.countDown(); },
                         latch::countDown);
             } catch (Throwable t) {
@@ -6541,7 +6541,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     private void addPlayControls(LinearLayout actionRow, LinearLayout progressHost,
                                 AppDatabase.MessageItem item, boolean showModelChip) {
         String modelName = (item.model == null || item.model.trim().isEmpty())
-                ? "未知模型" : item.model.trim();
+                ? com.linyuan.app.core.ModelLabel.unknownModel() : item.model.trim();
         MessagePlayControls.add(messagePlayHost(item), actionRow, progressHost,
                 item.id, modelName, showModelChip);
     }
@@ -7895,7 +7895,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         List<AsstProviderStore.Prov> provs = AsstProviderStore.list(this);
         if (provs.isEmpty() && baseOut[0] != null && !baseOut[0].trim().isEmpty()) {
             AsstProviderStore.Prov seed = new AsstProviderStore.Prov();
-            seed.name = "默认（当前在用）";
+            seed.name = com.linyuan.app.core.ProviderChoiceText.defaultCurrent();
             seed.baseUrl = baseOut[0].trim();
             seed.apiKey = keyOut[0] == null ? "" : keyOut[0];
             seed.models = modelOut[0] == null ? "" : modelOut[0];
@@ -7910,7 +7910,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         }
         final java.util.List<ProviderPickerPlans.Choice> choices = new java.util.ArrayList<>();
         for (AsstProviderStore.Prov p : provs) {
-            String name = p.name == null || p.name.isEmpty() ? "服务商" : p.name;
+            String name = p.name == null || p.name.isEmpty() ? com.linyuan.app.core.ProviderChoiceText.genericName() : p.name;
             choices.add(new ProviderPickerPlans.Choice(name, p.baseUrl, p.apiKey, p.modelList()));
         }
         ProviderPicker.pickArrays(pickerHost(), choices, com.linyuan.app.core.TaskModelPickerText.subagentProviderPickerTitle(),

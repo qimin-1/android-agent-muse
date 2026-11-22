@@ -175,7 +175,8 @@ public class MainActivityKnowledgeContextStructureTest {
         assertTrue(b.contains("int used = 0;"));
         assertTrue(b.contains("int t = estimateTokens(k.chunk);"));
         assertTrue(b.contains("if (used + t > budget && !result.isEmpty()) break;"));
-        assertTrue(b.contains("k.title != null && !k.title.isEmpty() ? k.title : \"文档\""));
+        assertTrue(b.contains("k.title != null && !k.title.isEmpty() ? k.title : "
+                + "com.linyuan.app.core.ImportStatusText.documentLabel()"));
         assertTrue(b.contains("result.add(\"[知识库 \" + head + \" #\" + k.chunkIndex + \"] \" + k.chunk.trim());"));
         assertTrue(b.contains("used += t;"));
     }

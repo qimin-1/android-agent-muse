@@ -26,4 +26,8 @@ public final class ModelLabel {
         }
         return text.toLowerCase(Locale.ROOT);
     }
+
+    public static String unknownModel() {
+        return "未知模型";
+    }
 }

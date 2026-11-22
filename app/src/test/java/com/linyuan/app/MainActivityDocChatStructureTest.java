@@ -197,7 +197,7 @@ public class MainActivityDocChatStructureTest {
         assertTrue(b.contains("final long msgAnchor = db.getMaxMessageId();"));
         assertTrue(b.contains("final String modeHint = inputModeHint();"));
         assertTrue(b.contains("trimToBudget(docContent, settings.shortTermBudgetTokens > 0 ? settings.shortTermBudgetTokens : 300000);"));
-        assertTrue(b.contains("【以下是用户上传的文档内容，请按要求回答】"));
+        assertTrue(b.contains("com.linyuan.app.core.ImportStatusText.uploadedDocBlock(docTrim)"));
         assertTrue(b.contains("return new DocTurn(modelText, msgAnchor, fullUser);"));
     }
 

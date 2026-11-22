@@ -55,4 +55,9 @@ public class DestructiveConfirmTextTest {
     public void clearButtonIsExact() {
         assertEquals("清除", DestructiveConfirmText.clearButton());
     }
+
+    @Test
+    public void deleteButtonIsExact() {
+        assertEquals("删除", DestructiveConfirmText.deleteButton());
+    }
 }

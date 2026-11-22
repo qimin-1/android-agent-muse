@@ -56,4 +56,15 @@ public class SoundLabelTextTest {
     public void blockedSuffixIsEmptyWhenOpen() {
         assertEquals("", SoundLabelText.blockedSuffix(false));
     }
+
+    @Test
+    public void silentIsExact() {
+        assertEquals("静音", SoundLabelText.silent());
+    }
+
+    @Test
+    public void eventRowSkippedFormatsBothNumbers() {
+        assertEquals("音效事件 6 没有对应的界面行（rowIds 长度 6），已跳过",
+                SoundLabelText.eventRowSkipped(6, 6));
+    }
 }

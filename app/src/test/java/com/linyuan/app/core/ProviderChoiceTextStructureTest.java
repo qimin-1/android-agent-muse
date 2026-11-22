@@ -30,6 +30,12 @@ public class ProviderChoiceTextStructureTest {
         String src = read(ACTIVITY);
         assertTrue(src.contains("ProviderChoiceText.name(p.name, p.id)"));
         assertTrue(src.contains("ProviderChoiceText.subtitle(p.baseUrl, p.modelList().size())"));
+        assertTrue(src.contains("ProviderChoiceText.plainSubtitle(p.baseUrl, "
+                + "p.modelList().size())"));
+        assertTrue(src.contains("? com.linyuan.app.core.ProviderChoiceText.genericName() "
+                + ": p.name"));
+        assertTrue(src.contains(
+                "seed.name = com.linyuan.app.core.ProviderChoiceText.defaultCurrent();"));
         assertFalse(src.contains("\"服务商 \" + p.id"));
         assertFalse(src.contains("\"　·　\" + n"));
     }
@@ -39,6 +45,9 @@ public class ProviderChoiceTextStructureTest {
         String src = read(HELPER);
         assertTrue(src.contains("public static String name(String name, long id)"));
         assertTrue(src.contains("public static String subtitle(String baseUrl, int modelCount)"));
+        assertTrue(src.contains("public static String plainSubtitle(String baseUrl, int modelCount)"));
+        assertTrue(src.contains("public static String genericName()"));
+        assertTrue(src.contains("public static String defaultCurrent()"));
         assertTrue(src.contains("\"服务商 \" + id"));
         assertTrue(src.contains("\"　·　\" + modelCount + \" 个模型\""));
         assertFalse(src.contains("import android."));

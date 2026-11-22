@@ -45,4 +45,12 @@ public final class SoundLabelText {
     public static String blockedSuffix(boolean blocked) {
         return blocked ? channelBlocked() : "";
     }
+
+    public static String silent() {
+        return "静音";
+    }
+
+    public static String eventRowSkipped(int event, int rowCount) {
+        return "音效事件 " + event + " 没有对应的界面行（rowIds 长度 " + rowCount + "），已跳过";
+    }
 }

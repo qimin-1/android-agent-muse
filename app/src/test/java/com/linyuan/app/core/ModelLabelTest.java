@@ -33,4 +33,9 @@ public class ModelLabelTest {
     public void trailingSlashStaysInTheLabel() {
         assertEquals("provider/beta/", ModelLabel.shortName("Provider/Beta/"));
     }
+
+    @Test
+    public void unknownModelIsExact() {
+        assertEquals("未知模型", ModelLabel.unknownModel());
+    }
 }

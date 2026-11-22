@@ -77,4 +77,8 @@ public final class TaskModelPickerText {
     public static String subagentMissingModels() {
         return "这个服务商还没填模型列表，先去「子智能体服务商」补上";
     }
+
+    public static String goAddProviderButton() {
+        return "去添加服务商";
+    }
 }

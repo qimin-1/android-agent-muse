@@ -42,4 +42,16 @@ public final class ProviderChoiceText {
     public static String thinkApplied(String levelName) {
         return "思考：" + levelName + "（已生效）";
     }
+
+    public static String plainSubtitle(String baseUrl, int modelCount) {
+        return baseUrl + " · " + modelCount + " 个模型";
+    }
+
+    public static String genericName() {
+        return "服务商";
+    }
+
+    public static String defaultCurrent() {
+        return "默认（当前在用）";
+    }
 }

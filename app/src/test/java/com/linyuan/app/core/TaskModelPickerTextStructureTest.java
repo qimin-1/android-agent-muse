@@ -35,6 +35,8 @@ public class TaskModelPickerTextStructureTest {
         assertTrue(src.contains("com.linyuan.app.core.TaskModelPickerText.noProviderBody(),"));
         assertTrue(src.contains("com.linyuan.app.core.TaskModelPickerText.addProviderButton(), false, () -> {"));
         assertTrue(src.contains("com.linyuan.app.core.TaskModelPickerText.missingModelsHint()"));
+        assertTrue(src.contains("StyledDialog.primaryBtn(this, "
+                + "com.linyuan.app.core.TaskModelPickerText.goAddProviderButton())"));
         assertTrue(src.contains("com.linyuan.app.core.TaskModelPickerText.providerModelPickerBody(),"));
         assertTrue(src.contains("com.linyuan.app.core.TaskModelPickerText.providerMissingModels()"));
         assertTrue(src.contains("com.linyuan.app.core.TaskModelPickerText.subagentNotConfiguredTitle(),"));
@@ -72,6 +74,7 @@ public class TaskModelPickerTextStructureTest {
         assertTrue(src.contains("public static String noProviderTitle()"));
         assertTrue(src.contains("public static String noProviderBody()"));
         assertTrue(src.contains("public static String addProviderButton()"));
+        assertTrue(src.contains("public static String goAddProviderButton()"));
         assertTrue(src.contains("public static String missingModelsHint()"));
         assertTrue(src.contains("public static String providerModelPickerBody()"));
         assertTrue(src.contains("public static String providerMissingModels()"));
