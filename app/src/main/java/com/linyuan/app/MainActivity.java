@@ -8959,19 +8959,17 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
     private void retryImeGrant() {
         if (ImeSwitcher.canSwitchSilently(this)) {
-            toast("✅ 已拿到权限，现在可以全自动切换输入法了");
+            toast(com.linyuan.app.core.ImeChannelText.grantedRetry());
             showImeChannelDialog();
             return;
         }
         String cmd = "adb shell pm grant " + getPackageName()
                 + " android.permission.WRITE_SECURE_SETTINGS";
-        StyledDialog.confirm(this, "还缺一个系统级权限",
-                "自动切换输入法需要下面这条命令，用电脑执行一次：\n\n" + cmd
-                        + "\n\n执行完点「重新尝试自动切换授权」。\n\n"
-                        + "如果提示 SecurityException，先在 开发者选项 打开「USB 调试（安全设置）」，再执行一次。",
-                "复制命令", false, () -> {
+        StyledDialog.confirm(this, com.linyuan.app.core.ImeChannelText.grantDialogTitle(),
+                com.linyuan.app.core.ImeChannelText.grantDialogBody(cmd),
+                com.linyuan.app.core.ImeChannelText.copyButton(), false, () -> {
                     AssistantAccessibilityService.copyToClipboard(cmd);
-                    toast("已复制，粘到电脑终端执行");
+                    toast(com.linyuan.app.core.ImeChannelText.copiedCommand());
                 });
     }
 
@@ -8981,9 +8979,9 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 .putBoolean("imeRestoreAfterTyping", settings.imeRestoreAfterTyping).apply();
 
         if (settings.imeRestoreAfterTyping) {
-            toast("已设为：打完自动切回你的输入法");
+            toast(com.linyuan.app.core.ImeChannelText.restoreOn());
         } else {
-            toast("已设为：打完保留打字通道（你自己打字时需手动切回，面板里有「立即切回」）");
+            toast(com.linyuan.app.core.ImeChannelText.restoreOff());
         }
         showImeChannelDialog();
     }
@@ -8993,28 +8991,26 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         LinYuanImeService svc = LinYuanImeService.instance();
         if (svc != null && svc.switchToUserImeNow()) {
             String saved = AppSettings.getSavedUserIme(this);
-            toast("已切回你的输入法" + (saved == null || saved.isEmpty() ? "" : "（" + saved + "）"));
+            toast(com.linyuan.app.core.ImeChannelText.switchedBack(saved));
             return;
         }
         String saved = AppSettings.getSavedUserIme(this);
         if (saved == null || saved.isEmpty()) {
-            toast("没记录过你原来的输入法，请到系统设置里手动切换");
+            toast(com.linyuan.app.core.ImeChannelText.noSavedIme());
         } else {
-            toast("自动切回没成功（打字通道服务没在运行），请到系统设置里手动切换");
+            toast(com.linyuan.app.core.ImeChannelText.switchBackFailed());
         }
     }
 
     private void testImeChannel() {
         if (!LinYuanImeService.isEnabledInSystem(this)) {
-            toast("打字通道还没启用，请先点「去开启」在系统里勾选它");
+            toast(com.linyuan.app.core.ImeChannelText.notEnabled());
             return;
         }
-        toast("3 秒内请点到任意输入框（微信/备忘录都行），让光标出现…");
+        toast(com.linyuan.app.core.ImeChannelText.testHint());
         new android.os.Handler(getMainLooper()).postDelayed(() -> bgExecute(() -> {
             String r = typeViaImeChannel("lin渊打字通道测试", 40);
-            runOnUiThread(() -> toast(r != null && r.contains("\"success\":true")
-                    ? "测试成功：字已经打进那个输入框了 ✅"
-                    : "没打进去：" + (r == null ? "通道不可用" : r)));
+            runOnUiThread(() -> toast(com.linyuan.app.core.ImeChannelText.testResult(r)));
         }), 3000);
     }
 
