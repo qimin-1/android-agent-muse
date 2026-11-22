@@ -3459,12 +3459,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
     private void applyTtsRate() {
         if (tts == null) return;
-        try {
-            float rate = Float.parseFloat(settings.rate);
-            tts.setSpeechRate(Math.max(0.5f, Math.min(2.0f, rate)));
-        } catch (Exception ignored) {
-            tts.setSpeechRate(1.0f);
-        }
+        tts.setSpeechRate(com.linyuan.app.core.TtsRate.of(settings.rate));
     }
 
     private void requestAudioPermissionIfNeeded() {
