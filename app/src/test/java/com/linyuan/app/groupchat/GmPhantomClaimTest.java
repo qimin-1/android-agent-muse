@@ -4,6 +4,7 @@ import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 public class GmPhantomClaimTest {
 
@@ -44,4 +45,14 @@ public class GmPhantomClaimTest {
    public void orderClaimIsSilentWhenOrderProposalExists() {
       assertNull(GmPhantomClaim.detect("发言顺序已调整", null, true, true, false));
    }
+
+    @Test
+    public void repairPromptKeepsAccusationAndNoRepeat() {
+        String prompt = GmPhantomClaim.repairPrompt("发言顺序");
+        assertTrue(prompt.startsWith("【系统核对】你刚才的回答里说已经完成了「发言顺序」"));
+        assertTrue(prompt.contains("查不到对应记录"));
+        assertTrue(prompt.contains("请立刻调用相应工具把它提交"));
+        assertTrue(prompt.endsWith("就直接说明清楚，不要重复提交。"));
+    }
+
 }

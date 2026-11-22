@@ -1267,10 +1267,7 @@ public class GroupChatManager {
          android.util.Log.i("VC_GM", "假完成复检命中（" + what + "）：正文说做了，库里没有对应记录");
          List<AppDatabase.MessageItem> h2 = new ArrayList<>(history);
          h2.add(new AppDatabase.MessageItem(0L, "ai", answer, null, System.currentTimeMillis()));
-         String fix = "【系统核对】你刚才的回答里说已经完成了「" + what + "」，但系统里**查不到对应记录**——"
-                 + "这类改动只有**调用工具**才会真的生成提案，写在正文里不算。\n"
-                 + "请立刻调用相应工具把它提交。如果你指的是**之前**已经提交过、或者用户已经确认过的那一条，"
-                 + "就直接说明清楚，不要重复提交。";
+         String fix = GmPhantomClaim.repairPrompt(what);
          AiClient.ChatResult res2 = AiClient.chatWithToolsStream(st, sys, h2, fix,
                  AiClient.buildAdminTools(), (name, args) -> this.handleAdminTool(roomId, name, args),
                  adminIters(st), listen, stopFlag);

@@ -1422,8 +1422,8 @@ public class AiClient {
             long nowMs = System.currentTimeMillis();
             if (cdFirstAt[0] < 0) {
                 cdFirstAt[0] = nowMs;
-                android.util.Log.i("VC_SDIAG", "content 首增量 t+" + (nowMs - sseStartAt)
-                        + "ms 长度=" + cd.length() + " 内容=" + safeSnippet(cd));
+                android.util.Log.i("VC_SDIAG", StreamDiagText.firstContent(
+                        nowMs - sseStartAt, cd.length(), safeSnippet(cd)));
             }
             cdLastAt[0] = nowMs;
             if (listener != null) {
@@ -1447,20 +1447,14 @@ public class AiClient {
 
         long dur = System.currentTimeMillis() - sseStartAt;
         long cdSpan = (cdFirstAt[0] > 0 && cdLastAt[0] > 0) ? (cdLastAt[0] - cdFirstAt[0]) : 0;
-        android.util.Log.i("VC_SDIAG", "iter " + iter + " 流结束 用时=" + dur + "ms"
-                + " | 思考增量=" + rdCount[0] + " 条"
-                + " | 正文增量=" + cdCount[0] + " 条"
-                + " 首条t+" + (cdFirstAt[0] < 0 ? "-" : (cdFirstAt[0] - sseStartAt) + "ms")
-                + " 末条t+" + (cdLastAt[0] < 0 ? "-" : (cdLastAt[0] - sseStartAt) + "ms")
-                + " 跨度=" + cdSpan + "ms"
-                + " 单条最大=" + cdMaxLen[0] + "字符"
-                + " 正文总长=" + contentBuf.length());
+        android.util.Log.i("VC_SDIAG", StreamDiagText.summary(iter, dur, rdCount[0],
+                cdCount[0], cdFirstAt[0] < 0 ? -1L : cdFirstAt[0] - sseStartAt,
+                cdLastAt[0] < 0 ? -1L : cdLastAt[0] - sseStartAt, cdSpan,
+                cdMaxLen[0], contentBuf.length()));
         if (cdCount[0] > 0 && cdCount[0] <= 3) {
-            android.util.Log.w("VC_SDIAG", "⚠️ 正文只收到 " + cdCount[0] + " 个增量 → "
-                    + "上游没有分片下发（攒成一整块才发），这种情况客户端无法做流式");
+            android.util.Log.w("VC_SDIAG", StreamDiagText.fewDeltas(cdCount[0]));
         } else if (cdCount[0] > 0 && cdSpan < 300 && cdCount[0] > 10) {
-            android.util.Log.w("VC_SDIAG", "⚠️ 正文 " + cdCount[0] + " 个增量全挤在 " + cdSpan
-                    + "ms 内到达 → 上游是「批量推」，不是真流式");
+            android.util.Log.w("VC_SDIAG", StreamDiagText.burstDeltas(cdCount[0], cdSpan));
         }
     }
 
