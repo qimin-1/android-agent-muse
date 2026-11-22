@@ -48,4 +48,8 @@ public final class TaskCardText {
         return (title == null ? titleFallback() : title) + "\n" + schedule
                 + "\n\n删除后不会再执行，无法恢复。";
     }
+
+    public static String nextSuffix(String when) {
+        return "　·　下次：" + when;
+    }
 }

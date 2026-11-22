@@ -72,4 +72,20 @@ public final class TaskFormText {
     public static String ruleNameHint() {
         return "如：晚上回消息";
     }
+
+    public static String typeAutoReply() {
+        return "📱 微信自动回复";
+    }
+
+    public static String typeScheduledTask() {
+        return "⏰ 定时任务";
+    }
+
+    public static String importantOnlySwitch() {
+        return "只在该结果值得提醒时才通知";
+    }
+
+    public static String notifySwitch() {
+        return "执行后发通知";
+    }
 }

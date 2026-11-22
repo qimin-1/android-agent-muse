@@ -64,11 +64,11 @@ public class TaskPanel extends ContextWrapper {
         LinearLayout root = buildTaskManagerRoot();
         root.addView(buildTaskManagerNewLabel());
 
-        addTypeRow(root, dlg, "📱 微信自动回复",
+        addTypeRow(root, dlg, com.linyuan.app.core.TaskFormText.typeAutoReply(),
                 "",
                 () -> showAutoReplyManager());
 
-        addTypeRow(root, dlg, "⏰ 定时任务",
+        addTypeRow(root, dlg, com.linyuan.app.core.TaskFormText.typeScheduledTask(),
                 "",
                 () -> showNormalTaskEditor(null));
 
@@ -822,7 +822,7 @@ public class TaskPanel extends ContextWrapper {
     private android.widget.Switch[] addTaskSwitches(LinearLayout form, boolean isNew,
                                                     AppDatabase.ScheduledTask existing) {
         android.widget.Switch importantSw = new android.widget.Switch(this);
-        importantSw.setText("只在该结果值得提醒时才通知");
+        importantSw.setText(com.linyuan.app.core.TaskFormText.importantOnlySwitch());
         importantSw.setTextColor(host.col(R.color.text));
         importantSw.setTextSize(12);
         importantSw.setChecked(!isNew && existing.onlyIfImportant);
@@ -832,7 +832,7 @@ public class TaskPanel extends ContextWrapper {
         form.addView(importantSw, swlp);
 
         android.widget.Switch notifySw = new android.widget.Switch(this);
-        notifySw.setText("执行后发通知");
+        notifySw.setText(com.linyuan.app.core.TaskFormText.notifySwitch());
         notifySw.setTextColor(host.col(R.color.text));
         notifySw.setTextSize(12);
         notifySw.setChecked(isNew || existing.notify);
@@ -1258,7 +1258,8 @@ public class TaskPanel extends ContextWrapper {
 
         TextView when = new TextView(this);
         long next = TaskScheduler.nextTriggerAt(t);
-        when.setText(scheduleText(t) + (next > 0 ? "　·　下次：" + fmt.format(new Date(next)) : ""));
+        when.setText(scheduleText(t) + (next > 0
+                ? com.linyuan.app.core.TaskCardText.nextSuffix(fmt.format(new Date(next))) : ""));
         when.setTextColor(host.col(R.color.accent));
         when.setTextSize(11);
         when.setPadding(0, host.dp(4), 0, 0);

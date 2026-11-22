@@ -57,4 +57,9 @@ public class TaskCardTextTest {
         assertEquals("\n每天 09:00\n\n删除后不会再执行，无法恢复。",
                 TaskCardText.deleteBody("", "每天 09:00"));
     }
+
+    @Test
+    public void nextSuffixKeepsFullWidthSpacing() {
+        assertEquals("　·　下次：2026-11-24 09:00", TaskCardText.nextSuffix("2026-11-24 09:00"));
+    }
 }

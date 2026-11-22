@@ -59,4 +59,12 @@ public class TaskFormTextTest {
         assertEquals("名称（随便起，方便你自己认）", TaskFormText.ruleNameLabel());
         assertEquals("如：晚上回消息", TaskFormText.ruleNameHint());
     }
+
+    @Test
+    public void typeRowsAndSwitchLabelsAreExact() {
+        assertEquals("📱 微信自动回复", TaskFormText.typeAutoReply());
+        assertEquals("⏰ 定时任务", TaskFormText.typeScheduledTask());
+        assertEquals("只在该结果值得提醒时才通知", TaskFormText.importantOnlySwitch());
+        assertEquals("执行后发通知", TaskFormText.notifySwitch());
+    }
 }

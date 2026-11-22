@@ -45,7 +45,7 @@ public class TaskFormTextStructureTest {
     @Test
     public void panelDelegatesEveryFormText() {
         String src = read(PANEL);
-        assertEquals(27, count(src, "TaskFormText."));
+        assertEquals(31, count(src, "TaskFormText."));
         String[] gone = {
             "\"至少选一天\"",
             "\"微信自动回复\"",
@@ -64,6 +64,10 @@ public class TaskFormTextStructureTest {
             "写给 AI 的指令",
             "\"名称（随便起，方便你自己认）\"",
             "\"如：晚上回消息\"",
+            "\"📱 微信自动回复\"",
+            "\"⏰ 定时任务\"",
+            "\"只在该结果值得提醒时才通知\"",
+            "\"执行后发通知\"",
         };
         for (String text : gone) {
             assertFalse("TaskPanel must delegate: " + text, src.contains(text));
@@ -80,6 +84,7 @@ public class TaskFormTextStructureTest {
             "taskEmpty", "promptRequired", "created", "followGlobal", "modelButton",
             "thinkButton", "taskTitleLabel", "taskTitleHint", "taskPromptLabel",
             "taskPromptHint", "ruleNameLabel", "ruleNameHint",
+            "typeAutoReply", "typeScheduledTask", "importantOnlySwitch", "notifySwitch",
         };
         for (String name : methods) {
             assertTrue("missing method: " + name,

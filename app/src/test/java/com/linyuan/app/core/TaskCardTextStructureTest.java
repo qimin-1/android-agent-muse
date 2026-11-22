@@ -45,7 +45,7 @@ public class TaskCardTextStructureTest {
     @Test
     public void panelDelegatesEveryTaskCardText() {
         String src = read(PANEL);
-        assertEquals(6, count(src, "TaskCardText."));
+        assertEquals(7, count(src, "TaskCardText."));
         String[] gone = {
             "\"⏰ \"",
             "\"定时任务\"",
@@ -58,6 +58,7 @@ public class TaskCardTextStructureTest {
             "\"关\", \"低\", \"中\", \"高\", \"最高\"",
             "\"删除这个定时任务？\"",
             "删除后不会再执行",
+            "\"　·　下次：\"",
         };
         for (String text : gone) {
             assertFalse("TaskPanel must delegate: " + text, src.contains(text));
@@ -71,7 +72,7 @@ public class TaskCardTextStructureTest {
         assertFalse(src.contains("MainActivity"));
         String[] methods = {
             "titleFallback", "title", "promptLine", "statusLine", "modelLine",
-            "thinkLevelName", "deleteTitle", "deleteBody",
+            "thinkLevelName", "deleteTitle", "deleteBody", "nextSuffix",
         };
         for (String name : methods) {
             assertTrue("missing method: " + name,
