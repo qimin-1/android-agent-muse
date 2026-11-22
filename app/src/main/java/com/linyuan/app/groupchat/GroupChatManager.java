@@ -2712,7 +2712,7 @@ public class GroupChatManager {
          com.linyuan.app.groupchat.ChatNotifier.notifyGroupFailure(
                  this.activity.getApplicationContext(), roomId,
                  GmShellText.roomTitle(roomForMsg == null ? null : roomForMsg.title),
-                 failRole, failWhy + "\n" + cardTip);
+                 failRole, GmNotifyText.failureBody(failWhy, cardTip));
       } catch (Exception ne) {
          android.util.Log.w("VC_GM", "失败通知发送异常: " + ne.getMessage());
       }
@@ -2861,8 +2861,8 @@ public class GroupChatManager {
          com.linyuan.app.groupchat.ChatNotifier.notifyGroupFailure(
                  this.activity.getApplicationContext(), roomId,
                  GmShellText.roomTitle(roomForFb == null ? null : roomForFb.title),
-                 mem.name + (fbCount > 1 ? " 等 " + fbCount + " 条反馈" : " 反馈"),
-                 fbFirst + "\n（在群聊列表点「💬 反馈」查看）");
+                 GmNotifyText.feedbackRole(mem.name, fbCount),
+                 GmNotifyText.feedbackBody(fbFirst));
       } catch (Exception ne) {
          android.util.Log.w("VC_GM", "反馈通知发送异常: " + ne.getMessage());
       }
