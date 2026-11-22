@@ -1,5 +1,6 @@
 package com.linyuan.app;
 
+import com.linyuan.app.core.CommonLabels;
 import com.linyuan.app.tools.AssistantToolHandler;
 import com.linyuan.app.tools.SubAgentToolCatalog;
 import com.linyuan.app.ui.SubAgentLog;
@@ -546,7 +547,7 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
                                            final Runnable onSaved, final Dialog dlg) {
         act.showStyledConfirm("删除对话",
                 "「对话 " + s.count + " 条」和它的全部消息都会被删掉，不可恢复。",
-                "删除", true, () -> {
+                CommonLabels.delete(), true, () -> {
                     try {
                         db.deleteAssistantConversation(s.conversationId);
                         act.toast("已删除");
@@ -1483,7 +1484,7 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
 
     /** 底部「关闭」按钮（右对齐）。 */
     private void addAsstHubCloseRow(Dialog d, LinearLayout root) {
-        TextView close = mkSheetBtn("关闭");
+        TextView close = mkSheetBtn(CommonLabels.close());
         close.setOnClickListener(v -> d.dismiss());
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);

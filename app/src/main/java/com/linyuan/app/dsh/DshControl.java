@@ -15,6 +15,7 @@ import android.widget.TextView;
 
 import com.linyuan.app.DshCompanionService;
 import com.linyuan.app.R;
+import com.linyuan.app.core.CommonLabels;
 import com.linyuan.app.core.StyledDialog;
 import com.linyuan.app.data.AppDatabase;
 import com.linyuan.app.ui.DshPickers;
@@ -119,7 +120,7 @@ public final class DshControl {
         Button reconnect = StyledDialog.ghostBtn(host.activity(), "重新连接");
         Button repair = StyledDialog.ghostBtn(host.activity(), "重新配对");
         Button unpair = StyledDialog.dangerBtn(host.activity(), "断开并忘记电脑");
-        Button close = StyledDialog.ghostBtn(host.activity(), "关闭");
+        Button close = StyledDialog.ghostBtn(host.activity(), CommonLabels.close());
         card.addView(StyledDialog.buttonRows(host.activity(), remote, reconnect, repair, unpair, close));
         android.app.Dialog dlg = StyledDialog.show(host.activity(), card, 0.9f);
         bindDshStatusButtons(dlg, c, remote, reconnect, repair, unpair, close);
@@ -199,7 +200,7 @@ public final class DshControl {
         Button presetBtn = StyledDialog.ghostBtn(host.activity(), "专家角色");
         Button inventoryBtn = StyledDialog.ghostBtn(host.activity(), "插件 / 设置");
         Button refreshBtn = StyledDialog.ghostBtn(host.activity(), "刷新");
-        Button close = StyledDialog.ghostBtn(host.activity(), "关闭");
+        Button close = StyledDialog.ghostBtn(host.activity(), CommonLabels.close());
         card.addView(StyledDialog.buttonRows(host.activity(), modelBtn, presetBtn, inventoryBtn, refreshBtn, close));
 
         final android.app.Dialog dlg = StyledDialog.show(host.activity(), card, 0.92f);
@@ -296,7 +297,7 @@ public final class DshControl {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         slp.topMargin = host.dp(4);
         card.addView(scroll, slp);
-        Button close = StyledDialog.ghostBtn(host.activity(), "关闭");
+        Button close = StyledDialog.ghostBtn(host.activity(), CommonLabels.close());
         card.addView(StyledDialog.buttonRows(host.activity(), close));
         android.app.Dialog dlg = StyledDialog.show(host.activity(), card, 0.92f);
         close.setOnClickListener(v -> dlg.dismiss());
@@ -458,7 +459,7 @@ public final class DshControl {
             scroll.addView(result);
             card.addView(scroll);
         }
-        Button close = StyledDialog.primaryBtn(host.activity(), "关闭");
+        Button close = StyledDialog.primaryBtn(host.activity(), CommonLabels.close());
         card.addView(StyledDialog.buttonRows(host.activity(), close));
         android.app.Dialog dlg = StyledDialog.show(host.activity(), card, 0.92f);
         close.setOnClickListener(v -> dlg.dismiss());

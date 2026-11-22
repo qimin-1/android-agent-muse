@@ -196,7 +196,7 @@ public class AssistantPanelHubDialogStructureTest {
     @Test
     public void closeRowIsRightAligned() {
         String b = bodyText("addAsstHubCloseRow");
-        assertTrue(b.contains("mkSheetBtn(\"关闭\")"));
+        assertTrue(b.contains("mkSheetBtn(CommonLabels.close())"));
         assertTrue(b.contains("d.dismiss()"));
         assertTrue(b.contains("clp.gravity = Gravity.END;"));
     }

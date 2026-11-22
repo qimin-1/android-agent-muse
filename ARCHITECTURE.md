@@ -718,6 +718,10 @@ MainActivity（应用壳，9,327 行；工具执行已拆到 tools/，提示词�
 
 `GmShellText` 的 `cancelLabel`/`deleteLabel`/`closeLabel`/`doneLabel` 全部改为委托 `core/CommonLabels`，新增 `saveLabel`/`editLabel`（同样委托）；8 个群聊面板的 12 处残余字面量改为委托：`primaryButton("保存")` 3 处、`primaryButton("编辑")` 3 处、`setText("取消")` 2 处、`setText("删除")` 1 处、`smallCardButton("删除")` 1 处、`confirmDanger(..., "删除", ...)` 1 处、模板确认 `"删除", true` 1 处；`GmShellTextTest` +1 例、`GmMemberPanelActionsStructureTest` 断言同步；公开树 519 类不变、3,410 → 3,411 用例，0 失败；Checkstyle 保持 5,072（0 新增）。
 
+### 4.143 第 491 轮：跨包常用标签收口（`StyledDialog`/`DshControl`/`PerceptionView`/`AssistantPanel`/`DshPairActivity`）
+
+5 个跨包文件的 13 处按钮字面量改为 `CommonLabels` 委托：`core/StyledDialog` 的「取消」1 处，`dsh/DshControl` 的「关闭」4 处（ghostBtn 3 + primaryBtn 1），`perception/PerceptionView` 的「关闭」3 处、「取消」1 处、「保存」1 处，`AssistantPanel` 的确认「删除」与「关闭」各 1 处，`DshPairActivity` 的 AlertDialog「取消」1 处；缺 import 的按字典序补（同包的 `StyledDialog` 不补，避免 RedundantImport）；4 处结构测试断言同步，其中两处经 `DshSourceView.denorm`（`host.activity()`→`this`）后匹配；公开树 519 类 / 3,411 用例不变，0 失败；Checkstyle 保持 5,072（0 新增）。
+
 ## 5. 不能碰的边界（重构时强制执行）
 
 1. **applicationId / namespace / 数据库 schema / 权限声明 / 现有组件的完整类名**，不改。

@@ -1,5 +1,6 @@
 package com.linyuan.app;
 
+import com.linyuan.app.core.CommonLabels;
 import com.linyuan.app.dsh.DshClient;
 import com.linyuan.app.dsh.DshPairing;
 import com.linyuan.app.dsh.DshStore;
@@ -578,7 +579,7 @@ public class DshPairActivity extends Activity {
                     }
                     startClaim(p);
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton(CommonLabels.cancel(), null)
                 .show();
     }
 

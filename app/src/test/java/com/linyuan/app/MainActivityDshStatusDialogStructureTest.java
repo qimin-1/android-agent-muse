@@ -1,5 +1,6 @@
 package com.linyuan.app;
 
+import com.linyuan.app.core.CommonLabels;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -41,7 +42,7 @@ public class MainActivityDshStatusDialogStructureTest {
             "Button reconnect = StyledDialog.ghostBtn(this, \"重新连接\");",
             "Button repair = StyledDialog.ghostBtn(this, \"重新配对\");",
             "Button unpair = StyledDialog.dangerBtn(this, \"断开并忘记电脑\");",
-            "Button close = StyledDialog.ghostBtn(this, \"关闭\");",
+            "Button close = StyledDialog.ghostBtn(this, CommonLabels.close());",
             "card.addView(StyledDialog.buttonRows(this, remote, reconnect, repair, unpair, close));",
             "android.app.Dialog dlg = StyledDialog.show(this, card, 0.9f);",
             "bindDshStatusButtons(dlg, c, remote, reconnect, repair, unpair, close);",

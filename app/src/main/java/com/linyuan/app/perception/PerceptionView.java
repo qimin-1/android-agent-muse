@@ -1,6 +1,7 @@
 package com.linyuan.app.perception;
 
 import com.linyuan.app.R;
+import com.linyuan.app.core.CommonLabels;
 import com.linyuan.app.ui.MaxHeightScrollView;
 import com.linyuan.app.ui.UiHost;
 import com.linyuan.app.data.PerceptionStore;
@@ -184,7 +185,7 @@ public class PerceptionView {
 
     private Button addCloseButton(LinearLayout btnRow) {
         btnRow.addView(new View(act), new LinearLayout.LayoutParams(0, 1, 1f));
-        Button close = smallBtn("关闭");
+        Button close = smallBtn(CommonLabels.close());
         btnRow.addView(close);
         return close;
     }
@@ -322,8 +323,8 @@ public class PerceptionView {
     }
 
     private Button addNodeEditorFooter(LinearLayout box, final Dialog dlg) {
-        Button cancel = smallBtn("取消");
-        Button save = smallBtn("保存");
+        Button cancel = smallBtn(CommonLabels.cancel());
+        Button save = smallBtn(CommonLabels.save());
         save.setTextColor(host.col(R.color.onAccent));
         save.setBackgroundResource(R.drawable.btn_primary);
         LinearLayout row = new LinearLayout(act);
@@ -487,7 +488,7 @@ public class PerceptionView {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         brlp.topMargin = host.dp(12);
         btnRow.setLayoutParams(brlp);
-        Button close = flexBtn("关闭");
+        Button close = flexBtn(CommonLabels.close());
         btnRow.addView(close, flexLp(0));
         if (!fixed) {
             Button del = flexBtn("删除");
@@ -611,7 +612,7 @@ public class PerceptionView {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         brlp.topMargin = host.dp(8);
         btnRow.setLayoutParams(brlp);
-        Button closeB = smallBtn("关闭");
+        Button closeB = smallBtn(CommonLabels.close());
         btnRow.addView(new View(act), new LinearLayout.LayoutParams(0, 1, 1f));
         btnRow.addView(closeB);
         box.addView(btnRow);

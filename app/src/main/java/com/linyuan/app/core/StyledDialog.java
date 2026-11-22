@@ -187,7 +187,7 @@ public final class StyledDialog {
         LinearLayout box = card(act);
         box.addView(title(act, titleText));
         if (message != null && !message.isEmpty()) box.addView(body(act, message));
-        Button cancel = ghostBtn(act, "取消");
+        Button cancel = ghostBtn(act, CommonLabels.cancel());
         Button ok = danger ? dangerBtn(act, confirmLabel) : primaryBtn(act, confirmLabel);
         box.addView(buttonRows(act, cancel, ok));
         final Dialog dlg = show(act, box);

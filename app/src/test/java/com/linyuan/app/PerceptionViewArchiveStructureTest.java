@@ -187,7 +187,7 @@ public class PerceptionViewArchiveStructureTest {
         String b = bodyText(SIG_ROW);
         assertTrue(b.contains("btnRow.setGravity(Gravity.CENTER_VERTICAL);"));
         assertTrue(b.contains("brlp.topMargin = host.dp(8);"));
-        assertTrue(b.contains("Button closeB = smallBtn(\"关闭\");"));
+        assertTrue(b.contains("Button closeB = smallBtn(CommonLabels.close());"));
         assertTrue(b.contains("btnRow.addView(new View(act), new LinearLayout.LayoutParams(0, 1, 1f));"));
         assertTrue(b.contains("btnRow.addView(closeB);"));
         assertTrue(b.contains("return closeB;"));

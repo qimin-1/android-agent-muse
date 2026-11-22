@@ -1,5 +1,6 @@
 package com.linyuan.app;
 
+import com.linyuan.app.core.CommonLabels;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -147,7 +148,7 @@ public class MainActivityDshInventoryStructureTest {
         assertTrue(b.contains("TextView body = StyledDialog.body(this, \"读取中…\");"));
         assertTrue(b.contains("scroll.setMaxHeightPx(dp(430));"));
         assertTrue(b.contains("slp.topMargin = dp(4);"));
-        assertTrue(b.contains("Button close = StyledDialog.ghostBtn(this, \"关闭\");"));
+        assertTrue(b.contains("Button close = StyledDialog.ghostBtn(this, CommonLabels.close());"));
         assertTrue(b.contains("android.app.Dialog dlg = StyledDialog.show(this, card, 0.92f);"));
         assertTrue(b.contains("close.setOnClickListener(v -> dlg.dismiss());"));
         assertTrue(b.contains("return body;"));
