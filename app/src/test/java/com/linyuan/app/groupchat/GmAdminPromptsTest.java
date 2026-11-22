@@ -59,4 +59,25 @@ public class GmAdminPromptsTest {
       assertTrue(s.contains("专家们的原话：\n"));
       assertFalse(s.contains("·"));
    }
+
+   @Test
+   public void repeatReviewSystemDescribesLoop() {
+      String s = GmAdminPrompts.repeatReviewSystem("BASE", "架构师", 3, "重复\n片段", 5);
+      assertTrue(s.startsWith("BASE\n\n【本次请你处理的突发事件】\n"));
+      assertTrue(s.contains("群里的「架构师」在第 3 轮的生成里检测到**退化重复**"));
+      assertTrue(s.contains("同一段内容重复了约 5 次"));
+      assertTrue(s.contains("重复片段开头是「重复 片段」"));
+      assertTrue(s.contains("propose_member_config"));
+   }
+
+   @Test
+   public void repeatReviewHandlesNullSample() {
+      String s = GmAdminPrompts.repeatReviewSystem("BASE", "成员", 1, null, 2);
+      assertTrue(s.contains("重复片段开头是「—」"));
+   }
+
+   @Test
+   public void repeatReviewUserNamesRole() {
+      assertTrue(GmAdminPrompts.repeatReviewUser("架构师").contains("专家「架构师」连续生成循环"));
+   }
 }

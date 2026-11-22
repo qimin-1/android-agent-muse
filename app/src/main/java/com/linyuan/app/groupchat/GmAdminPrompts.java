@@ -48,4 +48,23 @@ final class GmAdminPrompts {
       }
       return task.toString();
    }
+
+   static String repeatReviewSystem(String base, String who, int round, String sample, int count) {
+      StringBuilder sys = new StringBuilder(base == null ? "" : base);
+      sys.append("\n\n【本次请你处理的突发事件】\n")
+         .append("群里的「").append(who).append("」在第 ").append(round)
+         .append(" 轮的生成里检测到**退化重复**（模型复读故障）：")
+         .append("同一段内容重复了约 ").append(count).append(" 次，重复片段开头是「")
+         .append(sample == null ? "—" : sample.replace("\n", " ")).append("」。\n")
+         .append("系统已经丢弃了那次产出并自动重跑了若干次，仍然复现，所以暂停讨论交给你。\n")
+         .append("请你：① 用 read_discussion / list_experts 看一眼这位专家最近的表现和配置；")
+         .append("② 判断这更像是**模型/服务商的问题**（比如该模型不稳定）还是**任务本身太难**；")
+         .append("③ 给用户写一段简短说明：你看到什么、建议怎么处理（换模型？换服务商？等用户判断？）。")
+         .append("如果确实需要换模型或服务商，就提提案（propose_member_config），等用户点允许。\n");
+      return sys.toString();
+   }
+
+   static String repeatReviewUser(String who) {
+      return "专家「" + who + "」连续生成循环，请核验并给我处理建议。";
+   }
 }
