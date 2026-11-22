@@ -6773,14 +6773,14 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 int n = db.restoreRecentlyArchived(System.currentTimeMillis() - 30L * 24 * 3600 * 1000);
                 sp.edit().putBoolean(FLAG, true).apply();
                 if (n > 0) {
-                    android.util.Log.i("VC_MEM", "已恢复被误归档的记忆 " + n + " 条");
+                    android.util.Log.i("VC_MEM", com.linyuan.app.core.MaintenanceLogText.memoryRestored(n));
                     runOnUiThread(() -> {
                         toast(com.linyuan.app.core.SettingsFeedbackText.memoryRepaired(n));
                         loadMemoryUi();
                     });
                 }
             } catch (Exception e) {
-                android.util.Log.w("VC_MEM", "修复误归档失败: " + e.getMessage());
+                android.util.Log.w("VC_MEM", com.linyuan.app.core.MaintenanceLogText.memoryRestoreFailed(e.getMessage()));
             }
         });
     }
@@ -6795,11 +6795,11 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 sp.edit().putInt("searchPerMinute", 30).apply();
                 settings.searchPerMinute = 30;
                 AiWebSearch.searchPerMinute = 30;
-                android.util.Log.i("VC_SEARCH", "搜索每分钟上限由旧默认 6 抬到 30");
+                android.util.Log.i("VC_SEARCH", com.linyuan.app.core.MaintenanceLogText.searchLimitRaised());
             }
             sp.edit().putBoolean(FLAG, true).apply();
         } catch (Exception e) {
-            android.util.Log.w("VC_SEARCH", "抬升搜索每分钟上限失败: " + e.getMessage());
+            android.util.Log.w("VC_SEARCH", com.linyuan.app.core.MaintenanceLogText.searchLimitRaiseFailed(e.getMessage()));
         }
     }
 
@@ -6811,9 +6811,9 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             try {
                 int n = db.enableSearchForAllMembers();
                 sp.edit().putBoolean(FLAG, true).apply();
-                if (n > 0) android.util.Log.i("VC_GM", "已为 " + n + " 个群聊角色打开联网");
+                if (n > 0) android.util.Log.i("VC_GM", com.linyuan.app.core.MaintenanceLogText.groupWebEnabled(n));
             } catch (Exception e) {
-                android.util.Log.w("VC_GM", "打开群聊联网失败: " + e.getMessage());
+                android.util.Log.w("VC_GM", com.linyuan.app.core.MaintenanceLogText.groupWebEnableFailed(e.getMessage()));
             }
         });
     }
@@ -6826,9 +6826,9 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             try {
                 int n = db.cleanupOrphanGmData();
                 sp.edit().putBoolean(FLAG, true).apply();
-                if (n > 0) android.util.Log.i("VC_DB", "清理已删群聊的孤儿数据：" + n + " 行");
+                if (n > 0) android.util.Log.i("VC_DB", com.linyuan.app.core.MaintenanceLogText.orphanRowsCleaned(n));
             } catch (Exception e) {
-                android.util.Log.w("VC_DB", "清理孤儿数据失败: " + e.getMessage());
+                android.util.Log.w("VC_DB", com.linyuan.app.core.MaintenanceLogText.orphanCleanFailed(e.getMessage()));
             }
         });
     }
@@ -6860,9 +6860,9 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 }
                 for (AppDatabase.MemoryItem it : cands) db.setMemoryArchived(it.id, true);
                 sp.edit().putLong("lastSleepConsolidate", System.currentTimeMillis()).apply();
-                android.util.Log.i("VC_MEM", "睡眠整理：归档 " + cands.size() + " 条");
+                android.util.Log.i("VC_MEM", com.linyuan.app.core.MaintenanceLogText.sleepArchiveDone(cands.size()));
             } catch (Exception e) {
-                android.util.Log.w("VC_MEM", "睡眠整理失败: " + e.getMessage());
+                android.util.Log.w("VC_MEM", com.linyuan.app.core.MaintenanceLogText.sleepArchiveFailed(e.getMessage()));
             }
         });
     }
