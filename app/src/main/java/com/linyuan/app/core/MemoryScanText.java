@@ -35,4 +35,10 @@ public final class MemoryScanText {
         return "上次整理失败（" + when + "）：" + err
                 + "\n—— 修好上面的「记忆整理模型」后，点上面的按钮重新扫描。";
     }
+
+    public static String storeBanner(int added, int updated) {
+        return updated > 0
+                ? "已记住 " + added + " 条、更新 " + updated + " 条"
+                : "已记住 " + added + " 条";
+    }
 }

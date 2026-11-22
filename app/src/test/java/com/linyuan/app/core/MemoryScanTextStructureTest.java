@@ -37,6 +37,10 @@ public class MemoryScanTextStructureTest {
         assertFalse(src.contains("err.isEmpty() ? \"扫描完成（全部已整理）\""));
         assertFalse(src.contains("err.isEmpty() ? \"历史对话扫描完成\""));
         assertFalse(src.contains("\"上次整理失败（\" + when"));
+        assertTrue(src.contains(
+                "com.linyuan.app.core.MemoryScanText.storeBanner(added, updated)"));
+        assertFalse(src.contains("\"已记住 \" + added + \" 条、更新 \""));
+        assertFalse(src.contains("? \"已记住 \" + added + \" 条、更新 \""));
     }
 
     @Test
@@ -49,6 +53,7 @@ public class MemoryScanTextStructureTest {
         assertTrue(src.contains("public static String doneStatus(boolean hasError)"));
         assertTrue(src.contains("public static String doneToast(boolean hasError)"));
         assertTrue(src.contains("public static String lastError(String when, String err)"));
+        assertTrue(src.contains("public static String storeBanner(int added, int updated)"));
         assertTrue(src.contains("上次整理失败（"));
         assertTrue(src.contains("历史对话扫描完成"));
         assertFalse(src.contains("import android."));

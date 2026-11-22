@@ -9033,9 +9033,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     /** 记忆整理器的回调只注册一次；它跑在后台线程，回来时主线程弹公告。 */
     private void bindMemoryStoreBanner() {
         MemoryConsolidator.setStoreListener((added, updated) -> showTopBanner(
-                updated > 0
-                        ? "已记住 " + added + " 条、更新 " + updated + " 条"
-                        : "已记住 " + added + " 条"));
+                com.linyuan.app.core.MemoryScanText.storeBanner(added, updated)));
     }
 
     /**

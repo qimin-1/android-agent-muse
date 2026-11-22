@@ -61,4 +61,19 @@ public class MemoryScanTextTest {
                         + "\n—— 修好上面的「记忆整理模型」后，点上面的按钮重新扫描。",
                 MemoryScanText.lastError("", ""));
     }
+
+    @Test
+    public void storeBannerWithUpdates() {
+        assertEquals("已记住 3 条、更新 2 条", MemoryScanText.storeBanner(3, 2));
+    }
+
+    @Test
+    public void storeBannerOnlyAdded() {
+        assertEquals("已记住 3 条", MemoryScanText.storeBanner(3, 0));
+    }
+
+    @Test
+    public void storeBannerNegativeUpdatesCountsAsZero() {
+        assertEquals("已记住 3 条", MemoryScanText.storeBanner(3, -1));
+    }
 }
