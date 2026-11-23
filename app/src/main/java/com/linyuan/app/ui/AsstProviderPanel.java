@@ -73,13 +73,13 @@ public class AsstProviderPanel {
         LinearLayout head = new LinearLayout(act);
         head.setGravity(Gravity.CENTER_VERTICAL);
         TextView title = new TextView(act);
-        title.setText("🏢 子智能体服务商");
+        title.setText(AsstProviderText.title());
         title.setTextColor(host.col(R.color.text));
         title.setTextSize(15);
         title.setTypeface(null, Typeface.BOLD);
         head.addView(title);
         head.addView(new View(act), new LinearLayout.LayoutParams(0, 1, 1f));
-        TextView add = mkSheetBtn("＋ 新建");
+        TextView add = mkSheetBtn(AsstProviderText.add());
         add.setTextColor(host.col(R.color.accent));
         head.addView(add);
         root.addView(head);
@@ -118,7 +118,7 @@ public class AsstProviderPanel {
         List<AsstProviderStore.Prov> provs = AsstProviderStore.list(act);
         if (provs.isEmpty()) {
             TextView empty = new TextView(act);
-            empty.setText("还没有。这里加的服务商只给子智能体用 —— 主助手自己用设置页的全局服务商，它建子智能体时从这里挑。");
+            empty.setText(AsstProviderText.empty());
             empty.setTextColor(host.col(R.color.muted));
             empty.setTextSize(11.5f);
             empty.setLineSpacing(host.dp(2), 1f);
@@ -173,7 +173,7 @@ public class AsstProviderPanel {
         body.addView(nm);
         TextView meta = new TextView(act);
         int mc = p.modelList().size();
-        meta.setText(shortUrl(p.baseUrl) + "　·　" + mc + " 个模型");
+        meta.setText(AsstProviderText.meta(shortUrl(p.baseUrl), mc));
         meta.setTextColor(host.col(R.color.muted));
         meta.setTextSize(11);
         meta.setPadding(0, host.dp(2), 0, 0);
@@ -198,11 +198,11 @@ public class AsstProviderPanel {
     private void addProviderDeleteButton(LinearLayout card, final AsstProviderStore.Prov p,
                                          final Runnable rebuildOne, final Runnable onChanged) {
         Button del = mkRowBtn(CommonLabels.delete(), host.col(R.color.danger));
-        del.setOnClickListener(v -> host.showStyledConfirm("删除服务商",
-                "「" + p.name + "」会从助手这里移除，不可恢复。",
+        del.setOnClickListener(v -> host.showStyledConfirm(AsstProviderText.deleteTitle(),
+                AsstProviderText.deleteMessage(p.name),
                 CommonLabels.delete(), true, () -> {
                     AsstProviderStore.delete(act, p.id);
-                    host.toast("已删除");
+                    host.toast(AsstProviderText.deleted());
                     rebuildOne.run();
                     if (onChanged != null) onChanged.run();
                 }));
@@ -234,7 +234,7 @@ public class AsstProviderPanel {
         final EditText urlEd = fields.urlEd;
         final EditText keyEd = fields.keyEd;
 
-        root.addView(mkFieldLabel("模型"));
+        root.addView(mkFieldLabel(AsstProviderText.modelLabel()));
         final List<String> modelSel = new ArrayList<>(AsstProviderStore.parseModels(cur.models));
         final List<String> modelPool = new ArrayList<>(modelSel);
         final EditText modelSearch = addModelSearchBox(root);
@@ -278,7 +278,7 @@ public class AsstProviderPanel {
 
     private void addEditorTitle(LinearLayout root, AsstProviderStore.Prov existing, AsstProviderStore.Prov cur) {
         TextView t = new TextView(act);
-        t.setText(existing == null ? "新建子智能体服务商" : ("编辑：" + cur.name));
+        t.setText(existing == null ? AsstProviderText.newTitle() : AsstProviderText.editTitle(cur.name));
         t.setTextColor(host.col(R.color.text));
         t.setTextSize(15);
         t.setTypeface(null, Typeface.BOLD);
@@ -286,15 +286,15 @@ public class AsstProviderPanel {
     }
 
     private EditorFields addEditorFields(LinearLayout root, AsstProviderStore.Prov cur) {
-        root.addView(mkFieldLabel("名字"));
-        final EditText nameEd = mkEditor(cur.name, "比如：本地中转", 1, false);
+        root.addView(mkFieldLabel(AsstProviderText.nameLabel()));
+        final EditText nameEd = mkEditor(cur.name, AsstProviderText.nameHint(), 1, false);
         root.addView(nameEd);
 
-        root.addView(mkFieldLabel("接口地址"));
+        root.addView(mkFieldLabel(AsstProviderText.urlLabel()));
         final EditText urlEd = mkEditor(cur.baseUrl, "https://…/v1", 1, false);
         root.addView(urlEd);
 
-        root.addView(mkFieldLabel("密钥"));
+        root.addView(mkFieldLabel(AsstProviderText.keyLabel()));
         final EditText keyEd = mkEditor(cur.apiKey, "sk-…", 1, false);
         keyEd.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         root.addView(keyEd);
@@ -302,7 +302,7 @@ public class AsstProviderPanel {
     }
 
     private EditText addModelSearchBox(LinearLayout root) {
-        final EditText modelSearch = mkEditor("", "🔍 搜索模型名", 1, false);
+        final EditText modelSearch = mkEditor("", AsstProviderText.searchHint(), 1, false);
         LinearLayout.LayoutParams mslp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         mslp.setMargins(0, host.dp(3), 0, 0);
@@ -322,10 +322,10 @@ public class AsstProviderPanel {
         modelCount.setTextSize(11);
         mOpRow.addView(modelCount, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView mClear = mkSheetBtn("清空");
+        TextView mClear = mkSheetBtn(AsstProviderText.clear());
         mClear.setBackgroundResource(R.drawable.btn_ghost);
         mOpRow.addView(mClear);
-        TextView mAll = mkSheetBtn("全选");
+        TextView mAll = mkSheetBtn(AsstProviderText.selectAll());
         mAll.setTextColor(host.col(R.color.onAccent));
         mAll.setBackgroundResource(R.drawable.btn_primary);
         mAll.setPadding(host.dp(14), host.dp(6), host.dp(14), host.dp(6));
@@ -387,7 +387,7 @@ public class AsstProviderPanel {
                 } else {
                     modelSel.remove(m);
                 }
-                modelCount.setText("已选 " + modelSel.size() + " / 共 " + modelPool.size() + " 个");
+                modelCount.setText(AsstProviderText.selected(modelSel.size(), modelPool.size()));
             });
             mrow.setOnClickListener(v -> mcb.setChecked(!mcb.isChecked()));
             mrow.addView(mcb);
@@ -396,14 +396,14 @@ public class AsstProviderPanel {
         if (shown == 0) {
             TextView none = new TextView(act);
             none.setText(modelPool.isEmpty()
-                    ? "还没有模型 —— 点下面「⬇ 一键获取模型」，或在下面手动加一个"
-                    : "没有匹配的模型");
+                    ? AsstProviderText.noModels()
+                    : AsstProviderText.noMatch());
             none.setTextColor(host.col(R.color.faint));
             none.setTextSize(11.5f);
             none.setPadding(host.dp(2), host.dp(8), host.dp(2), host.dp(8));
             modelListBox.addView(none);
         }
-        modelCount.setText("已选 " + modelSel.size() + " / 共 " + modelPool.size() + " 个");
+        modelCount.setText(AsstProviderText.selected(modelSel.size(), modelPool.size()));
     }
 
     private void addModelSearchWatcher(EditText modelSearch, String[] modelFilter, Runnable[] renderModels) {
@@ -441,10 +441,10 @@ public class AsstProviderPanel {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         marlp.setMargins(0, host.dp(6), 0, 0);
         mAddRow.setLayoutParams(marlp);
-        final EditText mOne = mkEditor("", "手动加一个模型名", 1, false);
+        final EditText mOne = mkEditor("", AsstProviderText.manualHint(), 1, false);
         mAddRow.addView(mOne, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView mAdd = mkSheetBtn("＋ 添加");
+        TextView mAdd = mkSheetBtn(AsstProviderText.addModel());
         mAdd.setTextColor(host.col(R.color.accent));
         mAdd.setBackgroundResource(R.drawable.btn_secondary);
         mAdd.setPadding(host.dp(12), host.dp(6), host.dp(12), host.dp(6));
@@ -453,8 +453,8 @@ public class AsstProviderPanel {
         maalp.setMarginStart(host.dp(6));
         mAdd.setOnClickListener(v -> {
             String nm = mOne.getText() == null ? "" : mOne.getText().toString().trim();
-            if (nm.isEmpty()) { host.toast("先填模型名"); return; }
-            if (modelPool.contains(nm)) { host.toast("列表里已经有了"); return; }
+            if (nm.isEmpty()) { host.toast(AsstProviderText.modelNameFirst()); return; }
+            if (modelPool.contains(nm)) { host.toast(AsstProviderText.modelListed()); return; }
             modelPool.add(nm);
             if (!modelSel.contains(nm)) modelSel.add(nm);
             mOne.setText("");
@@ -488,15 +488,15 @@ public class AsstProviderPanel {
     /** 「一键获取模型」：后台拉取模型列表，去重并入池后刷新勾选。 */
     private TextView buildFetchModelsButton(EditText urlEd, EditText keyEd, final List<String> modelPool,
                                             final Runnable[] renderModels) {
-        TextView fetch = mkSheetBtn("⬇ 一键获取模型");
+        TextView fetch = mkSheetBtn(AsstProviderText.fetchModels());
         fetch.setTextColor(host.col(R.color.accent));
         fetch.setBackgroundResource(R.drawable.btn_secondary);
         fetch.setPadding(host.dp(12), host.dp(6), host.dp(12), host.dp(6));
         fetch.setOnClickListener(v -> {
             String bu = urlEd.getText() == null ? "" : urlEd.getText().toString().trim();
             String ak = keyEd.getText() == null ? "" : keyEd.getText().toString().trim();
-            if (bu.isEmpty()) { host.toast("请先填接口地址"); return; }
-            host.toast("正在获取模型列表…");
+            if (bu.isEmpty()) { host.toast(AsstProviderText.urlFirst()); return; }
+            host.toast(AsstProviderText.fetching());
             new Thread(() -> {
                 try {
                     final List<String> fetched = AiClient.fetchModelList(bu, ak);
@@ -506,12 +506,11 @@ public class AsstProviderPanel {
                             if (!modelPool.contains(m)) { modelPool.add(m); added++; }
                         }
                         renderModels[0].run();
-                        host.toast("拿到 " + fetched.size() + " 个模型"
-                                + (added > 0 ? "，新来 " + added + " 个，勾上要用的" : ""));
+                        host.toast(AsstProviderText.fetched(fetched.size(), added));
                     });
                 } catch (final Exception e) {
                     final String msg = e.getMessage() == null ? e.toString() : e.getMessage();
-                    act.runOnUiThread(() -> host.toast("获取失败：" + msg));
+                    act.runOnUiThread(() -> host.toast(AsstProviderText.fetchFailed(msg)));
                 }
             }).start();
         });
@@ -521,7 +520,7 @@ public class AsstProviderPanel {
     /** 「测试全部模型」：逐个试，完成后把按钮改成「N 通 / M 不通」并提示。 */
     private TextView buildTestAllModelsButton(EditText urlEd, EditText keyEd,
                                               final List<String> modelSel) {
-        TextView testAll = mkSheetBtn("🧪 测试全部模型");
+        TextView testAll = mkSheetBtn(AsstProviderText.testAll());
         testAll.setTextColor(host.col(R.color.accent));
         testAll.setBackgroundResource(R.drawable.btn_secondary);
         testAll.setPadding(host.dp(12), host.dp(6), host.dp(12), host.dp(6));
@@ -529,9 +528,9 @@ public class AsstProviderPanel {
             String bu = urlEd.getText() == null ? "" : urlEd.getText().toString().trim();
             String ak = keyEd.getText() == null ? "" : keyEd.getText().toString().trim();
             final List<String> list = new ArrayList<>(modelSel);
-            if (list.isEmpty()) { host.toast("还没有模型可测"); return; }
-            if (bu.isEmpty()) { host.toast("请先填接口地址"); return; }
-            host.toast("开始测试 " + list.size() + " 个模型…");
+            if (list.isEmpty()) { host.toast(AsstProviderText.nothingToTest()); return; }
+            if (bu.isEmpty()) { host.toast(AsstProviderText.urlFirst()); return; }
+            host.toast(AsstProviderText.testing(list.size()));
             final TextView btn = testAll;
             new Thread(() -> {
                 int ok = 0, fail = 0;
@@ -541,8 +540,8 @@ public class AsstProviderPanel {
                 }
                 final int fOk = ok, fFail = fail;
                 act.runOnUiThread(() -> {
-                    btn.setText("🧪 " + fOk + " 通 / " + fFail + " 不通");
-                    host.toast("测试完成：" + fOk + " 个可用，" + fFail + " 个不可用");
+                    btn.setText(AsstProviderText.testResultLabel(fOk, fFail));
+                    host.toast(AsstProviderText.testFinished(fOk, fFail));
                 });
             }).start();
         });
@@ -585,11 +584,11 @@ public class AsstProviderPanel {
         save.setOnClickListener(v -> {
             String nm = nameEd.getText() == null ? "" : nameEd.getText().toString().trim();
             String url = urlEd.getText() == null ? "" : urlEd.getText().toString().trim();
-            if (nm.isEmpty()) { host.toast("先给它起个名字"); return; }
-            if (url.isEmpty()) { host.toast("接口地址不能空"); return; }
+            if (nm.isEmpty()) { host.toast(AsstProviderText.nameFirst()); return; }
+            if (url.isEmpty()) { host.toast(AsstProviderText.urlRequired()); return; }
             AsstProviderStore.Prov other = AsstProviderStore.byName(act, nm);
             if (other != null && !other.id.equals(cur.id)) {
-                host.toast("已经有一个叫「" + nm + "」的了");
+                host.toast(AsstProviderText.duplicateName(nm));
                 return;
             }
             cur.name = nm;
@@ -597,7 +596,7 @@ public class AsstProviderPanel {
             cur.apiKey = keyEd.getText() == null ? "" : keyEd.getText().toString().trim();
             cur.models = AsstProviderStore.joinModels(modelSel);
             AsstProviderStore.save(act, cur);
-            host.toast("已保存：" + cur.name);
+            host.toast(AsstProviderText.saved(cur.name));
             d.dismiss();
             if (onSaved != null) onSaved.run();
             if (onChanged != null) onChanged.run();

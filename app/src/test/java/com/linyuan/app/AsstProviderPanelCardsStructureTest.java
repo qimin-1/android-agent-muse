@@ -163,7 +163,7 @@ public class AsstProviderPanelCardsStructureTest {
         String b = bodyText(SIG_BODY);
         assertTrue(b.contains("nm.setText(\"🏢 \" + p.name);"));
         assertTrue(b.contains("nm.setTextSize(13);"));
-        assertTrue(b.contains("meta.setText(shortUrl(p.baseUrl) + \"　·　\" + mc + \" 个模型\");"));
+        assertTrue(b.contains("meta.setText(AsstProviderText.meta(shortUrl(p.baseUrl), mc));"));
         assertTrue(b.contains("meta.setTextSize(11);"));
         assertTrue(b.contains("meta.setMaxLines(1);"));
         assertTrue(b.contains("return body;"));
@@ -177,8 +177,8 @@ public class AsstProviderPanelCardsStructureTest {
         assertTrue(edit.contains("elp.setMarginStart(host.dp(4));"));
         String del = bodyText(SIG_DEL);
         assertTrue(del.contains("Button del = mkRowBtn(CommonLabels.delete(), host.col(R.color.danger));"));
-        assertTrue(del.contains("host.showStyledConfirm(\"删除服务商\","));
-        assertTrue(del.contains("\"「\" + p.name + \"」会从助手这里移除，不可恢复。\""));
+        assertTrue(del.contains("host.showStyledConfirm(AsstProviderText.deleteTitle(),"));
+        assertTrue(del.contains("AsstProviderText.deleteMessage(p.name),"));
         assertTrue(del.contains("AsstProviderStore.delete(act, p.id);"));
         assertTrue(del.contains("rebuildOne.run();"));
         assertTrue(del.contains("dlp.setMarginStart(host.dp(2));"));
@@ -205,25 +205,25 @@ public class AsstProviderPanelCardsStructureTest {
     @Test
     public void fetchButtonKeepsDedupeAndToast() {
         String b = bodyText(SIG_FETCH);
-        assertTrue(b.contains("TextView fetch = mkSheetBtn(\"⬇ 一键获取模型\");"));
-        assertTrue(b.contains("if (bu.isEmpty()) { host.toast(\"请先填接口地址\"); return; }"));
-        assertTrue(b.contains("host.toast(\"正在获取模型列表…\");"));
+        assertTrue(b.contains("TextView fetch = mkSheetBtn(AsstProviderText.fetchModels());"));
+        assertTrue(b.contains("if (bu.isEmpty()) { host.toast(AsstProviderText.urlFirst()); return; }"));
+        assertTrue(b.contains("host.toast(AsstProviderText.fetching());"));
         assertTrue(b.contains("final List<String> fetched = AiClient.fetchModelList(bu, ak);"));
         assertTrue(b.contains("if (!modelPool.contains(m)) { modelPool.add(m); added++; }"));
         assertTrue(b.contains("renderModels[0].run();"));
-        assertTrue(b.contains("+ (added > 0 ? \"，新来 \" + added + \" 个，勾上要用的\" : \"\"));"));
-        assertTrue(b.contains("act.runOnUiThread(() -> host.toast(\"获取失败：\" + msg));"));
+        assertTrue(b.contains("host.toast(AsstProviderText.fetched(fetched.size(), added));"));
+        assertTrue(b.contains("act.runOnUiThread(() -> host.toast(AsstProviderText.fetchFailed(msg)));"));
         assertTrue(b.contains("return fetch;"));
     }
 
     @Test
     public void testAllButtonKeepsCounts() {
         String b = bodyText(SIG_TEST);
-        assertTrue(b.contains("TextView testAll = mkSheetBtn(\"🧪 测试全部模型\");"));
-        assertTrue(b.contains("if (list.isEmpty()) { host.toast(\"还没有模型可测\"); return; }"));
+        assertTrue(b.contains("TextView testAll = mkSheetBtn(AsstProviderText.testAll());"));
+        assertTrue(b.contains("if (list.isEmpty()) { host.toast(AsstProviderText.nothingToTest()); return; }"));
         assertTrue(b.contains("if (r != null && r.startsWith(\"✅\")) ok++; else fail++;"));
-        assertTrue(b.contains("btn.setText(\"🧪 \" + fOk + \" 通 / \" + fFail + \" 不通\");"));
-        assertTrue(b.contains("host.toast(\"测试完成：\" + fOk + \" 个可用，\" + fFail + \" 个不可用\");"));
+        assertTrue(b.contains("btn.setText(AsstProviderText.testResultLabel(fOk, fFail));"));
+        assertTrue(b.contains("host.toast(AsstProviderText.testFinished(fOk, fFail));"));
         assertTrue(b.contains("return testAll;"));
     }
 
