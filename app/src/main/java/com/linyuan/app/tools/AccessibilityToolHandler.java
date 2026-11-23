@@ -27,7 +27,7 @@ public final class AccessibilityToolHandler {
         String action = args.optString("action", "");
 
         if (!"type".equals(action) && !AssistantAccessibilityService.isEnabled()) {
-            return err("无障碍服务未开启。请到 系统设置-无障碍-已下载的服务-lin渊无障碍控制 里打开开关，之后我就能操作任意应用。你也可以直接说：帮我打开无障碍，由我帮你跳到设置页。");
+            return err(AccessibilityToolText.serviceOff());
         }
         switch (action) {
             case "tap": return tap(args);
@@ -45,7 +45,7 @@ public final class AccessibilityToolHandler {
             case "type": return type(host, args);
             case "set_text": return setText(host, args);
             default:
-                return err("未知无障碍操作");
+                return err(AccessibilityToolText.unknownAction());
         }
     }
 
@@ -53,8 +53,8 @@ public final class AccessibilityToolHandler {
         float x = (float) args.optDouble("x", 50);
         float y = (float) args.optDouble("y", 50);
         return AssistantAccessibilityService.tap(x, y)
-                ? ok("已点击屏幕 " + Math.round(x) + "%," + Math.round(y) + "% 位置")
-                : err("点击失败");
+                ? ok(AccessibilityToolText.tapDone(x, y))
+                : err(AccessibilityToolText.tapFailed());
     }
 
     private static String swipe(JSONObject args) {
@@ -62,32 +62,32 @@ public final class AccessibilityToolHandler {
         float x2 = (float) args.optDouble("x2", 50), y2 = (float) args.optDouble("y2", 20);
         int dur = args.optInt("duration", 300);
         return AssistantAccessibilityService.swipe(x1, y1, x2, y2, dur)
-                ? ok("已滑动")
-                : err("滑动失败");
+                ? ok(AccessibilityToolText.swiped())
+                : err(AccessibilityToolText.swipeFailed());
     }
 
     private static String clickText(JSONObject args) {
         String text = args.optString("text", "").trim();
-        if (text.isEmpty()) return err("click_text 需要 text 参数");
+        if (text.isEmpty()) return err(AccessibilityToolText.clickNeedsText());
         return AssistantAccessibilityService.clickByText(text)
-                ? ok("已点击「" + text + "」")
-                : err("屏幕上没找到「" + text + "」，可以先 read_screen 看当前界面文字再点");
+                ? ok(AccessibilityToolText.clicked(text))
+                : err(AccessibilityToolText.textNotFound(text));
     }
 
     private static String back() {
-        return AssistantAccessibilityService.goBack() ? ok("已按返回") : err("返回失败");
+        return AssistantAccessibilityService.goBack() ? ok(AccessibilityToolText.backDone()) : err(AccessibilityToolText.backFailed());
     }
 
     private static String home() {
-        return AssistantAccessibilityService.goHome() ? ok("已回桌面") : err("回桌面失败");
+        return AssistantAccessibilityService.goHome() ? ok(AccessibilityToolText.homeDone()) : err(AccessibilityToolText.homeFailed());
     }
 
     private static String notifications() {
-        return AssistantAccessibilityService.openNotifications() ? ok("已打开通知栏") : err("打开通知栏失败");
+        return AssistantAccessibilityService.openNotifications() ? ok(AccessibilityToolText.notificationsDone()) : err(AccessibilityToolText.notificationsFailed());
     }
 
     private static String recents() {
-        return AssistantAccessibilityService.openRecents() ? ok("已打开最近任务") : err("打开最近任务失败");
+        return AssistantAccessibilityService.openRecents() ? ok(AccessibilityToolText.recentsDone()) : err(AccessibilityToolText.recentsFailed());
     }
 
     private static String wake(Host host) {
@@ -95,20 +95,20 @@ public final class AccessibilityToolHandler {
         boolean wasOn = AssistantAccessibilityService.isScreenOn(c);
         boolean wasLocked = AssistantAccessibilityService.isLocked(c);
         if (AssistantAccessibilityService.isSecureLock(c)) {
-            return err("屏幕现在是安全锁屏（要密码/图案/指纹）。系统不允许应用解锁安全锁屏 —— "
-                    + "我不会去猜密码（连试会触发系统锁定）。请先手动解锁，或告诉我你想做什么，我等你解锁后再操作。");
+            return err(AccessibilityToolText.secureLock());
         }
         boolean done = AssistantAccessibilityService.unlockIfSlidingLock(c);
         if (done) {
-            String how = (wasOn ? "" : "已点亮屏幕；") + (wasLocked ? "已划开锁屏；" : "");
-            return ok(how.isEmpty() ? "屏幕本来就是亮的、没锁" : how + "现在可以操作界面了");
+            String how = (wasOn ? "" : AccessibilityToolText.screenLit())
+                    + (wasLocked ? AccessibilityToolText.unlockSlid() : "");
+            return ok(how.isEmpty() ? AccessibilityToolText.alreadyUnlocked() : AccessibilityToolText.unlockReady(how));
         }
-        return err("解锁失败：无障碍服务未生效（划动手势注入不出去）。请检查系统的无障碍里本应用是否开启");
+        return err(AccessibilityToolText.unlockFailed());
     }
 
     private static String readScreen() {
         String text = AssistantAccessibilityService.getScreenText();
-        return text.isEmpty() ? ok("当前屏幕没有可读文字") : ok("当前屏幕内容：\n" + text);
+        return text.isEmpty() ? ok(AccessibilityToolText.noScreenText()) : ok(AccessibilityToolText.screenContent(text));
     }
 
     private static String readClipboard(Host host) {
@@ -117,21 +117,21 @@ public final class AccessibilityToolHandler {
                     host.context().getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm == null || !cm.hasPrimaryClip() || cm.getPrimaryClip() == null
                     || cm.getPrimaryClip().getItemCount() == 0) {
-                return ok("剪贴板现在是空的");
+                return ok(AccessibilityToolText.clipboardEmpty());
             }
             CharSequence cs = cm.getPrimaryClip().getItemAt(0).coerceToText(host.context());
             String t = cs == null ? "" : cs.toString().trim();
-            return t.isEmpty() ? ok("剪贴板里没有文字") : ok("剪贴板内容：\n" + t);
+            return t.isEmpty() ? ok(AccessibilityToolText.clipboardNoText()) : ok(AccessibilityToolText.clipboardContent(t));
         } catch (Exception e) {
-            return err("读剪贴板失败：" + e.getMessage());
+            return err(AccessibilityToolText.clipboardReadFailed(e.getMessage()));
         }
     }
 
     private static String copyClipboard(JSONObject args) {
         String value = args.optString("value", "").trim();
-        if (value.isEmpty()) return err("copy_clipboard 需要 value 参数");
+        if (value.isEmpty()) return err(AccessibilityToolText.copyNeedsValue());
         AssistantAccessibilityService.copyToClipboard(value);
-        return ok("已把「" + value + "」放进剪贴板");
+        return ok(AccessibilityToolText.copied(value));
     }
 
     private static String paste(JSONObject args) {
@@ -140,13 +140,13 @@ public final class AccessibilityToolHandler {
             AssistantAccessibilityService.copyToClipboard(value.trim());
         }
         return AssistantAccessibilityService.paste()
-                ? ok("已长按输入框，请在弹出的菜单里点「粘贴」（或输入框已粘贴）")
-                : err("粘贴失败：找不到可输入的区域");
+                ? ok(AccessibilityToolText.pasteDone())
+                : err(AccessibilityToolText.pasteFailed());
     }
 
     private static String type(Host host, JSONObject args) {
         String input = args.optString("input", "");
-        if (input.isEmpty()) return err("type 需要 input 参数");
+        if (input.isEmpty()) return err(AccessibilityToolText.typeNeedsInput());
         int speed = args.optInt("speed", 0);
         boolean wantSend = args.optBoolean("send", false);
 
@@ -155,10 +155,8 @@ public final class AccessibilityToolHandler {
             done = AssistantAccessibilityService.typeGradually(input, speed);
         }
         if (done >= input.length()) {
-            if (!wantSend) return ok("已逐字打进去：" + input);
-            return ok("已逐字打进去：" + input
-                    + "。注意：发送需要走打字通道或点击发送按钮，本次未发送。"
-                    + "如果这是搜索框/聊天框，可以改用「先点发送按钮」或让我重试带 send。");
+            if (!wantSend) return ok(AccessibilityToolText.typed(input));
+            return ok(AccessibilityToolText.typedNotSent(input));
         }
 
         if (host.imeTypingEnabled() && host.imeInstalled()) {
@@ -167,34 +165,32 @@ public final class AccessibilityToolHandler {
         }
 
         if (done > 0) {
-            return err("只打进去前 " + done + " 个字就停了（「" + input.substring(0, done)
-                    + "」）。输入法通道也不可用。可改用 set_text 一次性填入");
+            return err(AccessibilityToolText.typedPartial(done, input.substring(0, done)));
         }
         if (!host.imeTypingEnabled()) {
-            return err("打不进去，且「输入法打字通道」已在设置里关闭。可改用 set_text / paste");
+            return err(AccessibilityToolText.imeDisabled());
         }
         if (!host.imeInstalled()) {
-            return err("这个输入框读不到（微信等应用会屏蔽无障碍读取），需要开启打字通道："
-                    + "到 系统设置→系统与更新→输入法 里勾选「lin渊打字通道」再试。");
+            return err(AccessibilityToolText.imeMissing());
         }
-        return err("打不进去：请先用 tap/click_text 点一下输入框让光标出现，再试一次");
+        return err(AccessibilityToolText.typeNeedTap());
     }
 
     private static String setText(Host host, JSONObject args) {
         String value = args.optString("value", "").trim();
-        if (value.isEmpty()) return err("set_text 需要 value 参数");
+        if (value.isEmpty()) return err(AccessibilityToolText.setNeedsValue());
 
         if (AssistantAccessibilityService.isEnabled() && AssistantAccessibilityService.setText(value)) {
-            return ok("已把输入框内容整体替换为「" + value + "」");
+            return ok(AccessibilityToolText.setReplaced(value));
         }
 
         if (host.imeTypingEnabled() && host.imeInstalled()) {
             String viaIme = host.typeViaIme(value, 1, false);
             if (viaIme != null && viaIme.contains("\"success\":true")) {
-                return ok("已填入「" + value + "」（该输入框读不到，改走打字通道）");
+                return ok(AccessibilityToolText.setViaIme(value));
             }
         }
-        return err("设置失败：找不到可输入的输入框，可改用 paste 粘贴");
+        return err(AccessibilityToolText.setFailed());
     }
 
     private static String ok(String msg) { return ToolJson.ok(msg); }

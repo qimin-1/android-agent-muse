@@ -31,6 +31,8 @@ import org.junit.Test;
 public class AccessibilityToolHandlerStructureTest {
 
     private static final String REL = "src/main/java/com/linyuan/app/tools/AccessibilityToolHandler.java";
+
+    private static final String TEXT_REL = "src/main/java/com/linyuan/app/tools/AccessibilityToolText.java";
     private static final String REG_REL = "src/main/java/com/linyuan/app/tools/ToolRegistry.java";
     private static final String SIG =
             "    public static String handle(Host host, JSONObject args) throws Exception {";
@@ -61,26 +63,33 @@ public class AccessibilityToolHandlerStructureTest {
 
     /** 每个分支必须留下的语句（真实 API 调用 + 对外文案），一一对应。 */
     private static final String[][] REQUIRED = {
-        {"AssistantAccessibilityService.tap(x, y)", "ok(\"已点击屏幕 \"", "err(\"点击失败\")"},
-        {"AssistantAccessibilityService.swipe(x1, y1, x2, y2, dur)", "ok(\"已滑动\")", "err(\"滑动失败\")"},
-        {"AssistantAccessibilityService.clickByText(text)", "err(\"click_text 需要 text 参数\")",
-                "err(\"屏幕上没找到「\""},
-        {"AssistantAccessibilityService.goBack()", "ok(\"已按返回\")", "err(\"返回失败\")"},
-        {"AssistantAccessibilityService.goHome()", "ok(\"已回桌面\")", "err(\"回桌面失败\")"},
-        {"AssistantAccessibilityService.openNotifications()", "ok(\"已打开通知栏\")", "err(\"打开通知栏失败\")"},
-        {"AssistantAccessibilityService.openRecents()", "ok(\"已打开最近任务\")", "err(\"打开最近任务失败\")"},
+        {"AssistantAccessibilityService.tap(x, y)", "ok(AccessibilityToolText.tapDone(x, y))",
+                "err(AccessibilityToolText.tapFailed())"},
+        {"AssistantAccessibilityService.swipe(x1, y1, x2, y2, dur)", "ok(AccessibilityToolText.swiped())",
+                "err(AccessibilityToolText.swipeFailed())"},
+        {"AssistantAccessibilityService.clickByText(text)", "err(AccessibilityToolText.clickNeedsText())",
+                "err(AccessibilityToolText.textNotFound(text))"},
+        {"AssistantAccessibilityService.goBack()", "ok(AccessibilityToolText.backDone())",
+                "err(AccessibilityToolText.backFailed())"},
+        {"AssistantAccessibilityService.goHome()", "ok(AccessibilityToolText.homeDone())",
+                "err(AccessibilityToolText.homeFailed())"},
+        {"AssistantAccessibilityService.openNotifications()", "ok(AccessibilityToolText.notificationsDone())",
+                "err(AccessibilityToolText.notificationsFailed())"},
+        {"AssistantAccessibilityService.openRecents()", "ok(AccessibilityToolText.recentsDone())",
+                "err(AccessibilityToolText.recentsFailed())"},
         {"AssistantAccessibilityService.isSecureLock(c)", "AssistantAccessibilityService.unlockIfSlidingLock(c)",
-                "err(\"解锁失败：无障碍服务未生效"},
-        {"AssistantAccessibilityService.getScreenText()", "ok(\"当前屏幕没有可读文字\")"},
-        {"ClipboardManager cm = (ClipboardManager)", "ok(\"剪贴板现在是空的\")", "err(\"读剪贴板失败：\""},
-        {"AssistantAccessibilityService.copyToClipboard(value)", "err(\"copy_clipboard 需要 value 参数\")",
-                "ok(\"已把「\""},
-        {"AssistantAccessibilityService.paste()", "ok(\"已长按输入框，请在弹出的菜单里点「粘贴」（或输入框已粘贴）\")",
-                "err(\"粘贴失败：找不到可输入的区域\")"},
+                "err(AccessibilityToolText.unlockFailed())"},
+        {"AssistantAccessibilityService.getScreenText()", "ok(AccessibilityToolText.noScreenText())"},
+        {"ClipboardManager cm = (ClipboardManager)", "ok(AccessibilityToolText.clipboardEmpty())",
+                "err(AccessibilityToolText.clipboardReadFailed(e.getMessage()))"},
+        {"AssistantAccessibilityService.copyToClipboard(value)", "err(AccessibilityToolText.copyNeedsValue())",
+                "ok(AccessibilityToolText.copied(value))"},
+        {"AssistantAccessibilityService.paste()", "ok(AccessibilityToolText.pasteDone())",
+                "err(AccessibilityToolText.pasteFailed())"},
         {"AssistantAccessibilityService.typeGradually(input, speed)", "host.typeViaIme(input, speed, wantSend)",
-                "err(\"type 需要 input 参数\")"},
+                "err(AccessibilityToolText.typeNeedsInput())"},
         {"AssistantAccessibilityService.setText(value)", "host.typeViaIme(value, 1, false)",
-                "err(\"set_text 需要 value 参数\")"},
+                "err(AccessibilityToolText.setNeedsValue())"},
     };
 
     /** 参数默认值：模型少传参数时的行为，钉死。 */
@@ -281,7 +290,7 @@ public class AccessibilityToolHandlerStructureTest {
         assertTrue("the guard must run before the dispatch", guard < dispatch);
         boolean guardReturns = false;
         for (int i = guard; i < dispatch; i++) {
-            if (body.get(i).contains("无障碍服务未开启")) guardReturns = true;
+            if (body.get(i).contains("AccessibilityToolText.serviceOff()")) guardReturns = true;
         }
         assertTrue("the guard must still return the 'service not enabled' error", guardReturns);
         assertTrue("the type action must stay exempt from the guard",
@@ -304,23 +313,23 @@ public class AccessibilityToolHandlerStructureTest {
 
     @Test
     public void userFacingMessagesAreUnchanged() {
-        List<String> lines = sourceLines();
+        List<String> lines = linesOf(TEXT_REL);
         String[][] messages = {
-            {"无障碍服务未开启。请到 系统设置-无障碍-已下载的服务-lin渊无障碍控制 里打开开关，之后我就能操作任意应用。你也可以直接说：帮我打开无障碍，由我帮你跳到设置页。", "1"},
-            {"ok(\"已点击屏幕 \"", "1"},
-            {"err(\"点击失败\")", "1"},
-            {"ok(\"已滑动\")", "1"},
-            {"err(\"滑动失败\")", "1"},
-            {"err(\"click_text 需要 text 参数\")", "1"},
-            {"err(\"屏幕上没找到「\"", "1"},
-            {"ok(\"已按返回\")", "1"},
-            {"err(\"返回失败\")", "1"},
-            {"ok(\"已回桌面\")", "1"},
-            {"err(\"回桌面失败\")", "1"},
-            {"ok(\"已打开通知栏\")", "1"},
-            {"err(\"打开通知栏失败\")", "1"},
-            {"ok(\"已打开最近任务\")", "1"},
-            {"err(\"打开最近任务失败\")", "1"},
+            {"无障碍服务未开启。请到 系统设置-无障碍-已下载的服务-lin渊无障碍控制 里打开开关", "1"},
+            {"已点击屏幕 ", "1"},
+            {"点击失败", "1"},
+            {"已滑动", "1"},
+            {"滑动失败", "1"},
+            {"click_text 需要 text 参数", "1"},
+            {"屏幕上没找到「", "1"},
+            {"已按返回", "1"},
+            {"返回失败", "1"},
+            {"已回桌面", "1"},
+            {"回桌面失败", "1"},
+            {"已打开通知栏", "1"},
+            {"打开通知栏失败", "1"},
+            {"已打开最近任务", "1"},
+            {"打开最近任务失败", "1"},
             {"屏幕现在是安全锁屏（要密码/图案/指纹）。系统不允许应用解锁安全锁屏 —— ", "1"},
             {"我不会去猜密码（连试会触发系统锁定）。请先手动解锁，或告诉我你想做什么，我等你解锁后再操作。", "1"},
             {"已点亮屏幕；", "1"},
@@ -328,19 +337,19 @@ public class AccessibilityToolHandlerStructureTest {
             {"屏幕本来就是亮的、没锁", "1"},
             {"现在可以操作界面了", "1"},
             {"解锁失败：无障碍服务未生效（划动手势注入不出去）。请检查系统的无障碍里本应用是否开启", "1"},
-            {"ok(\"当前屏幕没有可读文字\")", "1"},
-            {"ok(\"当前屏幕内容：\\n\"", "1"},
-            {"ok(\"剪贴板现在是空的\")", "1"},
-            {"ok(\"剪贴板里没有文字\")", "1"},
-            {"ok(\"剪贴板内容：\\n\"", "1"},
-            {"err(\"读剪贴板失败：\"", "1"},
-            {"err(\"copy_clipboard 需要 value 参数\")", "1"},
-            {"ok(\"已把「\"", "1"},
+            {"当前屏幕没有可读文字", "1"},
+            {"当前屏幕内容：\\n", "1"},
+            {"剪贴板现在是空的", "1"},
+            {"剪贴板里没有文字", "1"},
+            {"剪贴板内容：\\n", "1"},
+            {"读剪贴板失败：", "1"},
+            {"copy_clipboard 需要 value 参数", "1"},
+            {"已把「", "1"},
             {"放进剪贴板", "1"},
             {"已长按输入框，请在弹出的菜单里点「粘贴」（或输入框已粘贴）", "1"},
-            {"err(\"粘贴失败：找不到可输入的区域\")", "1"},
-            {"err(\"type 需要 input 参数\")", "1"},
-            {"ok(\"已逐字打进去：\"", "2"},
+            {"粘贴失败：找不到可输入的区域", "1"},
+            {"type 需要 input 参数", "1"},
+            {"已逐字打进去：", "2"},
             {"注意：发送需要走打字通道或点击发送按钮，本次未发送。", "1"},
             {"只打进去前 ", "1"},
             {"）。输入法通道也不可用。可改用 set_text 一次性填入", "1"},
@@ -348,16 +357,26 @@ public class AccessibilityToolHandlerStructureTest {
             {"这个输入框读不到（微信等应用会屏蔽无障碍读取），需要开启打字通道：", "1"},
             {"到 系统设置→系统与更新→输入法 里勾选「lin渊打字通道」再试。", "1"},
             {"打不进去：请先用 tap/click_text 点一下输入框让光标出现，再试一次", "1"},
-            {"err(\"set_text 需要 value 参数\")", "1"},
+            {"set_text 需要 value 参数", "1"},
             {"已把输入框内容整体替换为「", "1"},
             {"已填入「", "1"},
             {"设置失败：找不到可输入的输入框，可改用 paste 粘贴", "1"},
-            {"err(\"未知无障碍操作\")", "1"},
+            {"未知无障碍操作", "1"},
         };
         for (String[] row : messages) {
             int hits = 0;
             for (String l : lines) if (l.contains(row[0])) hits++;
             assertEquals("message text: " + row[0], Integer.parseInt(row[1]), hits);
+        }
+    }
+
+    @Test
+    public void handlerOnlyDelegatesUserCopy() {
+        String src = String.join("\n", sourceLines());
+        String[] gone = {"无障碍服务未开启", "已点击屏幕", "已滑动", "已按返回", "已回桌面",
+                "已打开通知栏", "已打开最近任务", "剪贴板现在是空的", "已逐字打进去", "未知无障碍操作"};
+        for (String text : gone) {
+            assertEquals("handler must delegate: " + text, -1, src.indexOf(text));
         }
     }
 }
