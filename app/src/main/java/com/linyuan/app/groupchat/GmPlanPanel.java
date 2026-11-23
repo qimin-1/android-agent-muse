@@ -95,7 +95,7 @@ final class GmPlanPanel {
          barRow.setOrientation(0);
          barRow.setGravity(16);
          barRow.addView(new View(this.activity), new LinearLayout.LayoutParams(0, 1, 1.0F));
-         Button newBtn = this.primaryButton("＋ 导出新方案", this.col(color.onAccent));
+         Button newBtn = this.primaryButton(GmPlanText.exportNew(), this.col(color.onAccent));
          newBtn.setOnClickListener((v) -> this.h.startExportFlow((Long)null));
          barRow.addView(newBtn);
          root.addView(barRow);
@@ -103,7 +103,7 @@ final class GmPlanPanel {
 
    private void addPlanHint(LinearLayout root) {
          TextView hint = new TextView(this.activity);
-         hint.setText("对本群讨论做全量提炼后保存的实施方案。");
+         hint.setText(GmPlanText.hint());
          hint.setTextColor(this.col(color.muted));
          hint.setTextSize(11.0F);
          hint.setLineSpacing((float)this.dp(2), 1.0F);
@@ -113,7 +113,7 @@ final class GmPlanPanel {
 
    private void addPlanEmptyState(LinearLayout root) {
             TextView empty = new TextView(this.activity);
-            empty.setText("还没有导出过方案。");
+            empty.setText(GmPlanText.empty());
             empty.setTextColor(this.col(color.muted));
             empty.setTextSize(13.0F);
             LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(-1, -2);
@@ -193,7 +193,7 @@ final class GmPlanPanel {
 
    private void addPlanTitle(LinearLayout card, AppDatabase.GmDoc d) {
                TextView t = new TextView(this.activity);
-               t.setText("\ud83d\udcc4 " + (d.title == null ? "实施方案" : d.title));
+               t.setText(GmPlanText.cardTitle(d.title));
                t.setTextColor(this.col(color.text));
                t.setTextSize(15.0F);
                t.setTypeface((Typeface)null, 1);
@@ -203,10 +203,9 @@ final class GmPlanPanel {
    private void addPlanSub(LinearLayout card, AppDatabase.GmDoc d, SimpleDateFormat fmt, String mn0) {
                TextView sub = new TextView(this.activity);
 
-               boolean isRealModel = !mn0.isEmpty() && !"全量对话原文".equals(mn0);
-               sub.setText(fmt.format(new Date(d.createdAt))
-                       + (isRealModel ? " · 模型：" + mn0 : "")
-                       + " · " + d.contentLength + " 字 · 完整内容见 Download 里的 TXT");
+               boolean isRealModel = !mn0.isEmpty() && !GmPlanText.rawTranscriptMark().equals(mn0);
+               sub.setText(GmPlanText.cardSub(fmt.format(new Date(d.createdAt)),
+                       isRealModel ? mn0 : "", d.contentLength));
                sub.setTextColor(this.col(color.muted));
                sub.setTextSize(11.0F);
                sub.setPadding(0, this.dp(4), 0, 0);
@@ -239,13 +238,13 @@ final class GmPlanPanel {
                del.setTextColor(this.col(color.danger));
                del.setOnClickListener((v) -> this.confirmDeleteDoc(d));
                row.addView(del);
-               Button redo = this.ghostButton("重新导出");
+               Button redo = this.ghostButton(GmPlanText.redo());
                redo.setTextColor(this.col(color.accent));
                LinearLayout.LayoutParams r2 = new LinearLayout.LayoutParams(-2, -2);
                r2.setMarginStart(this.dp(8));
                redo.setOnClickListener((v) -> this.h.pickModelThenExport(d.id));
                row.addView(redo, r2);
-               Button open = this.primaryButton("查看", this.col(color.onAccent));
+               Button open = this.primaryButton(GmPlanText.view(), this.col(color.onAccent));
                LinearLayout.LayoutParams r3 = new LinearLayout.LayoutParams(-2, -2);
                r3.setMarginStart(this.dp(8));
                open.setOnClickListener((v) -> this.showPlanDetail(d));
@@ -263,13 +262,13 @@ final class GmPlanPanel {
       box.setBackground(bg);
       box.setPadding(this.dp(18), this.dp(18), this.dp(18), this.dp(14));
       TextView h = new TextView(this.activity);
-      h.setText("删除这份方案？");
+      h.setText(GmPlanText.deleteTitle());
       h.setTextColor(this.col(color.text));
       h.setTextSize(16.0F);
       h.setTypeface((Typeface)null, 1);
       box.addView(h);
       TextView tip = new TextView(this.activity);
-      tip.setText((d.title == null ? "实施方案" : d.title) + "\n删除后无法恢复（手机 Download 里已导出的 TXT 文件不受影响）。");
+      tip.setText(GmPlanText.deleteBody(d.title));
       tip.setTextColor(this.col(color.muted));
       tip.setTextSize(12.0F);
       tip.setLineSpacing((float)this.dp(3), 1.0F);
@@ -295,7 +294,7 @@ final class GmPlanPanel {
          this.db.deleteGmDoc(d.id);
          dlg.dismiss();
          this.showPlanList();
-         this.showToast("已删除");
+         this.showToast(GmPlanText.deleted());
       });
    }
 
@@ -332,7 +331,7 @@ final class GmPlanPanel {
 
    private void addDetailHeader(LinearLayout box, AppDatabase.GmDoc d) {
       TextView h = new TextView(this.activity);
-      h.setText("\ud83d\udcc4 " + (d.title == null ? "实施方案" : d.title));
+      h.setText(GmPlanText.cardTitle(d.title));
       h.setTextColor(this.col(color.text));
       h.setTextSize(15.0F);
       h.setTypeface((Typeface)null, 1);
@@ -342,13 +341,9 @@ final class GmPlanPanel {
    private void addDetailMeta(LinearLayout box, AppDatabase.GmDoc d) {
       final TextView meta = new TextView(this.activity);
 
-      String kind;
       String mn = d.modelName == null ? "" : d.modelName.trim();
-      if ("全量对话原文".equals(mn)) kind = "全部对话原文（不调模型，逐条发言）";
-      else if (mn.isEmpty()) kind = "文档";
-      else kind = "大模型提炼的实施方案 · 模型：" + mn;
-      meta.setText(kind + " · " + d.contentLength + " 字\n"
-              + "已保存为 TXT（手机 Download）。");
+      String kind = GmPlanText.kindLine(mn);
+      meta.setText(GmPlanText.detailMeta(kind, d.contentLength));
       meta.setTextColor(this.col(color.muted));
       meta.setTextSize(11.5F);
       meta.setLineSpacing((float)this.dp(2), 1.0F);
@@ -364,9 +359,9 @@ final class GmPlanPanel {
       row1.setLayoutParams(r1lp);
       Button close = this.ghostButton(GmShellText.closeLabel());
 
-      Button save = this.primaryButton("保存为 TXT", this.col(color.onAccent));
+      Button save = this.primaryButton(GmPlanText.saveTxt(), this.col(color.onAccent));
 
-      Button shareFile = this.primaryButton("发送文件", this.col(color.onAccent));
+      Button shareFile = this.primaryButton(GmPlanText.shareFile(), this.col(color.onAccent));
 
       shareFile.setBackgroundResource(drawable.btn_secondary);
       shareFile.setTextColor(this.col(color.accent));
@@ -382,22 +377,22 @@ final class GmPlanPanel {
    }
 
    private void savePlanToFile(final AppDatabase.GmDoc d, final Dialog dlg) {
-      this.showToast("正在保存…");
+      this.showToast(GmPlanText.saving());
       this.h.bgExecute(this.h.executor(), () -> {
          String txt = (d.content != null && !d.content.isEmpty())
                  ? d.content
                  : this.db.getGmDocContent(d.id);
          String stamp = (new SimpleDateFormat("yyyyMMdd_HHmm", Locale.CHINA)).format(new Date(d.createdAt));
-         String safe = (d.title == null ? "实施方案" : d.title).replaceAll("[\\\\/:*?\"<>|]", "_");
+         String safe = GmPlanText.safeTitle(d.title);
          final String fileName = safe + "_" + stamp + ".txt";
          final File out = this.h.saveTextToDownloads(fileName, txt == null ? "" : txt);
          final int len = txt == null ? 0 : txt.length();
          this.h.ui().post(() -> {
             if (this.activity.isFinishing() || this.activity.isDestroyed()) return;
             if (out == null) {
-               this.showToast("保存失败");
+               this.showToast(GmPlanText.saveFailed());
             } else {
-               this.showToast("已保存到 手机存储/Download/" + fileName + "（" + len + " 字）");
+               this.showToast(GmPlanText.savedTo(fileName, len));
                if (dlg != null && dlg.isShowing()) dlg.dismiss();
             }
          });
@@ -409,7 +404,7 @@ final class GmPlanPanel {
       this.h.bgExecute(this.h.executor(), () -> {
          try {
             String stamp = (new SimpleDateFormat("yyyyMMdd_HHmm", Locale.CHINA)).format(new Date(d.createdAt));
-            String safe = (d.title == null ? "实施方案" : d.title).replaceAll("[\\\\/:*?\"<>|]", "_");
+            String safe = GmPlanText.safeTitle(d.title);
             final String fileName = safe + "_" + stamp + ".txt";
             File dir = new File(this.activity.getCacheDir(), "shared_plans");
             if (!dir.exists()) dir.mkdirs();
@@ -429,14 +424,14 @@ final class GmPlanPanel {
                it.putExtra("android.intent.extra.SUBJECT", fileName);
                it.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                try {
-                  this.activity.startActivity(Intent.createChooser(it, "发送文件到（微信/QQ/邮箱等）"));
+                  this.activity.startActivity(Intent.createChooser(it, GmPlanText.chooserTitle()));
                } catch (Exception e2) {
-                  this.showToast("分享文件失败：" + e2.getMessage());
+                  this.showToast(GmPlanText.shareFailed(e2.getMessage()));
                }
             });
          } catch (Exception e) {
             final String em = e.getMessage();
-            this.h.ui().post(() -> this.showToast("分享文件失败：" + em));
+            this.h.ui().post(() -> this.showToast(GmPlanText.shareFailed(em)));
          }
       });
    }

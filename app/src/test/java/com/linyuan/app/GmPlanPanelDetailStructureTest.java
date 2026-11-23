@@ -159,7 +159,7 @@ public class GmPlanPanelDetailStructureTest {
     @Test
     public void headerKeepsTitleFallback() {
         String b = bodyText(SIG_HEAD);
-        assertTrue(b.contains("h.setText(\"\\ud83d\\udcc4 \" + (d.title == null ? \"实施方案\" : d.title));"));
+        assertTrue(b.contains("h.setText(GmPlanText.cardTitle(d.title));"));
         assertTrue(b.contains("h.setTextColor(this.col(color.text));"));
         assertTrue(b.contains("h.setTextSize(15.0F);"));
         assertTrue(b.contains("h.setTypeface((Typeface)null, 1);"));
@@ -170,11 +170,8 @@ public class GmPlanPanelDetailStructureTest {
     public void metaKeepsThreeKinds() {
         String b = bodyText(SIG_META);
         assertTrue(b.contains("String mn = d.modelName == null ? \"\" : d.modelName.trim();"));
-        assertTrue(b.contains("if (\"全量对话原文\".equals(mn)) kind = \"全部对话原文（不调模型，逐条发言）\";"));
-        assertTrue(b.contains("else if (mn.isEmpty()) kind = \"文档\";"));
-        assertTrue(b.contains("else kind = \"大模型提炼的实施方案 · 模型：\" + mn;"));
-        assertTrue(b.contains("meta.setText(kind + \" · \" + d.contentLength + \" 字\\n\""));
-        assertTrue(b.contains("+ \"已保存为 TXT（手机 Download）。\");"));
+        assertTrue(b.contains("String kind = GmPlanText.kindLine(mn);"));
+        assertTrue(b.contains("meta.setText(GmPlanText.detailMeta(kind, d.contentLength));"));
         assertTrue(b.contains("box.addView(meta);"));
     }
 
@@ -184,8 +181,8 @@ public class GmPlanPanelDetailStructureTest {
         assertTrue(b.contains("row1.setGravity(8388613);"));
         assertTrue(b.contains("r1lp.setMargins(0, this.dp(12), 0, 0);"));
         assertTrue(b.contains("Button close = this.ghostButton(GmShellText.closeLabel());"));
-        assertTrue(b.contains("Button save = this.primaryButton(\"保存为 TXT\", this.col(color.onAccent));"));
-        assertTrue(b.contains("Button shareFile = this.primaryButton(\"发送文件\", this.col(color.onAccent));"));
+        assertTrue(b.contains("Button save = this.primaryButton(GmPlanText.saveTxt(), this.col(color.onAccent));"));
+        assertTrue(b.contains("Button shareFile = this.primaryButton(GmPlanText.shareFile(), this.col(color.onAccent));"));
         assertTrue(b.contains("shareFile.setBackgroundResource(drawable.btn_secondary);"));
         assertTrue(b.contains("shareFile.setTextColor(this.col(color.accent));"));
         assertTrue(b.contains("c2.setMarginStart(this.dp(8));"));
