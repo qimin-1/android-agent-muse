@@ -48,7 +48,7 @@ public class GmAdminToolHandlerRoleLibraryStructureTest {
             "total += appendExpertSection(sb, kw, withPrompt);",
             "total += appendPersonaSection(sb, kw, withPrompt);",
             "if (total == 0) {",
-            "return \"（角色库里没有匹配「\" + kw + \"」的角色。可以换关键词，或直接用 name+roleDesc+prompt 自定义一个。）\";",
+            "return GmAdminReadText.libraryEmpty(kw);",
             "}",
             "appendRoleLibraryFooter(sb, total, withPrompt);",
             "return sb.toString();",
@@ -153,24 +153,24 @@ public class GmAdminToolHandlerRoleLibraryStructureTest {
         String b = bodyText(SIG_ONE);
         assertTrue(b.contains("String[] lib = this.h.lookupRoleInLibraries(one);"));
         assertTrue(b.contains("for (AppDatabase.GmMember m : this.h.db().listGmMembers(roomId)) {"));
-        assertTrue(b.contains("（本群成员，非内置库角色）"));
+        assertTrue(b.contains("GmAdminReadText.memberRole(one, m.roleDesc, m.prompt)"));
         assertTrue(b.contains("this.h.resolveLibraryPrompt(one, lib[2], lib[0]);"));
-        assertTrue(b.contains("完整提示词："));
-        assertTrue(b.contains("用 keyword 模糊找，或 list_experts 看本群成员。"));
+        assertTrue(b.contains("GmAdminReadText.roleDetail(one, lib[1], lib[0], prompt)"));
+        assertTrue(b.contains("GmAdminReadText.roleNotFound(one)"));
     }
 
     @Test
     public void sectionsKeepHeadersAndPromptRules() {
         String dev = bodyText(SIG_DEV);
-        assertTrue(dev.contains("=== 内置开发角色（"));
+        assertTrue(dev.contains("GmAdminReadText.devHeader(DevRoleLibrary.DEV_ROLES.length)"));
         assertTrue(dev.contains("if (r == null || r.length < 3) continue;"));
         assertTrue(dev.contains("this.h.resolveLibraryPrompt(nm, \"@@ASSET:\" + (r.length > 3 ? r[3] : \"\"), desc)"));
         assertTrue(dev.contains("return n;"));
         String expert = bodyText(SIG_EXPERT);
-        assertTrue(expert.contains("=== 内置专家（"));
-        assertTrue(expert.contains("append(e.length > 3 ? e[3] : \"\")"));
+        assertTrue(expert.contains("GmAdminReadText.expertHeader(ExpertLibrary.EXPERTS.length)"));
+        assertTrue(expert.contains("GmAdminReadText.promptLine(e.length > 3 ? e[3] : \"\")"));
         String persona = bodyText(SIG_PERSONA);
-        assertTrue(persona.contains("=== 内置人格（"));
+        assertTrue(persona.contains("GmAdminReadText.personaHeader(PersonaLibrary.CELEBRITY_PERSONAS.length)"));
         assertTrue(persona.contains("\"@@ASSET:\" + (p.length > 3 ? p[3] : \"\")"));
         for (String s : new String[]{dev, expert, persona}) {
             assertTrue(s.contains("if (!kw.isEmpty() && !nm.contains(kw) && !desc.contains(kw)) continue;"));
@@ -181,8 +181,7 @@ public class GmAdminToolHandlerRoleLibraryStructureTest {
     public void footerKeepsNextSteps() {
         String b = bodyText(SIG_FOOT);
         assertTrue(b.contains("if (!withPrompt) {"));
-        assertTrue(b.contains("**这就是全量清单**，没有省略任何一位。"));
-        assertTrue(b.contains("propose_add_member 提交提案。"));
+        assertTrue(b.contains("GmAdminReadText.libraryFooter(total)"));
     }
 
     @Test

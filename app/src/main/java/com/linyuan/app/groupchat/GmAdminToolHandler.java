@@ -145,12 +145,12 @@ final class GmAdminToolHandler {
          org.json.JSONObject o = new org.json.JSONObject();
          o.put("name", m.name == null ? "" : m.name);
          o.put("roleDesc", m.roleDesc == null ? "" : m.roleDesc);
-         o.put("currentOrder", m.sortOrder > 0 ? m.sortOrder : "未排（按内置职能规则）");
+         o.put("currentOrder", m.sortOrder > 0 ? m.sortOrder : GmAdminReadText.unranked());
          o.put("model", m.model == null ? "" : m.model);
          o.put("baseUrl", m.baseUrl == null ? "" : m.baseUrl);
-         o.put("thinkLevel", m.thinkLevel + "（0关1轻度2中3高4极高5Ultra）");
+         o.put("thinkLevel", GmAdminReadText.thinkLevel(m.thinkLevel));
 
-         o.put("active", m.active ? "参与讨论" : "未参与");
+         o.put("active", GmAdminReadText.active(m.active));
          o.put("usedMsgs", m.usedMsgs);
          o.put("usedTokens", m.usedTokens);
          o.put("canSearch", m.canSearch);
@@ -190,25 +190,24 @@ final class GmAdminToolHandler {
          String body = AiClient.stripMarkersPublic(m.content).trim();
          if (body.isEmpty()) continue;
          if (!full && maxChars > 0 && body.length() > maxChars) {
-            body = body.substring(0, maxChars) + "…（原文共 " + body.length()
-                    + " 字，要看全用 read_discussion(full=true, seq=" + m.seq + ")）";
+            body = body.substring(0, maxChars) + GmAdminReadText.truncated(body.length(), m.seq);
          }
          sb.append("#").append(m.seq).append(" [").append(m.speaker).append("] ").append(body).append("\n\n");
          ++shown;
       }
       if (shown == 0) {
-         return onlySeq > 0L ? ("没有找到编号 #" + onlySeq + " 的发言。") : "（群里还没有发言）";
+         return onlySeq > 0L ? GmAdminReadText.noSeq(onlySeq) : GmAdminReadText.noDiscussion();
       }
       return sb.toString();
    }
 
    private String handleReadPlans(long roomId) {
       List<AppDatabase.GmDoc> docs = this.h.db().listGmDocs(roomId);
-      if (docs == null || docs.isEmpty()) return "（还没有导出过方案）";
+      if (docs == null || docs.isEmpty()) return GmAdminReadText.noPlans();
       StringBuilder sb = new StringBuilder();
       for (AppDatabase.GmDoc d : docs) {
-         sb.append("【").append(d.title == null ? "方案" : d.title).append("】");
-         if (d.modelName != null && !d.modelName.isEmpty()) sb.append("（模型：").append(d.modelName).append("）");
+         sb.append(GmAdminReadText.planTitle(d.title));
+         if (d.modelName != null && !d.modelName.isEmpty()) sb.append(GmAdminReadText.planModel(d.modelName));
          sb.append("\n");
 
          String c = this.h.db().getGmDocContent(d.id);
@@ -226,42 +225,31 @@ final class GmAdminToolHandler {
 
       int usedNow = 0;
       try { usedNow = (int) this.h.estimateRoomTokens(roomId); } catch (Exception ignored) { }
-      sb.append("【当前上下文占用】约 ").append(usedNow).append(" token");
+      sb.append(GmAdminReadText.usageCurrent(usedNow));
       AppDatabase.GmRoom room0 = this.h.db().getGmRoom(roomId);
       if (room0 != null && room0.contextLimit > 0) {
          int pct = (int) ((long) usedNow * 100L / (long) room0.contextLimit);
-         sb.append("（占上限 ").append(room0.contextLimit).append(" 的 ").append(pct).append("%）");
+         sb.append(GmAdminReadText.usageLimit(room0.contextLimit, pct));
       }
-      sb.append("\n【历史累计消耗】").append(total).append(" token"
-              + "（这是**账单总额**，从讨论开始到现在一共花掉的，"
-              + "与「还能装多少」无关；不要拿它去和上限比）\n\n各专家明细（按累计消耗降序）：\n");
+      sb.append(GmAdminReadText.usageHistory(total));
       List<AppDatabase.GmMember> ms = this.h.db().listGmMembers(roomId);
       Collections.sort(ms, (a, b) -> Long.compare(b.usedTokens, a.usedTokens));
       for (AppDatabase.GmMember m : ms) {
-         sb.append("· ").append(m.name)
-                 .append("　发言 ").append(m.usedMsgs).append(" 次")
-                 .append("　消耗 ").append(m.usedTokens).append(" tok")
-                 .append("　模型 ").append(m.model == null ? "-" : m.model)
-                 .append("　").append(m.active ? "参与讨论" : "未参与").append("\n");
+         sb.append(GmAdminReadText.usageMember(m.name, m.usedMsgs, m.usedTokens, m.model, m.active));
       }
       if (room0 != null) {
-         sb.append("\n上下文上限 ").append(room0.contextLimit).append(" tok");
+         sb.append(GmAdminReadText.usageLimitLine(room0.contextLimit));
       }
-      sb.append("\n\n（判断「上下文是不是快满了」只看上面的**当前上下文占用**；"
-              + "累计消耗是历史账单。想看某位专家是否在浪费 token，用 read_expert_detail 看逐条明细。）");
+      sb.append(GmAdminReadText.usageFooter());
       return sb.toString();
    }
 
    private String handleReadFeedback(long roomId) {
       List<AppDatabase.GmFeedback> fbs = this.h.db().listGmFeedback(roomId);
-      if (fbs.isEmpty()) return "（专家还没有提交反馈）";
+      if (fbs.isEmpty()) return GmAdminReadText.noFeedback();
       StringBuilder sb = new StringBuilder();
       for (AppDatabase.GmFeedback f : fbs) {
-         sb.append("[").append(f.category).append("] ").append(f.author)
-                 .append(f.context == null || f.context.isEmpty() ? "" : " " + f.context)
-                 .append("\n  ").append(f.title);
-         if (f.detail != null && !f.detail.isEmpty()) sb.append("\n  ").append(f.detail);
-         sb.append("\n\n");
+         sb.append(GmAdminReadText.feedbackLine(f.category, f.author, f.context, f.title, f.detail));
       }
       return sb.toString();
    }
@@ -451,7 +439,7 @@ final class GmAdminToolHandler {
       total += appendExpertSection(sb, kw, withPrompt);
       total += appendPersonaSection(sb, kw, withPrompt);
       if (total == 0) {
-         return "（角色库里没有匹配「" + kw + "」的角色。可以换关键词，或直接用 name+roleDesc+prompt 自定义一个。）";
+         return GmAdminReadText.libraryEmpty(kw);
       }
       appendRoleLibraryFooter(sb, total, withPrompt);
       return sb.toString();
@@ -464,28 +452,27 @@ final class GmAdminToolHandler {
 
             for (AppDatabase.GmMember m : this.h.db().listGmMembers(roomId)) {
                if (m.name != null && m.name.equals(one)) {
-                  return "【" + one + "】（本群成员，非内置库角色）\n"
-                          + "定位：" + (m.roleDesc == null ? "" : m.roleDesc) + "\n"
-                          + "提示词：\n" + (m.prompt == null ? "（空）" : m.prompt);
+                  return GmAdminReadText.memberRole(one, m.roleDesc, m.prompt);
                }
             }
-            return "（角色库里没有叫「" + one + "」的角色。用 keyword 模糊找，或 list_experts 看本群成员。）";
+            return GmAdminReadText.roleNotFound(one);
          }
          String prompt = this.h.resolveLibraryPrompt(one, lib[2], lib[0]);
-         return "【" + one + "】头像 " + lib[1] + "\n定位：" + lib[0] + "\n完整提示词：\n" + prompt;
+         return GmAdminReadText.roleDetail(one, lib[1], lib[0], prompt);
    }
 
    /** 内置开发角色段：表头 + 逐条（可选带完整提示词）。 */
    private int appendDevRoleSection(StringBuilder sb, String kw, boolean withPrompt) {
       int n = 0;
-      sb.append("=== 内置开发角色（").append(DevRoleLibrary.DEV_ROLES.length).append(" 个）===\n");
+      sb.append(GmAdminReadText.devHeader(DevRoleLibrary.DEV_ROLES.length));
       for (String[] r : DevRoleLibrary.DEV_ROLES) {
          if (r == null || r.length < 3) continue;
          String nm = r[0] == null ? "" : r[0];
          String desc = r[2] == null ? "" : r[2];
          if (!kw.isEmpty() && !nm.contains(kw) && !desc.contains(kw)) continue;
-         sb.append("· ").append(nm).append("：").append(desc).append("\n");
-         if (withPrompt) sb.append("  提示词：").append(this.h.resolveLibraryPrompt(nm, "@@ASSET:" + (r.length > 3 ? r[3] : ""), desc)).append("\n");
+         sb.append(GmAdminReadText.roleLine(nm, desc));
+         if (withPrompt) sb.append(GmAdminReadText.promptLine(
+                 this.h.resolveLibraryPrompt(nm, "@@ASSET:" + (r.length > 3 ? r[3] : ""), desc)));
          ++n;
       }
       return n;
@@ -494,14 +481,14 @@ final class GmAdminToolHandler {
    /** 内置专家段：表头 + 逐条（提示词直接取第 4 列）。 */
    private int appendExpertSection(StringBuilder sb, String kw, boolean withPrompt) {
       int n = 0;
-      sb.append("\n=== 内置专家（").append(ExpertLibrary.EXPERTS.length).append(" 个）===\n");
+      sb.append(GmAdminReadText.expertHeader(ExpertLibrary.EXPERTS.length));
       for (String[] e : ExpertLibrary.EXPERTS) {
          if (e == null || e.length < 3) continue;
          String nm = e[0] == null ? "" : e[0];
          String desc = e[2] == null ? "" : e[2];
          if (!kw.isEmpty() && !nm.contains(kw) && !desc.contains(kw)) continue;
-         sb.append("· ").append(nm).append("：").append(desc).append("\n");
-         if (withPrompt) sb.append("  提示词：").append(e.length > 3 ? e[3] : "").append("\n");
+         sb.append(GmAdminReadText.roleLine(nm, desc));
+         if (withPrompt) sb.append(GmAdminReadText.promptLine(e.length > 3 ? e[3] : ""));
          ++n;
       }
       return n;
@@ -510,14 +497,15 @@ final class GmAdminToolHandler {
    /** 内置人格段：表头 + 逐条（可选带完整提示词）。 */
    private int appendPersonaSection(StringBuilder sb, String kw, boolean withPrompt) {
       int n = 0;
-      sb.append("\n=== 内置人格（").append(PersonaLibrary.CELEBRITY_PERSONAS.length).append(" 个）===\n");
+      sb.append(GmAdminReadText.personaHeader(PersonaLibrary.CELEBRITY_PERSONAS.length));
       for (String[] p : PersonaLibrary.CELEBRITY_PERSONAS) {
          if (p == null || p.length < 3) continue;
          String nm = p[0] == null ? "" : p[0];
          String desc = p[2] == null ? "" : p[2];
          if (!kw.isEmpty() && !nm.contains(kw) && !desc.contains(kw)) continue;
-         sb.append("· ").append(nm).append("：").append(desc).append("\n");
-         if (withPrompt) sb.append("  提示词：").append(this.h.resolveLibraryPrompt(nm, "@@ASSET:" + (p.length > 3 ? p[3] : ""), desc)).append("\n");
+         sb.append(GmAdminReadText.roleLine(nm, desc));
+         if (withPrompt) sb.append(GmAdminReadText.promptLine(
+                 this.h.resolveLibraryPrompt(nm, "@@ASSET:" + (p.length > 3 ? p[3] : ""), desc)));
          ++n;
       }
       return n;
@@ -527,11 +515,7 @@ final class GmAdminToolHandler {
    private void appendRoleLibraryFooter(StringBuilder sb, int total, boolean withPrompt) {
       if (!withPrompt) {
 
-         sb.append("\n共 ").append(total).append(" 个角色 —— **这就是全量清单**，没有省略任何一位。\n")
-           .append("下一步：① 从上面挑出你打算加的人（名字必须一字不差）；")
-           .append("② 想看某位的**完整提示词**、判断他会不会干这个活，"
-                   + "再调 read_role_library 并传 name=那位角色的名字；")
-           .append("③ 看完用 propose_add_member 提交提案。");
+         sb.append(GmAdminReadText.libraryFooter(total));
       }
    }
 
@@ -574,23 +558,23 @@ final class GmAdminToolHandler {
 
    private String handleReadQuestions(long roomId) {
       StringBuilder sb = new StringBuilder();
-      sb.append("本群提问账本（**权威数据**，与专家自述不符时一律以此为准）：\n\n");
+      sb.append(GmAdminReadText.questionsHeader());
 
       List<AppDatabase.GmInquiryItem> unanswered = new ArrayList<>();
       try { unanswered = this.h.db().listGmUnansweredQuestions(roomId); } catch (Exception ignored) { }
-      sb.append("【还没被用户回答的：").append(unanswered.size()).append(" 条】\n");
+      sb.append(GmAdminReadText.unansweredHeader(unanswered.size()));
       if (unanswered.isEmpty()) {
-         sb.append("（无）\n");
+         sb.append(GmAdminReadText.none());
       } else {
          for (int i = 0; i < unanswered.size(); i++) {
             AppDatabase.GmInquiryItem q = unanswered.get(i);
-            sb.append(i + 1).append(". [").append(q.asker).append("] ")
-              .append(q.question == null ? "" : q.question.trim()).append("\n");
+            sb.append(GmAdminReadText.questionLine(i + 1, q.asker,
+                    q.question == null ? "" : q.question.trim()));
          }
 
       }
 
-      sb.append("\n【已经得到用户回答的】\n");
+      sb.append(GmAdminReadText.answeredHeader());
       int answered = 0;
       try {
          for (AppDatabase.GmInquiry inq : this.h.db().listGmInquiries(roomId)) {
@@ -598,44 +582,37 @@ final class GmAdminToolHandler {
             for (AppDatabase.GmInquiryItem it : inq.items) {
                if (it == null || it.answer == null || it.answer.trim().isEmpty()) continue;
                ++answered;
-               sb.append(answered).append(". [").append(it.asker).append("] ")
-                 .append(it.question == null ? "" : it.question.trim()).append("\n")
-                 .append("   用户回答：").append(it.answer.trim()).append("\n");
+               sb.append(GmAdminReadText.answerLine(answered, it.asker,
+                       it.question == null ? "" : it.question.trim(), it.answer.trim()));
             }
          }
       } catch (Exception ignored) { }
-      if (answered == 0) sb.append("（无）\n");
-      sb.append("\n合计：待答 ").append(unanswered.size()).append(" 条，已回答 ").append(answered).append(" 条。");
+      if (answered == 0) sb.append(GmAdminReadText.none());
+      sb.append(GmAdminReadText.questionsTotal(unanswered.size(), answered));
       return sb.toString();
    }
 
    private String handleReadProgress(long roomId) {
       Convergence c = this.h.computeConvergence(roomId, this.h.roomRuns().get(roomId));
       StringBuilder sb = new StringBuilder();
-      sb.append("本群讨论进度（**权威数据**，与用户界面上看到的数字同源）：\n\n");
-      sb.append("【汇总】参战 ").append(c.active).append(" 人 · 已确认 ")
-        .append(c.confirmed).append(" 人（**全员确认才是讨论结束**）\n");
+      sb.append(GmAdminReadText.progressHeader());
+      sb.append(GmAdminReadText.progressSummary(c.active, c.confirmed));
       if (!c.notConfirmed.isEmpty()) {
-         sb.append("还没确认（").append(c.notConfirmed.size()).append(" 人）：")
+         sb.append(GmAdminReadText.notConfirmedHeader(c.notConfirmed.size()))
            .append(GmText.joinNames(c.notConfirmed, 20)).append("\n");
       } else {
-         sb.append("还没确认：（无，全员已确认）\n");
+         sb.append(GmAdminReadText.allConfirmed());
       }
-      sb.append("\n【逐人明细】\n");
+      sb.append(GmAdminReadText.detailHeader());
       try {
          for (AppDatabase.GmMember m : this.h.db().listGmMembers(roomId)) {
             if (!m.active) continue;
 
-            sb.append("· ").append(m.name).append("：")
-              .append(m.confirmedRound > 0
-                      ? ("已确认（第 " + m.confirmedRound + " 轮）")
-                      : "未确认").append("\n");
+            sb.append(GmAdminReadText.memberLine(m.name, m.confirmedRound));
          }
       } catch (Exception ignored) { }
-      sb.append("\n⚠️ 判断依据：确认状态取自**系统登记**（由 confirm_convergence 工具写入，用户界面底部的「✅ 确认 N/M」就是它）。专家发言里说「我认可了 / 我已确认」只代表他**自己以为**确认了 —— 若与上面的登记不符，一律以本工具为准。");
-      sb.append("\n⚠️ 用户发的群消息**不会**再自动重置任何人的确认状态（旧规则已废除）。"
-              + "如果用户发了一条重要消息、希望某些专家重新过一遍，"
-              + "用 request_reenroll 把名单写上去（名单以用户说的为准）。");
+      sb.append(GmAdminReadText.progressWarn());
+      sb.append(GmAdminReadText.progressResetWarn());
       return sb.toString();
    }
 
@@ -645,17 +622,15 @@ final class GmAdminToolHandler {
       StringBuilder sb = new StringBuilder();
       if (wantName.isEmpty()) {
 
-         sb.append("全群用量摘要（按累计 token 降序）：\n");
+         sb.append(GmAdminReadText.usageSummaryHeader());
          List<AppDatabase.GmMember> sorted = new ArrayList<>(ms);
          java.util.Collections.sort(sorted, (a, b) ->
                  Long.compare(b.usedTokens, a.usedTokens));
          for (AppDatabase.GmMember m : sorted) {
             if (m.usedTokens <= 0) continue;
-            sb.append("· ").append(m.name).append("：发言 ").append(m.usedMsgs)
-              .append(" 条，累计 ").append(m.usedTokens).append(" token")
-              .append(m.active ? "" : "（未参与）").append("\n");
+            sb.append(GmAdminReadText.usageSummaryLine(m.name, m.usedMsgs, m.usedTokens, m.active));
          }
-         sb.append("\n提示：用 read_expert_detail 传名字可看某人的逐条明细。");
+         sb.append(GmAdminReadText.detailHint());
          return sb.toString();
       }
       AppDatabase.GmMember target = null;
@@ -663,13 +638,11 @@ final class GmAdminToolHandler {
          if (m.name != null && m.name.equals(wantName)) { target = m; break; }
       }
       if (target == null) {
-         return "{\"success\":false,\"error\":\"没有叫「" + wantName + "」的专家。用 list_experts 查准确名字。\"}";
+         return "{\"success\":false,\"error\":\"" + GmAdminReadText.expertNotFound(wantName) + "\"}";
       }
-      sb.append("专家「").append(target.name).append("」的发言明细：\n")
-        .append("配置：模型=").append(target.model)
-        .append("，思考档位=").append(target.thinkLevel)
-        .append("，可联网=").append(target.canSearch ? "是" : "否")
-        .append("，状态=").append(target.active ? "参与讨论" : "未参与").append("\n\n");
+      sb.append(GmAdminReadText.expertDetailHeader(target.name))
+        .append(GmAdminReadText.expertConfig(target.model, target.thinkLevel,
+                target.canSearch, target.active));
       List<AppDatabase.GmMessage> msgs = this.h.db().listGmMessages(roomId, 1500);
       int idx = 0;
       for (AppDatabase.GmMessage m : msgs) {
@@ -677,15 +650,10 @@ final class GmAdminToolHandler {
          ++idx;
          String body = AiClient.stripMarkersPublic(m.content);
          boolean suspicious = GmText.isLikelyDegenerate(body);
-         sb.append("#").append(m.seq)
-           .append(m.isThought ? " [仅思考]" : " [发言]")
-           .append(" 长度=").append(body.length()).append(" 字")
-           .append("，消耗=").append(m.tokens).append(" token");
-         if (m.durationMs > 0) sb.append("，耗时=").append(m.durationMs / 1000).append("s");
-         if (suspicious) sb.append("  ⚠️ **疑似生成异常（内容有大段自我重复）**");
-         sb.append("\n");
+         sb.append(GmAdminReadText.messageLine(m.seq, m.isThought, body.length(),
+                 m.tokens, m.durationMs, suspicious));
       }
-      if (idx == 0) sb.append("（这位专家还没有任何发言记录）\n");
+      if (idx == 0) sb.append(GmAdminReadText.noMessages());
       return sb.toString();
    }
 
@@ -693,27 +661,21 @@ final class GmAdminToolHandler {
       int limit = args.optInt("limit", 30);
       if (limit <= 0 || limit > 200) limit = 30;
       List<AppDatabase.GmAnomaly> list = this.h.db().listGmAnomalies(roomId, limit);
-      if (list.isEmpty()) return "本群暂无异常记录（说明至今没发生过生成循环 / 工具失败 / 调用失败）。";
+      if (list.isEmpty()) return GmAdminReadText.noAnomalies();
       StringBuilder sb = new StringBuilder();
-      sb.append("本群异常日志（最新在前，共 ").append(this.h.db().countGmAnomalies(roomId))
-        .append(" 条，显示最近 ").append(list.size()).append(" 条）：\n\n");
+      sb.append(GmAdminReadText.anomaliesHeader(
+              this.h.db().countGmAnomalies(roomId), list.size()));
       java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.US);
       for (AppDatabase.GmAnomaly a : list) {
-         String kindName;
-         if ("repeat".equals(a.kind)) kindName = "生成循环";
-         else if ("repeat_retry".equals(a.kind)) kindName = "循环重跑";
-         else if ("tool_fail".equals(a.kind)) kindName = "工具失败";
-         else if ("api_fail".equals(a.kind)) kindName = "调用失败";
-         else kindName = a.kind;
-         sb.append("· ").append(fmt.format(new java.util.Date(a.createdAt)))
-           .append("　第").append(a.round).append("轮　").append(a.memberName)
-           .append("　【").append(kindName).append("】").append(a.detail).append("\n");
+         String kindName = GmAdminReadText.kindOf(a.kind);
+         sb.append(GmAdminReadText.anomalyLine(fmt.format(new java.util.Date(a.createdAt)),
+                 a.round, a.memberName, kindName, a.detail));
          if (a.sample != null && !a.sample.trim().isEmpty()) {
             String s = a.sample.replace("\n", " ");
-            sb.append("      重复片段开头：").append(s.length() > 120 ? s.substring(0, 120) + "…" : s).append("\n");
+            sb.append(GmAdminReadText.sampleLine(s.length() > 120 ? s.substring(0, 120) + "…" : s));
          }
       }
-      sb.append("\n（这些只是历史留痕，不代表当前状态。要看某条发言的完整内容用 read_discussion。）");
+      sb.append(GmAdminReadText.anomaliesFooter());
       return sb.toString();
    }
 
