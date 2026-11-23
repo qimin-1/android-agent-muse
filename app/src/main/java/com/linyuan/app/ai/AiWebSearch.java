@@ -97,11 +97,9 @@ public final class AiWebSearch {
 
     private static void logSearchPoolSources(int userCount, int added, int total) {
         if (userCount > 0) {
-            android.util.Log.i("VC_SEARCH", "搜索池：用户自有 " + userCount + " 个，内置补齐 " + added
-                    + " 个 → 共 " + total + " 个");
+            android.util.Log.i("VC_SEARCH", AiWebSearchText.poolSources(userCount, added, total));
         } else {
-            android.util.Log.i("VC_SEARCH", "searchKeyPool 为空 → 使用内置池 "
-                    + AppSettings.BUILTIN_SEARCH_KEY_POOL.length + " 个密钥");
+            android.util.Log.i("VC_SEARCH", AiWebSearchText.poolFallback(AppSettings.BUILTIN_SEARCH_KEY_POOL.length));
         }
     }
 
@@ -126,8 +124,7 @@ public final class AiWebSearch {
             }
             if (!key.isEmpty()) searchPool.add(new PoolKey(base, key));
         }
-        android.util.Log.i("VC_SEARCH", "搜索密钥池已加载 " + searchPool.size() + " 个密钥，冷却 "
-                + (poolCooldownMs / 1000) + " 秒");
+        android.util.Log.i("VC_SEARCH", AiWebSearchText.poolLoaded(searchPool.size(), poolCooldownMs / 1000));
     }
 
     public static int searchPoolSize() { return searchPool.size(); }
@@ -231,7 +228,7 @@ public final class AiWebSearch {
                 LAST_SEARCH_SOURCE = "websearch";
                 return r;
             } catch (Exception e) {
-                android.util.Log.w("VC_SEARCH", "websearch 搜索失败，降级 Bing RSS: " + e.getMessage());
+                android.util.Log.w("VC_SEARCH", AiWebSearchText.fallbackLog("websearch", e.getMessage()));
                 LAST_SEARCH_SOURCE = "bing(fallback): " + e.getMessage();
             }
         } else {
@@ -271,7 +268,7 @@ public final class AiWebSearch {
         if (picked != null) {
             base = picked.baseUrl;
             key = picked.apiKey;
-            LAST_SEARCH_SOURCE = "pool(" + poolReadyCount() + "/" + searchPool.size() + " 可用)";
+            LAST_SEARCH_SOURCE = AiWebSearchText.poolSource(poolReadyCount(), searchPool.size());
         } else {
             base = AiClient.isBlank(settings.searchBaseUrl) ? "" : settings.searchBaseUrl.trim();
             while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
@@ -330,7 +327,7 @@ public final class AiWebSearch {
                 out.put(item);
             }
         }
-        if (out.length() == 0) throw new RuntimeException("搜索无结果");
+        if (out.length() == 0) throw new RuntimeException(AiWebSearchText.noResults());
         return out;
     }
 
@@ -409,12 +406,12 @@ public final class AiWebSearch {
                     if (snippet.isEmpty()) snippet = AiClient.safeOptString(choice, "content");
                     if (snippet.isEmpty()) snippet = responseText;
                     JSONArray arr = new JSONArray();
-                    arr.put(new JSONObject().put("title", "搜索结果").put("url", "")
+                    arr.put(new JSONObject().put("title", AiWebSearchText.apiResultTitle()).put("url", "")
                             .put("snippet", snippet));
                     return arr;
                 }
             }
-            throw new RuntimeException("搜索 API 未返回内容");
+            throw new RuntimeException(AiWebSearchText.apiEmpty());
         } finally {
             connection.disconnect();
         }
@@ -444,7 +441,8 @@ public final class AiWebSearch {
         String f = fresh.trim();
         if (f.isEmpty()) return "";
         String low = f.toLowerCase(java.util.Locale.ROOT);
-        if ("nolimit".equals(low) || "none".equals(low) || "all".equals(low) || "不限".equals(f)) return "";
+        if ("nolimit".equals(low) || "none".equals(low) || "all".equals(low)
+                || AiWebSearchText.isUnlimited(f)) return "";
 
         if (f.matches("^[dmyDMy]\\d{1,2}$")) return low;
 
@@ -453,10 +451,10 @@ public final class AiWebSearch {
         if ("onemonth".equals(low) || "1m".equals(low) || "month".equals(low)) return "m1";
         if ("oneyear".equals(low) || "1y".equals(low) || "year".equals(low)) return "y1";
 
-        if (f.contains("今天") || f.contains("24小时") || f.contains("一天")) return "d1";
-        if (f.contains("本周") || f.contains("七天") || f.contains("一周")) return "d7";
-        if (f.contains("本月") || f.contains("一个月")) return "m1";
-        if (f.contains("今年") || f.contains("一年")) return "y1";
+        if (AiWebSearchText.isToday(f)) return "d1";
+        if (AiWebSearchText.isThisWeek(f)) return "d7";
+        if (AiWebSearchText.isThisMonth(f)) return "m1";
+        if (AiWebSearchText.isThisYear(f)) return "y1";
 
         return "";
     }

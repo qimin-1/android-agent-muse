@@ -166,7 +166,7 @@ public class AiWebSearchStructureTest {
         assertTrue(b.contains("loadSearchPoolEntries(raw, defaultSearchBase(settings.searchBaseUrl));"));
         String load = body(searchLines(), "    private static void loadSearchPoolEntries(String raw, final String defBase) {");
         assertTrue(load.contains("if (!key.isEmpty()) searchPool.add(new PoolKey(base, key));"));
-        assertTrue(load.contains("\"搜索密钥池已加载 \" + searchPool.size() + \" 个密钥，冷却 \""));
+        assertTrue(load.contains("android.util.Log.i(\"VC_SEARCH\", AiWebSearchText.poolLoaded(searchPool.size(), poolCooldownMs / 1000));"));
     }
 
     @Test
@@ -191,7 +191,7 @@ public class AiWebSearchStructureTest {
                 "publish_date", "dateLastCrawled"}) {
             assertTrue("must read " + field, parse.contains("r.optString(\"" + field + "\", \"\")"));
         }
-        assertTrue(parse.contains("if (out.length() == 0) throw new RuntimeException(\"搜索无结果\");"));
+        assertTrue(parse.contains("if (out.length() == 0) throw new RuntimeException(AiWebSearchText.noResults());"));
     }
 
     @Test

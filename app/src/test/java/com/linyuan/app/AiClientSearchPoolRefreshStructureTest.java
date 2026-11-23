@@ -172,9 +172,9 @@ public class AiClientSearchPoolRefreshStructureTest {
     public void sourceLogKeepsBothBranches() {
         String b = bodyText(SIG_LOG);
         assertTrue(b.contains("if (userCount > 0) {"));
-        assertTrue(b.contains("\"搜索池：用户自有 \" + userCount + \" 个，内置补齐 \" + added"));
-        assertTrue(b.contains("\"searchKeyPool 为空 → 使用内置池 \""));
-        assertTrue(b.contains("AppSettings.BUILTIN_SEARCH_KEY_POOL.length + \" 个密钥\""));
+        assertTrue(b.contains("AiWebSearchText.poolSources(userCount, added, total)"));
+        assertTrue(b.contains("AiWebSearchText.poolFallback(AppSettings.BUILTIN_SEARCH_KEY_POOL.length)"));
+        assertTrue(b.contains("} else {"));
     }
 
     @Test
@@ -192,8 +192,8 @@ public class AiClientSearchPoolRefreshStructureTest {
         assertTrue(b.contains("base = s.substring(0, bar).trim();"));
         assertTrue(b.contains("key = s.substring(bar + 1).trim();"));
         assertTrue(b.contains("if (!key.isEmpty()) searchPool.add(new PoolKey(base, key));"));
-        assertTrue(b.contains("\"搜索密钥池已加载 \" + searchPool.size() + \" 个密钥，冷却 \""));
-        assertTrue(b.contains("(poolCooldownMs / 1000) + \" 秒\""));
+        assertTrue(b.contains("AiWebSearchText.poolLoaded(searchPool.size(), poolCooldownMs / 1000)"));
+        assertTrue(b.contains("android.util.Log.i(\"VC_SEARCH\","));
     }
 
     @Test

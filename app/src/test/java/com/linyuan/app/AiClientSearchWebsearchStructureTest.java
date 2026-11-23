@@ -156,7 +156,7 @@ public class AiClientSearchWebsearchStructureTest {
         assertTrue(b.contains("PoolKey picked = nextPoolKey();"));
         assertTrue(b.contains("base = picked.baseUrl;"));
         assertTrue(b.contains("key = picked.apiKey;"));
-        assertTrue(b.contains("LAST_SEARCH_SOURCE = \"pool(\" + poolReadyCount() + \"/\" + searchPool.size() + \" 可用)\";"));
+        assertTrue(b.contains("LAST_SEARCH_SOURCE = AiWebSearchText.poolSource(poolReadyCount(), searchPool.size());"));
         assertTrue(b.contains("base = AiClient.isBlank(settings.searchBaseUrl) ? \"\" : settings.searchBaseUrl.trim();"));
         assertTrue(b.contains("while (base.endsWith(\"/\")) base = base.substring(0, base.length() - 1);"));
         assertTrue(b.contains("return new SearchTarget(base, key);"));
@@ -194,7 +194,7 @@ public class AiClientSearchWebsearchStructureTest {
                 "publish_date", "dateLastCrawled"}) {
             assertTrue("must read " + field, b.contains("r.optString(\"" + field + "\", \"\")"));
         }
-        assertTrue(b.contains("if (out.length() == 0) throw new RuntimeException(\"搜索无结果\");"));
+        assertTrue(b.contains("if (out.length() == 0) throw new RuntimeException(AiWebSearchText.noResults());"));
         assertTrue(b.contains("return out;"));
     }
 
