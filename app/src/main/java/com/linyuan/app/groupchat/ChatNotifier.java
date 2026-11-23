@@ -88,21 +88,21 @@ public final class ChatNotifier {
     }
 
     public static String soundName(Context ctx, Uri uri) {
-        if (uri == null) return "跟随系统默认";
+        if (uri == null) return ChatNotifyText.ringtoneSystem();
         try {
             Ringtone r = RingtoneManager.getRingtone(ctx, uri);
             String t = r == null ? null : r.getTitle(ctx);
-            return (t == null || t.isEmpty()) ? "已选铃声" : t;
+            return (t == null || t.isEmpty()) ? ChatNotifyText.ringtoneChosen() : t;
         } catch (Exception e) {
-            return "已选铃声";
+            return ChatNotifyText.ringtoneChosen();
         }
     }
 
     public static void notifyGroupDone(Context ctx, long roomId, String title, String summary) {
         if (!isEnabled(ctx, true)) return;
-        String t = (title == null || title.isEmpty()) ? "群聊" : title;
-        String text = (summary == null || summary.trim().isEmpty()) ? "讨论已结束" : summary.trim();
-        notify(ctx, CH_GROUP, "群聊讨论已完成", "💬 " + t + " · 讨论结束", text,
+        String t = (title == null || title.isEmpty()) ? ChatNotifyText.roomFallback() : title;
+        String text = (summary == null || summary.trim().isEmpty()) ? ChatNotifyText.doneSummaryFallback() : summary.trim();
+        notify(ctx, CH_GROUP, ChatNotifyText.groupDoneChannel(), ChatNotifyText.groupDoneTitle(t), text,
                 (int) (roomId + 7000), groupSoundFor(ctx), true);
     }
 
@@ -111,23 +111,14 @@ public final class ChatNotifier {
     public static void notifyChatReply(Context ctx, String reply) {
         if (!isEnabled(ctx, false)) return;
         String text = reply == null ? "" : reply.trim();
-        notify(ctx, CH_CHAT, "AI 回复", "🤖 lin渊", text,
+        notify(ctx, CH_CHAT, ChatNotifyText.chatChannel(), ChatNotifyText.chatTitle(), text,
 
                 CHAT_NOTIFY_ID, groupSoundFor(ctx, false), false);
     }
 
     private static android.media.MediaPlayer tonePlayer;
 
-    public static final String[][] BUILTIN_TONES = {
-            {"叮（默认·清脆）",   "tone_ding",     "单音，最简洁"},
-            {"叮咚（愉快）",       "tone_dingdong", "双音上行，轻快"},
-            {"三音上行（正式）",    "tone_chime3",   "C-E-G，像提示音"},
-            {"啵（轻量）",         "tone_pop",      "短促一声，几乎不打扰"},
-            {"柔和（安静）",       "tone_soft",     "低沉温柔，适合夜间"},
-            {"完成（四音上行）",    "tone_done",     "明确的\"事情做完了\""},
-            {"提醒（两短一长）",    "tone_alert",    "有\"请看这里\"的意味"},
-            {"极简（最低调）",      "tone_minimal",  "最轻的一声"},
-    };
+    public static final String[][] BUILTIN_TONES = ChatNotifyText.tones();
 
     public static int builtinToneRes(Context ctx, int index) {
         int i = (index < 0 || index >= BUILTIN_TONES.length) ? 0 : index;
@@ -151,7 +142,7 @@ public final class ChatNotifier {
 
             int resId = builtinToneRes(ctx, toneIndex(ctx, group));
             if (resId == 0) {
-                android.util.Log.w("VC_NOTIFY", "自带音效资源缺失，跳过提示音");
+                android.util.Log.w("VC_NOTIFY", ChatNotifyText.toneResMissingLog());
                 return;
             }
             tonePlayer = new android.media.MediaPlayer();
@@ -174,10 +165,10 @@ public final class ChatNotifier {
             tonePlayer.setOnErrorListener((mp, what, extra) -> { releaseTonePlayer(); return true; });
             tonePlayer.prepare();
             tonePlayer.start();
-            android.util.Log.i("VC_NOTIFY", "应用内提示音已播放（"
-                    + (group ? "群聊" : "单聊") + "，音效=" + toneName(ctx, group) + "）");
+            android.util.Log.i("VC_NOTIFY", ChatNotifyText.tonePlayedLog(
+                    ChatNotifyText.groupLabel(group), toneName(ctx, group)));
         } catch (Exception e) {
-            android.util.Log.w("VC_NOTIFY", "应用内提示音播放失败: " + e.getMessage());
+            android.util.Log.w("VC_NOTIFY", ChatNotifyText.tonePlayFailedLog(e.getMessage()));
             releaseTonePlayer();
         }
     }
@@ -196,18 +187,17 @@ public final class ChatNotifier {
 
     public static void notifyGroupFailure(Context ctx, long roomId, String roomTitle,
                                           String roleName, String reason) {
-        String t = (roomTitle == null || roomTitle.isEmpty()) ? "群聊" : roomTitle;
-        String rn = (roleName == null || roleName.isEmpty()) ? "某个角色" : roleName;
-        String why = (reason == null || reason.trim().isEmpty()) ? "请求失败" : reason.trim();
-        String text = rn + " 请求失败，讨论已暂停。\n" + why
-                + "\n\n回到群聊，卡片右下角点「🔄 重试」接着跑（会从它断掉的位置继续）。";
+        String t = (roomTitle == null || roomTitle.isEmpty()) ? ChatNotifyText.roomFallback() : roomTitle;
+        String rn = (roleName == null || roleName.isEmpty()) ? ChatNotifyText.roleFallback() : roleName;
+        String why = (reason == null || reason.trim().isEmpty()) ? ChatNotifyText.reasonFallback() : reason.trim();
+        String text = ChatNotifyText.failureText(rn, why);
         try {
             NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm == null) return;
             if (Build.VERSION.SDK_INT >= 26) {
-                NotificationChannel ch = new NotificationChannel("vc_gm_fail", "群聊请求失败",
+                NotificationChannel ch = new NotificationChannel("vc_gm_fail", ChatNotifyText.failureChannelName(),
                         NotificationManager.IMPORTANCE_HIGH);
-                ch.setDescription("群聊里某个角色的模型请求失败（讨论被暂停）时提醒");
+                ch.setDescription(ChatNotifyText.failureChannelDesc());
                 ch.setSound(defaultSoundUri(),
                         new android.media.AudioAttributes.Builder()
                                 .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION)
@@ -225,15 +215,15 @@ public final class ChatNotifier {
 
             Notification n = new Notification.Builder(ctx, "vc_gm_fail")
                     .setSmallIcon(android.R.drawable.stat_notify_error)
-                    .setContentTitle("⚠️ " + t + " · " + rn + " 请求失败")
-                    .setContentText("讨论已暂停，点底部「▶ 继续」接着跑")
+                    .setContentTitle(ChatNotifyText.failureTitle(t, rn))
+                    .setContentText(ChatNotifyText.failureContent())
                     .setStyle(new Notification.BigTextStyle().bigText(text))
                     .setAutoCancel(true)
                     .setContentIntent(pi)
                     .build();
             nm.notify((int) (roomId + 7100), n);
         } catch (Exception e) {
-            android.util.Log.w("VC_NOTIFY", "失败通知发送失败: " + e.getMessage());
+            android.util.Log.w("VC_NOTIFY", ChatNotifyText.failureLog(e.getMessage()));
         }
     }
 
@@ -251,7 +241,7 @@ public final class ChatNotifier {
                 channelId = channelIdFor(ctx, channelId, group);
                 NotificationChannel ch = new NotificationChannel(channelId, channelName,
                         NotificationManager.IMPORTANCE_HIGH);
-                ch.setDescription(group ? "群聊讨论结束提醒" : "单聊回复提醒");
+                ch.setDescription(ChatNotifyText.channelDesc(group));
 
                 Uri s = sound;
                 if (s != null) {
@@ -291,7 +281,7 @@ public final class ChatNotifier {
                 playSound(ctx, sound);
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_NOTIFY", "通知失败: " + e.getMessage());
+            android.util.Log.w("VC_NOTIFY", ChatNotifyText.notifyLog(e.getMessage()));
         }
     }
 
@@ -321,7 +311,7 @@ public final class ChatNotifier {
             tonePlayer.prepare();
             tonePlayer.start();
         } catch (Exception e) {
-            android.util.Log.w("VC_NOTIFY", "试听失败: " + e.getMessage());
+            android.util.Log.w("VC_NOTIFY", ChatNotifyText.previewFailedLog(e.getMessage()));
             releaseTonePlayer();
         }
     }
