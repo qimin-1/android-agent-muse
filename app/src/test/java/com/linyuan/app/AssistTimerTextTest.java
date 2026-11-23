@@ -1,0 +1,35 @@
+package com.linyuan.app;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+
+import org.junit.Test;
+
+/** r597：锁定主助手定时激活服务的日志与通知文案。 */
+public class AssistTimerTextTest {
+
+    @Test
+    public void failureLogs() {
+        assertEquals("申请唤醒锁失败: boom", AssistTimerText.wakeFailed() + "boom");
+        assertEquals("startForeground 失败，直接跑: boom", AssistTimerText.foregroundFailed() + "boom");
+        assertEquals("定时激活执行失败: boom", AssistTimerText.runFailed() + "boom");
+    }
+
+    @Test
+    public void channelTexts() {
+        assertEquals("主助手定时激活", AssistTimerText.channelName());
+        assertEquals("定时激活主助手期间的临时通知，跑完自动消失", AssistTimerText.channelDescription());
+    }
+
+    @Test
+    public void notificationTexts() {
+        assertEquals("正在激活主助手", AssistTimerText.notificationTitle());
+        assertEquals("它正在自己处理这一步，跑完会自动结束", AssistTimerText.notificationText());
+    }
+
+    @Test
+    public void failurePrefixesEndWithSeparator() {
+        assertTrue(AssistTimerText.wakeFailed().endsWith(": "));
+        assertTrue(AssistTimerText.runFailed().endsWith(": "));
+    }
+}

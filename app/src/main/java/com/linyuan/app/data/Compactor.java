@@ -40,19 +40,19 @@ public class Compactor {
             int trigger = resolveTriggerTokens(settings);
             if (estimated < trigger) return false;
 
-            android.util.Log.i("VC_COMPACT", "开始压缩：新增老消息约 " + estimated + " token（断点 upto=" + uptoId + "）");
+            android.util.Log.i("VC_COMPACT", CompactorText.started(estimated, uptoId));
 
             String summary = summarize(settings, transcript, priorSummary);
             if (summary == null || summary.trim().isEmpty()) {
-                android.util.Log.w("VC_COMPACT", "压缩失败（空结果），保留原样");
+                android.util.Log.w("VC_COMPACT", CompactorText.emptyResult());
                 return false;
             }
 
             writeSummary(db, prevSummary, summary, cutId, conversationId);
-            android.util.Log.i("VC_COMPACT", "压缩完成，摘要 " + summary.length() + " 字，断点推进到 " + cutId);
+            android.util.Log.i("VC_COMPACT", CompactorText.finished(summary.length(), cutId));
             return true;
         } catch (Exception e) {
-            android.util.Log.w("VC_COMPACT", "压缩异常：" + e.getMessage());
+            android.util.Log.w("VC_COMPACT", CompactorText.failed() + e.getMessage());
             return false;
         }
     }

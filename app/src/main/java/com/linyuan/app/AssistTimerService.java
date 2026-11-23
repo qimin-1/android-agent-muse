@@ -39,7 +39,7 @@ public class AssistTimerService extends Service {
             }
             if (!wake.isHeld()) wake.acquire(30 * 60_000L);
         } catch (Exception e) {
-            android.util.Log.w("VC_ASSIST_T", "申请唤醒锁失败: " + e.getMessage());
+            android.util.Log.w("VC_ASSIST_T", AssistTimerText.wakeFailed() + e.getMessage());
         }
     }
 
@@ -57,7 +57,7 @@ public class AssistTimerService extends Service {
         try {
             startForeground(NOTIFY_ID, buildNotification());
         } catch (Exception e) {
-            android.util.Log.w("VC_ASSIST_T", "startForeground 失败，直接跑: " + e.getMessage());
+            android.util.Log.w("VC_ASSIST_T", AssistTimerText.foregroundFailed() + e.getMessage());
             enqueue();
             return START_NOT_STICKY;
         }
@@ -73,7 +73,7 @@ public class AssistTimerService extends Service {
                 try {
                     AssistAutoRunner.run(getApplicationContext(), "auto");
                 } catch (Throwable t) {
-                    android.util.Log.w("VC_ASSIST_T", "定时激活执行失败: " + t.getMessage());
+                    android.util.Log.w("VC_ASSIST_T", AssistTimerText.runFailed() + t.getMessage());
                 } finally {
                     if (pending.decrementAndGet() <= 0) {
                         releaseWake();
@@ -101,8 +101,8 @@ public class AssistTimerService extends Service {
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (nm != null && Build.VERSION.SDK_INT >= 26) {
             NotificationChannel ch = new NotificationChannel(
-                    CHANNEL_ID, "主助手定时激活", NotificationManager.IMPORTANCE_LOW);
-            ch.setDescription("定时激活主助手期间的临时通知，跑完自动消失");
+                    CHANNEL_ID, AssistTimerText.channelName(), NotificationManager.IMPORTANCE_LOW);
+            ch.setDescription(AssistTimerText.channelDescription());
             nm.createNotificationChannel(ch);
         }
         Intent open = new Intent(this, MainActivity.class);
@@ -113,8 +113,8 @@ public class AssistTimerService extends Service {
                 ? new Notification.Builder(this, CHANNEL_ID)
                 : new Notification.Builder(this);
         return b.setSmallIcon(android.R.drawable.ic_menu_agenda)
-                .setContentTitle("正在激活主助手")
-                .setContentText("它正在自己处理这一步，跑完会自动结束")
+                .setContentTitle(AssistTimerText.notificationTitle())
+                .setContentText(AssistTimerText.notificationText())
                 .setContentIntent(pi)
                 .setOngoing(true)
                 .build();

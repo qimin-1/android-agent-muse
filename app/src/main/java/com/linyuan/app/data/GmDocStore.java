@@ -31,7 +31,7 @@ final class GmDocStore {
                     + "created_at INTEGER NOT NULL)");
             d.execSQL("CREATE INDEX IF NOT EXISTS idx_gm_docs_room ON gm_docs(room_id, id)");
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "ensureGmDocsTable 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmDocStoreText.ensureTableFailed() + e.getMessage());
         }
     }
 
@@ -82,7 +82,7 @@ final class GmDocStore {
                 g.docs.add(d);
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "listAllGmDocsGrouped 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmDocStoreText.listAllFailed() + e.getMessage());
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
         }
@@ -110,7 +110,7 @@ final class GmDocStore {
                 out.add(d);
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "listGmDocs 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmDocStoreText.listFailed() + e.getMessage());
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
         }
@@ -135,7 +135,7 @@ final class GmDocStore {
             d.content = c.getString(6);
             return d;
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "getGmDoc 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmDocStoreText.getFailed() + e.getMessage());
             return null;
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
@@ -167,7 +167,7 @@ final class GmDocStore {
                     if (part != null) sb.append(part);
                 }
             } catch (Exception e) {
-                android.util.Log.w("VC_DB", "getGmDocContent 分块读取失败 off=" + off + ": " + e.getMessage());
+                android.util.Log.w("VC_DB", GmDocStoreText.contentChunkFailed() + off + ": " + e.getMessage());
                 break;
             } finally {
                 if (cc != null) try { cc.close(); } catch (Exception ignored) { }
@@ -189,7 +189,7 @@ final class GmDocStore {
                 return s == null ? "" : s;
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "getGmDocPreview 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmDocStoreText.previewFailed() + e.getMessage());
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
         }
