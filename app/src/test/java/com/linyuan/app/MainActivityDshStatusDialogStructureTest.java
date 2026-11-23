@@ -36,12 +36,12 @@ public class MainActivityDshStatusDialogStructureTest {
     private static final String[] MAIN = {
             "DshClient c = DshClient.get(this);",
             "LinearLayout card = StyledDialog.card(this);",
-            "card.addView(StyledDialog.title(this, \"💻 电脑端 dsh\"));",
+            "card.addView(StyledDialog.title(this, DshControlText.statusTitle()));",
             "card.addView(StyledDialog.body(this, buildDshStatusSummary(c)));",
-            "Button remote = StyledDialog.primaryBtn(this, \"电脑设置\");",
-            "Button reconnect = StyledDialog.ghostBtn(this, \"重新连接\");",
-            "Button repair = StyledDialog.ghostBtn(this, \"重新配对\");",
-            "Button unpair = StyledDialog.dangerBtn(this, \"断开并忘记电脑\");",
+            "Button remote = StyledDialog.primaryBtn(this, DshControlText.settingsButton());",
+            "Button reconnect = StyledDialog.ghostBtn(this, DshControlText.reconnectButton());",
+            "Button repair = StyledDialog.ghostBtn(this, DshControlText.repairButton());",
+            "Button unpair = StyledDialog.dangerBtn(this, DshControlText.unpairLabel());",
             "Button close = StyledDialog.ghostBtn(this, CommonLabels.close());",
             "card.addView(StyledDialog.buttonRows(this, remote, reconnect, repair, unpair, close));",
             "android.app.Dialog dlg = StyledDialog.show(this, card, 0.9f);",
@@ -143,15 +143,15 @@ public class MainActivityDshStatusDialogStructureTest {
     @Test
     public void summaryKeepsServerDeviceAndBindingBranches() {
         String b = bodyText(SIG_SUMMARY);
-        assertTrue(b.contains("DshStore.serverName(this).isEmpty()"));
-        assertTrue(b.contains("DshStore.baseUrl(this) : DshStore.serverName(this) + \"（\" + DshStore.baseUrl(this) + \"）\""));
-        assertTrue(b.contains("sb.append(\"\\n设备：\").append(DshStore.deviceName(this));"));
-        assertTrue(b.contains("sb.append(\"\\n连接：\").append(dshStateLabel(c.state()));"));
+        assertTrue(b.contains("DshStore.serverName(this)"));
+        assertTrue(b.contains("sb.append(DshControlText.serverHead()).append(DshControlText.serverLine("));
+        assertTrue(b.contains("sb.append(DshControlText.deviceHead()).append(DshStore.deviceName(this));"));
+        assertTrue(b.contains("sb.append(DshControlText.connectionHead()).append(dshStateLabel(c.state()));"));
         assertTrue(b.contains("&& !\"connected\".equals(c.state())"));
         assertTrue(b.contains("AppDatabase.DshBinding b = db.getDshBinding(currentConversationId);"));
-        assertTrue(b.contains("当前对话：还没绑定（第一次发任务时自动建电脑会话）"));
-        assertTrue(b.contains("当前对话：已绑定 \").append(shortSession(b.sessionId))"));
-        assertTrue(b.contains("任务在这个对话里以卡片显示；电脑端要审批的操作会弹通知，只由手机处理。"));
+        assertTrue(b.contains("sb.append(DshControlText.convUnbound());"));
+        assertTrue(b.contains("sb.append(DshControlText.convBound(shortSession(b.sessionId)));"));
+        assertTrue(b.contains("sb.append(DshControlText.statusFooter());"));
         assertTrue(b.contains("return sb.toString();"));
     }
 
@@ -162,13 +162,13 @@ public class MainActivityDshStatusDialogStructureTest {
         assertTrue(b.contains("showDshControlDialog();"));
         assertTrue(b.contains("DshCompanionService.start(this);"));
         assertTrue(b.contains("c.reconnectNow();"));
-        assertTrue(b.contains("toast(\"正在重新连接电脑…\");"));
+        assertTrue(b.contains("toast(DshControlText.reconnecting());"));
         assertTrue(b.contains("startActivity(new Intent(this, DshPairActivity.class));"));
-        assertTrue(b.contains("StyledDialog.confirm(this, \"断开并忘记电脑\","));
+        assertTrue(b.contains("StyledDialog.confirm(this, DshControlText.unpairLabel(),"));
         assertTrue(b.contains("DshClient.get(this).stop();"));
         assertTrue(b.contains("DshCompanionService.stop(this);"));
         assertTrue(b.contains("DshStore.clearPairing(this);"));
-        assertTrue(b.contains("toast(\"已断开电脑\");"));
+        assertTrue(b.contains("toast(DshControlText.unpairedToast());"));
         assertTrue(b.contains("close.setOnClickListener(v -> dlg.dismiss());"));
     }
 

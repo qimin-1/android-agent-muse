@@ -205,8 +205,8 @@ public class DshControlStructureTest {
     public void approvalKeepsTwoDecisionsAndCapsArgumentBlock() {
         String show = body(ctrlLines(), "    private void showDshApprovalDialog(String raw) {");
         assertTrue(show.contains("if (dshApprovalDialog != null && dshApprovalDialog.isShowing() && id.equals(dshApprovalDialogId)) return;"));
-        assertTrue(show.contains("card.addView(StyledDialog.body(host.activity(), \"操作：\" + tool"));
-        assertTrue(show.contains("允许只生效这一次；不处理的话 30 分钟后自动拒绝。"));
+        assertTrue(show.contains("card.addView(StyledDialog.title(host.activity(), DshControlText.approvalTitle()));"));
+        assertTrue(show.contains("card.addView(StyledDialog.body(host.activity(), DshControlText.approvalBody(tool, reason)));"));
         assertTrue(show.contains("if (!args.isEmpty()) addDshApprovalArgsBlock(card, args);"));
         assertTrue(show.contains("android.app.Dialog dlg = StyledDialog.show(host.activity(), card, 0.92f);"));
         String answer = body(ctrlLines(), "    private void answerDshApproval(String approvalId, String decision) {");
@@ -214,9 +214,9 @@ public class DshControlStructureTest {
         assertTrue(answer.contains("DshCompanionService.start(host.context());"));
         assertTrue(answer.contains("if (!c.answerApproval(approvalId, decision)) {"));
         assertTrue(answer.contains("DshNotifier.cancelApproval(host.context(), approvalId);"));
-        assertTrue(answer.contains("\"allowed-once\".equals(decision) ? \"已允许这一次\" : \"已拒绝\""));
+        assertTrue(answer.contains("host.toast(DshControlText.approvalAnswer(decision));"));
         String args = body(ctrlLines(), "    private void addDshApprovalArgsBlock(LinearLayout card, String args) {");
-        assertTrue(args.contains("args.length() > 3000 ? args.substring(0, 3000) + \"…\" : args"));
+        assertTrue(args.contains("args.length() > 3000 ? args.substring(0, 3000) + DshControlText.ellipsis() : args"));
         assertTrue(args.contains("scroll.setMaxHeightPx(host.dp(220));"));
     }
 
@@ -233,27 +233,26 @@ public class DshControlStructureTest {
         assertTrue(plugin.contains("for (int i = 0; i < plugins.length() && shown < 18; i++) {"));
         assertTrue(plugin.contains("if (p == null || !p.optBoolean(\"enabled\", false)) continue;"));
         String settings = body(ctrlLines(), "    private String buildDshSettingsSummary(CharSequence current, boolean ok, JSONObject result,");
-        assertTrue(settings.contains("首版这里只读；要改具体项，去电脑端设置页，或让我下发任务让电脑端 agent 改。"));
+        assertTrue(settings.contains("sb2.append(DshControlText.settingsFooter());"));
         assertTrue(settings.contains("sb2.append(\"\\n\\n\");"));
     }
 
     @Test
     public void statusAndTaskPanelsKeepTheirCopy() {
         String status = body(ctrlLines(), "    private void showDshStatusDialog() {");
-        assertTrue(status.contains("Button remote = StyledDialog.primaryBtn(host.activity(), \"电脑设置\");"));
+        assertTrue(status.contains("Button remote = StyledDialog.primaryBtn(host.activity(), DshControlText.settingsButton());"));
         assertTrue(status.contains("StyledDialog.show(host.activity(), card, 0.9f)"));
         assertTrue(status.contains("bindDshStatusButtons(dlg, c, remote, reconnect, repair, unpair, close);"));
         String summary = body(ctrlLines(), "    private String buildDshStatusSummary(DshClient c) {");
-        assertTrue(summary.contains("DshStore.serverName(host.context()).isEmpty()"));
+        assertTrue(summary.contains("DshStore.serverName(host.context())"));
         assertTrue(summary.contains("host.db().getDshBinding(host.conversationId())"));
-        assertTrue(summary.contains("当前对话：还没绑定（第一次发任务时自动建电脑会话）"));
-        assertTrue(summary.contains("任务在这个对话里以卡片显示；电脑端要审批的操作会弹通知，只由手机处理。"));
+        assertTrue(summary.contains("sb.append(DshControlText.convUnbound());"));
+        assertTrue(summary.contains("sb.append(DshControlText.statusFooter());"));
         String detail = body(ctrlLines(), "    private void showDshTaskDetailDialog(AppDatabase.DshTask t) {");
         assertTrue(detail.contains("scroll.setMaxHeightPx(host.dp(360));"));
         assertTrue(detail.contains("MarkdownRenderer.render(body.trim(), host.col(R.color.text),"));
         String labels = body(ctrlLines(), "    private static String dshTaskStatusLabel(String status) {");
-        assertTrue(labels.contains("case \"queued\": return \"待发送\";"));
-        assertTrue(labels.contains("case \"cancelled\": return \"已取消\";"));
+        assertTrue(labels.contains("return DshControlText.taskStatusLabel(status);"));
     }
 
     @Test

@@ -87,10 +87,9 @@ public final class DshControl {
 
     public void onDshEntry() {
         if (!DshStore.isPaired(host.context())) {
-            StyledDialog.confirm(host.activity(), "连接电脑",
-                    "扫一下电脑 dsh 设置页里的二维码，就能把任务交给笔记本上的智能体。\n\n"
-                            + "只走公网 HTTPS（" + DshStore.DEFAULT_BASE_URL + "）。",
-                    "去扫码", false,
+            StyledDialog.confirm(host.activity(), DshControlText.pairTitle(),
+                    DshControlText.pairMessage(DshStore.DEFAULT_BASE_URL),
+                    DshControlText.pairAction(), false,
                     () -> host.startPairing());
             return;
         }
@@ -98,28 +97,19 @@ public final class DshControl {
     }
 
     public String dshStateLabel(String state) {
-        switch (state == null ? "" : state) {
-            case "connected": return "已连接";
-            case "connecting": return "正在连接";
-            case "disconnected": return "已断开（自动重连中）";
-            case "revoked": return "配对已失效";
-            case "unpaired": return "未配对";
-            case "disabled": return "已关闭";
-            case "error": return "连接出错";
-            default: return "未启动";
-        }
+        return DshControlText.stateLabel(state);
     }
 
     private void showDshStatusDialog() {
         DshClient c = DshClient.get(host.context());
         LinearLayout card = StyledDialog.card(host.activity());
-        card.addView(StyledDialog.title(host.activity(), "💻 电脑端 dsh"));
+        card.addView(StyledDialog.title(host.activity(), DshControlText.statusTitle()));
         card.addView(StyledDialog.body(host.activity(), buildDshStatusSummary(c)));
 
-        Button remote = StyledDialog.primaryBtn(host.activity(), "电脑设置");
-        Button reconnect = StyledDialog.ghostBtn(host.activity(), "重新连接");
-        Button repair = StyledDialog.ghostBtn(host.activity(), "重新配对");
-        Button unpair = StyledDialog.dangerBtn(host.activity(), "断开并忘记电脑");
+        Button remote = StyledDialog.primaryBtn(host.activity(), DshControlText.settingsButton());
+        Button reconnect = StyledDialog.ghostBtn(host.activity(), DshControlText.reconnectButton());
+        Button repair = StyledDialog.ghostBtn(host.activity(), DshControlText.repairButton());
+        Button unpair = StyledDialog.dangerBtn(host.activity(), DshControlText.unpairLabel());
         Button close = StyledDialog.ghostBtn(host.activity(), CommonLabels.close());
         card.addView(StyledDialog.buttonRows(host.activity(), remote, reconnect, repair, unpair, close));
         android.app.Dialog dlg = StyledDialog.show(host.activity(), card, 0.9f);
@@ -128,23 +118,23 @@ public final class DshControl {
 
     private String buildDshStatusSummary(DshClient c) {
         StringBuilder sb = new StringBuilder();
-        sb.append("服务器：").append(DshStore.serverName(host.context()).isEmpty()
-                ? DshStore.baseUrl(host.context()) : DshStore.serverName(host.context()) + "（" + DshStore.baseUrl(host.context()) + "）");
-        sb.append("\n设备：").append(DshStore.deviceName(host.context()));
-        sb.append("\n连接：").append(dshStateLabel(c.state()));
+        sb.append(DshControlText.serverHead()).append(DshControlText.serverLine(
+                DshStore.serverName(host.context()), DshStore.baseUrl(host.context())));
+        sb.append(DshControlText.deviceHead()).append(DshStore.deviceName(host.context()));
+        sb.append(DshControlText.connectionHead()).append(dshStateLabel(c.state()));
         if (c.stateDetail() != null && !c.stateDetail().isEmpty()
                 && !"connected".equals(c.state())) {
-            sb.append("（").append(c.stateDetail()).append("）");
+            sb.append(DshControlText.detailWrap(c.stateDetail()));
         }
         if (host.conversationId() > 0) {
             AppDatabase.DshBinding b = host.db().getDshBinding(host.conversationId());
             if (b == null) {
-                sb.append("\n当前对话：还没绑定（第一次发任务时自动建电脑会话）");
+                sb.append(DshControlText.convUnbound());
             } else {
-                sb.append("\n当前对话：已绑定 ").append(shortSession(b.sessionId));
+                sb.append(DshControlText.convBound(shortSession(b.sessionId)));
             }
         }
-        sb.append("\n\n任务在这个对话里以卡片显示；电脑端要审批的操作会弹通知，只由手机处理。");
+        sb.append(DshControlText.statusFooter());
         return sb.toString();
     }
 
@@ -158,7 +148,7 @@ public final class DshControl {
             dlg.dismiss();
             DshCompanionService.start(host.context());
             c.reconnectNow();
-            host.toast("正在重新连接电脑…");
+            host.toast(DshControlText.reconnecting());
         });
         repair.setOnClickListener(v -> {
             dlg.dismiss();
@@ -166,40 +156,40 @@ public final class DshControl {
         });
         unpair.setOnClickListener(v -> {
             dlg.dismiss();
-            StyledDialog.confirm(host.activity(), "断开并忘记电脑",
-                    "会删除手机上的配对令牌，并停止后台连接。电脑端的这台设备记录需要你在电脑设置页里撤销。",
-                    "断开", true, () -> {
+            StyledDialog.confirm(host.activity(), DshControlText.unpairLabel(),
+                    DshControlText.unpairMessage(),
+                    DshControlText.unpairAction(), true, () -> {
                         DshClient.get(host.context()).stop();
                         DshCompanionService.stop(host.context());
                         DshStore.clearPairing(host.context());
-                        host.toast("已断开电脑");
+                        host.toast(DshControlText.unpairedToast());
                     });
         });
         close.setOnClickListener(v -> dlg.dismiss());
     }
 
     private static String shortSession(String sid) {
-        if (sid == null || sid.isEmpty()) return "（未知会话）";
-        return sid.length() <= 10 ? sid : sid.substring(0, 8) + "…";
+        if (sid == null || sid.isEmpty()) return DshControlText.unknownSession();
+        return sid.length() <= 10 ? sid : sid.substring(0, 8) + DshControlText.ellipsis();
     }
     private void showDshControlDialog() {
         LinearLayout card = StyledDialog.card(host.activity());
-        card.addView(StyledDialog.title(host.activity(), "🎛 电脑设置"));
-        TextView status = StyledDialog.body(host.activity(), "读取中…");
+        card.addView(StyledDialog.title(host.activity(), DshControlText.controlTitle()));
+        TextView status = StyledDialog.body(host.activity(), DshControlText.loading());
         card.addView(status);
 
         TextView hint = new TextView(host.activity());
-        hint.setText("模型和思考强度改的是当前对话绑定的电脑会话；专家角色对之后新建的电脑会话生效。");
+        hint.setText(DshControlText.controlHint());
         hint.setTextColor(host.col(R.color.muted));
         hint.setTextSize(11);
         hint.setLineSpacing(host.dp(2), 1f);
         hint.setPadding(0, host.dp(8), 0, 0);
         card.addView(hint);
 
-        Button modelBtn = StyledDialog.primaryBtn(host.activity(), "模型 / 思考");
-        Button presetBtn = StyledDialog.ghostBtn(host.activity(), "专家角色");
-        Button inventoryBtn = StyledDialog.ghostBtn(host.activity(), "插件 / 设置");
-        Button refreshBtn = StyledDialog.ghostBtn(host.activity(), "刷新");
+        Button modelBtn = StyledDialog.primaryBtn(host.activity(), DshControlText.modelButton());
+        Button presetBtn = StyledDialog.ghostBtn(host.activity(), DshControlText.presetButton());
+        Button inventoryBtn = StyledDialog.ghostBtn(host.activity(), DshControlText.inventoryButton());
+        Button refreshBtn = StyledDialog.ghostBtn(host.activity(), DshControlText.refreshButton());
         Button close = StyledDialog.ghostBtn(host.activity(), CommonLabels.close());
         card.addView(StyledDialog.buttonRows(host.activity(), modelBtn, presetBtn, inventoryBtn, refreshBtn, close));
 
@@ -231,12 +221,12 @@ public final class DshControl {
     }
 
     private void loadDshControlStatus(TextView body) {
-        body.setText("读取中…");
+        body.setText(DshControlText.loading());
         JSONObject args = new JSONObject();
         try { args.put("conversationId", host.conversationId()); } catch (Throwable ignored) { }
         host.dshRpc("status", args, (ok, result, error) -> {
             if (!ok || result == null) {
-                body.setText("读取失败：" + (error == null || error.isEmpty() ? "电脑端没有响应" : error));
+                body.setText(DshControlText.readFailed(error));
                 return;
             }
             JSONObject model = result.optJSONObject("model");
@@ -245,31 +235,30 @@ public final class DshControl {
             JSONObject binding = result.optJSONObject("binding");
             StringBuilder sb = new StringBuilder();
             if (model == null) {
-                sb.append("模型：未知");
+                sb.append(DshControlText.modelUnknown());
             } else {
-                sb.append("模型：").append(host.jsonText(model, "provider")).append(" / ").append(host.jsonText(model, "model"));
+                sb.append(DshControlText.modelLine(host.jsonText(model, "provider"), host.jsonText(model, "model")));
                 String effort = host.jsonText(model, "reasoningEffort");
-                if (!effort.isEmpty()) sb.append(" · 思考 ").append(effort);
+                if (!effort.isEmpty()) sb.append(DshControlText.effortSuffix(effort));
                 if (catalog != null && (!host.jsonText(catalog, "provider").equals(host.jsonText(model, "provider"))
                         || !host.jsonText(catalog, "model").equals(host.jsonText(model, "model")))) {
-                    sb.append("\n默认：").append(host.jsonText(catalog, "provider")).append(" / ").append(host.jsonText(catalog, "model"));
+                    sb.append(DshControlText.catalogLine(host.jsonText(catalog, "provider"), host.jsonText(catalog, "model")));
                 }
             }
             if (binding == null) {
-                sb.append("\n当前对话还没绑定电脑会话（先发一个任务）");
+                sb.append(DshControlText.convNoBinding());
             } else {
-                sb.append("\n会话：").append(shortSession(host.jsonText(binding, "sessionId")));
+                sb.append(DshControlText.sessionLine(shortSession(host.jsonText(binding, "sessionId"))));
                 String preset = host.jsonText(binding, "agentPreset");
-                if (!preset.isEmpty()) sb.append(" · 角色 ").append(preset);
+                if (!preset.isEmpty()) sb.append(DshControlText.presetSuffix(preset));
             }
             if (presets != null) {
                 String preferred = host.jsonText(presets, "preferred");
-                sb.append("\n专家角色：").append(preferred.isEmpty() ? "跟随默认" : preferred);
-                sb.append("（默认 ").append(host.jsonText(presets, "default")).append("，共 ")
-                        .append(presets.optInt("count")).append(" 个）");
+                sb.append(DshControlText.presetsLine(preferred, host.jsonText(presets, "default"),
+                        presets.optInt("count")));
             }
             int pluginCount = result.optInt("plugins", -1);
-            if (pluginCount >= 0) sb.append("\n插件：").append(pluginCount).append(" 个");
+            if (pluginCount >= 0) sb.append(DshControlText.pluginsLine(pluginCount));
             body.setText(sb.toString());
         });
     }
@@ -287,8 +276,8 @@ public final class DshControl {
     /** 先开窗再取数：卡片里只有一个「读取中…」正文，返回它供两次回调改写。 */
     private TextView showDshInventoryShell() {
         LinearLayout card = StyledDialog.card(host.activity());
-        card.addView(StyledDialog.title(host.activity(), "插件与设置"));
-        TextView body = StyledDialog.body(host.activity(), "读取中…");
+        card.addView(StyledDialog.title(host.activity(), DshControlText.inventoryTitle()));
+        TextView body = StyledDialog.body(host.activity(), DshControlText.loading());
         NestedLimitScrollView scroll = new NestedLimitScrollView(host.activity());
         scroll.setMaxHeightPx(host.dp(430));
         scroll.addView(body, new FrameLayout.LayoutParams(
@@ -308,7 +297,7 @@ public final class DshControl {
     private String buildDshPluginSummary(boolean ok, JSONObject result, String error) {
         StringBuilder sb = new StringBuilder();
         if (!ok || result == null) {
-            sb.append("插件读取失败：").append(error).append("\n\n");
+            sb.append(DshControlText.pluginsFailed(error));
         } else {
             JSONArray plugins = result.optJSONArray("plugins");
             int total = plugins == null ? 0 : plugins.length();
@@ -319,7 +308,7 @@ public final class DshControl {
                     if (p != null && p.optBoolean("enabled", false)) enabled++;
                 }
             }
-            sb.append("插件 ").append(total).append(" 个（启用 ").append(enabled).append("）\n");
+            sb.append(DshControlText.pluginsHead(total, enabled));
             int shown = 0;
             if (plugins != null) {
                 for (int i = 0; i < plugins.length() && shown < 18; i++) {
@@ -328,7 +317,7 @@ public final class DshControl {
                     sb.append("· ").append(host.jsonText(p, "name")).append("\n");
                     shown++;
                 }
-                if (total > shown) sb.append("…");
+                if (total > shown) sb.append(DshControlText.ellipsis());
             }
         }
         return sb.toString();
@@ -340,11 +329,11 @@ public final class DshControl {
         StringBuilder sb2 = new StringBuilder(current);
         sb2.append("\n\n");
         if (!ok || result == null) {
-            sb2.append("设置读取失败：").append(error);
+            sb2.append(DshControlText.settingsFailed(error));
         } else {
             JSONArray namespaces = result.optJSONArray("namespaces");
-            sb2.append("设置命名空间 ").append(namespaces == null ? 0 : namespaces.length()).append(" 组");
-            sb2.append(result.optBoolean("writable", false) ? "（电脑端可写）\n" : "（电脑端只读）\n");
+            sb2.append(DshControlText.namespacesHead(namespaces == null ? 0 : namespaces.length()));
+            sb2.append(DshControlText.writableSuffix(result.optBoolean("writable", false)));
             if (namespaces != null) {
                 for (int i = 0; i < namespaces.length(); i++) {
                     JSONObject n = namespaces.optJSONObject(i);
@@ -353,7 +342,7 @@ public final class DshControl {
                     sb2.append(host.jsonText(n, "ns"));
                 }
             }
-            sb2.append("\n\n首版这里只读；要改具体项，去电脑端设置页，或让我下发任务让电脑端 agent 改。");
+            sb2.append(DshControlText.settingsFooter());
         }
         return sb2.toString();
     }
@@ -413,30 +402,22 @@ public final class DshControl {
     }
 
     private static String dshTaskStatusLabel(String status) {
-        if (status == null) return "未知";
-        switch (status) {
-            case "queued": return "待发送";
-            case "running": return "执行中";
-            case "done": return "已完成";
-            case "error": return "失败";
-            case "cancelled": return "已取消";
-            default: return status;
-        }
+        return DshControlText.taskStatusLabel(status);
     }
 
     private void showDshTaskDetailDialog(AppDatabase.DshTask t) {
         LinearLayout card = StyledDialog.card(host.activity());
-        card.addView(StyledDialog.title(host.activity(), "💻 " + (t.title == null ? "电脑任务" : t.title)));
+        card.addView(StyledDialog.title(host.activity(), DshControlText.taskDetailTitle(t.title)));
         StringBuilder meta = new StringBuilder();
-        meta.append("状态：").append(dshTaskStatusLabel(t.status));
-        meta.append("\n发起：").append(host.formatMessageTime(t.createdAt));
-        if (t.sessionId != null) meta.append("\n电脑会话：").append(t.sessionId);
-        if (t.dshTaskId != null) meta.append("\n电脑任务：").append(t.dshTaskId);
+        meta.append(DshControlText.metaStatus()).append(dshTaskStatusLabel(t.status));
+        meta.append(DshControlText.metaCreated()).append(host.formatMessageTime(t.createdAt));
+        if (t.sessionId != null) meta.append(DshControlText.metaSession()).append(t.sessionId);
+        if (t.dshTaskId != null) meta.append(DshControlText.metaTask()).append(t.dshTaskId);
         card.addView(StyledDialog.body(host.activity(), meta.toString()));
 
         if (t.prompt != null && !t.prompt.trim().isEmpty()) {
             TextView pt = new TextView(host.activity());
-            pt.setText("发给电脑的指令\n" + t.prompt.trim());
+            pt.setText(DshControlText.promptHead() + t.prompt.trim());
             pt.setTextColor(host.col(R.color.text2));
             pt.setTextSize(12);
             pt.setLineSpacing(host.dp(2), 1f);
@@ -476,19 +457,17 @@ public final class DshControl {
         }
         dshApprovalDialogId = id;
         final String approvalId = id;
-        String tool = a.optString("toolName", "未知操作");
+        String tool = a.optString("toolName", DshControlText.approvalUnknownTool());
         String reason = DshClient.approvalReason(a);
         JSONObject detail = a.optJSONObject("detail");
         String args = detail == null ? "" : detail.optString("arguments", "");
 
         LinearLayout card = StyledDialog.card(host.activity());
-        card.addView(StyledDialog.title(host.activity(), "🛡 电脑请求审批"));
-        card.addView(StyledDialog.body(host.activity(), "操作：" + tool
-                + (reason.isEmpty() ? "" : "\n" + reason)
-                + "\n\n允许只生效这一次；不处理的话 30 分钟后自动拒绝。"));
+        card.addView(StyledDialog.title(host.activity(), DshControlText.approvalTitle()));
+        card.addView(StyledDialog.body(host.activity(), DshControlText.approvalBody(tool, reason)));
         if (!args.isEmpty()) addDshApprovalArgsBlock(card, args);
-        Button allow = StyledDialog.primaryBtn(host.activity(), "允许这一次");
-        Button deny = StyledDialog.dangerBtn(host.activity(), "拒绝");
+        Button allow = StyledDialog.primaryBtn(host.activity(), DshControlText.allowOnce());
+        Button deny = StyledDialog.dangerBtn(host.activity(), DshControlText.deny());
         card.addView(StyledDialog.buttonRows(host.activity(), allow, deny));
         android.app.Dialog dlg = StyledDialog.show(host.activity(), card, 0.92f);
         dshApprovalDialog = dlg;
@@ -515,7 +494,7 @@ public final class DshControl {
 
     private void addDshApprovalArgsBlock(LinearLayout card, String args) {
         TextView body = new TextView(host.activity());
-        body.setText(args.length() > 3000 ? args.substring(0, 3000) + "…" : args);
+        body.setText(args.length() > 3000 ? args.substring(0, 3000) + DshControlText.ellipsis() : args);
         body.setTextColor(host.col(R.color.text2));
         body.setTextSize(11);
         body.setTypeface(android.graphics.Typeface.MONOSPACE);
@@ -539,15 +518,15 @@ public final class DshControl {
         DshClient c = DshClient.get(host.context());
         if (!c.isConnected()) {
             DshCompanionService.start(host.context());
-            host.toast("电脑连接断了，审批没发出去");
+            host.toast(DshControlText.approvalNotSent());
             return;
         }
         if (!c.answerApproval(approvalId, decision)) {
-            host.toast("审批发送失败");
+            host.toast(DshControlText.approvalSendFailed());
             return;
         }
         DshNotifier.cancelApproval(host.context(), approvalId);
-        host.toast("allowed-once".equals(decision) ? "已允许这一次" : "已拒绝");
+        host.toast(DshControlText.approvalAnswer(decision));
     }
 
     public void registerDshReceiver() {
@@ -583,7 +562,7 @@ public final class DshControl {
                     String state = intent.getStringExtra("state");
                     String detail = intent.getStringExtra("detail");
                     if ("revoked".equals(state)) {
-                        host.toast(detail == null || detail.isEmpty() ? "电脑端配对被移除了，请重新扫码" : detail);
+                        host.toast(DshControlText.revokedToast(detail));
                     }
                 }
             }
@@ -600,7 +579,7 @@ public final class DshControl {
             }
             dshReceiverRegistered = true;
         } catch (Throwable t) {
-            android.util.Log.w("VC_DSH", "注册广播失败: " + t.getMessage());
+            android.util.Log.w("VC_DSH", DshControlText.registerFailed(String.valueOf(t.getMessage())));
         }
     }
 

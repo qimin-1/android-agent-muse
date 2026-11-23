@@ -44,18 +44,16 @@ public class MainActivityDshApprovalDialogStructureTest {
             "}",
             "dshApprovalDialogId = id;",
             "final String approvalId = id;",
-            "String tool = a.optString(\"toolName\", \"未知操作\");",
+            "String tool = a.optString(\"toolName\", DshControlText.approvalUnknownTool());",
             "String reason = DshClient.approvalReason(a);",
             "JSONObject detail = a.optJSONObject(\"detail\");",
             "String args = detail == null ? \"\" : detail.optString(\"arguments\", \"\");",
             "LinearLayout card = StyledDialog.card(this);",
-            "card.addView(StyledDialog.title(this, \"🛡 电脑请求审批\"));",
-            "card.addView(StyledDialog.body(this, \"操作：\" + tool",
-            "+ (reason.isEmpty() ? \"\" : \"\\n\" + reason)",
-            "+ \"\\n\\n允许只生效这一次；不处理的话 30 分钟后自动拒绝。\"));",
+            "card.addView(StyledDialog.title(this, DshControlText.approvalTitle()));",
+            "card.addView(StyledDialog.body(this, DshControlText.approvalBody(tool, reason)));",
             "if (!args.isEmpty()) addDshApprovalArgsBlock(card, args);",
-            "Button allow = StyledDialog.primaryBtn(this, \"允许这一次\");",
-            "Button deny = StyledDialog.dangerBtn(this, \"拒绝\");",
+            "Button allow = StyledDialog.primaryBtn(this, DshControlText.allowOnce());",
+            "Button deny = StyledDialog.dangerBtn(this, DshControlText.deny());",
             "card.addView(StyledDialog.buttonRows(this, allow, deny));",
             "android.app.Dialog dlg = StyledDialog.show(this, card, 0.92f);",
             "dshApprovalDialog = dlg;",
@@ -169,8 +167,8 @@ public class MainActivityDshApprovalDialogStructureTest {
         assertTrue("previous dialog must be dismissed", b.contains("try { dshApprovalDialog.dismiss(); }"));
         assertTrue("dismiss must clear the dialog ref", b.contains("dshApprovalDialog = null;"));
         assertTrue("dismiss must clear the id", b.contains("dshApprovalDialogId = null;"));
-        assertTrue("tool title fallback", b.contains("a.optString(\"toolName\", \"未知操作\")"));
-        assertTrue("approval window copy", b.contains("允许只生效这一次；不处理的话 30 分钟后自动拒绝。"));
+        assertTrue("tool title fallback", b.contains("a.optString(\"toolName\", DshControlText.approvalUnknownTool())"));
+        assertTrue("approval window copy", b.contains("DshControlText.approvalBody(tool, reason)"));
     }
 
     @Test
@@ -186,7 +184,7 @@ public class MainActivityDshApprovalDialogStructureTest {
     @Test
     public void argsBlockKeepsTruncationAndStyle() {
         String b = bodyText(SIG_ARGS);
-        assertTrue(b.contains("args.length() > 3000 ? args.substring(0, 3000) + \"…\" : args"));
+        assertTrue(b.contains("args.length() > 3000 ? args.substring(0, 3000) + DshControlText.ellipsis() : args"));
         assertTrue(b.contains("body.setTextSize(11);"));
         assertTrue(b.contains("body.setTypeface(android.graphics.Typeface.MONOSPACE);"));
         assertTrue(b.contains("body.setTextIsSelectable(true);"));

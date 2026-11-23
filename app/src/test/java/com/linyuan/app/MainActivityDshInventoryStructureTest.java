@@ -144,8 +144,8 @@ public class MainActivityDshInventoryStructureTest {
     public void shellKeepsSizeAndCloseWiring() {
         String b = bodyText(SIG_SHELL);
         assertTrue(b.contains("LinearLayout card = StyledDialog.card(this);"));
-        assertTrue(b.contains("card.addView(StyledDialog.title(this, \"插件与设置\"));"));
-        assertTrue(b.contains("TextView body = StyledDialog.body(this, \"读取中…\");"));
+        assertTrue(b.contains("card.addView(StyledDialog.title(this, DshControlText.inventoryTitle()));"));
+        assertTrue(b.contains("TextView body = StyledDialog.body(this, DshControlText.loading());"));
         assertTrue(b.contains("scroll.setMaxHeightPx(dp(430));"));
         assertTrue(b.contains("slp.topMargin = dp(4);"));
         assertTrue(b.contains("Button close = StyledDialog.ghostBtn(this, CommonLabels.close());"));
@@ -157,14 +157,14 @@ public class MainActivityDshInventoryStructureTest {
     @Test
     public void pluginSummaryKeepsCountsAndCap() {
         String b = bodyText(SIG_PLUGIN);
-        assertTrue(b.contains("sb.append(\"插件读取失败：\").append(error).append(\"\\n\\n\");"));
+        assertTrue(b.contains("sb.append(DshControlText.pluginsFailed(error));"));
         assertTrue(b.contains("JSONArray plugins = result.optJSONArray(\"plugins\");"));
         assertTrue(b.contains("int total = plugins == null ? 0 : plugins.length();"));
         assertTrue(b.contains("if (p != null && p.optBoolean(\"enabled\", false)) enabled++;"));
-        assertTrue(b.contains("\"插件 \").append(total).append(\" 个（启用 \").append(enabled).append(\"）\\n\""));
+        assertTrue(b.contains("sb.append(DshControlText.pluginsHead(total, enabled));"));
         assertTrue(b.contains("shown < 18"));
         assertTrue(b.contains("sb.append(\"· \").append(jsonText(p, \"name\")).append(\"\\n\");"));
-        assertTrue(b.contains("if (total > shown) sb.append(\"…\");"));
+        assertTrue(b.contains("if (total > shown) sb.append(DshControlText.ellipsis());"));
         assertTrue(b.contains("return sb.toString();"));
     }
 
@@ -173,12 +173,12 @@ public class MainActivityDshInventoryStructureTest {
         String b = bodyText(SIG_SETTINGS);
         assertTrue(b.contains("StringBuilder sb2 = new StringBuilder(current);"));
         assertTrue(b.contains("sb2.append(\"\\n\\n\");"));
-        assertTrue(b.contains("sb2.append(\"设置读取失败：\").append(error);"));
-        assertTrue(b.contains("\"设置命名空间 \""));
-        assertTrue(b.contains("? \"（电脑端可写）\\n\" : \"（电脑端只读）\\n\""));
+        assertTrue(b.contains("sb2.append(DshControlText.settingsFailed(error));"));
+        assertTrue(b.contains("sb2.append(DshControlText.namespacesHead(namespaces == null ? 0 : namespaces.length()));"));
+        assertTrue(b.contains("sb2.append(DshControlText.writableSuffix(result.optBoolean(\"writable\", false)));"));
         assertTrue(b.contains("if (i > 0) sb2.append(\" · \");"));
         assertTrue(b.contains("sb2.append(jsonText(n, \"ns\"));"));
-        assertTrue(b.contains("首版这里只读；要改具体项，去电脑端设置页，或让我下发任务让电脑端 agent 改。"));
+        assertTrue(b.contains("sb2.append(DshControlText.settingsFooter());"));
         assertTrue(b.contains("return sb2.toString();"));
     }
 
