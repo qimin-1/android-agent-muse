@@ -105,15 +105,15 @@ public final class AsstPlusSheet {
     private static LinearLayout buildAttachRow(Host host, Activity act) {
         LinearLayout attachRow = new LinearLayout(act);
         attachRow.setOrientation(LinearLayout.HORIZONTAL);
-        attachRow.addView(plusCard(host, "📷", "拍照", v -> {
+        attachRow.addView(plusCard(host, "📷", PlusSheetText.photo(), v -> {
             host.hidePlusPanel();
             host.pickAttachment(0);
         }), plusCardLp(host, 0));
-        attachRow.addView(plusCard(host, "🖼", "相册", v -> {
+        attachRow.addView(plusCard(host, "🖼", PlusSheetText.album(), v -> {
             host.hidePlusPanel();
             host.pickAttachment(1);
         }), plusCardLp(host, host.dp(6)));
-        attachRow.addView(plusCard(host, "📄", "文件", v -> {
+        attachRow.addView(plusCard(host, "📄", PlusSheetText.file(), v -> {
             host.hidePlusPanel();
             host.pickAttachment(2);
         }), plusCardLp(host, host.dp(6)));
@@ -124,20 +124,20 @@ public final class AsstPlusSheet {
         LinearLayout convRow = new LinearLayout(act);
         convRow.setOrientation(LinearLayout.HORIZONTAL);
 
-        TextView newConv = host.sheetBtn("＋ 新建对话");
+        TextView newConv = host.sheetBtn(PlusSheetText.newConversationIcon());
         newConv.setOnClickListener(v -> {
-            if (host.busy()) { host.toast("正在生成回复，稍后再开新对话"); return; }
+            if (host.busy()) { host.toast(PlusSheetText.busyHint()); return; }
             host.newAssistantConversation();
             host.hidePlusPanel();
         });
-        final TextView histConv = host.sheetBtn("🕘 历史对话");
+        final TextView histConv = host.sheetBtn(PlusSheetText.historyIcon());
         histConv.setOnClickListener(v -> {
             host.hidePlusPanel();
             host.showHistory();
         });
         host.setRefreshConversation(() -> histConv.setText(
-                "🕘 历史对话（" + Math.max(1, host.assistantConversationCount()) + "）"));
-        histConv.setText("🕘 历史对话（" + Math.max(1, host.assistantConversationCount()) + "）");
+                PlusSheetText.historyWithCount(Math.max(1, host.assistantConversationCount()))));
+        histConv.setText(PlusSheetText.historyWithCount(Math.max(1, host.assistantConversationCount())));
         newConv.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         LinearLayout.LayoutParams half2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         half2.setMarginStart(host.dp(6));
@@ -151,14 +151,14 @@ public final class AsstPlusSheet {
         LinearLayout toolRow = new LinearLayout(act);
         toolRow.setOrientation(LinearLayout.HORIZONTAL);
 
-        TextView usageBtn = host.sheetBtn("📊 用量");
+        TextView usageBtn = host.sheetBtn(PlusSheetText.usageIcon());
         usageBtn.setOnClickListener(v -> {
             host.hidePlusPanel();
             host.showUsage();
         });
         // 第一页这个位置 = 「主助手」（用户 2026-10-20 定）：服务商/模型、助手的工具授权
         // 都收进它的弹窗；按钮本身不再回显模型名（模型在输入框上方那张档位卡上看得到）。
-        final TextView asstBtn = host.sheetBtn("主助手");
+        final TextView asstBtn = host.sheetBtn(PlusSheetText.asstHub());
         asstBtn.setSingleLine(true);
         host.setRefreshModel(() -> { });  // 保留这个钩子（别处还在调），按钮不再显示模型名
         asstBtn.setTextColor(host.col(R.color.text));
@@ -208,7 +208,7 @@ public final class AsstPlusSheet {
         iterRow.setGravity(Gravity.CENTER_VERTICAL);
 
         TextView iterLabel = new TextView(act);
-        iterLabel.setText("工具轮数");
+        iterLabel.setText(PlusSheetText.toolIterLabel());
         iterLabel.setTextColor(host.col(R.color.muted));
         iterLabel.setTextSize(12.0F);
         iterRow.addView(iterLabel);
@@ -240,14 +240,14 @@ public final class AsstPlusSheet {
             try {
                 val = Integer.parseInt(iterEdit.getText().toString().trim());
             } catch (Exception e) {
-                host.toast("填个数字");
+                host.toast(PlusSheetText.numberRequired());
                 return;
             }
             if (val < 1) val = 1;
             if (val > 9999) val = 9999;
             host.applyToolIterations(val);
             iterEdit.setText(String.valueOf(val));
-            host.toast("工具轮数已设为 " + val + "（主对话、助手、定时激活、子智能体都按这个来）");
+            host.toast(PlusSheetText.toolIterSaved(val));
         });
         iterRow.addView(iterSave, islp);
         View iterSpacer = new View(act);

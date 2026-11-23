@@ -136,7 +136,7 @@ public class AsstPlusSheetMorePageStructureTest {
     @Test
     public void rowKeepsLabelInputAndSave() {
         String b = bodyText(SIG_ROW);
-        assertTrue(b.contains("iterLabel.setText(\"工具轮数\");"));
+        assertTrue(b.contains("iterLabel.setText(PlusSheetText.toolIterLabel());"));
         assertTrue(b.contains("iterEdit.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);"));
         assertTrue(b.contains("if (val < 1) val = 1;"));
         assertTrue(b.contains("if (val > 9999) val = 9999;"));
@@ -149,8 +149,8 @@ public class AsstPlusSheetMorePageStructureTest {
         assertTrue(b.contains("LinearLayout.LayoutParams ielp = new LinearLayout.LayoutParams(host.dp(72),"));
         assertTrue(b.contains("ielp.setMarginStart(host.dp(8));"));
         assertTrue(b.contains("islp.setMarginStart(host.dp(6));"));
-        assertTrue(b.contains("host.toast(\"填个数字\");"));
-        assertTrue(b.contains("host.toast(\"工具轮数已设为 \" + val + \"（主对话、助手、定时激活、子智能体都按这个来）\");"));
+        assertTrue(b.contains("host.toast(PlusSheetText.numberRequired());"));
+        assertTrue(b.contains("host.toast(PlusSheetText.toolIterSaved(val));"));
         assertTrue(b.contains("iterRow.addView(iterSpacer, new LinearLayout.LayoutParams(0, 1, 1f));"));
         assertTrue(b.contains("return iterRow;"));
     }

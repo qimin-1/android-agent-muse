@@ -107,17 +107,17 @@ public final class InputPlusSheet {
 
         // 2026-10-20 用户要求：一排从 3 个改成 5 个（挤一挤）。每行刚好 5 项才能均分，
         // 所以第 1 页排满两行 10 项；「连电脑」原是第 2 页的格子，现在单独做成第 2 页顶部整行按钮。
-        row1.addView(makePlusOption(host, "📷", "拍照", v -> { host.hidePlusPanel(); host.launchCamera(); }));
-        row1.addView(makePlusOption(host, "🖼", "相册", v -> { host.hidePlusPanel(); host.openGallery(); }));
-        row1.addView(makePlusOption(host, "📄", "文件", v -> { host.hidePlusPanel(); host.launchDocSendPicker(); }));
-        row1.addView(makePlusOption(host, "＋", "新建对话", v -> { host.hidePlusPanel(); host.startNewChat(); }));
-        row1.addView(makePlusOption(host, "🕘", "历史对话", v -> { host.hidePlusPanel(); host.showHistoryPanel(); }));
-        row2.addView(makePlusOption(host, "📊", "上下文用量", v -> { host.hidePlusPanel(); host.showTokenUsageDialog(); }));
+        row1.addView(makePlusOption(host, "📷", PlusSheetText.photo(), v -> { host.hidePlusPanel(); host.launchCamera(); }));
+        row1.addView(makePlusOption(host, "🖼", PlusSheetText.album(), v -> { host.hidePlusPanel(); host.openGallery(); }));
+        row1.addView(makePlusOption(host, "📄", PlusSheetText.file(), v -> { host.hidePlusPanel(); host.launchDocSendPicker(); }));
+        row1.addView(makePlusOption(host, "＋", PlusSheetText.newConversation(), v -> { host.hidePlusPanel(); host.startNewChat(); }));
+        row1.addView(makePlusOption(host, "🕘", PlusSheetText.history(), v -> { host.hidePlusPanel(); host.showHistoryPanel(); }));
+        row2.addView(makePlusOption(host, "📊", PlusSheetText.tokenUsage(), v -> { host.hidePlusPanel(); host.showTokenUsageDialog(); }));
         // 主助手加号面板第三页有「感知树」，用户习惯叫它知识树；这里放同一入口（2026-10-20 要求）。
-        row2.addView(makePlusOption(host, "🗺", "感知树", v -> { host.hidePlusPanel(); host.openPerceptionRecords(); }));
-        row2.addView(makePlusOption(host, "🖼️", "画廊", v -> { host.hidePlusPanel(); host.openGalleryInSettings(); }));
-        row2.addView(makePlusOption(host, "⏰", "定时任务", v -> { host.hidePlusPanel(); host.showTaskManager(); }));
-        row2.addView(makePlusOption(host, "🏢", "服务商", v -> { host.hidePlusPanel(); host.showProviderPicker(); }));
+        row2.addView(makePlusOption(host, "🗺", PlusSheetText.perceptionTree(), v -> { host.hidePlusPanel(); host.openPerceptionRecords(); }));
+        row2.addView(makePlusOption(host, "🖼️", PlusSheetText.gallery(), v -> { host.hidePlusPanel(); host.openGalleryInSettings(); }));
+        row2.addView(makePlusOption(host, "⏰", PlusSheetText.scheduledTasks(), v -> { host.hidePlusPanel(); host.showTaskManager(); }));
+        row2.addView(makePlusOption(host, "🏢", PlusSheetText.provider(), v -> { host.hidePlusPanel(); host.showProviderPicker(); }));
         return page1;
     }
 
@@ -125,7 +125,7 @@ public final class InputPlusSheet {
     private static void addConnectButton(Host host, LinearLayout pageWeb) {
         Activity act = host.activity();
         TextView connectBtn = new TextView(act);
-        connectBtn.setText("💻 连电脑");
+        connectBtn.setText(PlusSheetText.connectPc());
         connectBtn.setTextSize(12.5F);
         connectBtn.setTextColor(host.col(R.color.accent));
         connectBtn.setGravity(Gravity.CENTER);
