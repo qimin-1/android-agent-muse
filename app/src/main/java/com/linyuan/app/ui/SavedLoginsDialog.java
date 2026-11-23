@@ -72,7 +72,7 @@ public final class SavedLoginsDialog {
 
     private static void addTitle(LinearLayout root, Host host, Activity act) {
         TextView title = new TextView(act);
-        title.setText("🔑 已记住的登录账号");
+        title.setText(SavedLoginsText.title());
         title.setTextColor(host.col(R.color.text));
         title.setTextSize(16);
         title.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -81,7 +81,7 @@ public final class SavedLoginsDialog {
 
     private static void addSubtitle(LinearLayout root, Host host, Activity act) {
         TextView sub = new TextView(act);
-        sub.setText("密码用本机密钥加密保存，不上传、不进备份文件。");
+        sub.setText(SavedLoginsText.subtitle());
         sub.setTextColor(host.col(R.color.muted));
         sub.setTextSize(11.5F);
         sub.setLineSpacing(host.dp(3), 1f);
@@ -91,7 +91,7 @@ public final class SavedLoginsDialog {
 
     private static void addEmptyState(LinearLayout root, Host host, Activity act) {
         TextView empty = new TextView(act);
-        empty.setText("还没有。在网页里登录一次就会自动记住。");
+        empty.setText(SavedLoginsText.empty());
         empty.setTextColor(host.col(R.color.muted));
         empty.setTextSize(12.5F);
         empty.setPadding(0, host.dp(14), 0, host.dp(4));
@@ -129,8 +129,8 @@ public final class SavedLoginsDialog {
         row.setLayoutParams(rlp);
 
         TextView info = new TextView(act);
-        String who = (w.username == null || w.username.isEmpty()) ? "(没记用户名)" : w.username;
-        info.setText(w.host + "\n" + who + (w.useCount > 0 ? " · 用过 " + w.useCount + " 次" : ""));
+        String who = (w.username == null || w.username.isEmpty()) ? SavedLoginsText.unknownUser() : w.username;
+        info.setText(w.host + "\n" + who + (w.useCount > 0 ? SavedLoginsText.usedCount(w.useCount) : ""));
         info.setTextColor(host.col(R.color.text));
         info.setTextSize(12.5F);
         info.setLineSpacing(host.dp(2), 1f);
@@ -147,12 +147,12 @@ public final class SavedLoginsDialog {
         del.setPadding(host.dp(10), host.dp(6), host.dp(10), host.dp(6));
         del.setOnClickListener(v -> {
             dlg.dismiss();
-            host.confirm("忘掉这个网站的登录账号？",
-                    w.host + "\n\n删掉之后，这个网站下次就要重新输一次密码。",
+            host.confirm(SavedLoginsText.deleteTitle(),
+                    SavedLoginsText.deleteBody(w.host),
                     () -> {
                         host.deleteLogin(w.id);
                         host.onListChanged();
-                        host.toast("已删除 " + w.host + " 的登录账号");
+                        host.toast(SavedLoginsText.deleted(w.host));
                     });
         });
         row.addView(del);

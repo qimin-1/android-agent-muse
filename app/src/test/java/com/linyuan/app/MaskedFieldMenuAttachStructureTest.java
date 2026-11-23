@@ -154,11 +154,11 @@ public class MaskedFieldMenuAttachStructureTest {
     public void itemsKeepIdsAndConditions() {
         String b = bodyText(SIG_ITEMS);
         assertTrue(b.contains("boolean masked = isMasked(et);"));
-        assertTrue(b.contains("menu.add(Menu.NONE, android.R.id.copy, 5, \"复制\")"));
+        assertTrue(b.contains("menu.add(Menu.NONE, android.R.id.copy, 5, MaskedFieldText.copy())"));
         assertTrue(b.contains("menu.findItem(android.R.id.paste) == null && clipboardHasText(et.getContext())"));
-        assertTrue(b.contains("menu.add(Menu.NONE, android.R.id.paste, 6, \"粘贴\")"));
+        assertTrue(b.contains("menu.add(Menu.NONE, android.R.id.paste, 6, MaskedFieldText.paste())"));
         assertTrue(b.contains("if (masked && menu.findItem(android.R.id.selectAll) == null) {"));
-        assertTrue(b.contains("menu.add(Menu.NONE, android.R.id.selectAll, 8, \"全选\")"));
+        assertTrue(b.contains("menu.add(Menu.NONE, android.R.id.selectAll, 8, MaskedFieldText.selectAll())"));
         assertTrue(b.contains("MenuItem.SHOW_AS_ACTION_IF_ROOM"));
     }
 

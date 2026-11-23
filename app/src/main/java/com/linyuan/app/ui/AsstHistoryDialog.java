@@ -108,7 +108,7 @@ public final class AsstHistoryDialog {
         try {
             convs = host.listConversations();
         } catch (Throwable t) {
-            host.toast("读取历史失败：" + t.getMessage());
+            host.toast(AsstHistoryText.readFailed(t.getMessage()));
             return;
         }
 
@@ -127,7 +127,7 @@ public final class AsstHistoryDialog {
     private static void addHistoryTitle(Host host, LinearLayout list) {
         final Activity act = host.activity();
         TextView title = new TextView(act);
-        title.setText("历史对话");
+        title.setText(AsstHistoryText.title());
         title.setTextColor(host.col(R.color.text));
         title.setTextSize(17);
         title.setTypeface(null, Typeface.BOLD);
@@ -138,7 +138,7 @@ public final class AsstHistoryDialog {
     private static void addEmptyHistory(Host host, LinearLayout list) {
         final Activity act = host.activity();
         TextView empty = new TextView(act);
-        empty.setText("还没有历史对话");
+        empty.setText(AsstHistoryText.empty());
         empty.setTextColor(host.col(R.color.faint));
         empty.setTextSize(13);
         empty.setPadding(host.dp(4), host.dp(8), host.dp(4), host.dp(12));
@@ -190,9 +190,9 @@ public final class AsstHistoryDialog {
         body.addView(sub);
         card.addView(body);
         card.setOnClickListener(v -> {
-            if (host.busy()) { host.toast("正在生成回复，稍后再切对话"); return; }
+            if (host.busy()) { host.toast(AsstHistoryText.busySwitch()); return; }
             host.switchConversation(cid);
-            host.toast("已切换到对话 " + no);
+            host.toast(AsstHistoryText.switched(no));
             dlg.dismiss();
         });
         addHistoryActions(host, card, sum, refresh, dlg);
@@ -208,7 +208,7 @@ public final class AsstHistoryDialog {
             if (mi >= 0 && mi < mk) mk = mi;
         }
         preview = preview.substring(0, mk).replace("\n", " ").trim();
-        if (preview.isEmpty()) preview = "（图片/文档消息）";
+        if (preview.isEmpty()) preview = HistoryPanelText.previewFallback();
         if (preview.length() > 40) preview = preview.substring(0, 40) + "…";
         return preview;
     }
@@ -217,7 +217,7 @@ public final class AsstHistoryDialog {
                                        AppDatabase.ConversationSummary sum, int no, boolean current) {
         final Activity act = host.activity();
         TextView head = new TextView(act);
-        head.setText("对话" + no + (current ? "（当前）" : "") + "  ·  " + sum.count + " 条");
+        head.setText(HistoryPanelText.head(no, current, sum.count));
         head.setTextColor(host.col(R.color.text));
         head.setTextSize(13);
         head.setTypeface(null, Typeface.BOLD);
@@ -253,7 +253,7 @@ public final class AsstHistoryDialog {
         dlp.setMarginStart(host.dp(6));
         card.addView(del, dlp);
 
-        Button noteBtn = mkRowBtn(host, "备注", host.col(R.color.accent));
+        Button noteBtn = mkRowBtn(host, HistoryPanelText.noteButton(), host.col(R.color.accent));
         noteBtn.setOnClickListener(v -> host.editNote(sum, refresh));
         LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);

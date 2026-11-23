@@ -132,7 +132,7 @@ public final class MaskedFieldMenu {
         eye.setGravity(Gravity.CENTER);
         eye.setTextColor(color(ctx, R.color.muted));
         eye.setPadding(dpx(ctx, 8), 0, dpx(ctx, 10), 0);
-        eye.setContentDescription("显示/隐藏密钥");
+        eye.setContentDescription(MaskedFieldText.toggleVisibility());
         eye.setOnClickListener(v -> {
             shown[0] = !shown[0];
             et.setInputType(baseType | (shown[0] ? VISIBLE : MASKED));
@@ -190,23 +190,23 @@ public final class MaskedFieldMenu {
         Context ctx = et.getContext();
         CharSequence text = readClipboardText(ctx);
         if (text == null || text.length() == 0) {
-            Toast.makeText(ctx, "剪贴板是空的", Toast.LENGTH_SHORT).show();
+            Toast.makeText(ctx, MaskedFieldText.clipboardEmpty(), Toast.LENGTH_SHORT).show();
             return false;
         }
         et.setText(text);
         et.setSelection(et.getText().length());
-        Toast.makeText(ctx, "已粘贴 " + text.length() + " 个字符", Toast.LENGTH_SHORT).show();
+        Toast.makeText(ctx, MaskedFieldText.pasted(text.length()), Toast.LENGTH_SHORT).show();
         return true;
     }
 
     private static TextView makePasteButton(Context ctx, final EditText et) {
         TextView b = new TextView(ctx);
-        b.setText("粘贴");
+        b.setText(MaskedFieldText.paste());
         b.setTextSize(12);
         b.setGravity(Gravity.CENTER);
         b.setTextColor(color(ctx, R.color.muted));
         b.setPadding(dpx(ctx, 8), 0, dpx(ctx, 8), 0);
-        b.setContentDescription("粘贴剪贴板内容");
+        b.setContentDescription(MaskedFieldText.pasteDescription());
         b.setOnClickListener(v -> pasteInto(et));
         return b;
     }
@@ -261,16 +261,16 @@ public final class MaskedFieldMenu {
         boolean masked = isMasked(et);
 
         if (menu.findItem(android.R.id.copy) == null) {
-            menu.add(Menu.NONE, android.R.id.copy, 5, "复制")
+            menu.add(Menu.NONE, android.R.id.copy, 5, MaskedFieldText.copy())
                     .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
         }
         if (menu.findItem(android.R.id.paste) == null && clipboardHasText(et.getContext())) {
-            menu.add(Menu.NONE, android.R.id.paste, 6, "粘贴")
+            menu.add(Menu.NONE, android.R.id.paste, 6, MaskedFieldText.paste())
                     .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
         }
         if (masked && menu.findItem(android.R.id.selectAll) == null) {
 
-            menu.add(Menu.NONE, android.R.id.selectAll, 8, "全选")
+            menu.add(Menu.NONE, android.R.id.selectAll, 8, MaskedFieldText.selectAll())
                     .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
         }
     }
@@ -330,7 +330,7 @@ public final class MaskedFieldMenu {
         }
         cm.setPrimaryClip(clip);
 
-        Toast.makeText(ctx, "已复制完整内容", Toast.LENGTH_SHORT).show();
+        Toast.makeText(ctx, MaskedFieldText.copiedAll(), Toast.LENGTH_SHORT).show();
         return true;
     }
 }
