@@ -130,11 +130,11 @@ public final class DshClient {
         manualStop = false;
         authFailed = false;
         if (!DshStore.isPaired(app)) {
-            setState("unpaired", "还没有配对电脑");
+            setState("unpaired", DshClientText.unpairedDetail());
             return;
         }
         if (!DshStore.enabled(app)) {
-            setState("disabled", "电脑连接已在手机上关闭");
+            setState("disabled", DshClientText.disabledDetail());
             return;
         }
         if (ws != null) return;
@@ -151,7 +151,7 @@ public final class DshClient {
             try { w.close(1000, "phone stop"); } catch (Throwable ignored) { }
         }
         approvals.clear();
-        setState("idle", "已断开");
+        setState("idle", DshClientText.idleDetail());
     }
 
     public synchronized void reconnectNow() {
@@ -183,7 +183,7 @@ public final class DshClient {
         };
         reconnect = r;
         main.postDelayed(r, delay);
-        setState("disconnected", "连接断开，" + Math.max(1, delay / 1000) + " 秒后重连");
+        setState("disconnected", DshClientText.reconnecting((int) Math.max(1, delay / 1000)));
     }
 
     private void setState(String s, String detail) {
@@ -202,23 +202,23 @@ public final class DshClient {
 
     private synchronized void connect() {
         if (!DshStore.isPaired(app)) {
-            setState("unpaired", "还没有配对电脑");
+            setState("unpaired", DshClientText.unpairedDetail());
             return;
         }
         String base = DshStore.baseUrl(app);
         if (!base.startsWith("https://")) {
-            setState("error", "只允许 HTTPS 连接：" + base);
+            setState("error", DshClientText.httpsOnly(base));
             return;
         }
         String wsUrl = "wss://" + base.substring("https://".length()) + "/companion/ws";
         String token = DshStore.token(app);
         if (token.isEmpty()) {
-            setState("error", "配对令牌读取失败，请重新配对");
+            setState("error", DshClientText.tokenReadFailed());
             return;
         }
         WebSocket previous = ws;
         if (previous != null) { try { previous.cancel(); } catch (Throwable ignored) { } }
-        setState("connecting", "正在连接 " + base);
+        setState("connecting", DshClientText.connecting(base));
         Request req = buildWsRequest(wsUrl, token);
         final WebSocket[] holder = new WebSocket[1];
         holder[0] = http.newWebSocket(req, new ConnectListener(holder));
@@ -267,7 +267,7 @@ public final class DshClient {
             if (ws == holder[0]) ws = null;
             if (code == 1008) {
                 authFailed = true;
-                setState("revoked", "电脑端已移除这台手机的配对，请重新扫码");
+                setState("revoked", DshClientText.revokedDetail());
                 return;
             }
             scheduleReconnect();
@@ -276,14 +276,14 @@ public final class DshClient {
         @Override
         public void onFailure(WebSocket webSocket, Throwable t, Response response) {
             if (ws == holder[0]) ws = null;
-            String msg = t == null ? "连接失败" : String.valueOf(t.getMessage());
+            String msg = t == null ? DshClientText.connectFailed() : String.valueOf(t.getMessage());
             int code = response == null ? 0 : response.code();
             if (code == 401 || code == 403) {
                 authFailed = true;
-                setState("revoked", "配对已失效（HTTP " + code + "），请重新扫码");
+                setState("revoked", DshClientText.pairExpired(code));
                 return;
             }
-            Log.w(TAG, "连接失败: " + msg + " code=" + code);
+            Log.w(TAG, DshClientText.connectFailedLog(msg, code));
             setState("disconnected", msg);
             scheduleReconnect();
         }
@@ -351,7 +351,7 @@ public final class DshClient {
             rpcCallbacks.put(id, cb);
             main.postDelayed(() -> {
                 RpcCallback pending = rpcCallbacks.remove(id);
-                if (pending != null) pending.onResult(false, null, "电脑端没有响应（超时）");
+                if (pending != null) pending.onResult(false, null, DshClientText.rpcTimeout());
             }, 20_000);
         }
         try {
@@ -359,7 +359,7 @@ public final class DshClient {
                     .put("args", args == null ? new JSONObject() : args));
         } catch (Throwable t) {
             RpcCallback pending = cb == null ? null : rpcCallbacks.remove(id);
-            if (pending != null) pending.onResult(false, null, "发送失败：" + t.getMessage());
+            if (pending != null) pending.onResult(false, null, DshClientText.sendFailed(String.valueOf(t.getMessage())));
         }
     }
 
@@ -411,7 +411,7 @@ public final class DshClient {
                     break;
             }
         } catch (Throwable t) {
-            Log.w(TAG, "处理帧失败 " + type + ": " + t.getMessage());
+            Log.w(TAG, DshClientText.frameFailed(type, String.valueOf(t.getMessage())));
         }
     }
 
@@ -431,7 +431,7 @@ public final class DshClient {
         String requestId = msg.optString("id", "");
         AppDatabase.DshTask t = requestId.isEmpty() ? null : db.getDshTask(requestId);
         if (t != null) {
-            db.finishDshTask(requestId, "error", msg.optString("error", "电脑端返回错误"));
+            db.finishDshTask(requestId, "error", msg.optString("error", DshClientText.remoteError()));
             broadcastTask(t.conversationId, requestId, "error");
         }
     }
@@ -508,7 +508,7 @@ public final class DshClient {
         AppDatabase.DshTask local = resolveTask(msg);
         if (local == null) return;
         String text;
-        if ("error".equals(status)) text = msg.optString("error", "任务失败");
+        if ("error".equals(status)) text = msg.optString("error", DshClientText.taskFailed());
         else text = msg.optString("text", "");
         db.finishDshTask(local.requestId, status, text);
         if (msg.optString("sessionId", "").isEmpty() == false && local.sessionId == null) {
@@ -538,7 +538,7 @@ public final class DshClient {
             }
             boolean localUnfinished = "queued".equals(local.status) || "running".equals(local.status);
             if (localUnfinished) {
-                String text = "error".equals(status) ? t.optString("error", "任务失败")
+                String text = "error".equals(status) ? t.optString("error", DshClientText.taskFailed())
                         : t.optString("text", terminalText(status));
                 db.finishDshTask(local.requestId, status, text);
                 DshNotifier.notifyTask(app, local.requestId, local.conversationId, local.title, status, text);
@@ -548,9 +548,9 @@ public final class DshClient {
     }
 
     private static String terminalText(String status) {
-        if ("cancelled".equals(status)) return "任务已取消";
-        if ("done".equals(status)) return "任务已完成";
-        return "任务失败";
+        if ("cancelled".equals(status)) return DshClientText.taskCancelled();
+        if ("done".equals(status)) return DshClientText.taskDone();
+        return DshClientText.taskFailed();
     }
 
     private void handleApprovalRequest(JSONObject a) {

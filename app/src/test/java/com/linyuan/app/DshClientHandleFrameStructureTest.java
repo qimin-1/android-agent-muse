@@ -80,7 +80,7 @@ public class DshClientHandleFrameStructureTest {
             "break;",
             "}",
             "} catch (Throwable t) {",
-            "Log.w(TAG, \"处理帧失败 \" + type + \": \" + t.getMessage());",
+            "Log.w(TAG, DshClientText.frameFailed(type, String.valueOf(t.getMessage())));",
             "}",
     };
 
@@ -206,7 +206,7 @@ public class DshClientHandleFrameStructureTest {
         String b = bodyText(SIG_ERR);
         assertTrue(b.contains("String requestId = msg.optString(\"id\", \"\");"));
         assertTrue(b.contains("AppDatabase.DshTask t = requestId.isEmpty() ? null : db.getDshTask(requestId);"));
-        assertTrue(b.contains("db.finishDshTask(requestId, \"error\", msg.optString(\"error\", \"电脑端返回错误\"));"));
+        assertTrue(b.contains("db.finishDshTask(requestId, \"error\", msg.optString(\"error\", DshClientText.remoteError()));"));
         assertTrue(b.contains("broadcastTask(t.conversationId, requestId, \"error\");"));
     }
 

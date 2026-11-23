@@ -34,23 +34,23 @@ public class DshClientConnectStructureTest {
 
     private static final String[] MAIN = {
             "if (!DshStore.isPaired(app)) {",
-            "setState(\"unpaired\", \"还没有配对电脑\");",
+            "setState(\"unpaired\", DshClientText.unpairedDetail());",
             "return;",
             "}",
             "String base = DshStore.baseUrl(app);",
             "if (!base.startsWith(\"https://\")) {",
-            "setState(\"error\", \"只允许 HTTPS 连接：\" + base);",
+            "setState(\"error\", DshClientText.httpsOnly(base));",
             "return;",
             "}",
             "String wsUrl = \"wss://\" + base.substring(\"https://\".length()) + \"/companion/ws\";",
             "String token = DshStore.token(app);",
             "if (token.isEmpty()) {",
-            "setState(\"error\", \"配对令牌读取失败，请重新配对\");",
+            "setState(\"error\", DshClientText.tokenReadFailed());",
             "return;",
             "}",
             "WebSocket previous = ws;",
             "if (previous != null) { try { previous.cancel(); } catch (Throwable ignored) { } }",
-            "setState(\"connecting\", \"正在连接 \" + base);",
+            "setState(\"connecting\", DshClientText.connecting(base));",
             "Request req = buildWsRequest(wsUrl, token);",
             "final WebSocket[] holder = new WebSocket[1];",
             "holder[0] = http.newWebSocket(req, new ConnectListener(holder));",
@@ -181,10 +181,10 @@ public class DshClientConnectStructureTest {
         String b = bodyText(SIG_LISTENER);
         assertTrue(b.contains("if (ws == holder[0]) ws = null;"));
         assertTrue(b.contains("if (code == 1008) {"));
-        assertTrue(b.contains("setState(\"revoked\", \"电脑端已移除这台手机的配对，请重新扫码\");"));
+        assertTrue(b.contains("setState(\"revoked\", DshClientText.revokedDetail());"));
         assertTrue(b.contains("if (code == 401 || code == 403) {"));
-        assertTrue(b.contains("setState(\"revoked\", \"配对已失效（HTTP \" + code + \"），请重新扫码\");"));
-        assertTrue(b.contains("Log.w(TAG, \"连接失败: \" + msg + \" code=\" + code);"));
+        assertTrue(b.contains("setState(\"revoked\", DshClientText.pairExpired(code));"));
+        assertTrue(b.contains("Log.w(TAG, DshClientText.connectFailedLog(msg, code));"));
         assertTrue(b.contains("setState(\"disconnected\", msg);"));
         assertEquals("both drop paths must reconnect", 2,
                 b.split("scheduleReconnect\\(\\);", -1).length - 1);
