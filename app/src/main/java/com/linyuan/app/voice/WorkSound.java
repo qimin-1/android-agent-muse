@@ -18,19 +18,19 @@ public class WorkSound {
 
     public static final String[][] TONES = {
 
-            {"叮（清脆）",         "tone_ding",         "单音 A5，最简洁"},
-            {"叮咚（愉快）",       "tone_dingdong",     "E5→C6 双音上行"},
-            {"三音上行（正式）",    "tone_chime3",       "C5-E5-G5，像系统提示"},
-            {"啵（极轻）",         "tone_pop",          "0.28 秒，几乎不打扰"},
-            {"柔和（安静）",       "tone_soft",         "低沉温柔，适合夜间"},
-            {"完成（四音）",       "tone_done",         "C-E-G-C 上行，明确做完"},
-            {"提醒（两短一长）",    "tone_alert",        "有「请看这里」意味"},
-            {"极简（最短）",       "tone_minimal",      "0.22 秒最轻一声"},
+            {WorkSoundText.toneDingLabel(), "tone_ding", WorkSoundText.toneDingDesc()},
+            {WorkSoundText.toneDingDongLabel(), "tone_dingdong", WorkSoundText.toneDingDongDesc()},
+            {WorkSoundText.toneChime3Label(), "tone_chime3", WorkSoundText.toneChime3Desc()},
+            {WorkSoundText.tonePopLabel(), "tone_pop", WorkSoundText.tonePopDesc()},
+            {WorkSoundText.toneSoftLabel(), "tone_soft", WorkSoundText.toneSoftDesc()},
+            {WorkSoundText.toneDoneLabel(), "tone_done", WorkSoundText.toneDoneDesc()},
+            {WorkSoundText.toneAlertLabel(), "tone_alert", WorkSoundText.toneAlertDesc()},
+            {WorkSoundText.toneMinimalLabel(), "tone_minimal", WorkSoundText.toneMinimalDesc()},
 
-            {"★ 噔噔噔（参考 Reasonix）", "tone_rx_success",   "E6→G6→C7 三音上行，就是那种连续感"},
-            {"★ 询问（参考 Reasonix）",   "tone_rx_attention", "A6→E6 两音下行，需要你回应"},
-            {"★ 干活（轻点）",            "tone_rx_tool",      "C7 单音极短，工具调用用"},
-            {"★ 思考（最轻）",            "tone_rx_think",     "E6 极短，思考用（频繁触发）"},
+            {WorkSoundText.toneRxSuccessLabel(), "tone_rx_success", WorkSoundText.toneRxSuccessDesc()},
+            {WorkSoundText.toneRxAttentionLabel(), "tone_rx_attention", WorkSoundText.toneRxAttentionDesc()},
+            {WorkSoundText.toneRxToolLabel(), "tone_rx_tool", WorkSoundText.toneRxToolDesc()},
+            {WorkSoundText.toneRxThinkLabel(), "tone_rx_think", WorkSoundText.toneRxThinkDesc()},
     };
 
     public static int toneCount() { return TONES.length; }
@@ -63,13 +63,13 @@ public class WorkSound {
 
     public static String evName(int ev) {
         switch (ev) {
-            case EV_TOOL: return "工具调用";
-            case EV_THINK: return "深度思考";
-            case EV_REPLY: return "生成回复";
-            case EV_DONE: return "本轮完成";
-            case EV_ASK: return "需要你回答";
-            case EV_ALERT: return "异常告警";
-            default: return "事件";
+            case EV_TOOL: return WorkSoundText.evTool();
+            case EV_THINK: return WorkSoundText.evThink();
+            case EV_REPLY: return WorkSoundText.evReply();
+            case EV_DONE: return WorkSoundText.evDone();
+            case EV_ASK: return WorkSoundText.evAsk();
+            case EV_ALERT: return WorkSoundText.evAlert();
+            default: return WorkSoundText.evUnknown();
         }
     }
 
@@ -164,7 +164,7 @@ public class WorkSound {
                     Integer resId;
                     synchronized (LOCK) { resId = resBySample.remove(sampleId); }
                     if (status != 0 || resId == null) {
-                        Log.w(TAG, "音效加载失败 sampleId=" + sampleId + " status=" + status);
+                        Log.w(TAG, WorkSoundText.loadFailed(sampleId, status));
                         if (resId != null) {
                             synchronized (LOCK) { loading.remove(resId); }
                         }
@@ -190,7 +190,7 @@ public class WorkSound {
         try {
             int resId = toneResId(ctx, toneIdx);
             if (resId == 0) {
-                Log.w(TAG, "音效资源缺失: " + TONES[clampIdx(toneIdx)][1]);
+                Log.w(TAG, WorkSoundText.resourceMissing(TONES[clampIdx(toneIdx)][1]));
                 return;
             }
             SoundPool p = pool(ctx);
@@ -201,7 +201,7 @@ public class WorkSound {
                 resBySample.put(sid, resId);
             }
         } catch (Exception e) {
-            Log.w(TAG, "预加载失败: " + e.getMessage());
+            Log.w(TAG, WorkSoundText.preloadFailed(e.getMessage()));
         }
     }
 
@@ -216,14 +216,14 @@ public class WorkSound {
             if (!masterOn(ctx)) return;
             if (!isEnabled(ctx, ev)) {
 
-                Log.i(TAG, "跳过「" + evName(ev) + "」：该事件开关未开启");
+                Log.i(TAG, WorkSoundText.skipDisabled(evName(ev)));
                 return;
             }
 
             if (isStreamEvent(ev) && !force) {
                 synchronized (LOCK) {
                     if (playedThisTurn[ev]) {
-                        Log.i(TAG, "跳过「" + evName(ev) + "」：本轮已响过（流式事件每轮一次）");
+                        Log.i(TAG, WorkSoundText.skipAlreadyPlayed(evName(ev)));
                         return;
                     }
                     playedThisTurn[ev] = true;
@@ -236,17 +236,17 @@ public class WorkSound {
                 synchronized (LOCK) {
                     long delta = now - lastPlayAt[ev];
                     if (delta < gap) {
-                        Log.i(TAG, "跳过「" + evName(ev) + "」：距上次仅 " + delta + "ms（<" + gap + "ms 防重叠）");
+                        Log.i(TAG, WorkSoundText.skipTooSoon(evName(ev), delta, gap));
                         return;
                     }
                     lastPlayAt[ev] = now;
                 }
             }
 
-            Log.i(TAG, "播放「" + evName(ev) + "」音效=" + toneLabel(toneOf(ctx, ev)));
+            Log.i(TAG, WorkSoundText.playing(evName(ev), toneLabel(toneOf(ctx, ev))));
             playTone(ctx, toneOf(ctx, ev));
         } catch (Exception e) {
-            Log.w(TAG, "播放失败(" + evName(ev) + "): " + e.getMessage());
+            Log.w(TAG, WorkSoundText.playFailed(evName(ev), e.getMessage()));
         }
     }
 
