@@ -4723,8 +4723,8 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             int budget = knowledgeContextBudget();
 
             java.util.Set<Long> seen = new java.util.HashSet<>();
-            List<AppDatabase.KnowledgeItem> hits = collectKnowledgeHits(queryText, seen);
-            appendKnowledgeHits(result, hits, budget);
+            List<AppDatabase.KnowledgeItem> hits = knowledgeSearch.collect(queryText, seen);
+            knowledgeSearch.append(result, hits, budget);
         } catch (Exception e) {
             android.util.Log.w("VC_KB", "loadKnowledgeContext error: " + e.getMessage());
         }
@@ -4736,62 +4736,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         return com.linyuan.app.core.KnowledgeBudget.fromMemoryStore(settings.memoryStoreBudgetTokens);
     }
 
-    /** 先关键词命中 8 条，再（非预览且开启向量时）按余弦相似度补最多 5 条且相似度 ≥0.35。 */
-    private List<AppDatabase.KnowledgeItem> collectKnowledgeHits(String queryText, java.util.Set<Long> seen) {
-        List<AppDatabase.KnowledgeItem> hits = new ArrayList<>();
-        if (queryText != null && !queryText.trim().isEmpty()) {
-            hits.addAll(db.searchKnowledgeLike(queryText.trim(), 8));
-        }
-        for (AppDatabase.KnowledgeItem k : hits) seen.add(k.id);
 
-        float[] queryVec = null;
-
-        if (previewNoSideEffects) previewKnowledgeKeywordOnly = true;
-        if (!previewNoSideEffects && settings.memoryUseVector
-                && queryText != null && !queryText.trim().isEmpty()) {
-            try { queryVec = EmbeddingClient.embed(settings, queryText.trim()); }
-            catch (Exception e) {
-
-                android.util.Log.w("VC_EMB", com.linyuan.app.core.EmbeddingLogText.knowledgeQueryVectorFailed(e.getMessage()));
-            }
-        }
-        if (queryVec != null) {
-            List<AppDatabase.KnowledgeItem> all = db.listKnowledgeWithEmbeddings(1000);
-            java.util.List<AppDatabase.KnowledgeItem> scored = new ArrayList<>();
-            for (AppDatabase.KnowledgeItem k : all) {
-                if (k.embedding == null || seen.contains(k.id)) continue;
-                float[] v = EmbeddingClient.bytesToFloats(k.embedding);
-                if (v != null) scored.add(k);
-            }
-            final float[] qv2 = queryVec;
-            scored.sort((a, b) -> {
-                double sa = EmbeddingClient.cosineSimilarity(qv2, EmbeddingClient.bytesToFloats(a.embedding));
-                double sb = EmbeddingClient.cosineSimilarity(qv2, EmbeddingClient.bytesToFloats(b.embedding));
-                return Double.compare(sb, sa);
-            });
-            int n = Math.min(5, scored.size());
-            for (int i = 0; i < n; i++) {
-                AppDatabase.KnowledgeItem k = scored.get(i);
-                double sim = EmbeddingClient.cosineSimilarity(qv2, EmbeddingClient.bytesToFloats(k.embedding));
-                if (sim < 0.35d) continue;
-                hits.add(k);
-                seen.add(k.id);
-            }
-        }
-        return hits;
-    }
-
-    /** 按预算把命中拼成「[知识库 标题 #片号] 正文」。 */
-    private void appendKnowledgeHits(List<String> result, List<AppDatabase.KnowledgeItem> hits, int budget) {
-        int used = 0;
-        for (AppDatabase.KnowledgeItem k : hits) {
-            int t = estimateTokens(k.chunk);
-            if (used + t > budget && !result.isEmpty()) break;
-            String head = k.title != null && !k.title.isEmpty() ? k.title : com.linyuan.app.core.ImportStatusText.documentLabel();
-            result.add(com.linyuan.app.core.ContextBlockText.knowledgeBlock(head, k.chunkIndex, k.chunk));
-            used += t;
-        }
-    }
 
     private List<AppDatabase.MessageItem> buildContextByTokenBudget(long excludeId) {
         return buildContextByTokenBudget(excludeId, true);
@@ -8459,6 +8404,17 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         @Override public void openGallery() { MainActivity.this.openGallery(); }
         @Override public void launchDocSendPicker() { MainActivity.this.launchDocSendPicker(); }
     }
+    private final com.linyuan.app.data.KnowledgeSearch knowledgeSearch =
+            new com.linyuan.app.data.KnowledgeSearch(new KnowledgeSearchHost());
+
+    private final class KnowledgeSearchHost implements com.linyuan.app.data.KnowledgeSearch.Host {
+        @Override public com.linyuan.app.data.AppDatabase db() { return MainActivity.this.db; }
+        @Override public com.linyuan.app.core.AppSettings settings() { return settings; }
+        @Override public boolean previewNoSideEffects() { return previewNoSideEffects; }
+        @Override public void markPreviewKnowledgeKeywordOnly() { previewKnowledgeKeywordOnly = true; }
+        @Override public int estimateTokens(String text) { return MainActivity.this.estimateTokens(text); }
+    }
+
 
 
 

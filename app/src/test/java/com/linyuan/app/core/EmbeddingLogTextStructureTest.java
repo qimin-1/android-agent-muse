@@ -15,6 +15,8 @@ import org.junit.Test;
 public class EmbeddingLogTextStructureTest {
 
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    private static final Path SEARCH =
+            Path.of("src/main/java/com/linyuan/app/data/KnowledgeSearch.java");
     private static final Path HELPER =
             Path.of("src/main/java/com/linyuan/app/core/EmbeddingLogText.java");
     private static final Path WRITER =
@@ -33,7 +35,7 @@ public class EmbeddingLogTextStructureTest {
         assertEquals(1, count(src,
                 "android.util.Log.w(\"VC_EMB\", "
                         + "com.linyuan.app.core.EmbeddingLogText.memoryQueryVectorFailed(e.getMessage()));"));
-        assertEquals(1, count(src,
+        assertEquals(1, count(read(SEARCH),
                 "android.util.Log.w(\"VC_EMB\", "
                         + "com.linyuan.app.core.EmbeddingLogText.knowledgeQueryVectorFailed(e.getMessage()));"));
 

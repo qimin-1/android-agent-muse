@@ -15,6 +15,8 @@ import org.junit.Test;
 public class ImportStatusTextStructureTest {
 
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    private static final Path SEARCH =
+            Path.of("src/main/java/com/linyuan/app/data/KnowledgeSearch.java");
     private static final Path HELPER = Path.of("src/main/java/com/linyuan/app/core/ImportStatusText.java");
 
     private static String read(Path path) throws IOException {
@@ -48,7 +50,7 @@ public class ImportStatusTextStructureTest {
                         + "com.linyuan.app.core.ImportStatusText.documentLabel())"));
         assertTrue(src.contains("com.linyuan.app.core.ImportStatusText.imageLabel()"));
         assertTrue(src.contains("com.linyuan.app.core.ImportStatusText.photoLabel()"));
-        assertTrue(src.contains("? k.title : "
+        assertTrue(read(SEARCH).contains("? k.title : "
                 + "com.linyuan.app.core.ImportStatusText.documentLabel()"));
         assertTrue(src.contains(
                 "com.linyuan.app.core.ImportStatusText.uploadedDocBlock(docTrim)"));

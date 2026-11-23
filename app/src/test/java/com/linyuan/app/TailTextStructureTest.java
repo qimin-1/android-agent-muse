@@ -71,7 +71,6 @@ public class TailTextStructureTest {
             "SystemPromptText.selfPersonaPrompt(",
             "SystemPromptText.selfPersonaRoleDesc()",
             "ContextBlockText.entityBlock(",
-            "ContextBlockText.knowledgeBlock(",
             "ContextUsageText.build(",
             "GmExportText.roleLabel(",
             "GmExportText.groupHeader()",
@@ -98,6 +97,8 @@ public class TailTextStructureTest {
         for (String text : imeDelegations) {
             assertTrue("missing IME delegation: " + text, ime.contains(text));
         }
+        assertTrue(read("src/main/java/com/linyuan/app/data/KnowledgeSearch.java")
+                .contains("com.linyuan.app.core.ContextBlockText.knowledgeBlock("));
     }
 
     @Test
