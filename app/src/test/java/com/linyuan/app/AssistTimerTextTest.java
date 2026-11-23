@@ -32,4 +32,12 @@ public class AssistTimerTextTest {
         assertTrue(AssistTimerText.wakeFailed().endsWith(": "));
         assertTrue(AssistTimerText.runFailed().endsWith(": "));
     }
+
+    @Test
+    public void scheduleLogs() {
+        assertEquals("没有待触发的定时激活，闹钟已撤", AssistTimerText.noPendingAlarm());
+        assertEquals("下次定时激活：2026-11-24 10:00 起 5 分钟后",
+                AssistTimerText.nextAt("2026-11-24 10:00", 5));
+        assertEquals("排定时激活失败: boom", AssistTimerText.scheduleFailed("boom"));
+    }
 }

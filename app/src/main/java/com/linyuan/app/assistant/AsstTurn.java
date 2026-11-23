@@ -31,10 +31,10 @@ public final class AsstTurn {
         synchronized (LOCK) {
             MainActivity act = MainActivity.current();
             if (act == null) {
-                android.util.Log.i("VC_ASST", "主助手不在，拉起它");
+                android.util.Log.i("VC_ASST", AsstTurnText.wakingUp());
                 act = MainActivity.wake(ctx);
             }
-            if (act == null) throw new Exception("主助手起不来（后台拉 Activity 被拦），这一轮没跑");
+            if (act == null) throw new Exception(AsstTurnText.wakeFailed());
             return runOn(act, model, baseUrl, apiKey, thinkLevel, sys, hist, userText, maxIter);
         }
     }
@@ -45,7 +45,7 @@ public final class AsstTurn {
                                            java.util.List<AppDatabase.MessageItem> hist,
                                            String userText, int maxIter) throws Exception {
         JSONArray tools = SubAgentRunner.fullAssistantTools(act, "main");
-        android.util.Log.i("VC_ASST", "走主助手完整工具集（" + tools.length() + " 个工具）");
+        android.util.Log.i("VC_ASST", AsstTurnText.fullToolset(tools.length()));
         return AiClient.chatWithToolsStream(
                 act.buildAssistantSettings(model, baseUrl, apiKey, thinkLevel), sys, hist, userText,
                 tools, new AssistantToolHandler(act, "main"),

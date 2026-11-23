@@ -37,4 +37,16 @@ public final class AssistTimerText {
     public static String notificationText() {
         return "它正在自己处理这一步，跑完会自动结束";
     }
+
+    public static String noPendingAlarm() {
+        return "没有待触发的定时激活，闹钟已撤";
+    }
+
+    public static String nextAt(String nowText, int minutes) {
+        return "下次定时激活：" + nowText + " 起 " + minutes + " 分钟后";
+    }
+
+    public static String scheduleFailed(String message) {
+        return "排定时激活失败: " + message;
+    }
 }

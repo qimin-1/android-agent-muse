@@ -42,7 +42,7 @@ public final class AssistTimer {
             PendingIntent pi = pending(ctx);
             if (next <= 0) {
                 try { am.cancel(pi); } catch (Exception ignored) { }
-                android.util.Log.i("VC_ASSIST_T", "没有待触发的定时激活，闹钟已撤");
+                android.util.Log.i("VC_ASSIST_T", com.linyuan.app.AssistTimerText.noPendingAlarm());
                 return;
             }
             try {
@@ -51,13 +51,13 @@ public final class AssistTimer {
                 } else {
                     am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, pi);
                 }
-                android.util.Log.i("VC_ASSIST_T", "下次定时激活：" + AiClient.nowText()
-                        + " 起 " + ((next - System.currentTimeMillis()) / 60000) + " 分钟后");
+                android.util.Log.i("VC_ASSIST_T", com.linyuan.app.AssistTimerText.nextAt(AiClient.nowText(),
+                        (int) ((next - System.currentTimeMillis()) / 60000)));
             } catch (SecurityException se) {
                 am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, pi);
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_ASSIST_T", "排定时激活失败: " + e.getMessage());
+            android.util.Log.w("VC_ASSIST_T", com.linyuan.app.AssistTimerText.scheduleFailed(e.getMessage()));
         }
     }
 

@@ -28,7 +28,7 @@ final class WebLoginStore {
                     new String[]{host.trim().toLowerCase()});
             if (c.moveToFirst()) return read(c);
         } catch (Exception e) {
-            android.util.Log.w("VC_WEBLOGIN", "读登录记录失败: " + e.getMessage());
+            android.util.Log.w("VC_WEBLOGIN", WebLoginStoreText.readFailed(e.getMessage()));
         } finally {
             if (c != null) { try { c.close(); } catch (Exception ignored) { } }
         }
@@ -44,7 +44,7 @@ final class WebLoginStore {
                             + " FROM web_logins ORDER BY created_at DESC", null);
             while (c.moveToNext()) out.add(read(c));
         } catch (Exception e) {
-            android.util.Log.w("VC_WEBLOGIN", "列登录记录失败: " + e.getMessage());
+            android.util.Log.w("VC_WEBLOGIN", WebLoginStoreText.listFailed(e.getMessage()));
         } finally {
             if (c != null) { try { c.close(); } catch (Exception ignored) { } }
         }
@@ -81,7 +81,7 @@ final class WebLoginStore {
             return db.getWritableDatabase().insertWithOnConflict(
                     "web_logins", null, v, SQLiteDatabase.CONFLICT_REPLACE);
         } catch (Exception e) {
-            android.util.Log.w("VC_WEBLOGIN", "存登录记录失败: " + e.getMessage());
+            android.util.Log.w("VC_WEBLOGIN", WebLoginStoreText.saveFailed(e.getMessage()));
             return 0;
         }
     }
@@ -115,7 +115,7 @@ final class WebLoginStore {
             return db.getWritableDatabase().delete("web_logins", "id = ?",
                     new String[]{String.valueOf(id)});
         } catch (Exception e) {
-            android.util.Log.w("VC_WEBLOGIN", "删登录记录失败: " + e.getMessage());
+            android.util.Log.w("VC_WEBLOGIN", WebLoginStoreText.deleteFailed(e.getMessage()));
             return 0;
         }
     }

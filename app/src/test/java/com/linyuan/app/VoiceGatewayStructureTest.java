@@ -126,10 +126,10 @@ public class VoiceGatewayStructureTest {
         String b = body(voiceLines(), V_ASR);
         assertTrue(b.contains("OfflineAsr asr = OfflineAsr.get();"));
         assertTrue(b.contains("String text = asr.transcribe(wavFile);"));
-        assertTrue(b.contains("Log.i(\"VC_ASR\", \"离线转写 \""));
+        assertTrue(b.contains("Log.i(\"VC_ASR\", VoiceGatewayText.transcribeDone("));
         assertTrue(b.contains("if (text != null && !text.isEmpty()) return text;"));
-        assertTrue(b.contains("离线转写没有识别出内容（可能没听清，请再说一次）"));
-        assertTrue(b.contains("离线转写模型未就绪（OfflineAsr 未初始化）"));
+        assertTrue(b.contains("VoiceGatewayText.emptyResult()"));
+        assertTrue(b.contains("VoiceGatewayText.notReady()"));
         assertFalse("must not fall back to cloud", b.contains("http"));
         assertFalse(b.contains("websearch"));
     }
@@ -140,7 +140,7 @@ public class VoiceGatewayStructureTest {
         assertTrue(b.contains("File mp3 = new File(outputFile.getParentFile(),"));
         assertTrue(b.contains("outputFile.getName().replaceAll(\"\\\\.[A-Za-z0-9]+$\", \"\") + \".mp3\");"));
         assertTrue(b.contains("return Tts.synthesize(text, null, mp3);"));
-        assertTrue(b.contains("throw new RuntimeException(\"语音合成失败：\" + t.getMessage(), t);"));
+        assertTrue(b.contains("throw new RuntimeException(VoiceGatewayText.synthFailed(t.getMessage()), t);"));
         assertFalse(b.contains("EdgeTts"));
     }
 

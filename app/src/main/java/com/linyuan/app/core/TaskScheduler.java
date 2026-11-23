@@ -41,7 +41,7 @@ public class TaskScheduler {
                 am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt + jitter, pi);
             } catch (Exception ignored) { }
         } catch (Exception e) {
-            android.util.Log.w("VC_TASK", "排闹钟失败: " + e.getMessage());
+            android.util.Log.w("VC_TASK", TaskSchedulerText.scheduleFailed(e.getMessage()));
         }
     }
 
@@ -58,9 +58,9 @@ public class TaskScheduler {
             db = new AppDatabase(ctx);
             List<AppDatabase.ScheduledTask> tasks = db.listScheduledTasks(true);
             for (AppDatabase.ScheduledTask t : tasks) schedule(ctx, t);
-            android.util.Log.i("VC_TASK", "已重排 " + tasks.size() + " 个定时任务");
+            android.util.Log.i("VC_TASK", TaskSchedulerText.rescheduled(tasks.size()));
         } catch (Exception e) {
-            android.util.Log.w("VC_TASK", "重排失败: " + e.getMessage());
+            android.util.Log.w("VC_TASK", TaskSchedulerText.rescheduleFailed(e.getMessage()));
         } finally {
             if (db != null) try { db.close(); } catch (Exception ignored) { }
         }

@@ -336,8 +336,7 @@ public class AppDatabase extends SQLiteOpenHelper {
 
     @Override
     public void onDowngrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        android.util.Log.w("VC_DB", "库版本降级 " + oldVersion + " → " + newVersion
-                + "：放行（旧代码忽略多余的表/列）");
+        android.util.Log.w("VC_DB", AppDatabaseText.downgrade(oldVersion, newVersion));
     }
 
     @Override
@@ -1437,7 +1436,7 @@ public class AppDatabase extends SQLiteOpenHelper {
                     + "created_at INTEGER NOT NULL)");
             getWritableDatabase().execSQL("CREATE INDEX IF NOT EXISTS idx_gm_pq_room ON gm_pending_questions(room_id, status)");
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "ensureGmPendingQuestionsTable 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", AppDatabaseText.ensurePendingQuestionsFailed(e.getMessage()));
         }
     }
 
@@ -1457,7 +1456,7 @@ public class AppDatabase extends SQLiteOpenHelper {
                     + "created_at INTEGER NOT NULL)");
             getWritableDatabase().execSQL("CREATE INDEX IF NOT EXISTS idx_gm_fb_room ON gm_feedback(room_id, status)");
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "ensureGmFeedbackTable 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", AppDatabaseText.ensureFeedbackFailed(e.getMessage()));
         }
     }
 
@@ -1529,7 +1528,7 @@ public class AppDatabase extends SQLiteOpenHelper {
             getWritableDatabase().execSQL(
                     "CREATE INDEX IF NOT EXISTS idx_gm_anomaly_room ON gm_anomalies(room_id, id)");
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "ensureAdminTables 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", AppDatabaseText.ensureAdminFailed(e.getMessage()));
         }
     }
 

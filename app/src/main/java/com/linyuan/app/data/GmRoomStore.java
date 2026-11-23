@@ -249,10 +249,9 @@ final class GmRoomStore {
          } finally {
             try { wdb.endTransaction(); } catch (Exception ignored) { }
          }
-         android.util.Log.i("VC_DB", "cleanupOrphanGmData: 清理孤儿房间 " + orphans.size()
-                 + " 个，共删除 " + total + " 行");
+         android.util.Log.i("VC_DB", GmRoomStoreText.cleanupDone(orphans.size(), total));
       } catch (Exception e) {
-         android.util.Log.w("VC_DB", "cleanupOrphanGmData 失败: " + e.getMessage());
+         android.util.Log.w("VC_DB", GmRoomStoreText.cleanupFailed(e.getMessage()));
       }
       return total;
    }

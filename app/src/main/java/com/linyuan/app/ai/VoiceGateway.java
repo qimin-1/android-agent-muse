@@ -25,12 +25,13 @@ public final class VoiceGateway {
         if (asr != null) {
             long t0 = System.currentTimeMillis();
             String text = asr.transcribe(wavFile);
-            android.util.Log.i("VC_ASR", "离线转写 " + (System.currentTimeMillis() - t0) + "ms："
-                    + (text.length() > 60 ? text.substring(0, 60) + "…" : text));
+            android.util.Log.i("VC_ASR", VoiceGatewayText.transcribeDone(
+                    System.currentTimeMillis() - t0,
+                    text.length() > 60 ? text.substring(0, 60) + "…" : text));
             if (text != null && !text.isEmpty()) return text;
-            throw new RuntimeException("离线转写没有识别出内容（可能没听清，请再说一次）");
+            throw new RuntimeException(VoiceGatewayText.emptyResult());
         }
-        throw new RuntimeException("离线转写模型未就绪（OfflineAsr 未初始化）");
+        throw new RuntimeException(VoiceGatewayText.notReady());
     }
 
     public static String synthesize(AppSettings settings, String text, File outputFile) throws Exception {
@@ -40,7 +41,7 @@ public final class VoiceGateway {
         try {
             return Tts.synthesize(text, null, mp3);
         } catch (Throwable t) {
-            throw new RuntimeException("语音合成失败：" + t.getMessage(), t);
+            throw new RuntimeException(VoiceGatewayText.synthFailed(t.getMessage()), t);
         }
     }
 }

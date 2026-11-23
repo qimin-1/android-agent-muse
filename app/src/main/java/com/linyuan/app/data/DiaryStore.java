@@ -26,7 +26,7 @@ final class DiaryStore {
                 AppDatabase.DiaryEntry e = new AppDatabase.DiaryEntry();
                 e.id = c.getLong(0);
                 String t = c.getString(1);
-                e.title = (t == null || t.trim().isEmpty()) ? "未命名日记" : t;
+                e.title = (t == null || t.trim().isEmpty()) ? DiaryStoreText.untitled() : t;
                 e.createdAt = c.getLong(2);
                 e.updatedAt = c.getLong(3);
                 e.chars = c.getInt(4);
@@ -34,7 +34,7 @@ final class DiaryStore {
                 out.add(e);
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_DIARY", "列日记失败: " + e.getMessage());
+            android.util.Log.w("VC_DIARY", DiaryStoreText.listFailed(e.getMessage()));
         } finally {
             if (c != null) { try { c.close(); } catch (Exception ignored) { } }
         }
@@ -68,7 +68,7 @@ final class DiaryStore {
         try {
             return db.getWritableDatabase().insert("diary", null, v);
         } catch (Exception e) {
-            android.util.Log.w("VC_DIARY", "写日记失败: " + e.getMessage());
+            android.util.Log.w("VC_DIARY", DiaryStoreText.saveFailed(e.getMessage()));
             return 0;
         }
     }
@@ -82,7 +82,7 @@ final class DiaryStore {
                     new Object[]{"\n\n" + extra.trim(), System.currentTimeMillis(), id});
             return 1;
         } catch (Exception e) {
-            android.util.Log.w("VC_DIARY", "追加日记失败: " + e.getMessage());
+            android.util.Log.w("VC_DIARY", DiaryStoreText.appendFailed(e.getMessage()));
             return 0;
         }
     }
@@ -104,7 +104,7 @@ final class DiaryStore {
         try {
             return db.getWritableDatabase().delete("diary", "id = ?", new String[]{String.valueOf(id)});
         } catch (Exception e) {
-            android.util.Log.w("VC_DIARY", "删日记失败: " + e.getMessage());
+            android.util.Log.w("VC_DIARY", DiaryStoreText.deleteFailed(e.getMessage()));
             return 0;
         }
     }
