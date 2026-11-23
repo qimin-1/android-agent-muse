@@ -135,8 +135,8 @@ public class FloatBallService extends Service {
                 ? new Notification.Builder(this, CHANNEL_ID)
                 : new Notification.Builder(this);
         builder.setSmallIcon(android.R.drawable.ic_menu_compass)
-                .setContentTitle("lin渊正在后台运行")
-                .setContentText("通话中退出软件也能继续听和说；点这条通知可回到 App")
+                .setContentTitle(FloatBallServiceText.runningTitle())
+                .setContentText(FloatBallServiceText.runningText())
                 .setContentIntent(pi)
                 .setOngoing(true);
         return builder.build();
@@ -147,8 +147,8 @@ public class FloatBallService extends Service {
             NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
             if (nm == null) return;
             NotificationChannel channel = new NotificationChannel(
-                    CHANNEL_ID, "后台运行", NotificationManager.IMPORTANCE_LOW);
-            channel.setDescription("后台保持运行（通话不中断）");
+                    CHANNEL_ID, FloatBallServiceText.channelName(), NotificationManager.IMPORTANCE_LOW);
+            channel.setDescription(FloatBallServiceText.channelDescription());
             nm.createNotificationChannel(channel);
         }
     }

@@ -56,7 +56,7 @@ final class KnowledgeStore {
             return db.getWritableDatabase().update("knowledge", cv,
                     "title = ? AND COALESCE(sent_at,0) = 0", new String[]{title});
         } catch (Exception e) {
-            android.util.Log.w("VC_DOC", "回填文档发送时间失败: " + e.getMessage());
+            android.util.Log.w("VC_DOC", KnowledgeStoreText.backfillSentAtFailed(e.getMessage()));
             return 0;
         }
     }
@@ -106,14 +106,14 @@ final class KnowledgeStore {
             while (c.moveToNext()) {
                 AppDatabase.KnowledgeDocMeta m = new AppDatabase.KnowledgeDocMeta();
                 String t = c.getString(0);
-                m.title = (t == null || t.trim().isEmpty()) ? "未命名文档" : t;
+                m.title = (t == null || t.trim().isEmpty()) ? com.linyuan.app.core.ImportStatusText.unnamedDocument() : t;
                 m.chunks = c.getInt(1);
                 m.createdAt = c.getLong(2);
                 m.sentAt = c.getLong(3);
                 out.add(m);
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_DOC", "列知识库文档失败: " + e.getMessage());
+            android.util.Log.w("VC_DOC", KnowledgeStoreText.listFailed(e.getMessage()));
         } finally {
             if (c != null) { try { c.close(); } catch (Exception ignored) { } }
         }

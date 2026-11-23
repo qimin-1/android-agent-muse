@@ -39,5 +39,9 @@ public class AssistTimerTextTest {
         assertEquals("下次定时激活：2026-11-24 10:00 起 5 分钟后",
                 AssistTimerText.nextAt("2026-11-24 10:00", 5));
         assertEquals("排定时激活失败: boom", AssistTimerText.scheduleFailed("boom"));
+        assertEquals("定时激活到点", AssistTimerText.receiverFired());
+        assertEquals("起前台服务失败，退回 goAsync: boom",
+                AssistTimerText.foregroundFallback("boom"));
+        assertEquals("执行失败: boom", AssistTimerText.execFailed("boom"));
     }
 }

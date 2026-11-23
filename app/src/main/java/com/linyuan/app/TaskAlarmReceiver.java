@@ -14,7 +14,7 @@ public class TaskAlarmReceiver extends BroadcastReceiver {
         if (intent == null || !TaskScheduler.ACTION_FIRE.equals(intent.getAction())) return;
         final long taskId = intent.getLongExtra(TaskScheduler.EXTRA_TASK_ID, 0);
         if (taskId <= 0) return;
-        android.util.Log.i("VC_TASK", "定时任务触发 id=" + taskId);
+        android.util.Log.i("VC_TASK", com.linyuan.app.assistant.TaskRunnerText.alarmTriggered(taskId));
 
         final Context appCtx = context.getApplicationContext();
         Intent svc = new Intent(appCtx, TaskRunnerService.class);
@@ -24,13 +24,13 @@ public class TaskAlarmReceiver extends BroadcastReceiver {
             appCtx.startForegroundService(svc);
         } catch (Exception e) {
 
-            android.util.Log.w("VC_TASK", "startForegroundService 失败，退回 goAsync: " + e.getMessage());
+            android.util.Log.w("VC_TASK", com.linyuan.app.assistant.TaskRunnerText.foregroundFallback(e.getMessage()));
             final PendingResult pr = goAsync();
             new Thread(() -> {
                 try {
                     TaskRunner.run(appCtx, taskId);
                 } catch (Throwable t) {
-                    android.util.Log.w("VC_TASK", "执行失败: " + t.getMessage());
+                    android.util.Log.w("VC_TASK", com.linyuan.app.assistant.TaskRunnerText.execFailed(t.getMessage()));
                 } finally {
                     try { pr.finish(); } catch (Exception ignored) { }
                 }

@@ -62,4 +62,16 @@ public final class TaskRunnerText {
     public static String notifyFailed(Object error) {
         return "通知失败: " + error;
     }
+
+    public static String alarmTriggered(long taskId) {
+        return "定时任务触发 id=" + taskId;
+    }
+
+    public static String foregroundFallback(String message) {
+        return "startForegroundService 失败，退回 goAsync: " + message;
+    }
+
+    public static String execFailed(String message) {
+        return "执行失败: " + message;
+    }
 }

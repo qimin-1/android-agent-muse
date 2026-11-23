@@ -161,7 +161,7 @@ public final class MessageListRenderer {
 
     private void addEmptyConversationHint() {
         TextView emptyHint = new TextView(host.activity());
-        emptyHint.setText("新对话已开启");
+        emptyHint.setText(MessageListText.newChat());
         emptyHint.setTextColor(host.col(R.color.faint));
         emptyHint.setTextSize(14);
         emptyHint.setGravity(android.view.Gravity.CENTER);
@@ -181,7 +181,7 @@ public final class MessageListRenderer {
 
     private void addExpandOlderButton(final int olderCount) {
         Button expand = new Button(host.activity());
-        expand.setText("↑ 展开更早的消息（还有 " + olderCount + " 条）");
+        expand.setText(MessageListText.expandEarlier(olderCount));
         expand.setTextSize(12);
         expand.setAllCaps(false);
         expand.setTextColor(host.col(R.color.accent));
@@ -401,7 +401,7 @@ public final class MessageListRenderer {
         final String displayContent = parts.content;
         final boolean selfBackfill = isBackfillMessage(item);
         final String modelNameFinal = (item.model == null || item.model.trim().isEmpty())
-                ? "未知模型" : item.model.trim();
+                ? com.linyuan.app.core.ModelLabel.unknownModel() : item.model.trim();
 
         final int REPLY_FOLD_CHARS = 1500;
 

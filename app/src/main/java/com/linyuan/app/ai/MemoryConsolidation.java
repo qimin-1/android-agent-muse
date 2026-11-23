@@ -117,12 +117,12 @@ public final class MemoryConsolidation {
             JSONObject root = new JSONObject(responseText);
             JSONArray choices = root.optJSONArray("choices");
             if (choices == null || choices.length() == 0) {
-                out.error = "模型没有返回内容";
+                out.error = MemoryConsolidationText.emptyResponse();
                 return out;
             }
             JSONObject firstMessage = choices.getJSONObject(0).optJSONObject("message");
             if (firstMessage == null) {
-                out.error = "模型返回结构异常";
+                out.error = MemoryConsolidationText.badStructure();
                 return out;
             }
             String contentStr = firstMessage.optString("content", "").trim();
@@ -130,7 +130,7 @@ public final class MemoryConsolidation {
             int objStart = contentStr.indexOf('{');
             int objEnd = contentStr.lastIndexOf('}');
             if (objStart < 0 || objEnd <= objStart) {
-                out.error = "模型返回的不是 JSON";
+                out.error = MemoryConsolidationText.notJson();
                 return out;
             }
             JSONObject obj = new JSONObject(contentStr.substring(objStart, objEnd + 1));

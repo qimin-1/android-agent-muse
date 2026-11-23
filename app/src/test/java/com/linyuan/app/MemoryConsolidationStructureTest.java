@@ -188,9 +188,9 @@ public class MemoryConsolidationStructureTest {
     @Test
     public void parserKeepsThreeErrorsAndOpsTolerance() {
         String b = body(memLines(), SIG_PARSE);
-        assertTrue(b.contains("out.error = \"模型没有返回内容\";"));
-        assertTrue(b.contains("out.error = \"模型返回结构异常\";"));
-        assertTrue(b.contains("out.error = \"模型返回的不是 JSON\";"));
+        assertTrue(b.contains("out.error = MemoryConsolidationText.emptyResponse();"));
+        assertTrue(b.contains("out.error = MemoryConsolidationText.badStructure();"));
+        assertTrue(b.contains("out.error = MemoryConsolidationText.notJson();"));
         assertTrue(b.contains("int objStart = contentStr.indexOf('{');"));
         assertTrue(b.contains("int objEnd = contentStr.lastIndexOf('}');"));
         assertTrue(b.contains("if (ops == null) {"));

@@ -170,7 +170,7 @@ public final class ImageGenSectionView {
             if (pages.size() <= 1) { pageIndicator.setText(""); return; }
             int idx = (carousel.getScrollX() + pageW / 2) / Math.max(1, pageW);
             idx = Math.max(0, Math.min(pages.size() - 1, idx));
-            pageIndicator.setText("← 第 " + (idx + 1) + " / " + pages.size() + " 张，左右滑动切换 →");
+            pageIndicator.setText(ImageGenSectionText.indicator(idx + 1, pages.size()));
         };
 
         final Runnable snapToNearest = () -> {
@@ -195,7 +195,7 @@ public final class ImageGenSectionView {
     private static void wireTitle(TextView titleView, HorizontalScrollView carousel,
                                   TextView pageIndicator, List<String> paths) {
         final boolean[] open = {true};
-        final String titleBase = "🖼 图片生成（" + paths.size() + "张）";
+        final String titleBase = ImageGenSectionText.title(paths.size());
         titleView.setText(titleBase);
         titleView.setOnClickListener(v -> {
             open[0] = !open[0];

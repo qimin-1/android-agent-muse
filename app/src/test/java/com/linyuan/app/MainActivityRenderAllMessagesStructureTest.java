@@ -177,7 +177,7 @@ public class MainActivityRenderAllMessagesStructureTest {
     @Test
     public void hintKeepsCopyAndPadding() {
         String b = bodyText(SIG_HINT);
-        assertTrue(b.contains("emptyHint.setText(\"新对话已开启\");"));
+        assertTrue(b.contains("emptyHint.setText(MessageListText.newChat());"));
         assertTrue(b.contains("emptyHint.setTextColor(host.col(R.color.faint));"));
         assertTrue(b.contains("emptyHint.setTextSize(14);"));
         assertTrue(b.contains("emptyHint.setGravity(android.view.Gravity.CENTER);"));

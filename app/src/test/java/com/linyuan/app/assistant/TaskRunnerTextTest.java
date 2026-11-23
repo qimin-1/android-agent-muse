@@ -43,4 +43,12 @@ public class TaskRunnerTextTest {
         assertEquals("定时任务执行结果", TaskRunnerText.channelDescription());
         assertEquals("定时任务完成", TaskRunnerText.doneFallbackTitle());
     }
+
+    @Test
+    public void alarmReceiverLogs() {
+        assertEquals("定时任务触发 id=42", TaskRunnerText.alarmTriggered(42));
+        assertEquals("startForegroundService 失败，退回 goAsync: boom",
+                TaskRunnerText.foregroundFallback("boom"));
+        assertEquals("执行失败: boom", TaskRunnerText.execFailed("boom"));
+    }
 }

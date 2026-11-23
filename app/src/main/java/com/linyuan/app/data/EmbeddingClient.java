@@ -16,7 +16,7 @@ public class EmbeddingClient {
 
     public static float[] embed(AppSettings settings, String text) throws Exception {
         if (settings == null || isBlank(embedKey(settings))) {
-            throw new RuntimeException("没有配置 API Key，无法生成向量");
+            throw new RuntimeException(EmbeddingClientText.noApiKey());
         }
         String base = embedBase(settings);
         String endpoint = endpointFor(base, "/embeddings");
@@ -50,11 +50,11 @@ public class EmbeddingClient {
             JSONObject root = new JSONObject(responseText);
             JSONArray data = root.optJSONArray("data");
             if (data == null || data.length() == 0) {
-                throw new RuntimeException("Embedding 接口没有返回 data");
+                throw new RuntimeException(EmbeddingClientText.noData());
             }
             JSONArray embeddingArray = data.getJSONObject(0).optJSONArray("embedding");
             if (embeddingArray == null || embeddingArray.length() == 0) {
-                throw new RuntimeException("Embedding 接口没有返回 embedding 向量");
+                throw new RuntimeException(EmbeddingClientText.noEmbedding());
             }
             float[] result = new float[embeddingArray.length()];
             for (int i = 0; i < embeddingArray.length(); i++) {

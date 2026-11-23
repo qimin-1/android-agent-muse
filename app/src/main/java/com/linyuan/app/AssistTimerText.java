@@ -49,4 +49,16 @@ public final class AssistTimerText {
     public static String scheduleFailed(String message) {
         return "排定时激活失败: " + message;
     }
+
+    public static String receiverFired() {
+        return "定时激活到点";
+    }
+
+    public static String foregroundFallback(String message) {
+        return "起前台服务失败，退回 goAsync: " + message;
+    }
+
+    public static String execFailed(String message) {
+        return "执行失败: " + message;
+    }
 }
