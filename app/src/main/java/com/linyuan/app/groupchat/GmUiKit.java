@@ -210,7 +210,7 @@ final class GmUiKit {
         try {
             if (box instanceof ViewGroup) MaskedFieldMenu.attachTree((ViewGroup) box);
         } catch (Throwable t) {
-            android.util.Log.w("VC_GM", "弹窗输入框粘贴按钮初始化失败: " + t);
+            android.util.Log.w("VC_GM", GmUiKitText.pasteInitFailed(t));
         }
         if (dlg.getWindow() != null) {
             dlg.getWindow().setBackgroundDrawable(new ColorDrawable(0));
@@ -352,8 +352,7 @@ final class GmUiKit {
 
       String[] icons = new String[]{"⚡", "\ud83d\udca4", "\ud83e\udde0", "\ud83d\udd2c", "\ud83d\udd2c", "\ud83d\ude80"};
       String[] titles = ReasoningNegotiator.levelNames();
-      String[] descs = new String[]{"直接回答，最快", "想一点点", "先想再答", "想得更深",
-              "想得很深，慢一些", "想得最深，最慢"};
+      String[] descs = GmUiKitText.thinkDescriptions();
       LinearLayout card = buildThinkCard();
       PopupWindow popup = buildThinkPopup(card);
 
@@ -530,7 +529,7 @@ final class GmUiKit {
 
     private void addModelPickerHeader(LinearLayout box, List<String> all) {
       TextView h = new TextView(this.activity);
-      h.setText("选择要保存的模型（共 " + all.size() + " 个）");
+      h.setText(GmUiKitText.modelHeader(all.size()));
       h.setTextColor(this.col(color.text));
       h.setTextSize(16.0F);
       h.setTypeface((Typeface)null, 1);
@@ -539,7 +538,7 @@ final class GmUiKit {
 
     private EditText addModelPickerSearch(LinearLayout box) {
       EditText searchEt = new EditText(this.activity);
-      searchEt.setHint("\ud83d\udd0d 搜索模型名（如 deepseek / claude）");
+      searchEt.setHint(GmUiKitText.modelSearchHint());
       searchEt.setBackgroundResource(drawable.bg_edit);
       searchEt.setPadding(this.dp(12), this.dp(10), this.dp(12), this.dp(10));
       searchEt.setTextColor(this.col(color.text));
@@ -567,9 +566,9 @@ final class GmUiKit {
       LinearLayout.LayoutParams orlp = new LinearLayout.LayoutParams(-1, -2);
       orlp.setMargins(0, this.dp(6), 0, 0);
       opRow.setLayoutParams(orlp);
-      Button clearAll = this.ghostButton("清空选择");
+      Button clearAll = this.ghostButton(GmUiKitText.clearAllButton());
       opRow.addView(clearAll);
-      Button selectAllFiltered = this.primaryButton("全选当前筛选结果", this.col(color.onAccent));
+      Button selectAllFiltered = this.primaryButton(GmUiKitText.selectAllFilteredButton(), this.col(color.onAccent));
       LinearLayout.LayoutParams salp = new LinearLayout.LayoutParams(-2, -2);
       salp.setMarginStart(this.dp(8));
       opRow.addView(selectAllFiltered, salp);
@@ -610,7 +609,7 @@ final class GmUiKit {
                cb.setTextColor(on[0] ? this.col(color.accent) : this.col(color.muted));
                row.addView(cb);
                TextView nm = new TextView(this.activity);
-               nm.setText(m + (target.contains(m) ? "  （已添加）" : ""));
+               nm.setText(m + (target.contains(m) ? GmUiKitText.addedSuffix() : ""));
                nm.setTextColor(this.col(color.text));
                nm.setTextSize(12.0F);
                nm.setPadding(this.dp(8), 0, 0, 0);
@@ -625,7 +624,7 @@ final class GmUiKit {
                   on[0] = checked.contains(m);
                   cb.setText(on[0] ? "☑" : "☐");
                   cb.setTextColor(on[0] ? this.col(color.accent) : this.col(color.muted));
-                  countTv.setText("已选 " + checked.size() + " 个");
+                  countTv.setText(GmUiKitText.selectedCount(checked.size()));
                });
                listBox.addView(row);
             }
@@ -633,13 +632,13 @@ final class GmUiKit {
 
          if (shown == 0) {
             TextView none = new TextView(this.activity);
-            none.setText("没有匹配的模型");
+            none.setText(GmUiKitText.noModelMatch());
             none.setTextColor(this.col(color.muted));
             none.setTextSize(12.0F);
             listBox.addView(none);
          }
 
-         countTv.setText("已选 " + checked.size() + " 个（显示 " + shown + " 个）");
+         countTv.setText(GmUiKitText.selectedCountWithShown(checked.size(), shown));
       };
     }
 
@@ -685,7 +684,7 @@ final class GmUiKit {
       row.setLayoutParams(rlp);
       Button cancel = this.ghostButton(GmShellText.cancelLabel());
       row.addView(cancel);
-      Button ok = this.primaryButton("保存勾选的", this.col(color.onAccent));
+      Button ok = this.primaryButton(GmUiKitText.saveCheckedButton(), this.col(color.onAccent));
       LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(-2, -2);
       olp.setMarginStart(this.dp(8));
       row.addView(ok, olp);
@@ -707,7 +706,7 @@ final class GmUiKit {
 
          onChanged.run();
          dlg.dismiss();
-         this.showToast("已保存 " + target.size() + " 个模型到列表（记得点「保存」写入服务商）");
+         this.showToast(GmUiKitText.savedToast(target.size()));
       });
     }
 

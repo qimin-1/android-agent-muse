@@ -1012,6 +1012,10 @@ MainActivity（应用壳，9,327 行；工具执行已拆到 tools/，提示词�
 
 新建 `assistant/TaskRunnerText`（13 个方法：执行异常、刚跑过跳过、主助手不在/起不来、完整工具集回写、空产出、连续失败自动停用、会话回写头、判定失败、通知渠道名与描述、完成兜底标题、通知失败）；`TaskRunner` 12 组替换覆盖全部 21 处中文字面量（含两处重复的自动停用日志），**本文件中文字面量归零**，回复头抽出 `replyHead(title)` 统一处理空标题与全角冒号；`TaskRunnerRunStructureTest` 的失败路径锁定项改为委托断言；新增 `TaskRunnerTextTest` 5 例（16 断言）；公开树 588 类 / 3,776 用例，0 失败；Checkstyle 不升。
 
+### 4.216 第 564 轮：群聊控件文案收口到 `GmUiKitText`
+
+新建 `groupchat/GmUiKitText`（12 个方法：粘贴按钮初始化日志、六档思考说明、模型多选标题/搜索提示/清空与全选按钮/已添加后缀/两种选中计数/空态/保存按钮/保存回执）；`GmUiKit` 12 组替换覆盖全部 22 处中文字面量，**本文件中文字面量归零**，六档说明数组由方法内字面量改为 helper 返回；新增 `GmUiKitTextTest` 5 例（18 断言）；公开树 589 类 / 3,781 用例，0 失败；Checkstyle 不升。
+
 ## 5. 不能碰的边界（重构时强制执行）
 
 1. **applicationId / namespace / 数据库 schema / 权限声明 / 现有组件的完整类名**，不改。
@@ -1115,7 +1119,7 @@ com.linyuan.app
 ## 8. 行为基线与测试
 
 - **行为基线**：单测、`docs/REGRESSION.md` 与 git 历史共同约束；内部开发日志 `CHANGELOG_DEV.md` 不随公开树分发。改行为前先查相关测试与历史。
-- **当前全量单测**：588 个测试类 / 3,776 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
+- **当前全量单测**：589 个测试类 / 3,781 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
 - **能脱离 Android 跑的工具逻辑，要直接跑真逻辑而不是只看结构**：`org.json` 是测试依赖、`AssistTimerStore.norm` 这类是纯函数，把私有方法用反射拉出来就能在 JVM 里喂真实输入（第 164 轮 `parseSelfTimes` 的 7 个用例就是反射 + 真 JSON 跑出来的）。
 - 注释密度不均：MainActivity 约 352 行、AppDatabase 210、SubAgentRunner 65、AssistantPanel 61、TaskPanel 1、MemoryPanel 16、SubAgentManagerPanel 14；而 GroupChatManager 只有 1 行、AmapMapPanel 1 行、PhoneAwareness 只在新拆的 promptBlock 分段方法上有 13 行。**不要假设注释覆盖了所有边界。**
 - 每个重构 PR 至少：`./gradlew :app:assembleDebug` 通过 + 受影响路径的真机冒烟；没测到的部分要在 PR 里写明。
