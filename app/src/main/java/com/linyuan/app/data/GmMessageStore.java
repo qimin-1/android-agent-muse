@@ -124,7 +124,7 @@ final class GmMessageStore {
                 out.add(m);
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "listGmMessagesBySpeaker 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmMessageStoreText.failed("listGmMessagesBySpeaker", e.getMessage()));
         } finally {
             if (ids != null) try { ids.close(); } catch (Exception ignored) { }
             if (c != null) try { c.close(); } catch (Exception ignored) { }
@@ -140,7 +140,7 @@ final class GmMessageStore {
                     new String[]{String.valueOf(roomId)});
             if (c.moveToFirst()) return c.getLong(0);
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "sumGmMessageChars 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmMessageStoreText.failed("sumGmMessageChars", e.getMessage()));
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
         }
@@ -172,7 +172,7 @@ final class GmMessageStore {
                     new String[]{String.valueOf(roomId)});
             if (c.moveToFirst()) return c.getLong(0);
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "sumGmPublicTokens 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmMessageStoreText.failed("sumGmPublicTokens", e.getMessage()));
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
         }
@@ -195,7 +195,7 @@ final class GmMessageStore {
                     new String[]{String.valueOf(roomId)});
             if (c.moveToFirst()) return c.getLong(0);
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "sumGmPublicChars 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmMessageStoreText.failed("sumGmPublicChars", e.getMessage()));
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
         }
@@ -210,7 +210,7 @@ final class GmMessageStore {
                     new String[]{String.valueOf(roomId), String.valueOf(memberId)});
             if (c.moveToFirst()) return c.getLong(0);
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "sumGmMemberChars 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmMessageStoreText.failed("sumGmMemberChars", e.getMessage()));
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
         }
@@ -233,7 +233,7 @@ final class GmMessageStore {
                 out.put(c.getLong(0), c.getInt(1));
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "mapGmMemberLastPromptTokens 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmMessageStoreText.failed("mapGmMemberLastPromptTokens", e.getMessage()));
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
         }
@@ -257,7 +257,7 @@ final class GmMessageStore {
                 out.put(c.getLong(0), c.getLong(1));
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "mapGmMemberToolTokens 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmMessageStoreText.failed("mapGmMemberToolTokens", e.getMessage()));
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
         }
@@ -296,7 +296,7 @@ final class GmMessageStore {
                 out.put(mid, (base == null ? 0L : base) + c.getLong(1));
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "mapGmMemberPrivateTokens 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmMessageStoreText.failed("mapGmMemberPrivateTokens", e.getMessage()));
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
         }
@@ -332,7 +332,7 @@ final class GmMessageStore {
                 out.put(mid, (base == null ? 0L : base) + c.getLong(1));
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "mapGmMemberPrivateChars 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmMessageStoreText.failed("mapGmMemberPrivateChars", e.getMessage()));
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
         }
@@ -352,7 +352,7 @@ final class GmMessageStore {
                 out.put(c.getLong(0), c.getLong(1));
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "mapGmMemberOwnTokens 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmMessageStoreText.failed("mapGmMemberOwnTokens", e.getMessage()));
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
         }
@@ -381,7 +381,7 @@ final class GmMessageStore {
                         new Object[]{f[1], f[2], f[0], f[1], f[2]});
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "reconcileGmMemberUsage 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmMessageStoreText.failed("reconcileGmMemberUsage", e.getMessage()));
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
         }
@@ -479,7 +479,7 @@ final class GmMessageStore {
                     "SELECT id FROM gm_messages WHERE content LIKE '%@@THINKING:%'", null);
             while (c.moveToNext()) out.add(c.getLong(0));
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "读取含思考的消息失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmMessageStoreText.loadWithThinkingFailed(e.getMessage()));
         } finally {
             if (c != null) c.close();
         }
@@ -492,7 +492,7 @@ final class GmMessageStore {
                     "SELECT content FROM gm_messages WHERE id=?", new String[]{String.valueOf(msgId)});
             if (c.moveToNext()) return c.isNull(0) ? null : c.getString(0);
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "读取群聊消息失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmMessageStoreText.loadMessagesFailed(e.getMessage()));
         } finally {
             if (c != null) c.close();
         }
