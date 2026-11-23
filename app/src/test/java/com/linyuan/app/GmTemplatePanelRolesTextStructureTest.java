@@ -127,8 +127,7 @@ public class GmTemplatePanelRolesTextStructureTest {
         assertTrue(b.contains("ph = Integer.parseInt(tk.substring(at + 1).trim());"));
         assertTrue(b.contains("if (ph == 0) { ++core; } else if (ph == 1) { ++mid; } else { ++fin; }"));
         assertTrue(b.contains("if (names.length() > 0) { names.append(\" · \"); }"));
-        assertTrue(b.contains("位（前期 "));
-        assertTrue(b.contains(" / 收尾 "));
+        assertTrue(b.contains("GmTemplateText.tokenRoles(toks.length, core, mid, fin, names.toString())"));
     }
 
     @Test
@@ -141,8 +140,8 @@ public class GmTemplatePanelRolesTextStructureTest {
         assertTrue(b.contains("boolean flatTpl = \"__DEV_MOBILE__\".equals(tpl[3]) || \"__DEV_PC__\".equals(tpl[3])"));
         assertTrue(b.contains("ph = Integer.parseInt(dr[5]);"));
         assertTrue(b.contains("names.append(dr[0]);"));
-        assertTrue(b.contains("位全部参与讨论："));
-        assertTrue(b.contains("位（全程 "));
+        assertTrue(b.contains("GmTemplateText.devRolesFlat(devList.size(), names.toString())"));
+        assertTrue(b.contains("GmTemplateText.devRolesStaged(devList.size(), core, mid, fin, names.toString())"));
     }
 
     @Test

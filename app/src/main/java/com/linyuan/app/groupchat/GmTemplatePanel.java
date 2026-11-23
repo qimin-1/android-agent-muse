@@ -74,13 +74,13 @@ final class GmTemplatePanel {
       card.setBackground(bg);
       card.setPadding(this.dp(16), this.dp(14), this.dp(16), this.dp(10));
       TextView h = new TextView(this.activity);
-      h.setText("群聊模板");
+      h.setText(GmTemplateText.title());
       h.setTextColor(this.col(color.text));
       h.setTextSize(15.0F);
       h.setTypeface((Typeface)null, 1);
       card.addView(h);
       TextView tip = new TextView(this.activity);
-      tip.setText("选一个场景，自动建群并配好对应角色（模板角色默认全部参与讨论，可再调整）");
+      tip.setText(GmTemplateText.subtitle());
       tip.setTextColor(this.col(color.muted));
       tip.setTextSize(11.0F);
       tip.setPadding(0, this.dp(6), 0, this.dp(4));
@@ -162,7 +162,7 @@ final class GmTemplatePanel {
          names.append(tk);
       }
 
-      return "\ud83d\udc65 " + toks.length + " 位（前期 " + core + " / 中期 " + mid + " / 收尾 " + fin + "）：" + names;
+      return GmTemplateText.tokenRoles(toks.length, core, mid, fin, names.toString());
    }
 
    /** 内置开发角色串：按 __DEV_* 选库，flat 模板说「全部参与」，其余按阶段进场。 */
@@ -203,8 +203,8 @@ final class GmTemplatePanel {
       }
 
       return flatTpl
-            ? "\ud83d\udc65 " + devList.size() + " 位全部参与讨论：" + names
-            : "\ud83d\udc65 " + devList.size() + " 位（全程 " + core + " / 中期 " + mid + " / 收尾 " + fin + " 分阶段进场）：" + names;
+            ? GmTemplateText.devRolesFlat(devList.size(), names.toString())
+            : GmTemplateText.devRolesStaged(devList.size(), core, mid, fin, names.toString());
    }
 
    private void addCustomTemplateCards(LinearLayout list, Dialog dlg) {
@@ -219,7 +219,7 @@ final class GmTemplatePanel {
 
    private void addCustomTemplateHeader(LinearLayout list) {
          TextView ch = new TextView(this.activity);
-         ch.setText("── 我自己保存的模板 ──");
+         ch.setText(GmTemplateText.customHeader());
          ch.setTextColor(this.col(color.muted));
          ch.setTextSize(11.0F);
          ch.setPadding(0, this.dp(8), 0, this.dp(4));
@@ -244,7 +244,7 @@ final class GmTemplatePanel {
             int cnt = 0;
             try { cnt = new org.json.JSONArray(ct.membersJson == null ? "[]" : ct.membersJson).length(); } catch (Exception ignored) { }
             TextView csub = new TextView(this.activity);
-            csub.setText("\ud83d\udc65 " + cnt + " 个角色 · 我自己保存的模板（点卡片建群）");
+            csub.setText(GmTemplateText.customSubtitle(cnt));
             csub.setTextColor(this.col(color.accent));
             csub.setTextSize(10.0F);
             csub.setPadding(0, this.dp(4), 0, 0);
@@ -254,15 +254,15 @@ final class GmTemplatePanel {
             LinearLayout.LayoutParams opLp = new LinearLayout.LayoutParams(-1, -2);
             opLp.setMargins(0, this.dp(8), 0, 0);
             ops.setLayoutParams(opLp);
-            Button del = this.ghostButton("\ud83d\uddd1 删除");
+            Button del = this.ghostButton(GmTemplateText.deleteButton());
             del.setTextColor(this.col(color.danger));
             del.setOnClickListener((v) -> {
-               StyledDialog.confirm(this.activity, "删除模板",
-                       "确定删除自定义模板「" + ct.title + "」吗？",
+               StyledDialog.confirm(this.activity, GmTemplateText.deleteTitle(),
+                       GmTemplateText.deleteBody(ct.title),
                        GmShellText.deleteLabel(), true,
                        () -> {
                            this.db.deleteCustomTemplate(ct.id);
-                           this.showToast("已删除模板「" + ct.title + "」");
+                           this.showToast(GmTemplateText.deletedToast(ct.title));
                            dlg.dismiss();
                            this.showTemplatePicker();
                        });

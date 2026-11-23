@@ -130,7 +130,7 @@ public class GmTemplatePanelCustomCardsStructureTest {
     @Test
     public void headerKeepsSectionStyle() {
         String b = bodyText(SIG_HEAD);
-        assertTrue(b.contains("ch.setText(\"── 我自己保存的模板 ──\");"));
+        assertTrue(b.contains("ch.setText(GmTemplateText.customHeader());"));
         assertTrue(b.contains("ch.setTextColor(this.col(color.muted));"));
         assertTrue(b.contains("ch.setTextSize(11.0F);"));
         assertTrue(b.contains("ch.setPadding(0, this.dp(8), 0, this.dp(4));"));
@@ -154,11 +154,11 @@ public class GmTemplatePanelCustomCardsStructureTest {
         String b = bodyText(SIG_CARD);
         assertTrue(b.contains("int cnt = 0;"));
         assertTrue(b.contains("new org.json.JSONArray(ct.membersJson == null ? \"[]\" : ct.membersJson).length()"));
-        assertTrue(b.contains("个角色 · 我自己保存的模板（点卡片建群）"));
+        assertTrue(b.contains("GmTemplateText.customSubtitle(cnt)"));
         assertTrue(b.contains("ops.setGravity(8388613);"));
         assertTrue(b.contains("opLp.setMargins(0, this.dp(8), 0, 0);"));
-        assertTrue(b.contains("Button del = this.ghostButton(\"\\ud83d\\uddd1 删除\");"));
-        assertTrue(b.contains("StyledDialog.confirm(this.activity, \"删除模板\","));
+        assertTrue(b.contains("Button del = this.ghostButton(GmTemplateText.deleteButton());"));
+        assertTrue(b.contains("StyledDialog.confirm(this.activity, GmTemplateText.deleteTitle(),"));
         assertTrue(b.contains("this.db.deleteCustomTemplate(ct.id);"));
         assertTrue(b.contains("this.showTemplatePicker();"));
         assertTrue(b.contains("this.h.createRoomFromCustomTemplate(ct);"));
