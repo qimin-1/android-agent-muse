@@ -41,18 +41,18 @@ public class AutoReplyNotificationStructureTest {
             "if (!isWeChat(pkg)) return;",
             "if (blockedByUserContext(ctx)) return;",
             "if (!inTimeWindow(ctx, System.currentTimeMillis())) {",
-            "android.util.Log.i(\"VC_AUTOREPLY\", \"不在允许回复的时段内，忽略\");",
-            "rememberEvent(ctx, \"没动：不在你设定的时段内\");",
+            "android.util.Log.i(\"VC_AUTOREPLY\", AutoReplyFlowText.outOfWindowLog());",
+            "rememberEvent(ctx, AutoReplyFlowText.outOfWindowEvent());",
             "return;",
             "}",
             "if (busy) {",
-            "android.util.Log.i(\"VC_AUTOREPLY\", \"AI 正在干活，本次通知忽略（不排队）\");",
+            "android.util.Log.i(\"VC_AUTOREPLY\", AutoReplyFlowText.busyLog());",
             "return;",
             "}",
             "if (blockedByPermissions(ctx)) return;",
             "startReplyService(ctx);",
             "} catch (Throwable t) {",
-            "android.util.Log.w(\"VC_AUTOREPLY\", \"通知入口异常: \" + t);",
+            "android.util.Log.w(\"VC_AUTOREPLY\", AutoReplyFlowText.notificationError(t));",
             "}",
     };
 
@@ -154,31 +154,32 @@ public class AutoReplyNotificationStructureTest {
     public void userContextKeepsBothBlockersAndCopy() {
         String b = bodyText(SIG_CTX);
         assertTrue(b.contains("if (userInMainChat) {"));
-        assertTrue(b.contains("rememberEvent(ctx, \"没动：你正在用主对话（这是你要求的保护，退到桌面就会自动回复）\");"));
-        assertTrue(b.contains("+ \"（退到桌面后，新消息才会自动回复）\");"));
+        assertTrue(b.contains("rememberEvent(ctx, AutoReplyFlowText.inMainChatEvent());"));
+        assertTrue(b.contains("toastBlocked(ctx, AutoReplyFlowText.inMainChatToast());"));
         assertTrue(b.contains("if (callActive) {"));
-        assertTrue(b.contains("toastBlocked(ctx, \"微信来了消息，但你正在通话中 —— 没有抢手机。\");"));
+        assertTrue(b.contains("toastBlocked(ctx, AutoReplyFlowText.inCallToast());"));
         assertTrue(b.contains("return false;"));
     }
 
     @Test
     public void permissionsKeepAccessibilityGuidance() {
         String b = bodyText(SIG_PERM);
-        assertTrue(b.contains("AutoReplyNotice.markBlocked(ctx, \"无障碍服务没开\");"));
-        assertTrue(b.contains("+ \"重装 App 后 ColorOS 会静默撤销它 —— 去把它重新打开。\");"));
-        assertTrue(b.contains("AutoReplyNotice.markBlocked(ctx, \"通知使用权没了\");"));
+        assertTrue(b.contains("AutoReplyNotice.markBlocked(ctx, AutoReplyFlowText.blockedNoAccessibility());"));
+        assertTrue(b.contains("toastBlocked(ctx, AutoReplyFlowText.accessibilityRevokedToast());"));
+        assertTrue(b.contains("AutoReplyNotice.markBlocked(ctx, AutoReplyFlowText.blockedNoNotif());"));
         assertTrue(b.contains("return false;"));
     }
 
     @Test
     public void startKeepsAcquireAndFailureRelease() {
         String b = bodyText(SIG_START);
-        assertTrue(b.contains("if (!tryAcquire(\"微信消息\")) return;"));
+        assertTrue(b.contains("if (!tryAcquire(AutoReplyFlowText.triggerWeChat())) return;"));
         assertTrue(b.contains("AutoReplyService.start(ctx);"));
-        assertTrue(b.contains("rememberEvent(ctx, \"已触发：正在进微信帮你看消息…\");"));
-        assertTrue(b.contains("release(\"服务启动失败：\" + t.getMessage());"));
-        assertTrue(b.contains("android.util.Log.w(\"VC_AUTOREPLY\", \"起服务失败: \" + t);"));
-        assertTrue(b.contains("rememberEvent(ctx, \"没动：服务起不来（\" + t.getMessage() + \"）\");"));
+        assertTrue(b.contains("rememberEvent(ctx, AutoReplyFlowText.triggeredEvent());"));
+        assertTrue(b.contains("String reason = String.valueOf(t.getMessage());"));
+        assertTrue(b.contains("release(AutoReplyFlowText.serviceFailRelease(reason));"));
+        assertTrue(b.contains("android.util.Log.w(\"VC_AUTOREPLY\", AutoReplyFlowText.serviceFailLog(t));"));
+        assertTrue(b.contains("rememberEvent(ctx, AutoReplyFlowText.serviceFailEvent(reason));"));
     }
 
     @Test

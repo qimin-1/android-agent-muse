@@ -81,20 +81,12 @@ public final class AutoReply {
         boolean a = accessibilityGranted(c);
         if (n && a) return null;
         if (!n && !a) {
-            return "还缺两个授权，缺一个都不行：\n\n"
-                    + "① 通知使用权 —— 这是「门铃」，没有它我收不到微信来消息的信号。\n"
-                    + "② 无障碍服务 —— 这是「我的手和眼睛」，没有它我进不去微信、点不了、打不了字。\n\n"
-                    + "点确定后我会依次带你过去打开。";
+            return AutoReplyFlowText.missingBothPermissions();
         }
         if (!n) {
-            return "还缺「通知使用权」。\n\n"
-                    + "它是这个功能的**门铃**：没有它，微信来消息时我根本收不到信号，"
-                    + "也就无从谈起自动回复。\n\n"
-                    + "点确定后我带你过去打开。";
+            return AutoReplyFlowText.missingNotifPermission();
         }
-        return "还缺「无障碍服务」。\n\n"
-                + "它是我的**手和眼睛**：没有它，我进不去微信、读不了消息、也打不了字。\n\n"
-                + "点确定后我带你过去打开。";
+        return AutoReplyFlowText.missingAccessibilityPermission();
     }
 
     private static volatile boolean busy = false;
@@ -105,15 +97,14 @@ public final class AutoReply {
         if (busy) return false;
         busy = true;
         currentTrigger = trigger;
-        android.util.Log.i("VC_AUTOREPLY", "激活 AI（触发源：" + trigger + "）");
+        android.util.Log.i("VC_AUTOREPLY", AutoReplyFlowText.acquiredLog(trigger));
         return true;
     }
 
     public static synchronized void release(String reason) {
         if (!busy) return;
         busy = false;
-        android.util.Log.i("VC_AUTOREPLY", "AI 收工，重新允许激活（" + reason
-                + "，本轮触发源：" + currentTrigger + "）");
+        android.util.Log.i("VC_AUTOREPLY", AutoReplyFlowText.releasedLog(reason, currentTrigger));
         currentTrigger = null;
     }
 
@@ -167,14 +158,14 @@ public final class AutoReply {
             if (blockedByUserContext(ctx)) return;
 
             if (!inTimeWindow(ctx, System.currentTimeMillis())) {
-                android.util.Log.i("VC_AUTOREPLY", "不在允许回复的时段内，忽略");
-                rememberEvent(ctx, "没动：不在你设定的时段内");
+                android.util.Log.i("VC_AUTOREPLY", AutoReplyFlowText.outOfWindowLog());
+                rememberEvent(ctx, AutoReplyFlowText.outOfWindowEvent());
 
                 return;
             }
 
             if (busy) {
-                android.util.Log.i("VC_AUTOREPLY", "AI 正在干活，本次通知忽略（不排队）");
+                android.util.Log.i("VC_AUTOREPLY", AutoReplyFlowText.busyLog());
                 return;
             }
 
@@ -182,25 +173,24 @@ public final class AutoReply {
 
             startReplyService(ctx);
         } catch (Throwable t) {
-            android.util.Log.w("VC_AUTOREPLY", "通知入口异常: " + t);
+            android.util.Log.w("VC_AUTOREPLY", AutoReplyFlowText.notificationError(t));
         }
     }
 
     /** 用户正在主对话 / 正在通话时一律让路：各记一条事件、弹一次提示，返回 true 表示本次不抢手机。 */
     private static boolean blockedByUserContext(Context ctx) {
         if (userInMainChat) {
-            android.util.Log.i("VC_AUTOREPLY", "用户正在主对话，本次不抢手机");
+            android.util.Log.i("VC_AUTOREPLY", AutoReplyFlowText.inMainChatLog());
 
-            rememberEvent(ctx, "没动：你正在用主对话（这是你要求的保护，退到桌面就会自动回复）");
-            toastBlocked(ctx, "微信来了消息，但你正在用主对话 —— 按你的设置没有抢手机。\n"
-                    + "（退到桌面后，新消息才会自动回复）");
+            rememberEvent(ctx, AutoReplyFlowText.inMainChatEvent());
+            toastBlocked(ctx, AutoReplyFlowText.inMainChatToast());
             return true;
         }
 
         if (callActive) {
-            android.util.Log.i("VC_AUTOREPLY", "用户正在通话中，本次不抢手机");
-            rememberEvent(ctx, "没动：你正在通话");
-            toastBlocked(ctx, "微信来了消息，但你正在通话中 —— 没有抢手机。");
+            android.util.Log.i("VC_AUTOREPLY", AutoReplyFlowText.inCallLog());
+            rememberEvent(ctx, AutoReplyFlowText.inCallEvent());
+            toastBlocked(ctx, AutoReplyFlowText.inCallToast());
             return true;
         }
         return false;
@@ -209,16 +199,15 @@ public final class AutoReply {
     /** 无障碍服务或通知使用权被系统收回：标记被拦原因并提示，返回 true。 */
     private static boolean blockedByPermissions(Context ctx) {
         if (!accessibilityGranted(ctx)) {
-            AutoReplyNotice.markBlocked(ctx, "无障碍服务没开");
-            rememberEvent(ctx, "没动：无障碍服务被系统撤销了（重装 App 会这样）");
-            toastBlocked(ctx, "微信来了消息，但「无障碍服务」被系统关掉了，我进不去微信。\n"
-                    + "重装 App 后 ColorOS 会静默撤销它 —— 去把它重新打开。");
+            AutoReplyNotice.markBlocked(ctx, AutoReplyFlowText.blockedNoAccessibility());
+            rememberEvent(ctx, AutoReplyFlowText.accessibilityRevokedEvent());
+            toastBlocked(ctx, AutoReplyFlowText.accessibilityRevokedToast());
             return true;
         }
         if (!notifGranted(ctx)) {
 
-            AutoReplyNotice.markBlocked(ctx, "通知使用权没了");
-            rememberEvent(ctx, "没动：通知使用权没了");
+            AutoReplyNotice.markBlocked(ctx, AutoReplyFlowText.blockedNoNotif());
+            rememberEvent(ctx, AutoReplyFlowText.noNotifEvent());
             return true;
         }
         return false;
@@ -226,16 +215,17 @@ public final class AutoReply {
 
     /** 抢到占用位后起服务；起不来就立刻释放占用并把原因记下来。 */
     private static void startReplyService(Context ctx) {
-        if (!tryAcquire("微信消息")) return;
+        if (!tryAcquire(AutoReplyFlowText.triggerWeChat())) return;
 
         try {
             AutoReplyService.start(ctx);
-            rememberEvent(ctx, "已触发：正在进微信帮你看消息…");
+            rememberEvent(ctx, AutoReplyFlowText.triggeredEvent());
         } catch (Throwable t) {
 
-            release("服务启动失败：" + t.getMessage());
-            android.util.Log.w("VC_AUTOREPLY", "起服务失败: " + t);
-            rememberEvent(ctx, "没动：服务起不来（" + t.getMessage() + "）");
+            String reason = String.valueOf(t.getMessage());
+            release(AutoReplyFlowText.serviceFailRelease(reason));
+            android.util.Log.w("VC_AUTOREPLY", AutoReplyFlowText.serviceFailLog(t));
+            rememberEvent(ctx, AutoReplyFlowText.serviceFailEvent(reason));
         }
     }
 
