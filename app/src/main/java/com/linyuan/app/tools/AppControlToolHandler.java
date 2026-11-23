@@ -45,22 +45,22 @@ public final class AppControlToolHandler {
         switch (action) {
             case "start_call":
                 host.startCallIfIdle();
-                return ok("已打开语音通话");
+                return ok(AppControlToolText.callOpened());
             case "end_call":
                 host.endCallIfActive();
-                return ok("已挂断电话");
+                return ok(AppControlToolText.callEnded());
             case "new_chat":
                 host.newChat();
-                return ok("已新建对话");
+                return ok(AppControlToolText.newChatStarted());
             case "show_settings":
                 host.switchTab(1);
-                return ok("已打开设置页");
+                return ok(AppControlToolText.settingsOpened());
             case "show_chat":
                 host.switchTab(0);
-                return ok("已回到对话页");
+                return ok(AppControlToolText.chatOpened());
             case "show_history":
                 host.showHistory();
-                return ok("已打开历史对话列表");
+                return ok(AppControlToolText.historyOpened());
             case "ime_on":
                 return imeOn(host);
             case "ime_off":
@@ -68,42 +68,38 @@ public final class AppControlToolHandler {
             case "ime_status":
                 return imeStatus(host);
             case "get_settings":
-                return ok("当前设置：\n" + settingsJson(host));
+                return ok(AppControlToolText.currentSettingsPrefix() + settingsJson(host));
             case "set_setting": {
                 String key = args.optString("key", "").trim();
                 String value = args.optString("value", "").trim();
-                if (key.isEmpty()) return err("set_setting 需要 key 参数");
+                if (key.isEmpty()) return err(AppControlToolText.setNeedsKey());
                 boolean applied = host.applySetting(key, value);
                 return applied
-                        ? ok("已把 " + key + " 改为 " + (value.isEmpty() ? "（空）" : value))
-                        : err("不支持的设置项：" + key);
+                        ? ok(AppControlToolText.changed(key, value))
+                        : err(AppControlToolText.unsupportedKey(key));
             }
             default:
-                return err("未知 app_control 操作");
+                return err(AppControlToolText.unknownAction());
         }
     }
 
     private static String imeOn(Host host) {
         Context ctx = host.context();
         if (!LinYuanImeService.isEnabledInSystem(ctx)) {
-            return err("打字通道还没在系统里启用。请先在 设置→打字通道 里点「去开启」，"
-                    + "在系统输入法列表里勾选「lin渊打字通道」");
+            return err(AppControlToolText.imeNotEnabled());
         }
         if (ImeSwitcher.canSwitchSilently(ctx)) {
             if (ImeSwitcher.switchToOurs(ctx)) {
                 LinYuanImeService.noteAiSwitch();
                 LinYuanImeService.setHeldByUser(true);
-                return ok("已切到「lin渊打字通道」输入法，并且会一直保持（之后我打字不会再自动切回）。"
-                        + "你可以连续让我输入；用完了对我说「切回我的输入法」即可");
+                return ok(AppControlToolText.imeOnDone());
             }
-            return err("切换失败（没有权限或系统拒绝）");
+            return err(AppControlToolText.imeSwitchFailed());
         }
 
         host.runOnUi(() -> ImeSwitcher.showPicker(ctx));
         LinYuanImeService.setHeldByUser(true);
-        return err("这台机器没给「自动切换输入法」的权限（系统级，App 申请不到），"
-                + "已帮你弹出输入法选择器，请点「lin渊打字通道」——"
-                + "点完它就会保持住，之后我打字不会再自动切回");
+        return err(AppControlToolText.imeNoPermission());
     }
 
     private static String imeOff(Host host) throws Exception {
@@ -112,7 +108,7 @@ public final class AppControlToolHandler {
 
         if (!LinYuanImeService.isCurrentInSystem(ctx)) {
             String cur = ImeSwitcher.currentImeId(ctx);
-            return ok("现在用的不是打字通道了（当前：" + cur + "），无需切换");
+            return ok(AppControlToolText.imeAlreadyOff(cur));
         }
 
         final boolean[] done = new boolean[]{false};
@@ -132,11 +128,10 @@ public final class AppControlToolHandler {
 
         if (done[0]) {
             String saved = AppSettings.getSavedUserIme(ctx);
-            return ok("已切回你的输入法" + (saved == null || saved.isEmpty() ? "" : "（" + saved + "）"));
+            return ok(AppControlToolText.imeBackToUser(saved));
         }
 
-        return err("没能自动切回：打字通道服务当前不在运行。"
-                + "请到系统设置→输入法 里手动切回你的输入法，或先打开一下本 App 让服务起来再试");
+        return err(AppControlToolText.imeServiceDown());
     }
 
     private static String imeStatus(Host host) throws Exception {
@@ -146,12 +141,12 @@ public final class AppControlToolHandler {
         boolean held = LinYuanImeService.isHeldByUser();
         boolean canSilent = ImeSwitcher.canSwitchSilently(ctx);
         JSONObject out = new JSONObject();
-        out.put("打字通道已启用", enabled);
-        out.put("现在是打字通道", isOurs);
-        out.put("保持状态（打完不切回）", held);
-        out.put("可自动切换（有权限）", canSilent);
-        out.put("当前输入法", ImeSwitcher.currentImeId(ctx));
-        out.put("你原来的输入法", String.valueOf(AppSettings.getSavedUserIme(ctx)));
+        out.put(AppControlToolText.KEY_IME_ENABLED, enabled);
+        out.put(AppControlToolText.KEY_IME_OURS, isOurs);
+        out.put(AppControlToolText.KEY_IME_HELD, held);
+        out.put(AppControlToolText.KEY_IME_CAN_SILENT, canSilent);
+        out.put(AppControlToolText.KEY_IME_CURRENT, ImeSwitcher.currentImeId(ctx));
+        out.put(AppControlToolText.KEY_IME_SAVED, String.valueOf(AppSettings.getSavedUserIme(ctx)));
         return ok(out.toString());
     }
 
