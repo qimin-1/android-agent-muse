@@ -102,7 +102,7 @@ final class GmUsagePanel {
       };
       liveSw.setOnCheckedChangeListener((b, checked) -> {
          if (checked) {
-            GmUsagePanel.this.showToast("实时跟随已开（每 3 秒刷新）");
+            GmUsagePanel.this.showToast(GmUsageText.liveFollowOn());
             h.postDelayed(tick[0], 3000L);
          }
       });
@@ -116,19 +116,19 @@ final class GmUsagePanel {
       bar.setGravity(16);
       bar.setPadding(this.dp(14), this.dp(10), this.dp(14), this.dp(4));
       TextView title = new TextView(this.activity);
-      title.setText("\ud83d\udcca 用量统计 · " + (room.title == null ? "群聊" : room.title));
+      title.setText(GmUsageText.title(room.title));
       title.setTextColor(this.col(color.text));
       title.setTextSize(15.0F);
       title.setTypeface((Typeface) null, 1);
       bar.addView(title, new LinearLayout.LayoutParams(0, -2, 1.0F));
 
-      Button refresh = this.ghostButton("\ud83d\udd04 刷新");
+      Button refresh = this.ghostButton(GmUsageText.refreshButton());
       refresh.setTextColor(this.col(color.accent));
       refresh.setTextSize(12.0F);
       bar.addView(refresh);
 
       final Switch liveSw = new Switch(this.activity);
-      liveSw.setText("实时");
+      liveSw.setText(GmUsageText.liveLabel());
       liveSw.setTextSize(12.0F);
       liveSw.setTextColor(this.col(color.text2));
       LinearLayout.LayoutParams lslp = new LinearLayout.LayoutParams(-2, -2);
@@ -145,7 +145,7 @@ final class GmUsagePanel {
       List<AppDatabase.GmMember> members = GmUsagePanel.this.db.listGmMembers(GmUsagePanel.this.host.currentRoomId());
       if (members.isEmpty()) {
          TextView empty = new TextView(GmUsagePanel.this.activity);
-         empty.setText("这个群还没有成员。");
+         empty.setText(GmUsageText.emptyMembers());
          empty.setTextColor(GmUsagePanel.this.col(color.muted));
          empty.setTextSize(12.0F);
          list.addView(empty);
@@ -158,7 +158,7 @@ final class GmUsagePanel {
       for (AppDatabase.GmMember m : members) {
 
          if (m.usedMsgs <= 0 && m.usedTokens <= 0) continue;
-         String mdl = (m.model == null || m.model.trim().isEmpty()) ? "(未设模型)" : m.model.trim();
+         String mdl = (m.model == null || m.model.trim().isEmpty()) ? GmUsageText.modelUnsetLong() : m.model.trim();
          long[] agg = byModel.get(mdl);
          if (agg == null) { agg = new long[]{0L, 0L, 0L}; byModel.put(mdl, agg); }
          agg[0] += m.usedTokens;
@@ -194,8 +194,7 @@ final class GmUsagePanel {
       sumCard.setPadding(GmUsagePanel.this.dp(14), GmUsagePanel.this.dp(12),
               GmUsagePanel.this.dp(14), GmUsagePanel.this.dp(12));
       TextView st = new TextView(GmUsagePanel.this.activity);
-      st.setText("本群累计消耗 " + GmUsagePanel.this.fmtTokens(totalTokens)
-              + " · 发言 " + totalMsgs + " 次 · 涉及 " + byModel.size() + " 个模型");
+      st.setText(GmUsageText.totalSummary(GmUsagePanel.this.fmtTokens(totalTokens), totalMsgs, byModel.size()));
       st.setTextColor(GmUsagePanel.this.col(color.text));
       st.setTextSize(14.0F);
       st.setTypeface((Typeface) null, 1);
@@ -204,8 +203,7 @@ final class GmUsagePanel {
       try {
          long poolTok = GmUsagePanel.this.db.sumGmPublicTokens(GmUsagePanel.this.host.currentRoomId());
          TextView pool = new TextView(GmUsagePanel.this.activity);
-         pool.setText("\ud83d\udcda 共享讨论 " + GmUsagePanel.this.fmtTokens(poolTok)
-                 );
+         pool.setText(GmUsageText.poolLabel(GmUsagePanel.this.fmtTokens(poolTok)));
          pool.setTextColor(GmUsagePanel.this.col(color.text2));
          pool.setTextSize(11.5F);
          pool.setPadding(0, GmUsagePanel.this.dp(6), 0, 0);
@@ -245,9 +243,8 @@ final class GmUsagePanel {
          mt.setTypeface((Typeface) null, 1);
          card.addView(mt);
          TextView ms = new TextView(GmUsagePanel.this.activity);
-         ms.setText("消耗 " + GmUsagePanel.this.fmtTokens(v[0]) + "  ·  发言 " + v[1] + " 次  ·  "
-                 + v[2] + " 个角色在用   ·  占本群 "
-                 + (totalTokens > 0 ? (v[0] * 100 / totalTokens) : 0) + "%");
+         ms.setText(GmUsageText.memberStat(GmUsagePanel.this.fmtTokens(v[0]), v[1], v[2],
+                 totalTokens > 0 ? (v[0] * 100 / totalTokens) : 0));
          ms.setTextColor(GmUsagePanel.this.col(color.text2));
          ms.setTextSize(11.5F);
          ms.setPadding(0, GmUsagePanel.this.dp(4), 0, 0);
@@ -271,7 +268,7 @@ final class GmUsagePanel {
          roleBox.setOrientation(1);
          roleBox.setVisibility(8);
          final TextView roleHead = new TextView(GmUsagePanel.this.activity);
-         roleHead.setText("👥 各角色明细  ▾");
+         roleHead.setText(GmUsageText.roleHeadCollapsed());
          roleHead.setTextColor(GmUsagePanel.this.col(color.accent));
          roleHead.setTextSize(12.0F);
          roleHead.setTypeface((Typeface) null, 1);
@@ -285,7 +282,7 @@ final class GmUsagePanel {
                fillUsageRoleCards(roleBox, ms, sharedCtxTok, ctxLimit, toolTokOf);
             }
             roleBox.setVisibility(show ? 0 : 8);
-            roleHead.setText("👥 各角色明细  " + (show ? "▴" : "▾"));
+            roleHead.setText(GmUsageText.roleHeadToggle(show));
          });
          list.addView(roleHead);
          list.addView(roleBox);
@@ -325,9 +322,9 @@ final class GmUsagePanel {
    }
 
    private String addRoleCardHead(LinearLayout rCard, AppDatabase.GmMember m) {
-            String mdl = (m.model == null || m.model.trim().isEmpty()) ? "(未设)" : m.model.trim();
+            String mdl = (m.model == null || m.model.trim().isEmpty()) ? GmUsageText.modelUnsetShort() : m.model.trim();
             TextView rn = new TextView(GmUsagePanel.this.activity);
-            rn.setText((m.avatar == null ? "" : m.avatar) + " " + m.name + (m.active ? "" : "（待命）"));
+            rn.setText(GmUsageText.roleName(m.avatar, m.name, m.active));
             rn.setTextColor(GmUsagePanel.this.col(color.text));
             rn.setTextSize(13.5F);
             rn.setTypeface((Typeface) null, 1);
@@ -359,9 +356,8 @@ final class GmUsagePanel {
       int pct = tok.pct;
       TextView rctx = new TextView(GmUsagePanel.this.activity);
       int cCtx = pct >= 80 ? 0xFFD32F2F : (pct >= 50 ? 0xFFE07B00 : GmUsagePanel.this.col(color.accent));
-      rctx.setText("\ud83d\udcca 实时上下文占用 " + GmUsagePanel.this.fmtTokens(realtime)
-              + "　/　上限 " + GmUsagePanel.this.fmtTokens(ctxLimit)
-              + "（" + pct + "%）");
+      rctx.setText(GmUsageText.contextRealtime(GmUsagePanel.this.fmtTokens(realtime),
+              GmUsagePanel.this.fmtTokens(ctxLimit), pct));
       rctx.setTextColor(cCtx);
       rctx.setTextSize(13.5F);
       rctx.setTypeface((Typeface) null, 1);
@@ -378,18 +374,17 @@ final class GmUsagePanel {
       TextView rsub = new TextView(GmUsagePanel.this.activity);
 
       StringBuilder rsubSb = new StringBuilder();
-      rsubSb.append("　├ 共享讨论 ").append(GmUsagePanel.this.fmtTokens(sharedCtxTok))
-            .append("（各角色相同）\n")
-            .append("　└ 它自己 ").append(GmUsagePanel.this.fmtTokens(ownTok))
-            .append("（基础提示词 ").append(GmUsagePanel.this.fmtTokens(personaTok))
-            .append(" + 资料 ").append(GmUsagePanel.this.fmtTokens(toolTok + memTok))
-            .append("，其中原文 ").append(GmUsagePanel.this.fmtTokens(toolTok))
-            .append(" + 结论 ").append(GmUsagePanel.this.fmtTokens(memTok))
-            .append("；资料额度共 ").append(AiClient.TOOLS_DETAIL_TOKEN_CAP / 10000)
-            .append(" 万）");
+      rsubSb.append(GmUsageText.contextSharedPrefix()).append(GmUsagePanel.this.fmtTokens(sharedCtxTok))
+            .append(GmUsageText.contextSharedSuffix())
+            .append(GmUsageText.contextOwnPrefix()).append(GmUsagePanel.this.fmtTokens(ownTok))
+            .append(GmUsageText.contextBasePrefix()).append(GmUsagePanel.this.fmtTokens(personaTok))
+            .append(GmUsageText.contextToolsPrefix()).append(GmUsagePanel.this.fmtTokens(toolTok + memTok))
+            .append(GmUsageText.contextOriginPrefix()).append(GmUsagePanel.this.fmtTokens(toolTok))
+            .append(GmUsageText.contextConclusionPrefix()).append(GmUsagePanel.this.fmtTokens(memTok))
+            .append(GmUsageText.contextCapPrefix(AiClient.TOOLS_DETAIL_TOKEN_CAP / 10000));
       if (memDrop) {
 
-         rsubSb.append("\n　　（该角色已把原始资料压成结论，原文不再注入）");
+         rsubSb.append(GmUsageText.contextCompressedNote());
       }
       rsub.setText(rsubSb.toString());
       rsub.setTextColor(GmUsagePanel.this.col(color.text2));
@@ -412,8 +407,8 @@ final class GmUsagePanel {
 
    private void addRoleFoot(LinearLayout rCard, AppDatabase.GmMember m, String mdl) {
             LinearLayout row1 = GmUsagePanel.this.statRow(
-                    "token 消耗用量", GmUsagePanel.this.fmtTokens(m.usedTokens),
-                    "（累计 · 发言 " + m.usedMsgs + " 次）");
+                    GmUsageText.tokenCardTitle(), GmUsagePanel.this.fmtTokens(m.usedTokens),
+                    GmUsageText.msgCountSuffix(m.usedMsgs));
             rCard.addView(row1);
 
             TextView rmdl = new TextView(GmUsagePanel.this.activity);
