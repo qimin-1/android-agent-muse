@@ -192,7 +192,7 @@ public class CallSessionStructureTest {
     public void endWritesSummaryButForceStopDoesNot() {
         String end = String.join("\n", body(lines(session()), "    public void end() {"));
         String force = String.join("\n", body(lines(session()), "    public void forceStop() {"));
-        assertTrue("摘要文案与模型回退保留", end.contains("\"📞 本次通话 \" + host.formatDur(totalMs)"));
+        assertTrue("摘要文案与模型回退保留", end.contains("String summary = CallSessionText.callSummary(host.formatDur(totalMs));"));
         assertTrue(end.contains("s.chatModel != null && !s.chatModel.trim().isEmpty()"));
         assertTrue("摘要必须落库并插入气泡",
                 end.contains("host.db().insertMessage(\"assistant\", summary, null, callModel, 0, host.conversationId())")
@@ -210,7 +210,7 @@ public class CallSessionStructureTest {
         assertTrue("波形复用 RippleView 覆盖", src.contains("rootContent.addView(ripple);")
                 && src.contains("((ViewGroup) ripple.getParent()).removeView(ripple);"));
         assertTrue("通话时隐藏输入区", src.contains("host.setInputVisible(!showWaveform);"));
-        assertTrue("权限被拒仍给可操作提示", src.contains("需要麦克风权限才能通话，授权后再点一次通话"));
+        assertTrue("权限被拒仍给可操作提示", src.contains("host.toast(CallSessionText.micPermissionNeeded());"));
     }
 
     @Test

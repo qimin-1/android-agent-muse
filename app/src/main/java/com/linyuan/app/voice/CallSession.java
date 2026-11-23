@@ -105,7 +105,7 @@ public final class CallSession {
 
         if (!host.hasAudioPermission()) {
             host.requestAudioPermission();
-            host.toast("需要麦克风权限才能通话，授权后再点一次通话");
+            host.toast(CallSessionText.micPermissionNeeded());
             return;
         }
 
@@ -115,9 +115,9 @@ public final class CallSession {
 
         host.setCallIslandActive(true);
         startTime = System.currentTimeMillis();
-        host.setCallModeText("📞通话中");
-        host.setStatus("实时通话中：直接说话，不用按任何键");
-        host.setLiveTranscript("正在听…");
+        host.setCallModeText(CallSessionText.callModeActive());
+        host.setStatus(CallSessionText.statusLive());
+        host.setLiveTranscript(CallSessionText.listening());
 
         setInputWaveform(true);
         if (host.rippleView() != null) host.rippleView().setCalling(true);
@@ -178,7 +178,7 @@ public final class CallSession {
             InterruptionPlan plan = InterruptionPlan.of(host.speakingText(), durMs, posMs);
             host.setInterruptedReply(plan.text, plan.playedRatio);
             if (plan.hasText) host.setPendingResumeText(plan.rest);
-            host.setStatus("已打断，请继续说…");
+            host.setStatus(CallSessionText.interrupted());
             host.stopPlayback();
         }
 
@@ -188,9 +188,9 @@ public final class CallSession {
                 host.setInterruptedReply(spoken, 1f);
             }
             host.abortStreamingSpeech();
-            host.setStatus("已打断，请继续说…");
+            host.setStatus(CallSessionText.interrupted());
         }
-        host.setLiveTranscript("正在听…");
+        host.setLiveTranscript(CallSessionText.listening());
     }
 
     /** 一段话说完：声纹闸门 → 转写 → 交给主对话；失败或没听清就重新收音。 */
@@ -199,10 +199,10 @@ public final class CallSession {
         if (host.isGenerating()) {
 
             wavFile.delete();
-            host.setLiveTranscript("我正在回复，请等我说完再讲");
+            host.setLiveTranscript(CallSessionText.waitReply());
             return;
         }
-        host.setLiveTranscript("识别中…");
+        host.setLiveTranscript(CallSessionText.recognizing());
         final long durMs = durationMs;
         host.runInBackground(() -> handleSpeechEndBackground(wavFile, durMs));
     }
@@ -218,16 +218,16 @@ public final class CallSession {
 
                 host.runOnUi(() -> host.handleUserText(text.trim() + "\n@@DUR:" + durMs));
             } else {
-                host.runOnUi(() -> { host.setLiveTranscript("没听清，请再说一次"); startListening(); });
+                host.runOnUi(() -> { host.setLiveTranscript(CallSessionText.notHeard()); startListening(); });
             }
         } catch (Exception e) {
             wavFile.delete();
 
-            final String msg = e.getMessage() == null ? "未知错误" : e.getMessage();
-            android.util.Log.w("VC_ASR", "通话转写失败: " + msg);
+            final String msg = e.getMessage() == null ? CallSessionText.unknownError() : e.getMessage();
+            android.util.Log.w("VC_ASR", CallSessionText.transcribeFailedLog(msg));
             host.runOnUi(() -> {
-                host.setStatus("语音转文字失败：" + msg);
-                host.toast("语音转文字失败：" + msg);
+                host.setStatus(CallSessionText.transcribeFailed(msg));
+                host.toast(CallSessionText.transcribeFailed(msg));
             });
             startListening();
         }
@@ -263,7 +263,7 @@ public final class CallSession {
         if (startTime > 0) {
             long totalMs = System.currentTimeMillis() - startTime;
             if (totalMs >= 1000) {
-                String summary = "📞 本次通话 " + host.formatDur(totalMs);
+                String summary = CallSessionText.callSummary(host.formatDur(totalMs));
 
                 AppSettings s = host.settings();
                 String callModel = (s == null) ? null
@@ -275,9 +275,9 @@ public final class CallSession {
             }
             startTime = 0;
         }
-        host.setCallModeText("📞通话");
-        host.setStatus("通话已结束");
-        host.setLiveTranscript("文字已保留，可随时重播");
+        host.setCallModeText(CallSessionText.callModeIdle());
+        host.setStatus(CallSessionText.callEnded());
+        host.setLiveTranscript(CallSessionText.transcriptKept());
 
         setInputWaveform(false);
         if (host.rippleView() != null) host.rippleView().setCalling(false);
@@ -307,7 +307,7 @@ public final class CallSession {
     /** 朗读播完：还在通话就继续收音。 */
     public void afterPlaybackDone() {
         if (active) {
-            host.setLiveTranscript("正在听…");
+            host.setLiveTranscript(CallSessionText.listening());
             startListening();
         }
     }
@@ -318,14 +318,14 @@ public final class CallSession {
             vad.pause();
             vadPaused = true;
             pauseButton.setText("▶");
-            host.setStatus("已暂停，想好了点 ▶ 继续");
-            host.setLiveTranscript("已暂停录音");
+            host.setStatus(CallSessionText.pausedHint());
+            host.setLiveTranscript(CallSessionText.pausedTranscript());
         } else {
             vad.resume();
             vadPaused = false;
             pauseButton.setText("⏸");
-            host.setStatus("继续录音中…");
-            host.setLiveTranscript("正在听…");
+            host.setStatus(CallSessionText.resumeHint());
+            host.setLiveTranscript(CallSessionText.listening());
         }
     }
 

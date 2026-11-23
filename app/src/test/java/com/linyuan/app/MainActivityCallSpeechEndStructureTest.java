@@ -38,10 +38,10 @@ public class MainActivityCallSpeechEndStructureTest {
             "if (!active) { wavFile.delete(); return; }",
             "if (host.isGenerating()) {",
             "wavFile.delete();",
-            "host.setLiveTranscript(\"我正在回复，请等我说完再讲\");",
+            "host.setLiveTranscript(CallSessionText.waitReply());",
             "return;",
             "}",
-            "host.setLiveTranscript(\"识别中…\");",
+            "host.setLiveTranscript(CallSessionText.recognizing());",
             "final long durMs = durationMs;",
             "host.runInBackground(() -> handleSpeechEndBackground(wavFile, durMs));",
     };
@@ -160,10 +160,10 @@ public class MainActivityCallSpeechEndStructureTest {
         assertTrue(b.contains("wavFile.delete();"));
         assertTrue(b.contains("if (!active) return;"));
         assertTrue(b.contains("host.runOnUi(() -> host.handleUserText(text.trim() + \"\\n@@DUR:\" + durMs));"));
-        assertTrue(b.contains("host.setLiveTranscript(\"没听清，请再说一次\"); startListening();"));
-        assertTrue(b.contains("android.util.Log.w(\"VC_ASR\", \"通话转写失败: \" + msg);"));
-        assertTrue(b.contains("host.setStatus(\"语音转文字失败：\" + msg);"));
-        assertTrue(b.contains("host.toast(\"语音转文字失败：\" + msg);"));
+        assertTrue(b.contains("host.setLiveTranscript(CallSessionText.notHeard()); startListening();"));
+        assertTrue(b.contains("android.util.Log.w(\"VC_ASR\", CallSessionText.transcribeFailedLog(msg));"));
+        assertTrue(b.contains("host.setStatus(CallSessionText.transcribeFailed(msg));"));
+        assertTrue(b.contains("host.toast(CallSessionText.transcribeFailed(msg));"));
     }
 
     @Test
