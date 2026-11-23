@@ -1,6 +1,8 @@
 package com.linyuan.app;
 
 import com.linyuan.app.core.AppSettings;
+import com.linyuan.app.core.ImeServiceLog;
+import com.linyuan.app.core.ImeServiceText;
 import android.content.Context;
 import android.inputmethodservice.InputMethodService;
 import android.os.Build;
@@ -44,13 +46,13 @@ public class LinYuanImeService extends InputMethodService {
 
     public static void setHeldByUser(boolean held) {
         sUserHoldsUs = held;
-        Log.i(TAG, "保持状态: " + (held ? "✅ 用户手动持有（打完不切回）" : "AI 临时使用（打完切回）"));
+        Log.i(TAG, ImeServiceLog.holdState(held));
     }
 
     public static void noteAiSwitch() {
         sAiSwitchAt = android.os.SystemClock.uptimeMillis();
         sUserHoldsUs = false;
-        Log.i(TAG, "AI 主动切换（10 秒内不视为用户持有）");
+        Log.i(TAG, ImeServiceLog.aiSwitch());
     }
 
     public boolean isBusyTyping() {
@@ -85,7 +87,7 @@ public class LinYuanImeService extends InputMethodService {
     public static void rememberUserIme(String imeId) {
         if (imeId == null || imeId.isEmpty()) return;
         sFallbackUserIme = imeId;
-        Log.i(TAG, "已记住用户输入法: " + imeId);
+        Log.i(TAG, ImeServiceLog.rememberedIme(imeId));
     }
 
     private static volatile boolean sConnected = false;
@@ -152,7 +154,7 @@ public class LinYuanImeService extends InputMethodService {
         } else {
             registerReceiver(rx, f);
         }
-        Log.i(TAG, "lin渊输入法已就绪（无界面打字通道）");
+        Log.i(TAG, ImeServiceLog.ready());
     }
 
     private void broadcastResult(int done, String reason, int total) {
@@ -163,11 +165,11 @@ public class LinYuanImeService extends InputMethodService {
             r.putExtra(EXTRA_STATE, full ? "ok" : "fail");
             r.putExtra(EXTRA_DONE, done);
             if (full) {
-                r.putExtra(EXTRA_MSG, "已逐字打进去 " + done + " 个字");
+                r.putExtra(EXTRA_MSG, ImeServiceText.typingDone(done));
             } else if (done > 0) {
-                r.putExtra(EXTRA_MSG, "只打进去前 " + done + "/" + total + " 个字就停了（" + reason + "）");
+                r.putExtra(EXTRA_MSG, ImeServiceText.typingPartial(done, total, reason));
             } else {
-                r.putExtra(EXTRA_MSG, "一个字都没打进去（" + reason + "）");
+                r.putExtra(EXTRA_MSG, ImeServiceText.typingNone(reason));
             }
             sendBroadcast(r);
         } catch (Throwable ignored) {
@@ -224,7 +226,7 @@ public class LinYuanImeService extends InputMethodService {
             if (cur.startsWith(getPackageName())) return;
             if (cur.equals(AppSettings.getSavedUserIme(this))) return;
             AppSettings.setSavedUserIme(this, cur);
-            Log.i(TAG, "已记住用户输入法: " + cur);
+            Log.i(TAG, ImeServiceLog.rememberedIme(cur));
         } catch (Throwable ignored) {
         }
     }
@@ -247,15 +249,15 @@ public class LinYuanImeService extends InputMethodService {
 
     public static String currentActionName() {
         switch (currentActionId()) {
-            case android.view.inputmethod.EditorInfo.IME_ACTION_SEND: return "SEND(发送)";
-            case android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH: return "SEARCH(搜索)";
-            case android.view.inputmethod.EditorInfo.IME_ACTION_GO: return "GO(前往)";
-            case android.view.inputmethod.EditorInfo.IME_ACTION_DONE: return "DONE(完成)";
-            case android.view.inputmethod.EditorInfo.IME_ACTION_NEXT: return "NEXT(下一项)";
-            case android.view.inputmethod.EditorInfo.IME_ACTION_PREVIOUS: return "PREVIOUS(上一项)";
-            case android.view.inputmethod.EditorInfo.IME_ACTION_NONE: return "NONE(不动作，回车=换行)";
-            case android.view.inputmethod.EditorInfo.IME_ACTION_UNSPECIFIED: return "UNSPECIFIED(未声明)";
-            default: return "未知(" + currentActionId() + ")";
+            case android.view.inputmethod.EditorInfo.IME_ACTION_SEND: return ImeServiceText.actionSend();
+            case android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH: return ImeServiceText.actionSearch();
+            case android.view.inputmethod.EditorInfo.IME_ACTION_GO: return ImeServiceText.actionGo();
+            case android.view.inputmethod.EditorInfo.IME_ACTION_DONE: return ImeServiceText.actionDone();
+            case android.view.inputmethod.EditorInfo.IME_ACTION_NEXT: return ImeServiceText.actionNext();
+            case android.view.inputmethod.EditorInfo.IME_ACTION_PREVIOUS: return ImeServiceText.actionPrevious();
+            case android.view.inputmethod.EditorInfo.IME_ACTION_NONE: return ImeServiceText.actionNone();
+            case android.view.inputmethod.EditorInfo.IME_ACTION_UNSPECIFIED: return ImeServiceText.actionUnspecified();
+            default: return ImeServiceText.actionUnknown(currentActionId());
         }
     }
 
@@ -270,11 +272,11 @@ public class LinYuanImeService extends InputMethodService {
     public boolean triggerSendAction(String justTyped, final VerifyCallback whenDone) {
         android.view.inputmethod.InputConnection ic = getCurrentInputConnection();
         if (ic == null) {
-            Log.w(TAG, "发送失败：没有输入连接（输入框已失焦？）");
+            Log.w(TAG, ImeServiceLog.sendNoConnection());
             return false;
         }
         int action = currentActionId();
-        Log.i(TAG, "尝试触发发送动作: " + currentActionName());
+        Log.i(TAG, ImeServiceLog.sendAttempt(currentActionName()));
         boolean acted = false;
         try {
 
@@ -288,7 +290,7 @@ public class LinYuanImeService extends InputMethodService {
                 acted = ic.performEditorAction(android.view.inputmethod.EditorInfo.IME_ACTION_SEND);
             }
         } catch (Throwable t) {
-            Log.w(TAG, "performEditorAction 抛异常: " + t);
+            Log.w(TAG, ImeServiceLog.performThrew(t));
         }
 
         if (!acted && action != 0 && action != android.view.inputmethod.EditorInfo.IME_ACTION_NONE) {
@@ -300,10 +302,10 @@ public class LinYuanImeService extends InputMethodService {
                         android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_ENTER, 0));
                 acted = down || up;
             } catch (Throwable t) {
-                Log.w(TAG, "sendKeyEvent 失败: " + t);
+                Log.w(TAG, ImeServiceLog.keyEventFailed(t));
             }
         }
-        Log.i(TAG, "动作已投递=" + acted + "，接下来核实是否真的发出去了");
+        Log.i(TAG, ImeServiceLog.actedDispatched(acted));
 
         if (!acted) return false;
 
@@ -329,8 +331,7 @@ public class LinYuanImeService extends InputMethodService {
                 String head = justTyped.length() > 4 ? justTyped.substring(0, 4) : justTyped;
                 ok = got.contains(head) || got.contains(justTyped);
             }
-            Log.i(TAG, "读回能力检测：读到 " + got.length() + " 字 → readback=" + ok
-                    + (justTyped == null ? "" : " 期望包含「" + justTyped + "」"));
+            Log.i(TAG, ImeServiceLog.readback(got.length(), ok, justTyped));
             return ok;
         } catch (Throwable t) {
             return false;
@@ -343,9 +344,9 @@ public class LinYuanImeService extends InputMethodService {
             public void run() {
                 if (!readbackOk) {
 
-                    Log.i(TAG, "核实：这个输入框读不回内容，无法判断是否已发出");
+                    Log.i(TAG, ImeServiceLog.unreadable());
                     sLastSendOk = null;
-                    sLastSendDetail = "已投递发送动作，但这个输入框读不回内容，无法确认是否真的发出去了";
+                    sLastSendDetail = ImeServiceText.sendUnverified();
                     if (whenDone != null) whenDone.onVerified(false);
                     SendCallback cb = sSendCb;
                     sSendCb = null;
@@ -355,7 +356,7 @@ public class LinYuanImeService extends InputMethodService {
                     return;
                 }
                 boolean sent = checkInputCleared();
-                Log.i(TAG, "核实发送结果: " + (sent ? "已发出" : "没发出去（文字还在输入框里）"));
+                Log.i(TAG, ImeServiceLog.verifyResult(sent));
                 if (whenDone != null) whenDone.onVerified(sent);
             }
         }, delayMs);
@@ -369,7 +370,7 @@ public class LinYuanImeService extends InputMethodService {
         try {
             android.view.inputmethod.InputConnection ic = getCurrentInputConnection();
             if (ic == null) {
-                Log.i(TAG, "核实：输入连接已消失 → 判定为已发出");
+                Log.i(TAG, ImeServiceLog.connectionGone());
                 return true;
             }
 
@@ -377,12 +378,11 @@ public class LinYuanImeService extends InputMethodService {
             CharSequence after = ic.getTextAfterCursor(200, 0);
             int n = (before == null ? 0 : before.length()) + (after == null ? 0 : after.length());
             boolean stillThere = n > 0;
-            Log.i(TAG, "核实：输入框残留 " + n + " 字（前 " + (before == null ? 0 : before.length())
-                    + " / 后 " + (after == null ? 0 : after.length()) + "）→ "
-                    + (stillThere ? "没发出去" : "已发出"));
+            Log.i(TAG, ImeServiceLog.residue(n, before == null ? 0 : before.length(),
+                    after == null ? 0 : after.length(), stillThere));
             return !stillThere;
         } catch (Throwable t) {
-            Log.w(TAG, "核实发送结果失败: " + t);
+            Log.w(TAG, ImeServiceLog.verifyFailed(t));
             return false;
         }
     }
@@ -390,10 +390,9 @@ public class LinYuanImeService extends InputMethodService {
     private void broadcastSendResult(boolean ok) {
         String detail;
         if (ok) {
-            detail = "已触发发送并核实成功（" + currentActionName() + "）";
+            detail = ImeServiceText.sendVerified(currentActionName());
         } else {
-            detail = "没能发送：这个输入框不接受发送动作（它声明的是 " + currentActionName()
-                    + "，发送按钮在应用自己手里，只能点击屏幕上的发送按钮）";
+            detail = ImeServiceText.sendRejected(currentActionName());
         }
         sLastSendOk = ok;
         sLastSendDetail = detail;
@@ -459,7 +458,7 @@ public class LinYuanImeService extends InputMethodService {
 
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) {
-            finishTyping(pendingIndex, "当前没有正在等待输入的输入框（请先点一下要输入的框，让光标出现）");
+            finishTyping(pendingIndex, ImeServiceText.noInputTarget());
             return;
         }
 
@@ -469,11 +468,11 @@ public class LinYuanImeService extends InputMethodService {
             ok = ic.commitText(chunk, 1);
         } catch (Throwable e) {
             ok = false;
-            finishTyping(pendingIndex, "提交失败：" + e.getMessage());
+            finishTyping(pendingIndex, ImeServiceText.submitFailed(e.getMessage()));
             return;
         }
         if (!ok) {
-            finishTyping(pendingIndex, "输入框拒绝了这次提交");
+            finishTyping(pendingIndex, ImeServiceText.commitRejected());
             return;
         }
 
@@ -493,8 +492,8 @@ public class LinYuanImeService extends InputMethodService {
         pendingText = null;
         pendingChar = null;
         pendingSend = false;
-        Log.i(TAG, "打字结果: done=" + done + "/" + (text == null ? 0 : text.length())
-                + " reason=" + reason + " 需要发送=" + wantSend);
+        Log.i(TAG, ImeServiceLog.typingResult(done, text == null ? 0 : text.length(),
+                reason, wantSend));
 
         final boolean wantSendFinal = wantSend && done > 0 && text != null && done == text.length();
 
@@ -527,7 +526,7 @@ public class LinYuanImeService extends InputMethodService {
     private boolean shouldRestoreAfterTyping() {
 
         if (sUserHoldsUs) {
-            Log.i(TAG, "用户手动持有输入法 → 打完不切回（要切回请对我说「切回我的输入法」）");
+            Log.i(TAG, ImeServiceLog.userHoldsNoSwitch());
             return false;
         }
 
@@ -540,14 +539,14 @@ public class LinYuanImeService extends InputMethodService {
 
     private void switchBackLater(int delayMs) {
         if (!shouldRestoreAfterTyping()) {
-            Log.i(TAG, "设置要求保留打字通道输入法，不切回");
+            Log.i(TAG, ImeServiceLog.keepBecauseSetting());
             return;
         }
         ui.postDelayed(new Runnable() {
             @Override
             public void run() {
                 if (!restoreUserIme()) {
-                    Log.i(TAG, "未能自动切回（未记录用户输入法）");
+                    Log.i(TAG, ImeServiceLog.autoSwitchBackFailed());
                 }
             }
         }, delayMs);
@@ -565,10 +564,10 @@ public class LinYuanImeService extends InputMethodService {
         if (saved == null || saved.isEmpty()) return false;
         try {
             switchInputMethod(saved);
-            Log.i(TAG, "已切回用户输入法: " + saved);
+            Log.i(TAG, ImeServiceLog.switchedBack(saved));
             return true;
         } catch (Throwable t) {
-            Log.w(TAG, "切回输入法失败: " + t);
+            Log.w(TAG, ImeServiceLog.switchBackFailed(t));
             return false;
         }
     }
@@ -589,7 +588,7 @@ public class LinYuanImeService extends InputMethodService {
                 return id;
             }
         } catch (Throwable t) {
-            Log.w(TAG, "列出已启用输入法失败: " + t.getMessage());
+            Log.w(TAG, ImeServiceLog.listImeFailed(t.getMessage()));
         }
         return null;
     }

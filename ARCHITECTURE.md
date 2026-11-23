@@ -848,6 +848,10 @@ MainActivity（应用壳，9,327 行；工具执行已拆到 tools/，提示词�
 
 新建 `assistant/SubAgentToolText`（38 个方法：未知 action/异常前缀；服务商缺失两种、模型清单为空两种、模型不存在；叫停回执（未匹配/已发出/筛选/实际状态头/逐条状态行/无匹配/当前活儿头）；创建（名字必填与重名、面板未选模型、没写职责、屏幕独占、创建成功）；查改删（agent 必填、找不到、固定助手不可改/不可删、已删除）；更新回执（空改动、名字不能为空、重名、各字段变更记录、屏幕独占、服务商/模型变更）；`assistant/ManageSubAgentTool` 55 处字符串片段改为委托，代码中文字符串字面量归零；新增 `SubAgentToolTextTest` 7 例（43 个断言）；公开树 543 类 / 3,551 用例，0 失败；Checkstyle 保持不升（0 新增）。
 
+### 4.175 第 523 轮：打字通道输入法文案收口到 `ImeServiceText` / `ImeServiceLog`
+
+新建 `core/ImeServiceText`（17 个方法：逐字回执三种、编辑器动作名八个与未知回退、发送未核实/成功/被拒、无输入框、提交失败、提交被拒）与 `core/ImeServiceLog`（22 个方法：持有状态、AI 切换、记住输入法、就绪、发送无连接/尝试/异常/按键失败/已投递、读回检测、不可读、核实结果/连接消失/残留字数/核实失败、打字结果、用户持有不切回/设置保留/自动切回失败/已切回/切回失败/列举失败）；`LinYuanImeService` 56 处字符串片段改为委托，代码中文字符串字面量归零；新增 `ImeServiceTextTest` 3 例、`ImeServiceLogTest` 5 例（合计 8 例 / 40 断言）；公开树 545 类 / 3,559 用例，0 失败；Checkstyle 保持不升（0 新增）。
+
 ## 5. 不能碰的边界（重构时强制执行）
 
 1. **applicationId / namespace / 数据库 schema / 权限声明 / 现有组件的完整类名**，不改。
@@ -951,7 +955,7 @@ com.linyuan.app
 ## 8. 行为基线与测试
 
 - **行为基线**：单测、`docs/REGRESSION.md` 与 git 历史共同约束；内部开发日志 `CHANGELOG_DEV.md` 不随公开树分发。改行为前先查相关测试与历史。
-- **当前全量单测**：543 个测试类 / 3,551 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
+- **当前全量单测**：545 个测试类 / 3,559 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
 - **能脱离 Android 跑的工具逻辑，要直接跑真逻辑而不是只看结构**：`org.json` 是测试依赖、`AssistTimerStore.norm` 这类是纯函数，把私有方法用反射拉出来就能在 JVM 里喂真实输入（第 164 轮 `parseSelfTimes` 的 7 个用例就是反射 + 真 JSON 跑出来的）。
 - 注释密度不均：MainActivity 约 352 行、AppDatabase 210、SubAgentRunner 65、AssistantPanel 61、TaskPanel 1、MemoryPanel 16、SubAgentManagerPanel 14；而 GroupChatManager 只有 1 行、AmapMapPanel 1 行、PhoneAwareness 只在新拆的 promptBlock 分段方法上有 13 行。**不要假设注释覆盖了所有边界。**
 - 每个重构 PR 至少：`./gradlew :app:assembleDebug` 通过 + 受影响路径的真机冒烟；没测到的部分要在 PR 里写明。
