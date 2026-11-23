@@ -16,6 +16,8 @@ public class SettingsSectionTextStructureTest {
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
     private static final Path HELPER =
             Path.of("src/main/java/com/linyuan/app/core/SettingsSectionText.java");
+    private static final Path TABLET =
+            Path.of("src/main/java/com/linyuan/app/ui/TabletSettingsLayout.java");
 
     private static String read(Path path) throws IOException {
         return new String(Files.readAllBytes(path), StandardCharsets.UTF_8);
@@ -26,7 +28,7 @@ public class SettingsSectionTextStructureTest {
         String src = read(ACTIVITY);
         assertTrue(src.contains("String[][] sections = "
                 + "com.linyuan.app.core.SettingsSectionText.sections();"));
-        assertTrue(src.contains("String[] titles = "
+        assertTrue(read(TABLET).contains("String[] titles = "
                 + "com.linyuan.app.core.SettingsSectionText.titles();"));
         assertTrue(src.contains("com.linyuan.app.core.SettingsSectionText.searchApiTitle(),"));
         assertTrue(src.contains("com.linyuan.app.core.SettingsSectionText.backgroundTitle());"));

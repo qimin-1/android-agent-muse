@@ -8560,192 +8560,32 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         return Math.min(dm.widthPixels, dp(720));
     }
 
-    private boolean tabletSettingsApplied = false;
+    private final com.linyuan.app.ui.TabletSettingsLayout tabletSettings =
+            new com.linyuan.app.ui.TabletSettingsLayout(new TabletSettingsHost());
 
-    private final java.util.List<Object[]> settingsOriginalOrder = new java.util.ArrayList<>();
+    private final class TabletSettingsHost implements com.linyuan.app.ui.TabletSettingsLayout.Host {
+        @Override public android.app.Activity activity() { return MainActivity.this; }
+        @Override public int dp(int value) { return MainActivity.this.dp(value); }
+        @Override public boolean isWideLayout() { return MainActivity.this.isWideLayout(); }
+        @Override public android.view.View collapseContent(String title) {
+            return collapseContents.get(title);
+        }
+        @Override public android.view.View phoneAwarenessView() {
+            return phoneAwareness != null ? phoneAwareness.view() : null;
+        }
+    }
 
     private void applySettingsLayoutForOrientation() {
-        if (isWideLayout()) {
-            applyTabletSettingsLayout();
-        } else {
-            restoreSettingsSingleColumn();
-        }
+        tabletSettings.applyForOrientation();
     }
 
-    private void restoreSettingsSingleColumn() {
-        if (!tabletSettingsApplied) return;
-        View sv = findViewById(R.id.settingsContent);
-        if (!(sv instanceof LinearLayout)) return;
-        LinearLayout content = (LinearLayout) sv;
-        try {
-            content.removeAllViews();
-            for (Object[] rec : settingsOriginalOrder) {
-                View v = (View) rec[0];
-                ViewGroup.LayoutParams lp = (ViewGroup.LayoutParams) rec[1];
-                if (v == null) continue;
-                if (lp != null) content.addView(v, lp); else content.addView(v);
-            }
-            tabletSettingsApplied = false;
-        } catch (Throwable t) {
-            android.util.Log.w("VC_TABLET", com.linyuan.app.core.PlatformLogText.settingsRestoreFailed(t));
-        }
-    }
-
-    private void applyTabletSettingsLayout() {
-        if (!isWideLayout() || tabletSettingsApplied) return;
-        View sv = findViewById(R.id.settingsContent);
-        if (!(sv instanceof LinearLayout)) return;
-        LinearLayout content = (LinearLayout) sv;
-        try {
-
-            TabletSettingsParts parts = collectTabletSettingsParts(content);
-            if (parts == null) return;
-
-            java.util.List<View> others = parts.others;
-
-            settingsOriginalOrder.clear();
-            for (int i = 0; i < content.getChildCount(); i++) {
-                View c = content.getChildAt(i);
-                settingsOriginalOrder.add(new Object[]{c, c.getLayoutParams()});
-            }
-            content.removeAllViews();
-
-            addTabletEntryRows(content, parts.entries);
-
-            addTabletColumns(content, parts.sections, parts.phone);
-
-            if (parts.hint != null) content.addView(parts.hint);
-            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, heightOf(parts.save));
-            slp.topMargin = dp(14);
-            content.addView(parts.save, slp);
-            for (View o : others) content.addView(o);
-
-            tabletSettingsApplied = true;
-        } catch (Throwable t) {
-            android.util.Log.w("VC_TABLET", com.linyuan.app.core.PlatformLogText.settingsTwoColumnFailed(t));
-        }
-    }
-
-    private static final class TabletSettingsParts {
-        final java.util.List<View> entries;
-        final java.util.List<View[]> sections;
-        final View phone;
-        final View hint;
-        final View save;
-        final java.util.List<View> others;
-
-        TabletSettingsParts(java.util.List<View> entries, java.util.List<View[]> sections,
-                            View phone, View hint, View save, java.util.List<View> others) {
-            this.entries = entries;
-            this.sections = sections;
-            this.phone = phone;
-            this.hint = hint;
-            this.save = save;
-            this.others = others;
-        }
-    }
-
-    private TabletSettingsParts collectTabletSettingsParts(LinearLayout content) {
-        // 感知树按钮 2026-10-17 搬去助手加号弹窗第三页，这里少了一个入口（5 → 4）。
-        int[] entryIds = {R.id.memoryEntryButton, R.id.docsEntryButton,
-                R.id.gmEntryButton, R.id.providerEntryButton};
-        java.util.List<View> entries = new java.util.ArrayList<>();
-        java.util.Set<View> claimed = new java.util.HashSet<>();
-        for (int id : entryIds) {
-            View x = content.findViewById(id);
-            if (x != null && x.getParent() == content) { entries.add(x); claimed.add(x); }
-        }
-        String[] keys = {"switch", "model", "param", "persona", "voiceprint"};
-        String[] titles = com.linyuan.app.core.SettingsSectionText.titles();
-        java.util.List<View[]> sections = new java.util.ArrayList<>();
-        for (int i = 0; i < keys.length; i++) {
-            String k = keys[i];
-            View h = content.findViewById(getResources().getIdentifier("collapseHeader_" + k, "id", getPackageName()));
-
-            View shell = collapseContents.get(titles[i]);
-            if (h != null && shell != null && h.getParent() == content && shell.getParent() == content) {
-                sections.add(new View[]{h, shell});
-                claimed.add(h);
-                claimed.add(shell);
-            }
-        }
-        View phone = (phoneAwareness != null && phoneAwareness.view().getParent() == content)
-                ? phoneAwareness.view() : null;
-        if (phone != null) claimed.add(phone);
-        View hint = content.findViewById(R.id.settingsHint);
-        if (hint != null && hint.getParent() == content) claimed.add(hint);
-        View save = content.findViewById(R.id.saveSettingsButton);
-        if (save != null && save.getParent() == content) claimed.add(save);
-
-        if (entries.size() < 4 || sections.size() < 5 || save == null) return null;
-
-        java.util.List<View> others = new java.util.ArrayList<>();
-        for (int i = 0; i < content.getChildCount(); i++) {
-            View c = content.getChildAt(i);
-            if (!claimed.contains(c)) others.add(c);
-        }
-        return new TabletSettingsParts(entries, sections, phone, hint, save, others);
-    }
-
-    private void addTabletEntryRows(LinearLayout content, java.util.List<View> entries) {
-        for (int i = 0; i < entries.size(); i += 2) {
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            if (i > 0) rlp.topMargin = dp(8);
-            row.setLayoutParams(rlp);
-
-            int h0 = heightOf(entries.get(i));
-            LinearLayout.LayoutParams c1 = new LinearLayout.LayoutParams(0, h0, 1F);
-            row.addView(entries.get(i), c1);
-            if (i + 1 < entries.size()) {
-                LinearLayout.LayoutParams c2 = new LinearLayout.LayoutParams(0, heightOf(entries.get(i + 1)), 1F);
-                c2.setMarginStart(dp(8));
-                row.addView(entries.get(i + 1), c2);
-            } else {
-                View spacer = new View(this);
-                LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(0, h0, 1F);
-                sp.setMarginStart(dp(8));
-                row.addView(spacer, sp);
-            }
-            content.addView(row);
-        }
-    }
-
-    private void addTabletColumns(LinearLayout content, java.util.List<View[]> sections, View phone) {
-        LinearLayout cols = new LinearLayout(this);
-        cols.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        clp.topMargin = dp(10);
-        cols.setLayoutParams(clp);
-        LinearLayout colL = new LinearLayout(this);
-        colL.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout colR = new LinearLayout(this);
-        colR.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams lpL = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1F);
-        LinearLayout.LayoutParams lpR = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1F);
-        lpR.setMarginStart(dp(10));
-        cols.addView(colL, lpL);
-        cols.addView(colR, lpR);
-
-        LinearLayout[] target = {colL, colR, colL, colR, colL};
-        for (int i = 0; i < sections.size(); i++) {
-            LinearLayout col = target[Math.min(i, target.length - 1)];
-            col.addView(sections.get(i)[0]);
-            col.addView(sections.get(i)[1]);
-        }
-        if (phone != null) colR.addView(phone);
-        content.addView(cols);
-    }
-
-    private int heightOf(View v) {
-        ViewGroup.LayoutParams lp = v == null ? null : v.getLayoutParams();
-        return lp == null ? ViewGroup.LayoutParams.WRAP_CONTENT : lp.height;
-    }
-
+    
+    
+    
+    
+    
+    
+    
     private void applyOrientationPolicy() {
         try {
             if (isLargeScreen()) {

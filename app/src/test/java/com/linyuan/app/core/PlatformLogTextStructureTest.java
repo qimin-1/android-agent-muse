@@ -19,6 +19,8 @@ public class PlatformLogTextStructureTest {
             Path.of("src/main/java/com/linyuan/app/core/PlatformLogText.java");
     private static final Path GM_FILES =
             Path.of("src/main/java/com/linyuan/app/groupchat/GmLocalFiles.java");
+    private static final Path TABLET =
+            Path.of("src/main/java/com/linyuan/app/ui/TabletSettingsLayout.java");
 
     private static String read(Path path) throws IOException {
         return new String(Files.readAllBytes(path), StandardCharsets.UTF_8);
@@ -45,10 +47,11 @@ public class PlatformLogTextStructureTest {
         assertEquals(1, count(src,
                 "android.util.Log.w(\"VC_EXPORT\", "
                         + "com.linyuan.app.core.PlatformLogText.directWriteFailed(e.getMessage()));"));
-        assertEquals(1, count(src,
+        String tablet = read(TABLET);
+        assertEquals(1, count(tablet,
                 "android.util.Log.w(\"VC_TABLET\", "
                         + "com.linyuan.app.core.PlatformLogText.settingsRestoreFailed(t));"));
-        assertEquals(1, count(src,
+        assertEquals(1, count(tablet,
                 "android.util.Log.w(\"VC_TABLET\", "
                         + "com.linyuan.app.core.PlatformLogText.settingsTwoColumnFailed(t));"));
         assertEquals(1, count(src,
