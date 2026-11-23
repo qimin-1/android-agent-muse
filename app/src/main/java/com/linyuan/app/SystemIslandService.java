@@ -1,6 +1,7 @@
 package com.linyuan.app;
 
 import com.linyuan.app.assistant.SubAgentRunner;
+import com.linyuan.app.core.SystemIslandLog;
 
 import com.linyuan.app.ui.BrowserIslandView;
 import android.content.Context;
@@ -48,7 +49,7 @@ public class SystemIslandService {
         public void run() {
             if (islandDetachIsFinal) return;
             try {
-                android.util.Log.w("VC_ISLAND", "岛被摘掉 → 立即重挂");
+                android.util.Log.w("VC_ISLAND", SystemIslandLog.removedRewarn());
                 detach();
                 if (attach() && island != null && (stickyWanted || desktopPersistentWanted)) {
 
@@ -61,7 +62,7 @@ public class SystemIslandService {
                     island.refreshNow();
                 }
             } catch (Throwable t) {
-                android.util.Log.w("VC_ISLAND", "即时重挂失败: " + t);
+                android.util.Log.w("VC_ISLAND", SystemIslandLog.immediateRewarnFailed(t));
             }
         }
     };
@@ -96,7 +97,7 @@ public class SystemIslandService {
         try {
             return mountIsland();
         } catch (Throwable t) {
-            android.util.Log.w("VC_ISLAND", "挂载失败: " + t);
+            android.util.Log.w("VC_ISLAND", SystemIslandLog.mountFailed(t));
             island = null;
             lp = null;
             attached = false;
@@ -107,14 +108,14 @@ public class SystemIslandService {
     private boolean isAlreadyOnScreen() {
         if (!(attached && island != null)) return false;
         if (island.isAttachedToWindow()) return true;
-        android.util.Log.w("VC_ISLAND", "岛窗口已不在屏幕上，清理后重挂");
+        android.util.Log.w("VC_ISLAND", SystemIslandLog.windowGoneCleanup());
         detach();
         return false;
     }
 
     private boolean mountIsland() {
         int type = overlayType();
-        android.util.Log.i("VC_ISLAND", "开始挂载：类型=" + type);
+        android.util.Log.i("VC_ISLAND", SystemIslandLog.mountStart(type));
 
         Context winCtx = resolveWindowContext(type);
         wm = (WindowManager) winCtx.getSystemService(Context.WINDOW_SERVICE);
@@ -135,9 +136,7 @@ public class SystemIslandService {
 
         applyCameraGap();
 
-        android.util.Log.i("VC_ISLAND", "系统灵动岛已挂载：胶囊高 " + capH + "px（孔高 "
-                + holeH + "px + 上下各 " + dp(CAPSULE_PAD_Y_DP) + "px），窗口 y=" + y + "px"
-                + "，类型=纯显示浮窗(不吃触摸)");
+        android.util.Log.i("VC_ISLAND", SystemIslandLog.mounted(capH, holeH, dp(CAPSULE_PAD_Y_DP), y));
         return true;
     }
 
@@ -174,10 +173,9 @@ public class SystemIslandService {
         int camCy = cameraHoleCenterY(appCtx);
         if (camCy > 0) {
             y = Math.max(0, camCy - capH / 2);
-            android.util.Log.i("VC_ISLAND", "摄像头开孔圆心 y=" + camCy + "px、孔高 " + holeH
-                    + "px → 胶囊高 " + capH + "px，窗口 y=" + y + "px");
+            android.util.Log.i("VC_ISLAND", SystemIslandLog.cameraCenter(camCy, holeH, capH, y));
         } else {
-            android.util.Log.i("VC_ISLAND", "拿不到开孔圆心，胶囊顶格显示（y=0）");
+            android.util.Log.i("VC_ISLAND", SystemIslandLog.noCameraCenter());
         }
         return y;
     }
@@ -210,12 +208,10 @@ public class SystemIslandService {
             int[] lobes = lobeWidths(gapW);
             island.enableCameraGap(gapW, lobes[0], lobes[1], lobes[2]);
             alignGapToCutout(cr, gapW, lobes);
-            android.util.Log.i("VC_ISLAND", "按挖孔开缝：孔宽 " + cr.width()
-                    + "px → 缝宽 " + gapW + "px，瓣宽 桌面" + lobes[0]
-                    + "/通话待命" + lobes[1] + "/干活" + lobes[2] + "px");
+            android.util.Log.i("VC_ISLAND", SystemIslandLog.cutoutLobes(cr.width(), gapW, lobes[0], lobes[1], lobes[2]));
         } else {
 
-            android.util.Log.i("VC_ISLAND", "没有挖孔几何，灵动岛按整块胶囊显示");
+            android.util.Log.i("VC_ISLAND", SystemIslandLog.noCutoutGeometry());
         }
     }
 
@@ -227,8 +223,7 @@ public class SystemIslandService {
                 boolean curAcc = usedType == WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY;
                 touchableMode = touchable;
                 if (attached && wantAcc != curAcc) {
-                    android.util.Log.i("VC_ISLAND", "窗口类型需切换（可点=" + touchable
-                            + "）→ 重挂：当前" + (curAcc ? "无障碍浮窗" : "普通浮窗"));
+                    android.util.Log.i("VC_ISLAND", SystemIslandLog.typeSwitch(touchable, curAcc));
                     detach();
                     boolean ok = attach();
                     if (ok && island != null) {
@@ -250,7 +245,7 @@ public class SystemIslandService {
                 }
                 if (wm != null && island != null) wm.updateViewLayout(island, lp);
             } catch (Throwable t) {
-                android.util.Log.w("VC_ISLAND", "切换可触摸失败: " + t);
+                android.util.Log.w("VC_ISLAND", SystemIslandLog.switchTouchFailed(t));
             }
         };
         if (Looper.myLooper() == Looper.getMainLooper()) job.run();
@@ -271,7 +266,7 @@ public class SystemIslandService {
 
                 setTouchable(desktopPersistentWanted);
             } catch (Throwable t) {
-                android.util.Log.w("VC_ISLAND", "进入通话常驻态失败: " + t);
+                android.util.Log.w("VC_ISLAND", SystemIslandLog.callStickyFailed(t));
             }
         };
         if (Looper.myLooper() == Looper.getMainLooper()) job.run();
@@ -345,7 +340,7 @@ public class SystemIslandService {
                     if (!stickyWanted) stopWatchdog();
                 }
             } catch (Throwable t) {
-                android.util.Log.w("VC_ISLAND", "桌面常驻切换失败: " + t);
+                android.util.Log.w("VC_ISLAND", SystemIslandLog.desktopPersistFailed(t));
             }
         };
         if (Looper.myLooper() == Looper.getMainLooper()) job.run();
@@ -361,8 +356,8 @@ public class SystemIslandService {
     private void pauseScreenOperator() {
         int n = 0;
         try { n = SubAgentRunner.stopJobs(null, true); } catch (Throwable ignored) { }
-        String msg = n > 0 ? "已暂停屏幕操作员" : "现在没有屏幕操作员在跑";
-        android.util.Log.i("VC_ISLAND", "三连点：" + msg);
+        String msg = SystemIslandLog.operatorPaused(n);
+        android.util.Log.i("VC_ISLAND", SystemIslandLog.tripleTap(msg));
         // 岛上直接显示这句话：走"助手说话"那条已经在用的渲染路径（后台 toast 会被系统吞掉）
         try {
             final BrowserIslandView isl = island;
@@ -388,8 +383,7 @@ public class SystemIslandService {
 
                 boolean missing = island == null || !island.isAttachedToWindow();
                 if (missing) {
-                    android.util.Log.w("VC_ISLAND", "看门狗：岛不在屏幕上（island="
-                            + (island == null ? "null" : "有") + "）→ 重挂");
+                    android.util.Log.w("VC_ISLAND", SystemIslandLog.watchdogMissing(island != null));
                     if (island != null) detach();
                     if (attach() && island != null && stickyWanted) {
                         island.setSticky(true);
@@ -401,7 +395,7 @@ public class SystemIslandService {
                     }
                 }
             } catch (Throwable t) {
-                android.util.Log.w("VC_ISLAND", "看门狗重挂失败: " + t);
+                android.util.Log.w("VC_ISLAND", SystemIslandLog.watchdogFailed(t));
             }
             ui.postDelayed(this, WATCHDOG_MS);
         }
@@ -460,9 +454,7 @@ public class SystemIslandService {
                 return usedType;
             }
 
-            android.util.Log.w("VC_ISLAND", "无障碍服务未连接 → 桌面常驻岛只能显示、双击无效。"
-                    + "请到 设置→手机感知→无障碍设置 打开本应用的无障碍服务。"
-                    + "（ColorOS 会在 App 更新/重装后撤销该授权，需重新打开）");
+            android.util.Log.w("VC_ISLAND", SystemIslandLog.accessibilityMissing());
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             usedType = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
@@ -482,8 +474,7 @@ public class SystemIslandService {
                 if (island == null) return;
                 boolean upgraded = usedType == WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY;
                 if (island.isAttachedToWindow() && upgraded) return;
-                android.util.Log.i("VC_ISLAND", "借无障碍就绪重挂/升级窗口（当前"
-                        + (upgraded ? "无障碍浮窗" : "普通浮窗") + "，期望可点=" + touchableMode + "）");
+                android.util.Log.i("VC_ISLAND", SystemIslandLog.accessibilityReady(upgraded, touchableMode));
                 detach();
                 if (!attach()) return;
                 if (island == null) return;
@@ -500,7 +491,7 @@ public class SystemIslandService {
                     try { if (wm != null) wm.updateViewLayout(island, lp); } catch (Throwable ignored) { }
                 }
             } catch (Throwable t) {
-                android.util.Log.w("VC_ISLAND", "岛重挂失败: " + t);
+                android.util.Log.w("VC_ISLAND", SystemIslandLog.rewarnFailed(t));
             }
         };
         if (Looper.myLooper() == Looper.getMainLooper()) job.run();
@@ -654,7 +645,7 @@ public class SystemIslandService {
             lp.x = 0;
             wm.updateViewLayout(island, lp);
         } catch (Throwable t) {
-            android.util.Log.w("VC_ISLAND", "中缝对位失败: " + t);
+            android.util.Log.w("VC_ISLAND", SystemIslandLog.seamAlignFailed(t));
         }
     }
 

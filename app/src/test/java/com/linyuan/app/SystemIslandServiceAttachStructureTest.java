@@ -205,14 +205,14 @@ public class SystemIslandServiceAttachStructureTest {
         assertEquals("VC_ISLAND log statement count", 21, total);
 
         String[] mountLogs = {
-                "岛窗口已不在屏幕上，清理后重挂",
-                "开始挂载：类型=",
-                "摄像头开孔圆心 y=",
-                "拿不到开孔圆心，胶囊顶格显示（y=0）",
-                "按挖孔开缝：孔宽 ",
-                "没有挖孔几何，灵动岛按整块胶囊显示",
-                "系统灵动岛已挂载：胶囊高 ",
-                "挂载失败: ",
+                "SystemIslandLog.windowGoneCleanup()",
+                "SystemIslandLog.mountStart(",
+                "SystemIslandLog.cameraCenter(",
+                "SystemIslandLog.noCameraCenter()",
+                "SystemIslandLog.cutoutLobes(",
+                "SystemIslandLog.noCutoutGeometry()",
+                "SystemIslandLog.mounted(",
+                "SystemIslandLog.mountFailed(",
         };
         for (String needle : mountLogs) {
             int hits = 0;
