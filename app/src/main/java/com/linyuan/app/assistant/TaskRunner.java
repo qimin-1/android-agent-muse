@@ -148,7 +148,7 @@ public class TaskRunner {
     private static void handleRunFailure(Context ctx, AppDatabase db, long taskId,
                                          Exception e, boolean ok) throws Exception {
         db.markScheduledTaskRun(taskId, false);
-        android.util.Log.w("VC_TASK", "任务执行异常: " + e.getMessage());
+        android.util.Log.w("VC_TASK", TaskRunnerText.runFailed(e.getMessage()));
         AppDatabase.ScheduledTask fresh = db.getScheduledTask(taskId);
         if (fresh != null && fresh.failCount >= 3) {
             db.setScheduledTaskEnabled(taskId, false);
@@ -162,7 +162,7 @@ public class TaskRunner {
     private static boolean recentlyRan(Context ctx, AppDatabase.ScheduledTask t, long taskId) {
         long since = System.currentTimeMillis() - t.lastRunAt;
         if (t.lastRunAt > 0 && since < 6 * 3600_000L) {
-            android.util.Log.i("VC_TASK", "任务 " + taskId + " 刚跑过，跳过");
+            android.util.Log.i("VC_TASK", TaskRunnerText.recentlyRanSkipped(taskId));
 
             if (t.scheduleType != 0) {
                 try { TaskScheduler.schedule(ctx, t); } catch (Exception ignored) { }
@@ -207,11 +207,11 @@ public class TaskRunner {
         if (act == null) {
             // 用户定案：不要"残缺版助手"兜底（工具不全，任务根本干不成）。
             // 没界面就把主助手拉起来；拉不起来就如实报失败，等下一轮/下一次重试。
-            android.util.Log.i("VC_TASK", "任务 " + taskId + " 主助手不在，拉起它");
+            android.util.Log.i("VC_TASK", TaskRunnerText.assistantMissing(taskId));
             act = SubAgentHosts.wake(ctx);
         }
         if (act == null) {
-            throw new IllegalStateException("主助手起不来（后台拉 Activity 被拦），这一轮没跑");
+            throw new IllegalStateException(TaskRunnerText.assistantUnavailable());
         }
         return act;
     }
@@ -237,20 +237,19 @@ public class TaskRunner {
                 act.buildAssistantSettings(m, b, k, lv), sys, history, t.prompt,
                 tools, new AssistantToolHandler(act, "main"), maxIter, null, null, null);
         String reply = r == null || r.content == null ? "" : r.content.trim();
-        android.util.Log.i("VC_TASK", "任务 " + taskId + " 走主助手完整工具集（"
-                + tools.length() + " 个工具）→ 写回会话 " + targetConv);
+        android.util.Log.i("VC_TASK", TaskRunnerText.fullToolsRun(taskId, tools.length(), targetConv));
         return reply;
     }
 
     /** 这一轮没有产出：记失败，连续三次就自动停用，否则排下一次。 */
     private static void handleEmptyReply(Context ctx, AppDatabase db, long taskId) {
-        android.util.Log.w("VC_TASK", "任务 " + taskId + " 没有产出内容");
+        android.util.Log.w("VC_TASK", TaskRunnerText.emptyReply(taskId));
         db.markScheduledTaskRun(taskId, false);
 
         AppDatabase.ScheduledTask freshEmpty = db.getScheduledTask(taskId);
         if (freshEmpty != null && freshEmpty.failCount >= 3) {
             db.setScheduledTaskEnabled(taskId, false);
-            android.util.Log.w("VC_TASK", "任务 " + taskId + " 连续失败，已自动停用");
+            android.util.Log.w("VC_TASK", TaskRunnerText.autoDisabled(taskId));
         } else if (freshEmpty != null && freshEmpty.scheduleType != 0) {
             TaskScheduler.schedule(ctx, freshEmpty);
         }
@@ -260,7 +259,7 @@ public class TaskRunner {
     /** 把这一轮结果写回助手面板会话，按需发通知。 */
     private static void recordTaskReply(Context ctx, AppDatabase db, AppDatabase.ScheduledTask t,
                                        String reply, long targetConv, boolean worthNotifying) {
-        String head = "⏰ 【定时任务】" + (t.title == null || t.title.isEmpty() ? "" : t.title + "：");
+        String head = TaskRunnerText.replyHead(t.title);
         db.insertMessage("assistant", head + "\n" + reply
                 + "\n\n@@TASK_ID:" + t.id, null, null, 0, targetConv);
 
@@ -278,7 +277,7 @@ public class TaskRunner {
         } else if (fresh != null && fresh.failCount >= 3) {
 
             db.setScheduledTaskEnabled(taskId, false);
-            android.util.Log.w("VC_TASK", "任务 " + taskId + " 连续失败，已自动停用");
+            android.util.Log.w("VC_TASK", TaskRunnerText.autoDisabled(taskId));
         } else if (fresh != null) {
             TaskScheduler.schedule(ctx, fresh);
         }
@@ -321,7 +320,7 @@ public class TaskRunner {
                 return o.optBoolean("notify", true);
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_TASK", "判定失败，默认通知: " + e.getMessage());
+            android.util.Log.w("VC_TASK", TaskRunnerText.judgeFailed(e.getMessage()));
         }
         return true;
     }
@@ -332,8 +331,8 @@ public class TaskRunner {
             if (nm == null) return;
             if (android.os.Build.VERSION.SDK_INT >= 26) {
                 android.app.NotificationChannel ch = new android.app.NotificationChannel(
-                        "vc_task", "定时任务", NotificationManager.IMPORTANCE_DEFAULT);
-                ch.setDescription("定时任务执行结果");
+                        "vc_task", TaskRunnerText.channelName(), NotificationManager.IMPORTANCE_DEFAULT);
+                ch.setDescription(TaskRunnerText.channelDescription());
                 nm.createNotificationChannel(ch);
             }
             Intent open = new Intent(ctx, MainActivity.class);
@@ -343,7 +342,7 @@ public class TaskRunner {
                 flags |= PendingIntent.FLAG_IMMUTABLE;
             PendingIntent pi = PendingIntent.getActivity(ctx, (int) (t.id + 9000), open, flags);
 
-            String title = (t.title == null || t.title.isEmpty()) ? "定时任务完成" : t.title;
+            String title = (t.title == null || t.title.isEmpty()) ? TaskRunnerText.doneFallbackTitle() : t.title;
             String text = reply.length() > 120 ? reply.substring(0, 120) + "…" : reply;
             Notification n = new Notification.Builder(ctx, "vc_task")
                     .setSmallIcon(android.R.drawable.ic_dialog_info)
@@ -355,7 +354,7 @@ public class TaskRunner {
                     .build();
             nm.notify((int) (t.id + 9000), n);
         } catch (Exception e) {
-            android.util.Log.w("VC_TASK", "通知失败: " + e.getMessage());
+            android.util.Log.w("VC_TASK", TaskRunnerText.notifyFailed(e.getMessage()));
         }
     }
 }

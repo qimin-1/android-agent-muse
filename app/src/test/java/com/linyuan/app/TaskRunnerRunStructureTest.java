@@ -293,7 +293,7 @@ public class TaskRunnerRunStructureTest {
         List<String> b = body(sourceLines(), HELPER_SIGS[6], SIG_EXTRA_LINES[6]);
         String[] order = {
             "db.markScheduledTaskRun(taskId, false);",
-            "android.util.Log.w(\"VC_TASK\", \"任务执行异常: \"",
+            "android.util.Log.w(\"VC_TASK\", TaskRunnerText.runFailed(",
             "AppDatabase.ScheduledTask fresh = db.getScheduledTask(taskId);",
             "if (fresh != null && fresh.failCount >= 3) {",
             "db.setScheduledTaskEnabled(taskId, false);",
