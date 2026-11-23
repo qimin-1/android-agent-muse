@@ -41,7 +41,7 @@ public class DocExtractorExtractStructureTest {
             "byte[] bytes = readAllBytes(in, result);",
             "if (bytes == null) return result;",
             "if (bytes.length == 0) {",
-            "result.error = \"文件为空\";",
+            "result.error = DocExtractorText.fileEmpty();",
             "return result;",
             "}",
             "String name = fileName == null ? \"\" : fileName.toLowerCase();",
@@ -150,9 +150,9 @@ public class DocExtractorExtractStructureTest {
         assertTrue(b.contains("byte[] buf = new byte[8192];"));
         assertTrue(b.contains("while ((n = in.read(buf)) > 0) {"));
         assertTrue(b.contains("if (total > MAX_FILE_BYTES) {"));
-        assertTrue(b.contains("result.error = \"文件超过 5MB 上限，未导入\";"));
+        assertTrue(b.contains("result.error = DocExtractorText.tooLarge();"));
         assertTrue(b.contains("return null;"));
-        assertTrue(b.contains("result.error = \"读取失败：\" + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());"));
+        assertTrue(b.contains("result.error = DocExtractorText.readFailed() + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());"));
         assertTrue(b.contains("return bos.toByteArray();"));
     }
 
@@ -160,13 +160,13 @@ public class DocExtractorExtractStructureTest {
     public void decodeKeepsBinaryAndPdfBranches() {
         String b = bodyText(SIG_DECODE);
         assertTrue(b.contains("if (isImageOrMediaFile(name, bytes)) {"));
-        assertTrue(b.contains("+ \"图片请在对话里点 📷 发送，我才能看到它并识别内容。\";"));
+        assertTrue(b.contains("result.error = DocExtractorText.binaryNotText();"));
         assertTrue(b.contains("if (name.endsWith(\".pdf\")) {"));
         assertTrue(b.contains("if (pdfText == null || pdfText.trim().length() < 30) {"));
         assertTrue(b.contains("result.scannedPdf = true;"));
-        assertTrue(b.contains("result.error = \"PDF 无法提取文字（可能是扫描件/图片型 PDF）\";"));
+        assertTrue(b.contains("result.error = DocExtractorText.scannedPdf();"));
         assertTrue(b.contains("result.text = decodeText(bytes);"));
-        assertTrue(b.contains("result.error = \"未能解码为文本（UTF-8/GBK 均失败）\";"));
+        assertTrue(b.contains("result.error = DocExtractorText.decodeFailed();"));
     }
 
     @Test
@@ -174,7 +174,7 @@ public class DocExtractorExtractStructureTest {
         String b = bodyText(SIG_FINISH);
         assertTrue(b.contains("int bad = countReplacementChars(result.text);"));
         assertTrue(b.contains("if (bad * 20 > result.text.length()) {"));
-        assertTrue(b.contains("+ \"% 的内容无法解码），不能导入。图片请用对话里的 📷 发送。\";"));
+        assertTrue(b.contains("result.error = DocExtractorText.garbledTooMuch(Math.round(bad * 100.0 / result.text.length()));"));
         assertTrue(b.contains("result.charCount = result.text.length();"));
         assertTrue(b.contains("if (result.text.length() > MAX_DOC_CHARS) {"));
         assertTrue(b.contains("result.text = result.text.substring(0, MAX_DOC_CHARS);"));

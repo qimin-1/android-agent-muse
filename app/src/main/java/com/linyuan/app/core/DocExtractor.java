@@ -37,7 +37,7 @@ public class DocExtractor {
         byte[] bytes = readAllBytes(in, result);
         if (bytes == null) return result;
         if (bytes.length == 0) {
-            result.error = "文件为空";
+            result.error = DocExtractorText.fileEmpty();
             return result;
         }
         String name = fileName == null ? "" : fileName.toLowerCase();
@@ -57,14 +57,14 @@ public class DocExtractor {
             while ((n = in.read(buf)) > 0) {
                 total += n;
                 if (total > MAX_FILE_BYTES) {
-                    result.error = "文件超过 5MB 上限，未导入";
+                    result.error = DocExtractorText.tooLarge();
                     return null;
                 }
                 bos.write(buf, 0, n);
             }
             return bos.toByteArray();
         } catch (Exception e) {
-            result.error = "读取失败：" + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
+            result.error = DocExtractorText.readFailed() + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
             return null;
         }
     }
@@ -72,15 +72,14 @@ public class DocExtractor {
     /** 按扩展名走 PDF 或纯文本解码；二进制/空文本/扫描件都直接失败。 */
     private static boolean decodeDocumentText(String name, byte[] bytes, DocResult result) {
         if (isImageOrMediaFile(name, bytes)) {
-            result.error = "这是图片/音视频等二进制文件，不能当文本文档导入。"
-                    + "图片请在对话里点 📷 发送，我才能看到它并识别内容。";
+            result.error = DocExtractorText.binaryNotText();
             return false;
         }
         if (name.endsWith(".pdf")) {
             String pdfText = extractPdfText(bytes);
             if (pdfText == null || pdfText.trim().length() < 30) {
                 result.scannedPdf = true;
-                result.error = "PDF 无法提取文字（可能是扫描件/图片型 PDF）";
+                result.error = DocExtractorText.scannedPdf();
                 return false;
             }
             result.text = pdfText;
@@ -88,7 +87,7 @@ public class DocExtractor {
 
             result.text = decodeText(bytes);
             if (result.text.trim().isEmpty()) {
-                result.error = "未能解码为文本（UTF-8/GBK 均失败）";
+                result.error = DocExtractorText.decodeFailed();
                 return false;
             }
         }
@@ -100,8 +99,7 @@ public class DocExtractor {
         if (result.text != null && !result.text.isEmpty()) {
             int bad = countReplacementChars(result.text);
             if (bad * 20 > result.text.length()) {
-                result.error = "这个文件不是文本（" + Math.round(bad * 100.0 / result.text.length())
-                        + "% 的内容无法解码），不能导入。图片请用对话里的 📷 发送。";
+                result.error = DocExtractorText.garbledTooMuch(Math.round(bad * 100.0 / result.text.length()));
                 return false;
             }
         }

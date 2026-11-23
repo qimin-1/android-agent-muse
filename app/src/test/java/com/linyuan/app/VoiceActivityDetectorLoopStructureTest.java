@@ -63,7 +63,7 @@ public class VoiceActivityDetectorLoopStructureTest {
             "cur.write(buf, 0, n);",
             "if (voiced) voicedMs += FRAME_MS;",
             "if (totalMs >= ABANDON_AFTER_MS && voicedMs == 0) {",
-            "abandonUtterance(\"环境声，已忽略\");",
+            "abandonUtterance(VoiceActivityText.ambientIgnored());",
             "} else if (silentFrames >= TAIL_MS / FRAME_MS) {",
             "} else if (totalMs >= MAX_SPEECH_MS) {",
         },
@@ -233,7 +233,7 @@ public class VoiceActivityDetectorLoopStructureTest {
     @Test
     public void threeWaysToEndAnUtteranceAreAllStillThere() {
         List<String> b = body(sourceLines(), HELPER_SIGS[4], 0);
-        assertEquals("abandon 环境声", 1, occurrences(b, "abandonUtterance(\"环境声，已忽略\");"));
+        assertEquals("abandon 环境声", 1, occurrences(b, "abandonUtterance(VoiceActivityText.ambientIgnored());"));
         assertEquals("尾巴静音 / 说太久 各一次", 2, occurrences(b, "finalizeUtterance();"));
         assertTrue(indexOfFrom(b, "} else if (totalMs >= MAX_SPEECH_MS) {", 0) >
                 indexOfFrom(b, "} else if (silentFrames >= TAIL_MS / FRAME_MS) {", 0));

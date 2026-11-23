@@ -104,7 +104,7 @@ public final class WebLinkDialogs {
     private static void addRenameButton(LinearLayout root, final Host host, final Activity act,
                                         final Dialog d, final AppDatabase.WebLink w) {
         TextView rename = new TextView(act);
-        rename.setText("改名");
+        rename.setText(WebLinkDialogsText.renameButton());
         rename.setTextColor(host.col(R.color.accent));
         rename.setTextSize(13);
         rename.setGravity(Gravity.CENTER);
@@ -134,11 +134,11 @@ public final class WebLinkDialogs {
         del.setLayoutParams(dlp);
         del.setOnClickListener(v -> {
             d.dismiss();
-            host.confirm("删除这个网页？", w.title + "\n" + w.url + "\n\n删掉后「＋」里就没有它了。",
+            host.confirm(WebLinkDialogsText.deleteTitle(), WebLinkDialogsText.deleteBody(w.title, w.url),
                     () -> {
                         host.deleteLink(w.id);
                         host.onLinksChanged();
-                        host.toast("已删除：" + w.title);
+                        host.toast(WebLinkDialogsText.deleted(w.title));
                     });
         });
         root.addView(del);
@@ -204,7 +204,7 @@ public final class WebLinkDialogs {
         root.setPadding(host.dp(18), host.dp(18), host.dp(18), host.dp(16));
 
         TextView title = new TextView(act);
-        title.setText("✏️ 编辑网页");
+        title.setText(WebLinkDialogsText.editTitle());
         title.setTextColor(host.col(R.color.text));
         title.setTextSize(16);
         title.setTypeface(null, Typeface.BOLD);
@@ -217,7 +217,7 @@ public final class WebLinkDialogs {
                                          final AppDatabase.WebLink w) {
         final EditText nameInput = new EditText(act);
         nameInput.setText(w.title);
-        nameInput.setHint("名称（比如：我的记账页）");
+        nameInput.setHint(WebLinkDialogsText.nameHint());
         nameInput.setBackgroundResource(R.drawable.bg_edit);
         nameInput.setPadding(host.dp(12), host.dp(12), host.dp(12), host.dp(12));
         nameInput.setTextColor(host.col(R.color.text));
@@ -236,7 +236,7 @@ public final class WebLinkDialogs {
                                         final AppDatabase.WebLink w) {
         final EditText urlInput = new EditText(act);
         urlInput.setText(w.url);
-        urlInput.setHint("网址");
+        urlInput.setHint(WebLinkDialogsText.urlHint());
         urlInput.setBackgroundResource(R.drawable.bg_edit);
         urlInput.setPadding(host.dp(12), host.dp(12), host.dp(12), host.dp(12));
         urlInput.setTextColor(host.col(R.color.text));
@@ -286,10 +286,10 @@ public final class WebLinkDialogs {
                                    final EditText nameInput, final EditText urlInput) {
         String nm = nameInput.getText().toString().trim();
         String u = urlInput.getText().toString().trim();
-        if (u.isEmpty()) { host.toast("网址不能为空"); return; }
+        if (u.isEmpty()) { host.toast(WebLinkDialogsText.urlRequired()); return; }
         host.updateLink(w.id, nm, u);
         host.onLinksChanged();
-        host.toast("已保存");
+        host.toast(WebLinkDialogsText.saved());
         dlg.dismiss();
     }
 }

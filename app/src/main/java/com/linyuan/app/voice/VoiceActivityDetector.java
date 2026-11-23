@@ -83,14 +83,14 @@ public class VoiceActivityDetector {
         if (running) running = false;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
                 && context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            listener.onError("缺少麦克风权限");
+            listener.onError(VoiceActivityText.micPermissionMissing());
             return;
         }
         if (record == null) {
             initRecord();
         }
         if (record == null) return;
-        try { record.startRecording(); } catch (Exception e) { listener.onError("录音启动失败：" + e.getMessage()); return; }
+        try { record.startRecording(); } catch (Exception e) { listener.onError(VoiceActivityText.recordStartFailed() + e.getMessage()); return; }
         running = true;
         final long gen = generation.incrementAndGet();
         thread = new Thread(() -> loop(gen), "vad-thread");
@@ -115,13 +115,13 @@ public class VoiceActivityDetector {
             }
             if (record.getState() != AudioRecord.STATE_INITIALIZED) {
                 record.release(); record = null;
-                listener.onError("无法初始化麦克风");
+                listener.onError(VoiceActivityText.micInitUnavailable());
                 return;
             }
             attachEffects(usedVoiceComm);
         } catch (Exception e) {
             record = null;
-            listener.onError("麦克风初始化失败：" + e.getMessage());
+            listener.onError(VoiceActivityText.micInitFailed() + e.getMessage());
         }
     }
 
@@ -227,7 +227,7 @@ public class VoiceActivityDetector {
 
                 running = false;
                 final int errCode = n;
-                handler.post(() -> listener.onError("麦克风读取失败（错误码 " + errCode + "），已停止采集"));
+                handler.post(() -> listener.onError(VoiceActivityText.micReadFailed(errCode)));
                 break;
             }
             if (n == 0) continue;
@@ -306,7 +306,7 @@ public class VoiceActivityDetector {
 
         if (totalMs >= ABANDON_AFTER_MS && voicedMs == 0) {
 
-            abandonUtterance("环境声，已忽略");
+            abandonUtterance(VoiceActivityText.ambientIgnored());
         } else if (silentFrames >= TAIL_MS / FRAME_MS) {
             finalizeUtterance();
         } else if (totalMs >= MAX_SPEECH_MS) {
@@ -331,7 +331,7 @@ public class VoiceActivityDetector {
         if (ms < MIN_SPEECH_MS || audio.length < FRAME_BYTES * (MIN_SPEECH_MS / FRAME_MS)) return;
 
         if (voicedMs < MIN_VOICED_MS || voicedMs * 100 < ms * MIN_VOICED_PERCENT) {
-            handler.post(() -> listener.onRejected("不是人声，已忽略"));
+            handler.post(() -> listener.onRejected(VoiceActivityText.notSpeechIgnored()));
             return;
         }
         try {
@@ -341,7 +341,7 @@ public class VoiceActivityDetector {
             final long durMs = ms;
             handler.post(() -> listener.onSpeechEnd(wav, durMs));
         } catch (Exception e) {
-            handler.post(() -> listener.onError("保存录音失败：" + e.getMessage()));
+            handler.post(() -> listener.onError(VoiceActivityText.saveRecordFailed() + e.getMessage()));
         }
     }
 
