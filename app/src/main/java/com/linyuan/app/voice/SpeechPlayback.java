@@ -267,12 +267,12 @@ public final class SpeechPlayback {
 
                     host.runOnUi(this::playNextStreamClip);
                 } catch (Throwable t) {
-                    android.util.Log.w("VC_TTS", "流式合成失败（跳过这句继续）: " + t.getMessage());
+                    android.util.Log.w("VC_TTS", SpeechPlaybackText.streamSynthFailedLog(t.getMessage()));
                     if (out != null) out.delete();
                 }
             }
         } catch (Throwable t) {
-            android.util.Log.w("VC_TTS", "合成线程异常: " + t);
+            android.util.Log.w("VC_TTS", SpeechPlaybackText.synthThreadFailedLog(t));
         } finally {
             synthWorkerRunning.set(false);
             boolean more;
@@ -344,7 +344,7 @@ public final class SpeechPlayback {
     private void onStreamClipPrepared(final SpeakClip playing, MediaPlayer x) {
         try {
             x.start();
-            android.util.Log.i("VC_TTS", "▶ 开播[" + playing.text + "] 时长=" + x.getDuration() + "ms");
+            android.util.Log.i("VC_TTS", SpeechPlaybackText.streamStartLog(playing.text, x.getDuration()));
 
             host.pauseCallListening();
             host.setWaveformActive(true);
@@ -362,7 +362,7 @@ public final class SpeechPlayback {
 
     /** 播完：收尾听音与波形、删临时文件、累计已播文本，然后接下一段。 */
     private void onStreamClipCompleted(final SpeakClip playing) {
-        android.util.Log.i("VC_TTS", "✔ 播完[" + playing.text + "]");
+        android.util.Log.i("VC_TTS", SpeechPlaybackText.streamDoneLog(playing.text));
         host.resumeCallListening();
         host.setWaveformActive(false);
         deleteQuietly(playing.file);
@@ -376,8 +376,7 @@ public final class SpeechPlayback {
 
     /** 播报出错：记下 what/extra 与文件大小，同样收尾后接下一段。 */
     private boolean onStreamClipError(final SpeakClip playing, int w, int e) {
-        android.util.Log.w("VC_TTS", "播报出错 what=" + w + " extra=" + e
-                + " 文件=" + playing.file.length() + "B");
+        android.util.Log.w("VC_TTS", SpeechPlaybackText.streamErrorLog(w, e, playing.file.length()));
         host.resumeCallListening();
         host.setWaveformActive(false);
         deleteQuietly(playing.file);
@@ -388,7 +387,7 @@ public final class SpeechPlayback {
 
     /** 起播失败（reset/setDataSource 抛异常）：删文件、复位状态、接下一段。 */
     private void onStreamClipPlayFailure(final SpeakClip playing, Throwable t) {
-        android.util.Log.w("VC_TTS", "播放失败: " + t.getMessage());
+        android.util.Log.w("VC_TTS", SpeechPlaybackText.playFailedLog(t.getMessage()));
         deleteQuietly(playing.file);
         playingStreamClip = false;
         playNextStreamClip();
@@ -526,7 +525,7 @@ public final class SpeechPlayback {
     }
     public void synthesizeAndPlay(long messageId, String text) {
         String speechText = cleanForSpeech(text);
-        if (speechText.isEmpty()) { host.toast("这条消息没有可朗读的文字"); return; }
+        if (speechText.isEmpty()) { host.toast(SpeechPlaybackText.noSpeakableText()); return; }
         android.util.Log.i("VC_TTS", "clean speech msg=" + messageId + " len=" + speechText.length() + " text=" + speechText);
         stopPlayback();
         currentSpeakingText = speechText;
@@ -535,13 +534,13 @@ public final class SpeechPlayback {
         host.pauseCallListening();
         File cached = new File(host.context().getFilesDir(), "reply_" + messageId + ".mp3");
         if (cached.exists() && cached.length() > 1024) {
-            host.setStatus("正在播放");
+            host.setStatus(SpeechPlaybackText.statusPlaying());
             playAudioFile(cached.getAbsolutePath(), messageId);
             return;
         }
 
-        if (!hasAnyCloudTts()) { host.toast("语音未配置（TTS），请先在设置里配置 TTS 或开启额度池"); return; }
-        host.setStatus("正在合成语音…");
+        if (!hasAnyCloudTts()) { host.toast(SpeechPlaybackText.ttsNotConfigured()); return; }
+        host.setStatus(SpeechPlaybackText.statusSynthesizing());
         File out = cached;
         host.runInBackground(() -> {
             try {
@@ -551,14 +550,14 @@ public final class SpeechPlayback {
                     if (!host.uiAlive()) return;
                     host.db().updateAudioPath(messageId, path);
                     host.renderAllMessages();
-                    host.setStatus("已合成，正在播放");
+                    host.setStatus(SpeechPlaybackText.statusSynthesized());
                     playAudioFile(path, messageId);
                 });
             } catch (Exception e) {
                 out.delete();
                 host.runOnUi(() -> {
-                    host.setStatus("语音合成失败：" + e.getMessage());
-                    host.toast("语音合成失败：" + e.getMessage());
+                    host.setStatus(SpeechPlaybackText.synthFailed(e.getMessage()));
+                    host.toast(SpeechPlaybackText.synthFailed(e.getMessage()));
                 });
             }
         });
@@ -574,14 +573,14 @@ public final class SpeechPlayback {
             mediaPlayer.setOnPreparedListener(mp -> {
                 mp.start();
                 host.setWaveformActive(true);
-                host.setStatus("正在播报");
+                host.setStatus(SpeechPlaybackText.statusSpeaking());
                 playbackPaused = false;
                 refreshReplayButtons();
                 startPlaybackProgress();
             });
             mediaPlayer.setOnCompletionListener(mp -> {
                 host.setWaveformActive(false);
-                host.setStatus("播报完成");
+                host.setStatus(SpeechPlaybackText.statusSpeakDone());
                 currentSpeakingText = null;
                 stopPlaybackProgress();
                 playbackPaused = false;
@@ -591,7 +590,7 @@ public final class SpeechPlayback {
             });
             mediaPlayer.setOnErrorListener((mp, what, extra) -> {
                 host.setWaveformActive(false);
-                host.setStatus("语音文件无法播放");
+                host.setStatus(SpeechPlaybackText.voiceFileUnplayable());
                 currentSpeakingText = null;
                 stopPlaybackProgress();
                 playbackPaused = false;
@@ -609,7 +608,7 @@ public final class SpeechPlayback {
 
             host.pauseCallListening();
         } catch (Exception e) {
-            host.setStatus("语音播放失败：" + e.getMessage());
+            host.setStatus(SpeechPlaybackText.voicePlayFailed(e.getMessage()));
 
             stopPlayback();
             refreshReplayButtons();
@@ -648,7 +647,7 @@ public final class SpeechPlayback {
         pausePositionMs = mediaPlayer.getCurrentPosition();
         mediaPlayer.pause();
         playbackPaused = true;
-        host.setStatus("已暂停");
+        host.setStatus(SpeechPlaybackText.statusPaused());
         refreshReplayButtons();
     }
 
@@ -656,7 +655,7 @@ public final class SpeechPlayback {
     private void resumeReplay(AppDatabase.MessageItem item) {
         mediaPlayer.start();
         playbackPaused = false;
-        host.setStatus("继续播放");
+        host.setStatus(SpeechPlaybackText.statusResume());
         refreshReplayButtons();
         startPlaybackProgress();
 
@@ -673,20 +672,20 @@ public final class SpeechPlayback {
 
     /** 有本地音频就回放文件：准备、完成、出错三种回调都回到同一套收尾。 */
     private void startFilePlayback(AppDatabase.MessageItem item) {
-        host.setStatus("正在回放");
+        host.setStatus(SpeechPlaybackText.statusReplaying());
         mediaPlayer = new MediaPlayer();
         try {
             mediaPlayer.setDataSource(item.audioPath);
             mediaPlayer.setOnPreparedListener(mp -> {
                 mp.start();
                 host.setWaveformActive(true);
-                host.setStatus("正在回放");
+                host.setStatus(SpeechPlaybackText.statusReplaying());
                 refreshReplayButtons();
                 startPlaybackProgress();
             });
             mediaPlayer.setOnCompletionListener(mp -> {
                 host.setWaveformActive(false);
-                host.setStatus("回放完成");
+                host.setStatus(SpeechPlaybackText.statusReplayDone());
                 currentSpeakingText = null;
                 stopPlaybackProgress();
                 playbackPaused = false;
@@ -695,7 +694,7 @@ public final class SpeechPlayback {
             });
             mediaPlayer.setOnErrorListener((mp, what, extra) -> {
                 host.setWaveformActive(false);
-                host.setStatus("音频文件无法播放");
+                host.setStatus(SpeechPlaybackText.audioFileUnplayable());
                 currentSpeakingText = null;
                 stopPlaybackProgress();
                 playbackPaused = false;
@@ -705,7 +704,7 @@ public final class SpeechPlayback {
             });
             mediaPlayer.prepareAsync();
         } catch (Exception e) {
-            host.setStatus("音频播放失败：" + e.getMessage());
+            host.setStatus(SpeechPlaybackText.audioPlayFailed(e.getMessage()));
 
             stopPlayback();
         }
@@ -715,7 +714,7 @@ public final class SpeechPlayback {
     private void playSynthesized(AppDatabase.MessageItem item) {
 
         String speakText = AiClient.stripMarkersPublic(item.content).trim();
-        if (speakText.isEmpty()) { host.toast("这条消息没有可朗读的文字"); playingMessageId = -1; return; }
+        if (speakText.isEmpty()) { host.toast(SpeechPlaybackText.noSpeakableText()); playingMessageId = -1; return; }
         synthesizeAndPlay(item.id, speakText);
     }
     private final Runnable playbackProgressRunnable = new Runnable() {
@@ -839,7 +838,7 @@ public final class SpeechPlayback {
         String id = String.valueOf(msgId);
         View btn = findViewByTag(host.callMessages(), "playBtn_" + id);
         if (btn == null) btn = findViewByTag(host.messages(), "playBtn_" + id);
-        if (btn instanceof Button) ((Button) btn).setText("▶ 播放");
+        if (btn instanceof Button) ((Button) btn).setText(SpeechPlaybackText.playButtonLabel());
         View row = findViewByTag(host.callMessages(), "progressRow_" + id);
         if (row == null) row = findViewByTag(host.messages(), "progressRow_" + id);
         if (row != null) row.setVisibility(View.GONE);

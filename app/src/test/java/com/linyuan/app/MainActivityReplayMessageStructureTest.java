@@ -60,13 +60,13 @@ public class MainActivityReplayMessageStructureTest {
             "pausePositionMs = mediaPlayer.getCurrentPosition();",
             "mediaPlayer.pause();",
             "playbackPaused = true;",
-            "statusText.setText(\"已暂停\");",
+            "statusText.setText(SpeechPlaybackText.statusPaused());",
             "refreshReplayButtons();",
         },
         {
             "mediaPlayer.start();",
             "playbackPaused = false;",
-            "statusText.setText(\"继续播放\");",
+            "statusText.setText(SpeechPlaybackText.statusResume());",
             "refreshReplayButtons();",
             "startPlaybackProgress();",
             "if (currentSpeakingText == null) refreshSpeakingText(item);",
@@ -78,26 +78,26 @@ public class MainActivityReplayMessageStructureTest {
             "} catch (Throwable ignored) { }",
         },
         {
-            "statusText.setText(\"正在回放\");",
+            "statusText.setText(SpeechPlaybackText.statusReplaying());",
             "mediaPlayer = new MediaPlayer();",
             "mediaPlayer.setDataSource(item.audioPath);",
             "mediaPlayer.setOnPreparedListener(mp -> {",
             "if (waveform != null) waveform.setActive(true);",
             "startPlaybackProgress();",
             "mediaPlayer.setOnCompletionListener(mp -> {",
-            "statusText.setText(\"回放完成\");",
+            "statusText.setText(SpeechPlaybackText.statusReplayDone());",
             "finishPlaybackUi(item.id);",
             "resumeCallListeningThreshold();",
             "mediaPlayer.setOnErrorListener((mp, what, extra) -> {",
-            "statusText.setText(\"音频文件无法播放\");",
+            "statusText.setText(SpeechPlaybackText.audioFileUnplayable());",
             "return true;",
             "mediaPlayer.prepareAsync();",
-            "statusText.setText(\"音频播放失败：\" + e.getMessage());",
+            "statusText.setText(SpeechPlaybackText.audioPlayFailed(e.getMessage()));",
             "stopPlayback();",
         },
         {
             "String speakText = AiClient.stripMarkersPublic(item.content).trim();",
-            "if (speakText.isEmpty()) { toast(\"这条消息没有可朗读的文字\"); playingMessageId = -1; return; }",
+            "if (speakText.isEmpty()) { toast(SpeechPlaybackText.noSpeakableText()); playingMessageId = -1; return; }",
             "synthesizeAndPlay(item.id, speakText);",
         },
     };
@@ -252,7 +252,7 @@ public class MainActivityReplayMessageStructureTest {
         int pos = indexOfFrom(b, "pausePositionMs = mediaPlayer.getCurrentPosition();", 0);
         int pause = indexOfFrom(b, "mediaPlayer.pause();", 0);
         int flag = indexOfFrom(b, "playbackPaused = true;", 0);
-        int status = indexOfFrom(b, "statusText.setText(\"已暂停\");", 0);
+        int status = indexOfFrom(b, "statusText.setText(SpeechPlaybackText.statusPaused());", 0);
         int ui = indexOfFrom(b, "refreshReplayButtons();", 0);
         assertTrue("先记进度再暂停", pos >= 0 && pause > pos);
         assertTrue("暂停后置标记", flag > pause);
@@ -284,7 +284,7 @@ public class MainActivityReplayMessageStructureTest {
         assertTrue("三个监听按 准备→完成→错误 接上", prepared > data && completion > prepared && error > completion);
         assertTrue("最后才 prepareAsync", prepare > error);
         int ok = indexOfFrom(b, "return true;", 0);
-        int fail = indexOfFrom(b, "statusText.setText(\"音频播放失败：\" + e.getMessage());", 0);
+        int fail = indexOfFrom(b, "statusText.setText(SpeechPlaybackText.audioPlayFailed(e.getMessage()));", 0);
         assertTrue("错误监听要吞掉（return true）", ok > error);
         assertTrue("catch 里先写失败原因再 stopPlayback", fail > prepare
                 && indexOfFrom(b, "stopPlayback();", fail) > fail);

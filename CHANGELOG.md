@@ -9,7 +9,7 @@ First public collaboration snapshot.
 
 - Adopted the package layout (`core/`, `data/`, `ai/`, `voice/`, `groupchat/`,
   `ui/`, `tools/`, `assistant/`, `dsh/`, `perception/`, `chat/`).
-- Added 3,662 JVM unit tests and the `ArchitectureMethodBudgetTest` guard.
+- Added 3,666 JVM unit tests and the `ArchitectureMethodBudgetTest` guard.
 - Extracted the historical-search backfill rule from `MainActivity` into the
   pure `core/SearchBackfill` helper, with behavior and structure tests.
 - Extracted the call-mode spoken-style rules and shopping method from

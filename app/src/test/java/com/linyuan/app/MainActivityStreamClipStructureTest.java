@@ -212,7 +212,7 @@ public class MainActivityStreamClipStructureTest {
     @Test
     public void errorLogsSizesAndReturnsTrue() {
         String b = bodyText("onStreamClipError");
-        assertTrue(b.contains("what=\" + w + \" extra=\" + e"));
+        assertTrue(b.contains("SpeechPlaybackText.streamErrorLog(w, e, playing.file.length())"));
         assertTrue(b.contains("playing.file.length()"));
         assertTrue(b.contains("return true;"));
         assertTrue(b.contains("playNextStreamClip();"));
@@ -221,7 +221,7 @@ public class MainActivityStreamClipStructureTest {
     @Test
     public void failureCleansUpAndChainsNext() {
         String b = bodyText("onStreamClipPlayFailure");
-        assertTrue(b.contains("播放失败: "));
+        assertTrue(b.contains("SpeechPlaybackText.playFailedLog(t.getMessage())"));
         assertTrue(b.contains("deleteQuietly(playing.file);"));
         assertTrue(b.contains("playingStreamClip = false;"));
         assertTrue(b.contains("playNextStreamClip();"));

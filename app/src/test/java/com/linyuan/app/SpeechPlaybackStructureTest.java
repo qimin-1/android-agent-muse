@@ -360,12 +360,12 @@ public class SpeechPlaybackStructureTest {
             "host.setWaveformActive(true);",
             "startPlaybackProgress();",
             "mediaPlayer.setOnCompletionListener(mp -> {",
-            "host.setStatus(\"回放完成\");",
+            "host.setStatus(SpeechPlaybackText.statusReplayDone());",
             "finishPlaybackUi(item.id);",
             "host.resumeCallListening();",
             "mediaPlayer.setOnErrorListener((mp, what, extra) -> {",
             "mediaPlayer.prepareAsync();",
-            "host.setStatus(\"音频播放失败：\" + e.getMessage());",
+            "host.setStatus(SpeechPlaybackText.audioPlayFailed(e.getMessage()));",
         };
         int from = 0;
         for (String needle : order) {
