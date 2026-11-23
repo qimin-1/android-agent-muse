@@ -169,7 +169,7 @@ public class MainActivityTokenUsageHostStructureTest {
                 "messages(long convId)", "background(Runnable task)", "ui(Runnable task)", "alive()"}) {
             assertTrue("host must keep " + member, b.contains(member));
         }
-        assertTrue(b.contains("AiClient.estimateSentHistoryTokens(buildContextByTokenBudget(lastUserId, false))"));
+        assertTrue(b.contains("AiClient.estimateSentHistoryTokens(contextSlicer.build(lastUserId, false))"));
         assertTrue(b.contains("estimateTokens(buildAllTools().toString())"));
     }
 

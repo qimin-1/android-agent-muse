@@ -45,7 +45,7 @@ public class MainActivityDocChatStructureTest {
             "setLiveStatus(com.linyuan.app.core.ChatRunText.liveAnalyzingDocument());",
             "bgExecute(() -> {",
             "try {",
-            "List<AppDatabase.MessageItem> recent = buildContextByTokenBudget(turn.msgAnchor);",
+            "List<AppDatabase.MessageItem> recent = contextSlicer.build(turn.msgAnchor);",
             "setLiveStatus(com.linyuan.app.core.ChatRunText.liveGenerating());",
             "AiClient.resetLiveToolLog();",
             "AiClient.ChatResult result = runDocChat(recent, turn, userText);",

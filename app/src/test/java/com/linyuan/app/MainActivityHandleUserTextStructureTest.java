@@ -50,7 +50,7 @@ public class MainActivityHandleUserTextStructureTest {
         },
         {
             "AiClient.bindGenerationToken(stopToken);",
-            "buildContextByTokenBudget(userMsgId)",
+            "contextSlicer.build(userMsgId)",
             "com.linyuan.app.core.InterruptedReplyContext",
             "AiClient.resetLiveToolLog();",
             "runChatLadder(userText, modelText, recent, stopToken)",
@@ -252,7 +252,7 @@ public class MainActivityHandleUserTextStructureTest {
         List<String> body = body(sourceLines(), SIG, 0);
         String[] moved = {
             "runChatLadder(",
-            "buildContextByTokenBudget(",
+            "contextSlicer.build(",
             "AiClient.bindGenerationToken(",
             "describeAiError(",
             "MemoryExtractor.mockReply(",

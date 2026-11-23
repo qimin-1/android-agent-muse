@@ -1326,7 +1326,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 return estimateTokens(buildAllTools().toString());
             }
             @Override public int historyTokens(long lastUserId) {
-                return AiClient.estimateSentHistoryTokens(buildContextByTokenBudget(lastUserId, false));
+                return AiClient.estimateSentHistoryTokens(contextSlicer.build(lastUserId, false));
             }
             @Override public int userMessageTokens(String lastUserText) {
                 return estimateTokens(inputModeHint() + lastUserText);
@@ -2287,7 +2287,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         setLiveStatus(com.linyuan.app.core.ChatRunText.liveAnalyzingDocument());
         bgExecute(() -> {
             try {
-                List<AppDatabase.MessageItem> recent = buildContextByTokenBudget(turn.msgAnchor);
+                List<AppDatabase.MessageItem> recent = contextSlicer.build(turn.msgAnchor);
                 setLiveStatus(com.linyuan.app.core.ChatRunText.liveGenerating());
                 AiClient.resetLiveToolLog();
                 AiClient.ChatResult result = runDocChat(recent, turn, userText);
@@ -3050,7 +3050,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             String systemPrompt = buildSystemPromptWithMemory(userContent);
             android.util.Log.i("VC_IMG", "systemPrompt len=" + systemPrompt.length());
             try {
-                result = AiClient.chatWithTools(settings, systemPrompt, buildContextByTokenBudget(userMsgId), userWithVision,
+                result = AiClient.chatWithTools(settings, systemPrompt, contextSlicer.build(userMsgId), userWithVision,
                         buildAllTools(), this::handleAllTool,
                         settings.maxToolIterations > 0 ? settings.maxToolIterations : 500,
                         imageForMain);
@@ -3063,13 +3063,13 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 android.util.Log.w("VC_IMG", "chatWithTools unsupported, fallback chat: " + te.getMessage());
                 List<String> memWithVision = new ArrayList<>(loadMemoryContents(userContent));
                 if (vision != null) memWithVision.add(com.linyuan.app.core.VisionUserPrompt.memoryEntry(vision));
-                result = AiClient.chat(settings, userWithVision, memWithVision, buildContextByTokenBudget(userMsgId), imageForMain);
+                result = AiClient.chat(settings, userWithVision, memWithVision, contextSlicer.build(userMsgId), imageForMain);
                 saveExtractedMemories(userContent, result.content);
             }
         } else {
             List<String> memWithVision = new ArrayList<>(loadMemoryContents(userContent));
             if (vision != null) memWithVision.add(com.linyuan.app.core.VisionUserPrompt.memoryEntry(vision));
-            result = AiClient.chat(settings, userWithVision, memWithVision, buildContextByTokenBudget(userMsgId), imageForMain);
+            result = AiClient.chat(settings, userWithVision, memWithVision, contextSlicer.build(userMsgId), imageForMain);
             saveExtractedMemories(userContent, result.content);
         }
         return result;
@@ -3088,7 +3088,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             List<String> mem2 = new ArrayList<>(loadMemoryContents(userContent));
             mem2.add(com.linyuan.app.core.VisionUserPrompt.memoryEntry(visionText));
             AiClient.ChatResult result2 = AiClient.chat(settings, userWithVision2, mem2,
-                    buildContextByTokenBudget(userMsgId));
+                    contextSlicer.build(userMsgId));
             final AiClient.ChatResult fr2 = result2;
             lastToolLog = fr2.toolLog == null ? "" : fr2.toolLog;
             lastTotalTokens = fr2.totalTokens;
@@ -3553,7 +3553,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                              java.util.concurrent.atomic.AtomicBoolean stopToken) {
         AiClient.bindGenerationToken(stopToken);
         try {
-            List<AppDatabase.MessageItem> recent = buildContextByTokenBudget(userMsgId);
+            List<AppDatabase.MessageItem> recent = contextSlicer.build(userMsgId);
             String interruptedNote = com.linyuan.app.core.InterruptedReplyContext
                     .build(interruptedCtx, interruptedRatio);
             if (interruptedNote != null) {
@@ -4738,57 +4738,6 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
 
 
-    private List<AppDatabase.MessageItem> buildContextByTokenBudget(long excludeId) {
-        return buildContextByTokenBudget(excludeId, true);
-    }
-
-    /** @param allowCompaction false = 只读取一次切片（上下文用量弹窗用：量一量不能顺手写用户数据） */
-    private List<AppDatabase.MessageItem> buildContextByTokenBudget(long excludeId, boolean allowCompaction) {
-        List<AppDatabase.MessageItem> recent;
-
-        recent = db.listRecentMessagesInConversation(currentConversationId, 1000);
-        for (int i = recent.size() - 1; i >= 0; i--) {
-            if (recent.get(i).id == excludeId) { recent.remove(i); break; }
-        }
-
-        int budget = settings.shortTermBudgetTokens > 0 ? settings.shortTermBudgetTokens : 400000;
-        int used = 0;
-        List<AppDatabase.MessageItem> keptRev = new ArrayList<>();
-        for (int i = recent.size() - 1; i >= 0; i--) {
-            int t = estimateTokens(recent.get(i).content);
-            if (used + t > budget && !keptRev.isEmpty()) break;
-            keptRev.add(recent.get(i));
-            used += t;
-        }
-        Collections.reverse(keptRev);
-
-        if (allowCompaction && settings.compactEnabled) {
-            final List<AppDatabase.MessageItem> forCompact = new ArrayList<>(recent);
-            final AppSettings st = settings;
-            final long compactConvId = currentConversationId;
-            bgExecute(() -> {
-                try { Compactor.compactIfNeeded(this, st, db, forCompact, 40, compactConvId); }
-                catch (Exception ignored) { }
-            });
-        }
-
-        List<AppDatabase.MessageItem> result = new ArrayList<>();
-        for (AppDatabase.MessageItem m : recent) {
-            if (Compactor.ROLE_SUMMARY.equals(m.role)) {
-                result.add(new AppDatabase.MessageItem(m.id, "user",
-                        CompactionPrompt.summaryPrefix() + AiClient.stripMarkersPublic(m.content), null, m.createdAt));
-            }
-        }
-
-        int alreadyUsed = 0;
-        for (AppDatabase.MessageItem m : result) alreadyUsed += estimateTokens(m.content);
-        for (AppDatabase.MessageItem m : keptRev) {
-            if (Compactor.ROLE_SUMMARY.equals(m.role)) continue;
-            alreadyUsed += estimateTokens(m.content);
-            result.add(m);
-        }
-        return result;
-    }
 
     private boolean previewNoSideEffects = false;
 
@@ -8414,6 +8363,18 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         @Override public void markPreviewKnowledgeKeywordOnly() { previewKnowledgeKeywordOnly = true; }
         @Override public int estimateTokens(String text) { return MainActivity.this.estimateTokens(text); }
     }
+    private final com.linyuan.app.data.ContextSlicer contextSlicer =
+            new com.linyuan.app.data.ContextSlicer(new ContextSlicerHost());
+
+    private final class ContextSlicerHost implements com.linyuan.app.data.ContextSlicer.Host {
+        @Override public com.linyuan.app.data.AppDatabase db() { return MainActivity.this.db; }
+        @Override public android.content.Context context() { return MainActivity.this; }
+        @Override public com.linyuan.app.core.AppSettings settings() { return settings; }
+        @Override public long conversationId() { return currentConversationId; }
+        @Override public int estimateTokens(String text) { return MainActivity.this.estimateTokens(text); }
+        @Override public void runBg(Runnable task) { MainActivity.this.bgExecute(task); }
+    }
+
 
 
 
