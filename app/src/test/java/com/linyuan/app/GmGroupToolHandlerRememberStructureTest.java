@@ -152,7 +152,7 @@ public class GmGroupToolHandlerRememberStructureTest {
         assertTrue(b.contains("String bag = GmToolText.materialBodyOf(m.content);"));
         assertTrue(b.contains("long pid = db.insertGmPoolItem(roomId, myName,"));
         assertTrue(b.contains("if (pid > 0) ++pooled;"));
-        assertTrue(b.contains("this.h.logWarn(\"VC_GM\", \"资料入池失败: \" + e.getMessage());"));
+        assertTrue(b.contains("this.h.logWarn(\"VC_GM\", GmGroupToolText.poolFailed(e.getMessage()));"));
         assertTrue(b.contains("return pooled;"));
     }
 
@@ -160,20 +160,14 @@ public class GmGroupToolHandlerRememberStructureTest {
     public void overBudgetKeepsExplanation() {
         String b = bodyText(SIG_ERR);
         assertTrue(b.contains("new JSONObject().put(\"success\", false)"));
-        assertTrue(b.contains("\"你压缩出的结论 \" + tok + \" token，超过资料额度 \""));
-        assertTrue(b.contains("AiClient.TOOLS_DETAIL_TOKEN_CAP"));
-        assertTrue(b.contains("\"资料额度是原文和结论合起来的那一份；\""));
-        assertTrue(b.contains("search_material_pool / fetch_material_pool 取回"));
+        assertTrue(b.contains(".put(\"error\", GmGroupToolText.overBudget(tok))"));
     }
 
     @Test
     public void savedReceiptKeepsBothBranches() {
         String b = bodyText(SIG_OK);
         assertTrue(b.contains("new JSONObject().put(\"success\", true)"));
-        assertTrue(b.contains("\"已存下你的压缩结论（\" + content.length() + \" 字 ≈ \" + tok"));
-        assertTrue(b.contains("\"已把 \" + pooled + \" 份原始资料移出你的上下文并放进**共享资料池**\""));
-        assertTrue(b.contains("\"原始资料目前仍留在你的上下文里；\""));
-        assertTrue(b.contains("drop_raw_materials=true"));
+        assertTrue(b.contains(".put(\"message\", GmGroupToolText.memorySaved(content.length(), tok, dropRaw, pooled))"));
     }
 
     @Test

@@ -48,6 +48,14 @@ final class GmGroupToolHandler {
       this.h = h;
    }
 
+   private static String errorJson(String msg) {
+      return "{\"success\":false,\"error\":\"" + msg + "\"}";
+   }
+
+   private static String messageJson(String msg) {
+      return "{\"success\":true,\"message\":\"" + msg + "\"}";
+   }
+
    String handle(long roomId, String name, JSONObject args, String citeOwnerOverride) throws Exception {
       Db db = this.h.db();
       if ("read_questions".equals(name)) {
@@ -74,7 +82,7 @@ final class GmGroupToolHandler {
 
       AiClient.ToolHandler web = h.webToolHandler();
       return web == null
-              ? "{\"success\":false,\"error\":\"工具未配置\"}"
+              ? errorJson(GmGroupToolText.toolNotConfigured())
               : web.handle(name, args);
    }
 
@@ -87,13 +95,13 @@ final class GmGroupToolHandler {
 
    private String handleConfirmConvergence(long roomId, String citeOwnerOverride) {
       if (citeOwnerOverride != null) {
-         return "{\"success\":false,\"error\":\"管理员不参与讨论，无需做收敛确认\"}";
+         return errorJson(GmGroupToolText.adminNoConvergence());
       }
       long mid = h.speakingMemberId(roomId);
       if (mid <= 0L) {
-         return "{\"success\":false,\"error\":\"当前没有正在发言的角色，无法确认收敛\"}";
+         return errorJson(GmGroupToolText.noSpeakerForConvergence());
       }
-      return "{\"success\":true,\"message\":\"已记录你的最终确认（跨轮有效，之后不必每轮重复）。\"}";
+      return messageJson(GmGroupToolText.convergenceConfirmed());
    }
 
    private String handleSearchUserArchive(long roomId, org.json.JSONObject args, Db db) throws Exception {
@@ -110,7 +118,7 @@ final class GmGroupToolHandler {
    private String handleFetchUserArchive(long roomId, org.json.JSONObject args, String citeOwnerOverride, Db db) throws Exception {
       long demandId = args == null ? 0L : args.optLong("demand_id", 0L);
       if (demandId <= 0L) {
-         return "{\"success\":false,\"error\":\"demand_id 必填（用 search_user_archive 拿到的 demand_id）\"}";
+         return errorJson(GmGroupToolText.demandIdRequired());
       }
       String kw = args.optString("keyword", "").trim();
       int offset = Math.max(0, args.optInt("offset", 0));
@@ -118,9 +126,7 @@ final class GmGroupToolHandler {
       if (limit <= 0) limit = 20;
       int total = db.countGmQaPairs(demandId, kw);
       if (total == 0) {
-         return "{\"success\":false,\"error\":\"这个需求下没有匹配的问答"
-                 + (kw.isEmpty() ? "" : "（关键词：" + kw + "）")
-                 + "。换个关键词，或用 search_user_archive 换一个需求。\"}";
+         return errorJson(GmGroupToolText.noMatchedPairs(kw));
       }
       List<AppDatabase.GmQaPair> pairs = db.fetchGmQaPairs(demandId, kw, offset, limit);
       if (citeOwnerOverride == null) {
@@ -143,11 +149,11 @@ final class GmGroupToolHandler {
    private String handleRememberResearch(long roomId, org.json.JSONObject args, Db db) throws Exception {
       String content = args == null ? "" : args.optString("content", "").trim();
       if (content.isEmpty()) {
-         return "{\"success\":false,\"error\":\"content 不能为空（要存下来的压缩结论）\"}";
+         return errorJson(GmGroupToolText.contentRequired());
       }
       long mid = h.speakingMemberId(roomId);
       if (mid <= 0L) {
-         return "{\"success\":false,\"error\":\"当前没有正在发言的角色，无法写入压缩结论\"}";
+         return errorJson(GmGroupToolText.noSpeakerForMemory());
       }
       boolean dropRaw = args != null && args.optBoolean("drop_raw_materials", false);
 
@@ -174,41 +180,26 @@ final class GmGroupToolHandler {
                String bag = GmToolText.materialBodyOf(m.content);
                if (!bag.isEmpty()) {
                   long pid = db.insertGmPoolItem(roomId, myName,
-                          "#" + m.seq + " 的资料", bag);
+                          GmGroupToolText.pooledTag(m.seq), bag);
                   if (pid > 0) ++pooled;
                }
             }
          }
       } catch (Exception e) {
-         this.h.logWarn("VC_GM", "资料入池失败: " + e.getMessage());
+         this.h.logWarn("VC_GM", GmGroupToolText.poolFailed(e.getMessage()));
       }
       return pooled;
    }
 
    private String overBudgetResponse(int tok) throws Exception {
          return new JSONObject().put("success", false)
-                 .put("error", "你压缩出的结论 " + tok + " token，超过资料额度 "
-                         + AiClient.TOOLS_DETAIL_TOKEN_CAP + " token（超出 "
-                         + (tok - AiClient.TOOLS_DETAIL_TOKEN_CAP) + "），没有写入。"
-                         + "资料额度是原文和结论合起来的那一份；"
-                         + "你可以改小后重新调用；原始资料仍在共享资料池里，"
-                         + "需要细节时用 search_material_pool / fetch_material_pool 取回。")
+                 .put("error", GmGroupToolText.overBudget(tok))
                  .toString();
    }
 
    private String memorySavedResponse(String content, int tok, boolean dropRaw, int pooled) throws Exception {
       return new JSONObject().put("success", true)
-              .put("message", "已存下你的压缩结论（" + content.length() + " 字 ≈ " + tok
-                      + " token；资料额度共 " + AiClient.TOOLS_DETAIL_TOKEN_CAP + "，"
-                      + "原文和结论合起来算）。"
-                      + "它和你抓回的原文一样，会随你之后每轮发言注入上下文，"
-                      + "所以被压掉的原文不会让你丢失这些结论。"
-                      + (dropRaw
-                         ? ("已把 " + pooled + " 份原始资料移出你的上下文并放进**共享资料池**"
-                            + "（你自己或别人以后都能用 search_material_pool 搜到、"
-                            + "fetch_material_pool 按需取回）。")
-                         : "原始资料目前仍留在你的上下文里；"
-                           + "想让它们不再占位，下次调用时传 drop_raw_materials=true。"))
+              .put("message", GmGroupToolText.memorySaved(content.length(), tok, dropRaw, pooled))
               .toString();
    }
 
@@ -225,7 +216,7 @@ final class GmGroupToolHandler {
    private String handleFetchMaterialPool(long roomId, org.json.JSONObject args, Db db) throws Exception {
       long pid = args == null ? 0L : args.optLong("pool_id", 0L);
       if (pid <= 0L) {
-         return "{\"success\":false,\"error\":\"pool_id 必填（从 search_material_pool 得到）\"}";
+         return errorJson(GmGroupToolText.poolIdRequired());
       }
       int offset = Math.max(0, args.optInt("offset_chars", 0));
       int maxChars = args.optInt("max_chars", 6000);
@@ -234,13 +225,11 @@ final class GmGroupToolHandler {
 
       long total = db.gmPoolContentLen(roomId, pid);
       if (total <= 0L) {
-         return "{\"success\":false,\"error\":\"池子里没有 pool_id=" + pid + " 的资料（它可能是别的群的编号，"
-                 + "只有本群池子里的资料能取）\"}";
+         return errorJson(GmGroupToolText.poolNotFound(pid));
       }
       String part = db.fetchGmPoolContent(roomId, pid, offset, maxChars);
       if (part == null || part.isEmpty()) {
-         return "{\"success\":false,\"error\":\"pool_id=" + pid + " 已在末尾（该资料共 "
-                 + total + " 字，offset=" + offset + " 超出）\"}";
+         return errorJson(GmGroupToolText.poolEnd(pid, total, offset));
       }
       return new JSONObject().put("success", true)
               .put("content", GmToolText.poolContent(pid, part, offset, total)).toString();
