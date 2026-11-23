@@ -11,7 +11,9 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.linyuan.app.R;
+import com.linyuan.app.core.DshTaskText;
 import com.linyuan.app.data.AppDatabase;
+import com.linyuan.app.dsh.DshControlText;
 
 /** 主对话/通话里那条「💻 电脑任务」卡片：状态、结果预览、取消/详情/重发。 */
 public final class DshTaskCard {
@@ -91,7 +93,7 @@ public final class DshTaskCard {
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
         TextView icon = new TextView(act);
-        icon.setText("💻 电脑任务");
+        icon.setText(DshControlText.taskDetailTitle(null));
         icon.setTextColor(host.col(R.color.accent));
         icon.setTextSize(13);
         icon.setTypeface(null, Typeface.BOLD);
@@ -118,8 +120,8 @@ public final class DshTaskCard {
 
     private static void addTitle(Host host, LinearLayout card, AppDatabase.DshTask t) {
         TextView title = new TextView(host.activity());
-        title.setText(t == null ? "任务信息缺失"
-                : (t.title == null || t.title.isEmpty() ? "未命名任务" : t.title));
+        title.setText(t == null ? DshTaskCardText.missingInfo()
+                : (t.title == null || t.title.isEmpty() ? DshTaskCardText.untitled() : t.title));
         title.setTextColor(host.col(R.color.text));
         title.setTextSize(14.5f);
         title.setTypeface(null, Typeface.BOLD);
@@ -135,8 +137,8 @@ public final class DshTaskCard {
             else if (t.result != null && !t.result.trim().isEmpty()) body = t.result.trim();
         }
         if (body.isEmpty()) {
-            if ("queued".equals(status)) body = "正在交给电脑…";
-            else if ("running".equals(status)) body = "电脑正在执行…";
+            if ("queued".equals(status)) body = DshTaskCardText.handingOver();
+            else if ("running".equals(status)) body = DshTaskCardText.runningOnPc();
         }
         return body;
     }
@@ -160,7 +162,7 @@ public final class DshTaskCard {
     private static void addSessionLine(Host host, LinearLayout card, AppDatabase.DshTask t) {
         if (t == null || t.sessionId == null || t.sessionId.isEmpty()) return;
         TextView session = new TextView(host.activity());
-        session.setText("电脑会话 " + host.shortSession(t.sessionId)
+        session.setText(DshTaskCardText.sessionPrefix() + host.shortSession(t.sessionId)
                 + (t.dshTaskId == null ? "" : " · " + host.shortSession(t.dshTaskId)));
         session.setTextColor(host.col(R.color.faint));
         session.setTextSize(10);
@@ -177,25 +179,25 @@ public final class DshTaskCard {
         actions.setPadding(0, host.dp(8), 0, 0);
         if (t != null) {
             if (("queued".equals(status) || "running".equals(status)) && t.dshTaskId != null) {
-                Button cancel = host.smallGhost("取消任务");
+                Button cancel = host.smallGhost(DshTaskCardText.cancel());
                 cancel.setOnClickListener(v -> {
-                    if (host.cancelTask(t.requestId)) host.toast("已发送取消");
-                    else host.toast("取消失败：连接已断开或任务还没到电脑");
+                    if (host.cancelTask(t.requestId)) host.toast(DshTaskCardText.cancelSent());
+                    else host.toast(DshTaskCardText.cancelFailed());
                 });
                 actions.addView(cancel);
             }
             if ("done".equals(status) || "error".equals(status) || "cancelled".equals(status)) {
-                Button detail = host.smallGhost("任务详情");
+                Button detail = host.smallGhost(DshTaskCardText.detail());
                 final AppDatabase.DshTask ft = t;
                 detail.setOnClickListener(v -> host.showDetail(ft));
                 actions.addView(detail);
             }
             if ("error".equals(status) || "cancelled".equals(status)) {
-                Button retry = host.smallGhost("重发");
+                Button retry = host.smallGhost(DshTaskCardText.resend());
                 final AppDatabase.DshTask ft = t;
                 retry.setOnClickListener(v -> {
                     String r = host.resend(ft.title, ft.prompt);
-                    host.toast(r.startsWith("已投递") ? "已重新发送" : r);
+                    host.toast(DshTaskText.deliveredOk(r) ? DshTaskCardText.resent() : r);
                 });
                 actions.addView(retry);
             }

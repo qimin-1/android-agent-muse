@@ -39,6 +39,11 @@ public final class DshTaskText {
                 + "用户问进度或结果时，用 action=task_status 读取。";
     }
 
+    /** 重发返回的文案是否表示「已投递」；卡片据此把长文案换成「已重新发送」。 */
+    public static boolean deliveredOk(String reply) {
+        return reply != null && reply.startsWith("已投递");
+    }
+
     public static String rpcDisconnected() {
         return "电脑连接断了";
     }

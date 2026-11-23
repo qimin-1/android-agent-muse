@@ -74,7 +74,7 @@ public final class AsstDialogs {
 
     private static void addResendTitle(Ui ui, Activity act, LinearLayout root) {
         TextView title = new TextView(act);
-        title.setText("✏️ 编辑并重新发送");
+        title.setText(AsstDialogsText.editResendTitle());
         title.setTextColor(ui.col(R.color.text));
         title.setTextSize(16);
         title.setTypeface(null, Typeface.BOLD);
@@ -83,7 +83,7 @@ public final class AsstDialogs {
 
     private static void addResendWarning(Ui ui, Activity act, LinearLayout root) {
         TextView warn = new TextView(act);
-        warn.setText("重发后，这条消息和它之后的回复会被删除。");
+        warn.setText(AsstDialogsText.resendWarning());
         warn.setTextColor(ui.col(R.color.muted));
         warn.setTextSize(12);
         warn.setLineSpacing(ui.dp(3), 1f);
@@ -130,7 +130,7 @@ public final class AsstDialogs {
     }
 
     private static TextView addResendSend(Ui ui, LinearLayout row) {
-        TextView resend = ui.mkSheetBtn("重新发送");
+        TextView resend = ui.mkSheetBtn(AsstDialogsText.resendButton());
         resend.setTextColor(ui.col(R.color.onAccent));
         resend.setBackgroundResource(R.drawable.btn_primary);
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
@@ -157,8 +157,8 @@ public final class AsstDialogs {
                                    final Consumer<String> onResend) {
         resend.setOnClickListener(v -> {
             String newText = editor.getText().toString().trim();
-            if (newText.isEmpty()) { ui.toast("内容不能为空"); return; }
-            if (busy.getAsBoolean()) { ui.toast("助手正在思考…"); return; }
+            if (newText.isEmpty()) { ui.toast(AsstDialogsText.emptyContent()); return; }
+            if (busy.getAsBoolean()) { ui.toast(AsstDialogsText.busyThinking()); return; }
             d.dismiss();
             onResend.accept(newText);
         });
@@ -196,7 +196,7 @@ public final class AsstDialogs {
 
     private static void addNoteTitle(Ui ui, Activity act, LinearLayout root) {
         TextView title = new TextView(act);
-        title.setText("✏️ 编辑备注");
+        title.setText(AsstDialogsText.editNoteTitle());
         title.setTextColor(ui.col(R.color.text));
         title.setTextSize(16);
         title.setTypeface(null, Typeface.BOLD);
@@ -213,7 +213,7 @@ public final class AsstDialogs {
         editor.setSelection(editor.getText().length());
         editor.setTextColor(ui.col(R.color.text));
         editor.setTextSize(14);
-        editor.setHint("比如：买手机那次");
+        editor.setHint(AsstDialogsText.noteHint());
         editor.setHintTextColor(ui.col(R.color.muted));
         editor.setBackgroundResource(R.drawable.bg_edit);
         editor.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
@@ -312,14 +312,14 @@ public final class AsstDialogs {
     private static void addRolePromptHeader(Ui ui, Activity act, LinearLayout root,
                                             String agentName) {
         TextView title = new TextView(act);
-        title.setText("🎭 角色提示词 · " + agentName);
+        title.setText(AsstDialogsText.rolePromptTitle(agentName));
         title.setTextColor(ui.col(R.color.text));
         title.setTextSize(16);
         title.setTypeface(null, Typeface.BOLD);
         root.addView(title);
 
         TextView tip = new TextView(act);
-        tip.setText("只对" + agentName + "生效，不影响主对话。");
+        tip.setText(AsstDialogsText.rolePromptTip(agentName));
         tip.setTextColor(ui.col(R.color.muted));
         tip.setTextSize(12);
         tip.setPadding(0, ui.dp(6), 0, 0);
@@ -332,7 +332,7 @@ public final class AsstDialogs {
         String saved = initialPrompt;
         editor.setText(saved != null && !saved.trim().isEmpty() ? saved : defaultPrompt);
         editor.setSelection(editor.getText().length());
-        editor.setHint("比如：你是一个耐心的健身教练，说话直接，每次都追问进度");
+        editor.setHint(AsstDialogsText.rolePromptHint());
         editor.setHintTextColor(ui.col(R.color.muted));
         editor.setTextColor(ui.col(R.color.text));
         editor.setTextSize(14);
@@ -363,13 +363,13 @@ public final class AsstDialogs {
         rlp.topMargin = ui.dp(14);
         row.setLayoutParams(rlp);
 
-        TextView reset = ui.mkSheetBtn("恢复默认");
+        TextView reset = ui.mkSheetBtn(AsstDialogsText.restoreDefault());
         reset.setTextColor(ui.col(R.color.muted));
         reset.setBackgroundResource(R.drawable.btn_ghost);
         reset.setOnClickListener(v -> {
             editor.setText(defaultPrompt);
             editor.setSelection(editor.getText().length());
-            ui.toast("已填回默认，点「保存」生效");
+            ui.toast(AsstDialogsText.restoredDefaultToast());
         });
         row.addView(reset);
 
