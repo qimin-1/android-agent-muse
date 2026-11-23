@@ -37,12 +37,12 @@ public final class BrowserToolHandler {
         if ("browser_type".equals(name)) return type(host, args);
         if ("browser_back".equals(name)) return back(host);
         if ("browser_close".equals(name)) return close(host);
-        return err("未知浏览器工具");
+        return err(BrowserToolText.unknownTool());
     }
 
     private static String open(Host host, JSONObject args) {
         String url = args.optString("url", "").trim();
-        if (url.isEmpty()) return err("url 不能为空");
+        if (url.isEmpty()) return err(BrowserToolText.urlRequired());
         String r = host.browserPanel().openUrlAndWait(url, 20000);
         host.onBrowserOpened();
         return r;
@@ -50,7 +50,7 @@ public final class BrowserToolHandler {
 
     private static String search(Host host, JSONObject args) {
         String q = args.optString("query", "").trim();
-        if (q.isEmpty()) return err("query 不能为空");
+        if (q.isEmpty()) return err(BrowserToolText.queryRequired());
         String r = host.browserPanel().openUrlAndWait(searchUrl(q), 20000);
         host.onBrowserOpened();
         return r;
@@ -58,65 +58,65 @@ public final class BrowserToolHandler {
 
     private static String read(Host host, JSONObject args) throws Exception {
         BrowserPanel panel = host.browserPanel();
-        if (!panel.hasPage()) return err("内置浏览器还没打开过网页。先用 browser_open 或 browser_search 打开一个。");
+        if (!panel.hasPage()) return err(BrowserToolText.noPage());
         String text = panel.readText(args.optInt("max_chars", 6000));
-        if (text == null) return err("读不到页面正文（页面可能还在加载，或内容不是文本）");
+        if (text == null) return err(BrowserToolText.readFailed());
         return new JSONObject().put("info", panel.currentInfo())
                 .put("text", text)
                 .put("loading", panel.isLoading())
                 .put("note", panel.isLoading()
-                        ? "注意：这一页还在加载/跳转中，读到的可能是上一个页面。稍等一下再读一次更准。"
-                        : "以上是用户正在看的那个网页的可见文字。").toString();
+                        ? BrowserToolText.readNoteLoading()
+                        : BrowserToolText.readNoteDone()).toString();
     }
 
     private static String click(Host host, JSONObject args) throws Exception {
         BrowserPanel panel = host.browserPanel();
-        if (!panel.hasPage()) return err("内置浏览器还没打开过网页。先用 browser_open 或 browser_search 打开一个。");
+        if (!panel.hasPage()) return err(BrowserToolText.noPage());
         String target = args.optString("text", "").trim();
-        if (target.isEmpty()) return err("text 不能为空（要给页面上能看到的文字）");
+        if (target.isEmpty()) return err(BrowserToolText.clickTextRequired());
         String r = panel.clickByText(target);
-        if (r == null) return err("点击没能执行（页面可能还在加载，先等它加载完或 browser_read 看一眼）");
+        if (r == null) return err(BrowserToolText.clickFailed());
         return new JSONObject().put("result", r)
-                .put("note", "点完页面可能已经在跳转。要确认新页面内容用 browser_read。").toString();
+                .put("note", BrowserToolText.clickNote()).toString();
     }
 
     private static String links(Host host, JSONObject args) throws Exception {
         BrowserPanel panel = host.browserPanel();
-        if (!panel.hasPage()) return err("内置浏览器还没打开过网页。先用 browser_open 或 browser_search 打开一个。");
+        if (!panel.hasPage()) return err(BrowserToolText.noPage());
         String links = panel.listLinks(args.optInt("limit", 40));
         if (links == null || links.trim().isEmpty()) {
-            return ok("当前页面没有列出可点的链接（可能是还没加载完，或页面本身没有链接）。");
+            return ok(BrowserToolText.noLinks());
         }
         return new JSONObject().put("links", links)
-                .put("note", "以上是当前页面可点的文字（「文字 -> 目标地址」）。用 browser_click 点其中一条。").toString();
+                .put("note", BrowserToolText.linksNote()).toString();
     }
 
     private static String type(Host host, JSONObject args) throws Exception {
         BrowserPanel panel = host.browserPanel();
-        if (!panel.hasPage()) return err("内置浏览器还没打开过网页。先用 browser_open 或 browser_search 打开一个。");
+        if (!panel.hasPage()) return err(BrowserToolText.noPage());
         String t = args.optString("text", "");
-        if (t.isEmpty()) return err("text 不能为空");
+        if (t.isEmpty()) return err(BrowserToolText.textRequired());
         boolean submit = !args.has("submit") || args.optBoolean("submit", true);
         String r = panel.typeInto(t, args.optString("into", ""), submit);
-        if (r == null) return err("输入没能执行（页面可能还在加载）");
+        if (r == null) return err(BrowserToolText.typeFailed());
         return new JSONObject().put("result", r).toString();
     }
 
     private static String back(Host host) throws Exception {
         BrowserPanel panel = host.browserPanel();
-        if (!panel.hasPage()) return err("内置浏览器还没打开过网页");
+        if (!panel.hasPage()) return err(BrowserToolText.noPageShort());
         if (panel.goBackInPage()) {
             return new JSONObject().put("ok", true)
                     .put("info", panel.currentInfo())
-                    .put("note", "已返回上一页。要看内容用 browser_read。").toString();
+                    .put("note", BrowserToolText.backDone()).toString();
         }
-        return ok("已经是第一页了，没有更早的历史可退（浏览器面板没关，内容还在）。");
+        return ok(BrowserToolText.firstPage());
     }
 
     private static String close(Host host) {
         BrowserPanel panel = host.existingBrowserPanel();
         if (panel != null) panel.close();
-        return ok("已关闭内置浏览器");
+        return ok(BrowserToolText.closed());
     }
 
     /** 搜索词转成 Bing 地址；编码失败时退回原文。 */
