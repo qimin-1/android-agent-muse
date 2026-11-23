@@ -38,7 +38,7 @@ public class FileManagerToolHandlerStructureTest {
 
     private static final String[] MAIN = {
             "if (!host.hasAllFilesAccess()) {",
-            "return err(\"需要所有文件访问权限。请在系统设置里开启：设置-应用-lin渊-权限-所有文件访问（或直接对我说：打开文件权限，我会帮你跳过去）。未开启只能访问应用私有目录。\");",
+            "return err(FileManagerToolText.needsAllFilesAccess());",
             "}",
             "String action = args.optString(\"action\", \"\");",
             "String root = host.storageRoot().getPath();",
@@ -50,10 +50,11 @@ public class FileManagerToolHandlerStructureTest {
             "case \"delete_file\": return deleteFile(args, root);",
             "case \"mkdir\": return makeDir(args, root);",
             "default:",
-            "return err(\"未知文件操作\");",
+            "return err(FileManagerToolText.unknownAction());",
             "}",
             "} catch (Exception e) {",
-            "return err(\"文件操作失败：\" + (e.getMessage() == null ? e.toString() : e.getMessage()));",
+            "return err(FileManagerToolText.operationFailed(",
+            "e.getMessage() == null ? e.toString() : e.getMessage()));",
             "}",
     };
 
@@ -156,43 +157,46 @@ public class FileManagerToolHandlerStructureTest {
     public void listDirKeepsEntryFields() {
         String b = bodyText(HELPERS[0]);
         assertTrue(b.contains("String path = normalizePath(args.optString(\"path\", root), root);"));
-        assertTrue(b.contains("if (!dir.exists() || !dir.isDirectory()) return err(\"路径不存在或不是文件夹：\" + path);"));
+        assertTrue(b.contains("if (!dir.exists() || !dir.isDirectory()) return err(FileManagerToolText.notDirectory(path));"));
         assertTrue(b.contains(".put(\"name\", f.getName())"));
-        assertTrue(b.contains(".put(\"type\", isDir ? \"文件夹\" : \"文件\")"));
+        assertTrue(b.contains(".put(\"type\", isDir ? FileManagerToolText.typeDir() : FileManagerToolText.typeFile())"));
         assertTrue(b.contains(".put(\"path\", f.getAbsolutePath())"));
         assertTrue(b.contains(".put(\"size\", f.isFile() ? humanSize(f.length()) : \"-\")"));
-        assertTrue(b.contains("return ok(\"文件夹 \" + dir.getPath() + \" 内容（\" + out.length() + \" 项）：\\n\" + out.toString());"));
+        assertTrue(b.contains("return ok(FileManagerToolText.dirListing(dir.getPath(), out.length(), out.toString()));"));
     }
 
     @Test
     public void readFileKeepsTwoHundredKbCap() {
         String b = bodyText(HELPERS[1]);
-        assertTrue(b.contains("if (!f.exists() || !f.isFile()) return err(\"文件不存在：\" + path);"));
-        assertTrue(b.contains("if (f.length() > 200 * 1024) return err(\"文件太大（>\" + humanSize(200 * 1024) + \"），只读前一部分\");"));
+        assertTrue(b.contains("if (!f.exists() || !f.isFile()) return err(FileManagerToolText.fileMissing(path));"));
+        assertTrue(b.contains("if (f.length() > 200 * 1024) {"));
+        assertTrue(b.contains("return err(FileManagerToolText.fileTooLarge(humanSize(200 * 1024)));"));
         assertTrue(b.contains("String content = readTextFile(f);"));
-        assertTrue(b.contains("if (content == null) return err(\"无法读取（可能是二进制/超大文件）：\" + path);"));
-        assertTrue(b.contains("return ok(\"文件 \" + path + \" 内容：\\n\" + content);"));
+        assertTrue(b.contains("if (content == null) return err(FileManagerToolText.unreadable(path));"));
+        assertTrue(b.contains("return ok(FileManagerToolText.fileContent(path, content));"));
     }
 
     @Test
     public void writeFileKeepsNewPathFallbackAndUtf8() {
         String b = bodyText(HELPERS[2]);
         assertTrue(b.contains("String path = normalizePath(args.optString(\"new_path\", args.optString(\"path\", \"\")), root);"));
-        assertTrue(b.contains("if (path.isEmpty()) return err(\"write_file 需要 new_path 参数\");"));
+        assertTrue(b.contains("if (path.isEmpty()) return err(FileManagerToolText.writeNeedsPath());"));
         assertTrue(b.contains("if (parent != null && !parent.exists()) parent.mkdirs();"));
         assertTrue(b.contains("fos.write(content.getBytes(StandardCharsets.UTF_8));"));
-        assertTrue(b.contains("return ok(\"已写入 \" + f.getPath() + \"（\" + content.length() + \" 字符）\");"));
+        assertTrue(b.contains("return ok(FileManagerToolText.written(f.getPath(), content.length()));"));
     }
 
     @Test
     public void deleteAndMkdirKeepResultWording() {
         String del = bodyText(HELPERS[3]);
-        assertTrue(del.contains("if (!f.exists()) return err(\"路径不存在：\" + path);"));
+        assertTrue(del.contains("if (!f.exists()) return err(FileManagerToolText.pathMissing(path));"));
         assertTrue(del.contains("boolean deleted = deleteRecursive(f);"));
-        assertTrue(del.contains("return deleted ? ok(\"已删除 \" + path) : err(\"删除失败（可能权限不足）：\" + path);"));
+        assertTrue(del.contains("return deleted ? ok(FileManagerToolText.deleted(path))"));
+        assertTrue(del.contains("err(FileManagerToolText.deleteFailed(path));"));
         String mk = bodyText(HELPERS[4]);
         assertTrue(mk.contains("boolean created = f.mkdirs();"));
-        assertTrue(mk.contains("return created ? ok(\"已新建文件夹 \" + path) : err(\"新建文件夹失败（可能已存在或权限不足）：\" + path);"));
+        assertTrue(mk.contains("return created ? ok(FileManagerToolText.dirCreated(path))"));
+        assertTrue(mk.contains("err(FileManagerToolText.dirCreateFailed(path));"));
     }
 
     @Test
