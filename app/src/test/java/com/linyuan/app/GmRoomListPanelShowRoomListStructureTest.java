@@ -146,19 +146,19 @@ public class GmRoomListPanelShowRoomListStructureTest {
     @Test
     public void resetKeepsTitleAndZeroIds() {
         String b = bodyText(SIG_RESET);
-        assertTrue(b.contains("PhoneAwareness.noteInAppStep(this.activity, \"群聊列表\")"));
+        assertTrue(b.contains("PhoneAwareness.noteInAppStep(this.activity, GmRoomListText.pageStep())"));
         assertTrue(b.contains("this.h.setPage(0);"));
         assertTrue(b.contains("this.h.setCurrentRoomId(0L);"));
         assertTrue(b.contains("this.h.setViewRoomId(0L);"));
-        assertTrue(b.contains("this.h.setTitleText(\"群聊\");"));
-        assertTrue(b.contains("this.h.syncTopBarTitle(\"群聊\");"));
+        assertTrue(b.contains("this.h.setTitleText(GmRoomListText.pageTitle());"));
+        assertTrue(b.contains("this.h.syncTopBarTitle(GmRoomListText.pageTitle());"));
         assertTrue(b.contains("this.h.setHeaderButtons(false);"));
     }
 
     @Test
     public void rowKeepsThreeEqualButtons() {
         String b = bodyText(SIG_ROW);
-        assertTrue(b.contains("＋ 空白群聊"));
+        assertTrue(b.contains("GmRoomListText.newRoomButton()"));
         assertTrue(b.contains("this.h.showTemplatePicker()"));
         assertTrue(b.contains("this.h.showBasicInfoManager()"));
         assertTrue(b.contains("newRow.addView(newBtn, new LinearLayout.LayoutParams(0, -2, 1.0F));"));
@@ -170,7 +170,7 @@ public class GmRoomListPanelShowRoomListStructureTest {
     public void fillKeepsEmptyStateAndScrollingList() {
         String b = bodyText(SIG_FILL);
         assertTrue(b.contains("if (rooms.isEmpty()) {"));
-        assertTrue(b.contains("empty.setText(\"还没有群聊。\");"));
+        assertTrue(b.contains("empty.setText(GmRoomListText.emptyList());"));
         assertTrue(b.contains("empty.setTextSize(13.0F);"));
         assertTrue(b.contains("ScrollView sv = new ScrollView(this.activity);"));
         assertTrue(b.contains("root.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1.0F));"));

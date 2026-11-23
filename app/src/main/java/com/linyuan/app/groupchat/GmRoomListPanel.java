@@ -81,7 +81,7 @@ final class GmRoomListPanel {
 
    /** 回到列表页的顶栏与页面状态。 */
    private void resetRoomListState() {
-      try { PhoneAwareness.noteInAppStep(this.activity, "群聊列表"); } catch (Throwable ignored) { }
+      try { PhoneAwareness.noteInAppStep(this.activity, GmRoomListText.pageStep()); } catch (Throwable ignored) { }
       this.h.stopUsageTicker();
       this.h.stopRoomTypeAnimations();
       this.h.setInHub(false);
@@ -89,9 +89,9 @@ final class GmRoomListPanel {
       this.h.setPage(0);
       this.h.setCurrentRoomId(0L);
       this.h.setViewRoomId(0L);
-      this.h.setTitleText("群聊");
+      this.h.setTitleText(GmRoomListText.pageTitle());
 
-      this.h.syncTopBarTitle("群聊");
+      this.h.syncTopBarTitle(GmRoomListText.pageTitle());
       this.h.setHeaderButtons(false);
    }
 
@@ -113,9 +113,9 @@ final class GmRoomListPanel {
       LinearLayout.LayoutParams nrLp = new LinearLayout.LayoutParams(-1, -2);
       nrLp.setMargins(0, 0, 0, this.dp(10));
 
-      Button newBtn = this.compactRowButton("＋ 空白群聊", true, (v) -> this.h.promptNewRoom());
-      Button tplBtn = this.compactRowButton("\ud83d\udccb 模板", false, (v) -> this.h.showTemplatePicker());
-      Button infoBtn = this.compactRowButton("\ud83d\udccc 基础信息", false, (v) -> this.h.showBasicInfoManager());
+      Button newBtn = this.compactRowButton(GmRoomListText.newRoomButton(), true, (v) -> this.h.promptNewRoom());
+      Button tplBtn = this.compactRowButton(GmRoomListText.templateButton(), false, (v) -> this.h.showTemplatePicker());
+      Button infoBtn = this.compactRowButton(GmRoomListText.basicInfoButton(), false, (v) -> this.h.showBasicInfoManager());
       newRow.addView(newBtn, new LinearLayout.LayoutParams(0, -2, 1.0F));
       LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1.0F);
       tl.setMarginStart(this.dp(6));
@@ -143,7 +143,7 @@ final class GmRoomListPanel {
    private void fillRoomList(LinearLayout root, List<AppDatabase.GmRoom> rooms) {
       if (rooms.isEmpty()) {
          TextView empty = new TextView(this.activity);
-         empty.setText("还没有群聊。");
+         empty.setText(GmRoomListText.emptyList());
          empty.setTextColor(this.col(color.muted));
          empty.setTextSize(13.0F);
          empty.setLineSpacing((float)this.dp(3), 1.0F);
@@ -177,7 +177,7 @@ final class GmRoomListPanel {
       titleRow.setOrientation(0);
       titleRow.setGravity(16);
       TextView t = new TextView(this.activity);
-      t.setText(r.title != null && !r.title.isEmpty() ? r.title : "群聊");
+      t.setText(r.title != null && !r.title.isEmpty() ? r.title : GmRoomListText.roomFallback());
       t.setTextColor(this.col(color.text));
       t.setTextSize(15.0F);
       t.setTypeface((Typeface)null, 1);
@@ -195,13 +195,13 @@ final class GmRoomListPanel {
       long roomTok = 0L;
       try { roomTok = this.db.sumGmRoomTokens(r.id); } catch (Exception ignored) { }
       StringBuilder subSb = new StringBuilder();
-      subSb.append("\ud83d\udc65 ").append(memberCount).append(" 位成员 · \ud83d\udcac ")
-           .append(msgCount).append(" 条消息");
+      subSb.append(GmRoomListText.subMembers(memberCount))
+           .append(GmRoomListText.subSeparator()).append(GmRoomListText.subMessages(msgCount));
       if (pendingQ > 0) {
-         subSb.append(" · \u2753 提问 ").append(pendingQ);
+         subSb.append(GmRoomListText.subSeparator()).append(GmRoomListText.subQuestions(pendingQ));
       }
       if (roomTok > 0L) {
-         subSb.append(" · \ud83d\udd25 消耗 ").append(GmText.fmtTokens(roomTok));
+         subSb.append(GmRoomListText.subSeparator()).append(GmRoomListText.subTokens(GmText.fmtTokens(roomTok)));
       }
       sub.setText(subSb.toString());
       sub.setTextColor(this.col(color.muted));
@@ -255,10 +255,10 @@ final class GmRoomListPanel {
       titleRow.addView(status, stLp);
       String stText;
       switch (st) {
-         case ST_DELIVERED:      stText = "已交付"; break;
-         case ST_NEED_ANSWER:    stText = "需提问..."; break;
-         case ST_ALL_SUBMITTED:  stText = "已确认..."; break;
-         default:                stText = "讨论中..."; break;
+         case ST_DELIVERED:      stText = GmRoomListText.statusDelivered(); break;
+         case ST_NEED_ANSWER:    stText = GmRoomListText.statusNeedAnswer(); break;
+         case ST_ALL_SUBMITTED:  stText = GmRoomListText.statusAllSubmitted(); break;
+         default:                stText = GmRoomListText.statusDiscussing(); break;
       }
       if (st == ST_DELIVERED) {
          status.setText(stText);
@@ -278,8 +278,7 @@ final class GmRoomListPanel {
 
       int unreadCite = 0;
       try { unreadCite = this.db.countUnreadGmCitations(r.id); } catch (Exception ignored) { }
-      Button cite = this.smallCardButton(
-              unreadCite > 0 ? "\ud83d\udcce 引用 " + unreadCite : "\ud83d\udcce 引用",
+      Button cite = this.smallCardButton(GmRoomListText.citeButton(unreadCite),
               drawable.btn_ghost, unreadCite > 0 ? color.danger : color.accent, 11.0F);
       final long citeRoomId = r.id;
       cite.setOnClickListener((v) -> this.h.showCitationsDialog(citeRoomId));
@@ -287,7 +286,7 @@ final class GmRoomListPanel {
 
       int unreadFb = 0;
       try { unreadFb = this.db.countUnreadGmFeedback(r.id); } catch (Exception ignored) { }
-      Button fb = this.smallCardButton(unreadFb > 0 ? "\ud83d\udcac 反馈 " + unreadFb : "\ud83d\udcac 反馈",
+      Button fb = this.smallCardButton(GmRoomListText.feedbackButton(unreadFb),
               drawable.btn_ghost, unreadFb > 0 ? color.danger : color.accent, 11.0F);
       final long fbRoomId = r.id;
       fb.setOnClickListener((v) -> this.h.showFeedbackInbox(fbRoomId));
@@ -301,13 +300,13 @@ final class GmRoomListPanel {
       blp.setMarginStart(this.dp(5));
       btnRow.addView(del, blp);
 
-      Button dup = this.smallCardButton("复制", drawable.btn_ghost, color.accent, 11.0F);
+      Button dup = this.smallCardButton(GmRoomListText.duplicateButton(), drawable.btn_ghost, color.accent, 11.0F);
       dup.setOnClickListener((v) -> this.h.promptDuplicateRoom(r));
       LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(0, cardBtnH, 1.0F);
       dlp.setMarginStart(this.dp(5));
       btnRow.addView(dup, dlp);
 
-      Button open = this.smallCardButton("进入", drawable.btn_primary, color.onAccent, 11.0F);
+      Button open = this.smallCardButton(GmRoomListText.enterButton(), drawable.btn_primary, color.onAccent, 11.0F);
       open.setOnClickListener((v) -> this.h.openRoom(r.id));
       LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(0, cardBtnH, 1.0F);
       olp.setMarginStart(this.dp(5));
