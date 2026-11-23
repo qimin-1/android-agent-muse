@@ -41,15 +41,15 @@ public final class SystemToolHandler {
             if ("flashlight".equals(name)) return flashlight(host, args);
             if ("open_app".equals(name)) return openApp(host, args);
             if ("make_call".equals(name)) return makeCall(host, args);
-            return err("未知系统工具");
+            return err(SystemToolText.unknownTool());
         } catch (Exception e) {
-            return err(e.getMessage() == null ? "系统工具失败" : e.getMessage());
+            return err(SystemToolText.toolFailed(e.getMessage()));
         }
     }
 
     private static String deviceStatus(Host host) throws Exception {
         Context ctx = host.context();
-        String now = new SimpleDateFormat("yyyy年M月d日 HH:mm:ss EEEE", Locale.CHINA).format(new Date());
+        String now = new SimpleDateFormat(SystemToolText.clockPattern(), Locale.CHINA).format(new Date());
 
         Intent battery = ctx.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         int level = -1, status = -1;
@@ -81,7 +81,7 @@ public final class SystemToolHandler {
         } catch (Exception ignored) { }
         return new JSONObject()
                 .put("time", now)
-                .put("battery_percent", level < 0 ? "未知" : String.valueOf(level) + "%")
+                .put("battery_percent", level < 0 ? SystemToolText.batteryUnknown() : String.valueOf(level) + "%")
                 .put("charging", charging)
                 .put("network", networkLabel(wifi, cellular, other, validated))
                 .toString();
@@ -90,24 +90,24 @@ public final class SystemToolHandler {
     private static String flashlight(Host host, JSONObject args) throws Exception {
         boolean on = args.optBoolean("on", false);
         if (!host.hasPermission(Manifest.permission.CAMERA)) {
-            return err("手电筒需要相机权限，请先在设置里授予（设置→应用→lin渊→权限→相机）");
+            return err(SystemToolText.torchPermission());
         }
         try {
             android.hardware.camera2.CameraManager cm = (android.hardware.camera2.CameraManager)
                     host.context().getSystemService(Context.CAMERA_SERVICE);
-            if (cm == null) return err("设备不支持手电筒");
+            if (cm == null) return err(SystemToolText.torchUnsupported());
             String[] ids = cm.getCameraIdList();
-            if (ids.length == 0) return err("设备不支持手电筒");
+            if (ids.length == 0) return err(SystemToolText.torchUnsupported());
             cm.setTorchMode(ids[0], on);
-            return ok(on ? "手电筒已打开" : "手电筒已关闭");
+            return ok(on ? SystemToolText.torchOn() : SystemToolText.torchOff());
         } catch (Exception e) {
-            return err("手电筒操作失败：" + e.getMessage());
+            return err(SystemToolText.torchFailed(e.getMessage()));
         }
     }
 
     private static String openApp(Host host, JSONObject args) throws Exception {
         String app = args.optString("app", "").trim();
-        if (app.isEmpty()) return err("app 不能为空");
+        if (app.isEmpty()) return err(SystemToolText.appEmpty());
         return host.openApp(app);
     }
 
@@ -116,19 +116,19 @@ public final class SystemToolHandler {
         String contact = args.optString("name", "").trim();
         if (phone.isEmpty() && !contact.isEmpty()) {
             if (!host.hasPermission(Manifest.permission.READ_CONTACTS)) {
-                return err("查通讯录需要通讯录权限，请先在设置里授予");
+                return err(SystemToolText.contactsPermission());
             }
             String found = host.lookupContact(contact);
-            if (found == null) return err("通讯录里没找到「" + contact + "」，可以直接给号码再试");
+            if (found == null) return err(SystemToolText.contactNotFound(contact));
             phone = found;
         } else if (phone.isEmpty()) {
-            return err("需要 phone（号码）或 name（通讯录联系人）");
+            return err(SystemToolText.callTargetRequired());
         }
         String number = sanitizePhone(phone);
-        if (number.isEmpty()) return err("号码格式不对");
+        if (number.isEmpty()) return err(SystemToolText.badNumber());
         final String target = number;
         host.runOnUi(() -> host.placeCall(target));
-        return ok("已打开拨号，正在呼叫 " + number);
+        return ok(SystemToolText.dialing(number));
     }
 
     /** 原始电量按 scale 折算成百分比；取不到返回 -1。 */
@@ -139,12 +139,12 @@ public final class SystemToolHandler {
 
     /** 已连接但系统尚未完成校验时补一句说明，避免模型误判为断网。 */
     static String networkLabel(boolean wifi, boolean cellular, boolean other, boolean validated) {
-        String network = "无网络";
-        if (wifi) network = "WiFi";
-        else if (cellular) network = "移动数据";
-        else if (other) network = "其他网络";
-        if (!"无网络".equals(network) && !validated) {
-            network += "（已连接，系统尚未完成连通性校验；可正常发起请求）";
+        String network = SystemToolText.networkNone();
+        if (wifi) network = SystemToolText.networkWifi();
+        else if (cellular) network = SystemToolText.networkCellular();
+        else if (other) network = SystemToolText.networkOther();
+        if (!SystemToolText.networkNone().equals(network) && !validated) {
+            network += SystemToolText.networkUnvalidatedSuffix();
         }
         return network;
     }
