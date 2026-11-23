@@ -920,6 +920,10 @@ MainActivity（应用壳，9,327 行；工具执行已拆到 tools/，提示词�
 
 新建 `voice/SpeechPlaybackText`（23 个方法：合成/流式播报六条日志、合成与播报六条状态及失败提示、播报状态四条、回放状态与按钮七条）；`SpeechPlayback` 25 组替换共 26 处委托（「正在回放」2 处、「没有可朗读的文字」2 处、「语音合成失败」状态与 toast 各 1），**代码中文字符串字面量归零**；`SpeechPlaybackStructureTest` 两处、`MainActivityReplayMessageStructureTest` 七条锁定项与两处顺序断言、`MainActivityStreamClipStructureTest` 两处改为委托断言；新增 `SpeechPlaybackTextTest` 4 例（23 断言）；公开树 565 类 / 3,666 用例，0 失败；Checkstyle 保持不升（0 新增）。
 
+### 4.193 第 541 轮：画廊面板文案收口到 `GalleryText`
+
+新建 `ui/GalleryText`（27 个方法：计数与空态四条、全屏四键四条、参数卡十类标签与尺寸后缀、保存到相册五条、删除确认四条）；`GalleryView` 25 组替换共 28 处委托（「ℹ️ 参数」按钮与收起态共用、参数读取失败拆成标签+原因两条），**代码中文字符串字面量归零**；`GalleryViewFullScreenStructureTest` 的守卫表四条与参数按钮断言改为委托断言；新增 `GalleryTextTest` 5 例（27 断言）；公开树 566 类 / 3,671 用例，0 失败；Checkstyle 保持不升（0 新增）。
+
 ## 5. 不能碰的边界（重构时强制执行）
 
 1. **applicationId / namespace / 数据库 schema / 权限声明 / 现有组件的完整类名**，不改。
@@ -1023,7 +1027,7 @@ com.linyuan.app
 ## 8. 行为基线与测试
 
 - **行为基线**：单测、`docs/REGRESSION.md` 与 git 历史共同约束；内部开发日志 `CHANGELOG_DEV.md` 不随公开树分发。改行为前先查相关测试与历史。
-- **当前全量单测**：565 个测试类 / 3,666 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
+- **当前全量单测**：566 个测试类 / 3,671 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
 - **能脱离 Android 跑的工具逻辑，要直接跑真逻辑而不是只看结构**：`org.json` 是测试依赖、`AssistTimerStore.norm` 这类是纯函数，把私有方法用反射拉出来就能在 JVM 里喂真实输入（第 164 轮 `parseSelfTimes` 的 7 个用例就是反射 + 真 JSON 跑出来的）。
 - 注释密度不均：MainActivity 约 352 行、AppDatabase 210、SubAgentRunner 65、AssistantPanel 61、TaskPanel 1、MemoryPanel 16、SubAgentManagerPanel 14；而 GroupChatManager 只有 1 行、AmapMapPanel 1 行、PhoneAwareness 只在新拆的 promptBlock 分段方法上有 13 行。**不要假设注释覆盖了所有边界。**
 - 每个重构 PR 至少：`./gradlew :app:assembleDebug` 通过 + 受影响路径的真机冒烟；没测到的部分要在 PR 里写明。

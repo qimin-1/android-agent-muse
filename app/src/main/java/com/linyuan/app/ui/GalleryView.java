@@ -88,11 +88,11 @@ public class GalleryView {
 
         List<File> imgs = listImages();
         if (countView != null) {
-            countView.setText(imgs.isEmpty() ? "还没有生成的图片" : ("共 " + imgs.size() + " 张"));
+            countView.setText(imgs.isEmpty() ? GalleryText.countEmpty() : GalleryText.countSummary(imgs.size()));
         }
         if (imgs.isEmpty()) {
             TextView empty = new TextView(act);
-            empty.setText("还没有图片。");
+            empty.setText(GalleryText.emptyHint());
             empty.setTextColor(0xFF98A0AE);
             empty.setTextSize(13);
             empty.setLineSpacing(0, 1.4f);
@@ -173,7 +173,7 @@ public class GalleryView {
     private void showFullScreen(final File img) {
         LinearLayout root = StyledDialog.card(act);
 
-        root.addView(StyledDialog.title(act, "🖼 " + timeLabel(img)));
+        root.addView(StyledDialog.title(act, GalleryText.fullScreenTitle(timeLabel(img))));
 
         LinearLayout imgBox = buildImageBox(img);
         root.addView(imgBox);
@@ -181,9 +181,9 @@ public class GalleryView {
         final NestedLimitScrollView paramScroll = buildParamScroll(img);
         root.addView(paramScroll);
 
-        Button save = StyledDialog.primaryBtn(act, "💾 保存到相册");
-        Button params = StyledDialog.ghostBtn(act, "ℹ️ 参数");
-        Button del = StyledDialog.dangerBtn(act, "🗑 删除");
+        Button save = StyledDialog.primaryBtn(act, GalleryText.saveButton());
+        Button params = StyledDialog.ghostBtn(act, GalleryText.paramsButton());
+        Button del = StyledDialog.dangerBtn(act, GalleryText.deleteButton());
         Button close = StyledDialog.ghostBtn(act, CommonLabels.close());
         root.addView(StyledDialog.buttonRows(act, save, params, del, close));
 
@@ -239,7 +239,7 @@ public class GalleryView {
         params.setOnClickListener(v -> {
             boolean show = paramScroll.getVisibility() != View.VISIBLE;
             paramScroll.setVisibility(show ? View.VISIBLE : View.GONE);
-            params.setText(show ? "ℹ️ 收起参数" : "ℹ️ 参数");
+            params.setText(show ? GalleryText.paramsExpanded() : GalleryText.paramsButton());
         });
         del.setOnClickListener(v -> {
             dlg.dismiss();
@@ -260,26 +260,26 @@ public class GalleryView {
                 size = j.optString("size", "");
                 created = j.optLong("createdAt", 0);
             }
-            if (!prompt.isEmpty()) addParamCard(box, "✍️ 提示词", prompt);
-            if (!model.isEmpty()) addParamCard(box, "🤖 模型", model);
+            if (!prompt.isEmpty()) addParamCard(box, GalleryText.labelPrompt(), prompt);
+            if (!model.isEmpty()) addParamCard(box, GalleryText.labelModel(), model);
 
             StringBuilder sizeText = new StringBuilder();
             if (!size.isEmpty()) {
                 sizeText.append(size);
-                if ("1024x1024".equals(size)) sizeText.append("（1:1 方形）");
-                else if ("1792x1024".equals(size)) sizeText.append("（16:9 横版）");
-                else if ("1024x1792".equals(size)) sizeText.append("（9:16 竖版）");
+                if ("1024x1024".equals(size)) sizeText.append(GalleryText.squareSuffix());
+                else if ("1792x1024".equals(size)) sizeText.append(GalleryText.landscapeSuffix());
+                else if ("1024x1792".equals(size)) sizeText.append(GalleryText.portraitSuffix());
             }
-            if (sizeText.length() > 0) addParamCard(box, "📐 尺寸", sizeText.toString());
+            if (sizeText.length() > 0) addParamCard(box, GalleryText.labelSize(), sizeText.toString());
 
             if (created > 0) {
-                addParamCard(box, "🕐 生成时间", new SimpleDateFormat(
+                addParamCard(box, GalleryText.labelCreatedAt(), new SimpleDateFormat(
                         "yyyy-MM-dd HH:mm:ss", Locale.CHINA).format(new Date(created)));
             }
-            addParamCard(box, "📦 文件", img.getName() + " · "
+            addParamCard(box, GalleryText.labelFile(), img.getName() + " · "
                     + String.format(Locale.CHINA, "%.0f KB", img.length() / 1024.0));
         } catch (Exception e) {
-            addParamCard(box, "参数", "读取失败：" + e.getMessage());
+            addParamCard(box, GalleryText.labelParams(), GalleryText.readFailed(e.getMessage()));
         }
     }
 
@@ -301,18 +301,18 @@ public class GalleryView {
             v.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
             if (Build.VERSION.SDK_INT >= 29) {
                 v.put(MediaStore.Images.Media.RELATIVE_PATH,
-                        Environment.DIRECTORY_PICTURES + "/lin渊");
+                        Environment.DIRECTORY_PICTURES + "/" + GalleryText.picturesSubdir());
                 v.put(MediaStore.Images.Media.IS_PENDING, 1);
             }
             Uri uri = act.getContentResolver().insert(
                     MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
             if (uri == null) {
-                toast("保存失败（拿不到相册写入位置）");
+                toast(GalleryText.saveNoLocation());
                 return;
             }
             InputStream is = new java.io.FileInputStream(img);
             FileOutputStream os = (FileOutputStream) act.getContentResolver().openOutputStream(uri);
-            if (os == null) { is.close(); toast("保存失败"); return; }
+            if (os == null) { is.close(); toast(GalleryText.saveFailedShort()); return; }
             byte[] buf = new byte[16384];
             int n;
             while ((n = is.read(buf)) > 0) os.write(buf, 0, n);
@@ -325,25 +325,25 @@ public class GalleryView {
                 done.put(MediaStore.Images.Media.IS_PENDING, 0);
                 act.getContentResolver().update(uri, done, null, null);
             }
-            toast("已保存到系统相册（图库 → Pictures/lin渊）");
+            toast(GalleryText.savedToGallery());
         } catch (Exception e) {
-            toast("保存失败：" + e.getMessage());
+            toast(GalleryText.saveFailed(e.getMessage()));
         }
     }
 
     private void confirmDelete(final File img) {
 
-        StyledDialog.confirm(act, "删除这张图片？",
-                "从画廊里删掉它（不会影响已保存到系统相册的副本）。",
+        StyledDialog.confirm(act, GalleryText.deleteConfirmTitle(),
+                GalleryText.deleteConfirmBody(),
                 CommonLabels.delete(), true, () -> {
                     try {
                         img.delete();
                         File meta = new File(img.getAbsolutePath() + ".json");
                         if (meta.exists()) meta.delete();
-                        toast("已删除");
+                        toast(GalleryText.deleted());
                         render();
                     } catch (Exception e) {
-                        toast("删除失败：" + e.getMessage());
+                        toast(GalleryText.deleteFailed(e.getMessage()));
                     }
                 });
     }

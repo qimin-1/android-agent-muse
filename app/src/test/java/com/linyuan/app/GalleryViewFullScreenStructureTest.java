@@ -35,14 +35,14 @@ public class GalleryViewFullScreenStructureTest {
 
     private static final String[] MAIN = {
             "LinearLayout root = StyledDialog.card(act);",
-            "root.addView(StyledDialog.title(act, \"🖼 \" + timeLabel(img)));",
+            "root.addView(StyledDialog.title(act, GalleryText.fullScreenTitle(timeLabel(img))));",
             "LinearLayout imgBox = buildImageBox(img);",
             "root.addView(imgBox);",
             "final NestedLimitScrollView paramScroll = buildParamScroll(img);",
             "root.addView(paramScroll);",
-            "Button save = StyledDialog.primaryBtn(act, \"💾 保存到相册\");",
-            "Button params = StyledDialog.ghostBtn(act, \"ℹ️ 参数\");",
-            "Button del = StyledDialog.dangerBtn(act, \"🗑 删除\");",
+            "Button save = StyledDialog.primaryBtn(act, GalleryText.saveButton());",
+            "Button params = StyledDialog.ghostBtn(act, GalleryText.paramsButton());",
+            "Button del = StyledDialog.dangerBtn(act, GalleryText.deleteButton());",
             "Button close = StyledDialog.ghostBtn(act, CommonLabels.close());",
             "root.addView(StyledDialog.buttonRows(act, save, params, del, close));",
             "final android.app.Dialog dlg = StyledDialog.showFixedHeight(act, root, 0.9f, 0.82f);",
@@ -168,7 +168,7 @@ public class GalleryViewFullScreenStructureTest {
         String b = bodyText(SIG_WIRE);
         assertTrue(b.contains("save.setOnClickListener(v -> saveToGallery(img));"));
         assertTrue(b.contains("paramScroll.setVisibility(show ? View.VISIBLE : View.GONE);"));
-        assertTrue(b.contains("params.setText(show ? \"ℹ️ 收起参数\" : \"ℹ️ 参数\");"));
+        assertTrue(b.contains("params.setText(show ? GalleryText.paramsExpanded() : GalleryText.paramsButton());"));
         assertTrue(b.contains("dlg.dismiss();"));
         assertTrue(b.contains("confirmDelete(img);"));
         assertTrue(b.contains("close.setOnClickListener(v -> dlg.dismiss());"));
