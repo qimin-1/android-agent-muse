@@ -142,8 +142,8 @@ public class GmBatchPanelProviderCardsStructureTest {
         String b = bodyText(SIG_CARD);
         assertTrue(b.contains("cb.setClickable(false);"));
         assertTrue(b.contains("cb.setFocusable(false);"));
-        assertTrue(b.contains("nameTv.setText(\"\\ud83c\\udfe2 \" + p.name);"));
-        assertTrue(b.contains("metaTv.setText(p.modelList().size() + \" 个模型  ·  \" + p.baseUrl);"));
+        assertTrue(b.contains("nameTv.setText(GmBatchText.providerName(p.name));"));
+        assertTrue(b.contains("metaTv.setText(GmBatchText.providerCardMeta(p.modelList().size(), p.baseUrl));"));
         assertTrue(b.contains("card.addView(cb, new LinearLayout.LayoutParams(-2, -2));"));
         assertTrue(b.contains("final boolean[] on = {false};"));
         assertTrue(b.contains("if (on[0]) pickedProviders.add(idx);"));

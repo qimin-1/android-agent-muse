@@ -67,7 +67,7 @@ final class GmBatchPanel {
                                                 Map<Long, String[]> modelChanges, Runnable[] render, TextView status) {
       List<AppDatabase.GmProvider> providers = this.db.listGmProviders();
       if (providers.isEmpty()) {
-         this.showToast("还没有服务商，先到「设置 → \ud83c\udfe2 服务商（全局）」添加");
+         this.showToast(GmBatchText.noProvidersGlobal());
          return;
       }
       if (providers.size() == 1) {
@@ -96,7 +96,7 @@ final class GmBatchPanel {
       box.setPadding(this.dp(16), this.dp(14), this.dp(16), this.dp(12));
 
       TextView h = new TextView(this.activity);
-      h.setText("选择服务商（可多选）");
+      h.setText(GmBatchText.pickTitle());
       h.setTextColor(this.col(color.text));
       h.setTextSize(16.0F);
       h.setTypeface((Typeface) null, 1);
@@ -148,14 +148,14 @@ final class GmBatchPanel {
       icLp.setMarginStart(this.dp(8));
 
       TextView nameTv = new TextView(this.activity);
-      nameTv.setText("\ud83c\udfe2 " + p.name);
+      nameTv.setText(GmBatchText.providerName(p.name));
       nameTv.setTextColor(this.col(color.text));
       nameTv.setTextSize(13.5F);
       nameTv.setTypeface((Typeface) null, 1);
       infoCol.addView(nameTv);
 
       TextView metaTv = new TextView(this.activity);
-      metaTv.setText(p.modelList().size() + " 个模型  ·  " + p.baseUrl);
+      metaTv.setText(GmBatchText.providerCardMeta(p.modelList().size(), p.baseUrl));
       metaTv.setTextColor(this.col(color.muted));
       metaTv.setTextSize(10.5F);
       metaTv.setPadding(0, this.dp(2), 0, 0);
@@ -180,7 +180,7 @@ final class GmBatchPanel {
       LinearLayout row = new LinearLayout(this.activity);
       row.setOrientation(0);
       row.setGravity(8388613);
-      Button ok = this.primaryButton("下一步：选模型", this.col(color.onAccent));
+      Button ok = this.primaryButton(GmBatchText.nextButton(), this.col(color.onAccent));
       Button cancel = this.ghostButton(GmShellText.cancelLabel());
       LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(-2, -2);
       LinearLayout.LayoutParams clp2 = new LinearLayout.LayoutParams(-2, -2);
@@ -202,7 +202,7 @@ final class GmBatchPanel {
       cancel.setOnClickListener((v) -> dlg.dismiss());
       ok.setOnClickListener((v) -> {
          if (pickedProviders.isEmpty()) {
-            this.showToast("请至少勾选一个服务商");
+            this.showToast(GmBatchText.pickAtLeastOne());
             return;
          }
          List<AppDatabase.GmProvider> picked = new ArrayList<>();
@@ -243,24 +243,24 @@ final class GmBatchPanel {
          if (models.isEmpty()) {
             StringBuilder sb = new StringBuilder();
             for (AppDatabase.GmProvider p : picked) {
-               if (sb.length() > 0) sb.append("、");
+               if (sb.length() > 0) sb.append(GmBatchText.joinSep());
                sb.append(p.name);
             }
-            this.showToast("选中的服务商（" + sb + "）没有共同的模型，无法分摊。请换一组，或分批设置");
+            this.showToast(GmBatchText.noCommonModel(sb.toString()));
             return;
          }
       } else {
          models = picked.get(0).modelList();
          if (models.isEmpty()) {
-            this.showToast("该服务商还没有模型，请到「服务商（全局）」一键获取");
+            this.showToast(GmBatchText.providerNoModels());
             return;
          }
       }
       java.util.Collections.sort(models);
 
       String title = multiMode
-              ? "选一个共同模型（" + picked.size() + " 个服务商都有）"
-              : ("统一使用哪个模型？（" + picked.get(0).name + "）");
+              ? GmBatchText.commonModelTitle(picked.size())
+              : GmBatchText.singleModelTitle(picked.get(0).name);
       String[] arr = models.toArray(new String[0]);
       String[] subs = new String[arr.length];
       for (int i = 0; i < arr.length; ++i) subs[i] = "";
@@ -280,10 +280,7 @@ final class GmBatchPanel {
             ++n;
          }
 
-         String extra = picked.size() > 1
-                 ? "，将在 " + picked.size() + " 个服务商之间分摊"
-                 : "";
-         this.showToast("已为 " + n + " 位角色选择「" + model + "」" + extra + "，点「\ud83d\udcbe 保存模型改动」生效");
+         this.showToast(GmBatchText.assignedToast(n, model, picked.size()));
          render[0].run();
          status.setText(this.hintForBatch(checked.size(), modelChanges.size()));
       });
@@ -294,7 +291,7 @@ final class GmBatchPanel {
 
          List<AppDatabase.GmMember> members = this.h.orderMembersForRound(this.db.listGmMembers(this.h.currentRoomId()));
          if (members.isEmpty()) {
-            this.showToast("还没有成员");
+            this.showToast(GmBatchText.noMembers());
          } else {
             Set<Long> checked = new HashSet();
             Map<Long, String[]> modelChanges = new HashMap();
@@ -355,7 +352,7 @@ final class GmBatchPanel {
 
    private void addBatchHeader(LinearLayout box) {
          TextView h = new TextView(this.activity);
-         h.setText("☑ 批量参与讨论 / 选模型");
+         h.setText(GmBatchText.header());
          h.setTextColor(this.col(color.text));
          h.setTextSize(16.0F);
          h.setTypeface((Typeface)null, 1);
@@ -367,9 +364,9 @@ final class GmBatchPanel {
          LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, -2);
          tlp.setMargins(0, this.dp(10), 0, 0);
          tools.setLayoutParams(tlp);
-         Button selAll = this.ghostButton("全部");
-         Button selActive = this.ghostButton("选已参与");
-         Button selInactive = this.ghostButton("选未参与");
+         Button selAll = this.ghostButton(GmBatchText.selectAll());
+         Button selActive = this.ghostButton(GmBatchText.selectActive());
+         Button selInactive = this.ghostButton(GmBatchText.selectInactive());
          tools.addView(selAll, new LinearLayout.LayoutParams(0, -2, 1.0F));
          this.addWithMarginWeight(tools, selActive, 8);
          this.addWithMarginWeight(tools, selInactive, 8);
@@ -446,7 +443,7 @@ final class GmBatchPanel {
       });
       row1.addView(cb2);
       TextView name = new TextView(this.activity);
-      name.setText((m.avatar == null ? "" : m.avatar) + " " + m.name + (m.active ? "　✅参与讨论中" : "　⏸待命"));
+      name.setText(GmBatchText.memberName(m.avatar == null ? "" : m.avatar, m.name, m.active));
       name.setTextColor(this.col(color.text));
       name.setTextSize(13.0F);
       name.setTypeface((Typeface)null, 1);
@@ -465,7 +462,7 @@ final class GmBatchPanel {
       }
 
       TextView cur = new TextView(this.activity);
-      cur.setText("当前：" + (curModel != null && !curModel.isEmpty() ? curModel : "未设置") + (pending != null ? "　（已改，未保存）" : ""));
+      cur.setText(GmBatchText.currentModel(curModel, pending != null));
       cur.setTextColor(pending != null ? this.col(color.searchAccent) : this.col(color.muted));
       cur.setTextSize(10.5F);
       cur.setPadding(this.dp(30), this.dp(2), 0, 0);
@@ -480,13 +477,13 @@ final class GmBatchPanel {
       LinearLayout.LayoutParams r2lp = new LinearLayout.LayoutParams(-1, -2);
       r2lp.setMargins(this.dp(30), this.dp(4), 0, 0);
       row2.setLayoutParams(r2lp);
-      Button provBtn = this.primaryButton("\ud83c\udfe2 服务商 ▾", this.col(color.accent));
+      Button provBtn = this.primaryButton(GmBatchText.providerButton(), this.col(color.accent));
       provBtn.setBackgroundResource(drawable.btn_secondary);
       provBtn.setTextSize(11.0F);
       provBtn.setPadding(this.dp(8), this.dp(6), this.dp(8), this.dp(6));
       wireBatchProviderButton(provBtn, m, modelChanges, render);
       row2.addView(provBtn, new LinearLayout.LayoutParams(0, -2, 1.0F));
-      Button modelBtn = this.primaryButton("\ud83e\udd16 模型 ▾", this.col(color.accent));
+      Button modelBtn = this.primaryButton(GmBatchText.modelButton(), this.col(color.accent));
       modelBtn.setBackgroundResource(drawable.btn_secondary);
       modelBtn.setTextSize(11.0F);
       modelBtn.setPadding(this.dp(8), this.dp(6), this.dp(8), this.dp(6));
@@ -502,23 +499,24 @@ final class GmBatchPanel {
       provBtn.setOnClickListener((v) -> {
          List<AppDatabase.GmProvider> providers = this.db.listGmProviders();
          if (providers.isEmpty()) {
-            this.showToast("还没有服务商，先去「\ud83c\udfe2 服务商」添加");
+            this.showToast(GmBatchText.noProvidersLocal());
          } else {
             String[] pn = new String[providers.size()];
             String[] ps = new String[providers.size()];
 
             for(int i = 0; i < providers.size(); ++i) {
                pn[i] = ((AppDatabase.GmProvider)providers.get(i)).name;
-               ps[i] = ((AppDatabase.GmProvider)providers.get(i)).baseUrl + " · " + ((AppDatabase.GmProvider)providers.get(i)).modelList().size() + " 个模型";
+               ps[i] = GmBatchText.providerPickerSub(((AppDatabase.GmProvider)providers.get(i)).baseUrl,
+                       ((AppDatabase.GmProvider)providers.get(i)).modelList().size());
             }
 
-            this.showStyledListPicker((View)null, "给「" + m.name + "」选服务商", pn, ps, -1, (which) -> {
+            this.showStyledListPicker((View)null, GmBatchText.pickProviderFor(m.name), pn, ps, -1, (which) -> {
                AppDatabase.GmProvider p = (AppDatabase.GmProvider)providers.get(which);
                String[] prev = (String[])modelChanges.get(m.id);
                String keepModel = prev != null ? prev[2] : m.model;
                modelChanges.put(m.id, new String[]{p.baseUrl, p.apiKey == null ? "" : p.apiKey, keepModel});
                render[0].run();
-               this.showToast("已选服务商「" + p.name + "」，接着点「\ud83e\udd16 模型」选具体模型");
+               this.showToast(GmBatchText.providerChosenToast(p.name));
             });
          }
       });
@@ -539,11 +537,11 @@ final class GmBatchPanel {
 
          final AppDatabase.GmProvider matchedRef = matched;
          if (matchedRef == null) {
-            this.showToast("请先选服务商");
+            this.showToast(GmBatchText.pickProviderFirst());
          } else {
             List<String> models = matchedRef.modelList();
             if (models.isEmpty()) {
-               this.showToast("该服务商没保存模型，先去服务商页添加");
+               this.showToast(GmBatchText.providerNoSavedModels());
             } else {
                String[] arr = (String[])models.toArray(new String[0]);
                String[] subs = new String[arr.length];
@@ -563,7 +561,7 @@ final class GmBatchPanel {
                }
 
                final AppDatabase.GmMember memRef = m;
-               this.showStyledListPicker((View)null, "给「" + memRef.name + "」选模型（" + matchedRef.name + "）", arr, subs, curIdx, (which) -> {
+               this.showStyledListPicker((View)null, GmBatchText.pickModelFor(memRef.name, matchedRef.name), arr, subs, curIdx, (which) -> {
                   String[] p2 = (String[])modelChanges.get(memRef.id);
                   if (p2 == null) {
                      p2 = new String[]{matchedRef.baseUrl, matchedRef.apiKey == null ? "" : matchedRef.apiKey, arr[which]};
@@ -617,7 +615,7 @@ final class GmBatchPanel {
    }
 
    private Button addBatchSaveButton(LinearLayout box) {
-      Button saveModels = this.primaryButton("\ud83d\udcbe 保存模型改动", this.col(color.onAccent));
+      Button saveModels = this.primaryButton(GmBatchText.saveModelsButton(), this.col(color.onAccent));
       saveModels.setTextSize(11.0F);
       saveModels.setPadding(this.dp(12), this.dp(7), this.dp(12), this.dp(7));
       LinearLayout.LayoutParams smLp = new LinearLayout.LayoutParams(-1, -2);
@@ -631,10 +629,10 @@ final class GmBatchPanel {
       rowActive.setOrientation(0);
       LinearLayout.LayoutParams raLp = new LinearLayout.LayoutParams(-1, -2);
       raLp.setMargins(0, this.dp(5), 0, 0);
-      Button setActive = this.primaryButton("✅ 勾选的设为参与讨论", this.col(color.onAccent));
+      Button setActive = this.primaryButton(GmBatchText.setActiveButton(), this.col(color.onAccent));
       setActive.setTextSize(11.0F);
       setActive.setPadding(this.dp(10), this.dp(7), this.dp(10), this.dp(7));
-      Button setInactive = this.ghostButton("⏸ 勾选的设为暂停讨论");
+      Button setInactive = this.ghostButton(GmBatchText.setInactiveButton());
       setInactive.setTextSize(11.0F);
       setInactive.setPadding(this.dp(10), this.dp(7), this.dp(10), this.dp(7));
       rowActive.addView(setActive, new LinearLayout.LayoutParams(0, -2, 1.0F));
@@ -646,7 +644,7 @@ final class GmBatchPanel {
    }
 
    private Button addBatchModelButton(LinearLayout box) {
-      Button batchModel = this.ghostButton("\ud83d\udd01 给勾选的角色统一设置模型（可选多个服务商分摊）");
+      Button batchModel = this.ghostButton(GmBatchText.batchModelButton());
       batchModel.setTextColor(this.col(color.accent));
       batchModel.setTextSize(11.0F);
       batchModel.setPadding(this.dp(12), this.dp(7), this.dp(12), this.dp(7));
@@ -659,7 +657,7 @@ final class GmBatchPanel {
    private void wireBatchModel(Button batchModel, Set<Long> checked, List<AppDatabase.GmMember> members, Map<Long, String[]> modelChanges, Runnable[] render, TextView status) {
       batchModel.setOnClickListener((v) -> {
          if (checked.isEmpty()) {
-            this.showToast("请先勾选角色");
+            this.showToast(GmBatchText.selectFirst());
          } else {
             this.pickProviderThenModelForChecked(checked, members, modelChanges, render, status);
          }
@@ -667,7 +665,7 @@ final class GmBatchPanel {
    }
 
    private Button addBatchThinkButton(LinearLayout box) {
-      Button batchThink = this.ghostButton("\ud83e\udde0 给勾选的角色统一设置思考档位");
+      Button batchThink = this.ghostButton(GmBatchText.batchThinkButton());
       batchThink.setTextColor(this.col(color.accent));
       batchThink.setTextSize(11.0F);
       batchThink.setPadding(this.dp(12), this.dp(7), this.dp(12), this.dp(7));
@@ -680,7 +678,7 @@ final class GmBatchPanel {
    private void wireBatchThink(Button batchThink, Set<Long> checked, List<AppDatabase.GmMember> members, Runnable[] render) {
       batchThink.setOnClickListener((v) -> {
          if (checked.isEmpty()) {
-            this.showToast("请先勾选角色");
+            this.showToast(GmBatchText.selectFirst());
          } else {
             this.showStyledThinkPicker(batchThink, 1, (chosen) -> {
                int n = 0;
@@ -694,8 +692,7 @@ final class GmBatchPanel {
                }
 
                String[] tn = ReasoningNegotiator.levelNames();
-               this.showToast("已把 " + n + " 位角色设为「思考："
-                       + tn[ReasoningNegotiator.clampLevel(chosen)] + "」");
+               this.showToast(GmBatchText.thinkSetToast(n, tn[ReasoningNegotiator.clampLevel(chosen)]));
 
                render[0].run();
             });
@@ -735,7 +732,7 @@ final class GmBatchPanel {
    private void wireBatchActive(Button setActive, Button setInactive, Set<Long> checked, List<AppDatabase.GmMember> members, Runnable[] render) {
       setActive.setOnClickListener((v) -> {
          if (checked.isEmpty()) {
-            this.showToast("请先勾选角色");
+            this.showToast(GmBatchText.selectFirst());
          } else {
             int n = 0;
 
@@ -748,14 +745,14 @@ final class GmBatchPanel {
                }
             }
 
-            this.showToast("已把 " + n + " 位角色设为参与讨论");
+            this.showToast(GmBatchText.activeSetToast(n));
 
             render[0].run();
          }
       });
       setInactive.setOnClickListener((v) -> {
          if (checked.isEmpty()) {
-            this.showToast("请先勾选角色");
+            this.showToast(GmBatchText.selectFirst());
          } else {
             int n = 0;
 
@@ -767,7 +764,7 @@ final class GmBatchPanel {
                }
             }
 
-            this.showToast("已把 " + n + " 位角色设为暂停讨论");
+            this.showToast(GmBatchText.inactiveSetToast(n));
             render[0].run();
          }
       });
@@ -776,7 +773,7 @@ final class GmBatchPanel {
    private void wireBatchSave(Button saveModels, Map<Long, String[]> modelChanges, List<AppDatabase.GmMember> members, Runnable[] render) {
       saveModels.setOnClickListener((v) -> {
          if (modelChanges.isEmpty()) {
-            this.showToast("还没有改过任何模型");
+            this.showToast(GmBatchText.nothingChanged());
          } else {
             int n = 0;
 
@@ -792,7 +789,7 @@ final class GmBatchPanel {
             }
 
             modelChanges.clear();
-            this.showToast("已保存 " + n + " 个角色的模型设置");
+            this.showToast(GmBatchText.modelsSavedToast(n));
 
             render[0].run();
          }
@@ -800,6 +797,6 @@ final class GmBatchPanel {
    }
 
    private String hintForBatch(int checkedCount, int changedCount) {
-      return "已勾选 " + checkedCount + " 位" + (changedCount > 0 ? "　·　模型改动待保存 " + changedCount + " 位" : "");
+      return GmBatchText.hint(checkedCount, changedCount);
    }
 }

@@ -148,8 +148,7 @@ public class GmBatchPanelMemberCardStructureTest {
         assertTrue(b.contains("checked.add(m.id);"));
         assertTrue(b.contains("checked.remove(m.id);"));
         assertTrue(b.contains("render[0].run();"));
-        assertTrue(b.contains("✅参与讨论中"));
-        assertTrue(b.contains("⏸待命"));
+        assertTrue(b.contains("GmBatchText.memberName("));
         assertTrue(b.contains("return row1;"));
     }
 
@@ -158,7 +157,7 @@ public class GmBatchPanelMemberCardStructureTest {
         String b = bodyText(SIG_CUR);
         assertTrue(b.contains("String[] pending = (String[])modelChanges.get(m.id);"));
         assertTrue(b.contains("String curModel = pending != null ? pending[2] : m.model;"));
-        assertTrue(b.contains("（已改，未保存）"));
+        assertTrue(b.contains("GmBatchText.currentModel(curModel, pending != null)"));
         assertTrue(b.contains("cur.setTextSize(10.5F);"));
         assertTrue(b.contains("cur.setPadding(this.dp(30), this.dp(2), 0, 0);"));
         assertTrue(b.contains("return cur;"));
