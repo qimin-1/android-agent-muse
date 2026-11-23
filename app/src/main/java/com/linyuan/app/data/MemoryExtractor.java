@@ -23,19 +23,19 @@ public class MemoryExtractor {
         List<MemoryCandidate> result = new ArrayList<>();
         String user = userText == null ? "" : userText;
 
-        matchAndAdd(result, user, "我叫([\\u4e00-\\u9fa5A-Za-z]{1,20})", "称呼", "用户称呼：");
-        matchAndAdd(result, user, "请叫我([\\u4e00-\\u9fa5A-Za-z]{1,20})", "称呼", "用户称呼：");
+        matchAndAdd(result, user, MemoryRules.PATTERN_NAME, MemoryRules.CAT_NAME, MemoryRules.PREFIX_NAME);
+        matchAndAdd(result, user, MemoryRules.PATTERN_CALL_ME, MemoryRules.CAT_NAME, MemoryRules.PREFIX_NAME);
 
-        matchAndAdd(result, user, "我是([\\u4e00-\\u9fa5]{0,20}?(?:学生|老师|程序员|工程师|医生|护士|妈妈|爸爸|上班族|创业者|老板))", "身份", "用户身份：");
-        matchAndAdd(result, user, "我喜欢([\\u4e00-\\u9fa5A-Za-z0-9，,、 ]{2,40})", "偏好", "偏好：");
-        matchAndAdd(result, user, "我不喜欢([\\u4e00-\\u9fa5A-Za-z0-9，,、 ]{2,40})", "偏好", "不喜欢：");
-        matchAndAdd(result, user, "我讨厌([\\u4e00-\\u9fa5A-Za-z0-9，,、 ]{2,40})", "偏好", "不喜欢：");
-        matchAndAdd(result, user, "我想学([\\u4e00-\\u9fa5A-Za-z0-9，,、 ]{2,60})", "学习", "学习目标：");
-        matchAndAdd(result, user, "我最近在学([\\u4e00-\\u9fa5A-Za-z0-9，,、 ]{2,60})", "学习", "最近学习：");
-        matchAndAdd(result, user, "我的目标是([\\u4e00-\\u9fa5A-Za-z0-9，,、 ]{2,60})", "目标", "目标：");
-        matchAndAdd(result, user, "我在([\\u4e00-\\u9fa5A-Za-z0-9，,、 ]{2,30}?)工作", "工作方式", "工作：");
-        matchAndAdd(result, user, "别忘了([\\u4e00-\\u9fa5A-Za-z0-9，,、 ]{4,60})", "重要", "重要事项：");
-        matchAndAdd(result, user, "记住([\\u4e00-\\u9fa5A-Za-z0-9，,、 ]{4,60})", "重要", "重要事项：");
+        matchAndAdd(result, user, MemoryRules.PATTERN_IDENTITY, MemoryRules.CAT_IDENTITY, MemoryRules.PREFIX_IDENTITY);
+        matchAndAdd(result, user, MemoryRules.PATTERN_LIKE, MemoryRules.CAT_PREFERENCE, MemoryRules.PREFIX_LIKE);
+        matchAndAdd(result, user, MemoryRules.PATTERN_DISLIKE, MemoryRules.CAT_PREFERENCE, MemoryRules.PREFIX_DISLIKE);
+        matchAndAdd(result, user, MemoryRules.PATTERN_HATE, MemoryRules.CAT_PREFERENCE, MemoryRules.PREFIX_DISLIKE);
+        matchAndAdd(result, user, MemoryRules.PATTERN_WANT_LEARN, MemoryRules.CAT_LEARNING, MemoryRules.PREFIX_LEARN_GOAL);
+        matchAndAdd(result, user, MemoryRules.PATTERN_RECENT_LEARN, MemoryRules.CAT_LEARNING, MemoryRules.PREFIX_RECENT_LEARN);
+        matchAndAdd(result, user, MemoryRules.PATTERN_GOAL, MemoryRules.CAT_GOAL, MemoryRules.PREFIX_GOAL);
+        matchAndAdd(result, user, MemoryRules.PATTERN_WORK, MemoryRules.CAT_WORK, MemoryRules.PREFIX_WORK);
+        matchAndAdd(result, user, MemoryRules.PATTERN_DONT_FORGET, MemoryRules.CAT_IMPORTANT, MemoryRules.PREFIX_IMPORTANT);
+        matchAndAdd(result, user, MemoryRules.PATTERN_REMEMBER, MemoryRules.CAT_IMPORTANT, MemoryRules.PREFIX_IMPORTANT);
 
         return result;
     }
@@ -62,18 +62,20 @@ public class MemoryExtractor {
 
     public static String mockReply(String userText, List<String> memories) {
         String text = userText == null ? "" : userText.toLowerCase(Locale.ROOT);
-        if (text.contains("我叫") || text.contains("请叫我")) {
-            return "好的，我已经记住你的称呼了。以后我会一直用这个方式叫你。";
+        if (text.contains(MemoryRules.SAY_NAME) || text.contains(MemoryRules.CALL_ME)) {
+            return MemoryRules.replyNameRemembered();
         }
-        if (text.contains("喜欢") || text.contains("不喜欢") || text.contains("讨厌") || text.contains("想学")) {
-            return "这个我记住了。以后聊天和学习的时候，我会按你的偏好来调整。";
+        if (text.contains(MemoryRules.KEY_LIKE) || text.contains(MemoryRules.KEY_DISLIKE)
+                || text.contains(MemoryRules.KEY_HATE) || text.contains(MemoryRules.KEY_WANT_LEARN)) {
+            return MemoryRules.replyPreferenceRemembered();
         }
-        if (text.contains("教") || text.contains("怎么学") || text.contains("帮我")) {
-            return "没问题。你先告诉我今天想学什么，我可以把它拆成几步，一边讲一边陪你练。";
+        if (text.contains(MemoryRules.KEY_TEACH) || text.contains(MemoryRules.KEY_HOW_LEARN)
+                || text.contains(MemoryRules.KEY_HELP)) {
+            return MemoryRules.replyLearningOffered();
         }
         if (memories != null && !memories.isEmpty()) {
-            return "我记得你之前提到过：" + memories.get(0) + "。我们可以接着这个话题继续。";
+            return MemoryRules.replyContinueMemory(memories.get(0));
         }
-        return "我在听。你继续说，我会尽量记住你提到的重点，不会聊着聊着就忘。";
+        return MemoryRules.replyListening();
     }
 }
