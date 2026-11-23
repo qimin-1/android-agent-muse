@@ -55,28 +55,28 @@ public class AutoReplyRule {
         return (dayMask & (1 << idx)) != 0;
     }
 
-    public static final String[] DAY_NAMES = {"一", "二", "三", "四", "五", "六", "日"};
+    public static final String[] DAY_NAMES = AutoReplyRuleText.dayNames();
 
     public String describe() {
         StringBuilder sb = new StringBuilder();
         if (dayMask == 0x7F) {
-            sb.append("每天");
+            sb.append(AutoReplyRuleText.daily());
         } else if (dayMask == 0x1F) {
-            sb.append("工作日");
+            sb.append(AutoReplyRuleText.workdays());
         } else if (dayMask == 0x60) {
-            sb.append("周末");
+            sb.append(AutoReplyRuleText.weekend());
         } else {
             StringBuilder d = new StringBuilder();
             for (int i = 0; i < 7; i++) {
                 if ((dayMask & (1 << i)) != 0) {
                     if (d.length() > 0) d.append("、");
-                    d.append("周").append(DAY_NAMES[i]);
+                    d.append(AutoReplyRuleText.dayPrefix()).append(DAY_NAMES[i]);
                 }
             }
-            sb.append(d.length() == 0 ? "（未选星期）" : d.toString());
+            sb.append(d.length() == 0 ? AutoReplyRuleText.noWeekday() : d.toString());
         }
         sb.append(" ").append(fmtMinute(startMinute)).append("–").append(fmtMinute(endMinute));
-        if (startMinute > endMinute) sb.append("（次日）");
+        if (startMinute > endMinute) sb.append(AutoReplyRuleText.nextDaySuffix());
         return sb.toString();
     }
 
@@ -102,7 +102,7 @@ public class AutoReplyRule {
                 out.add(r);
             }
         } catch (Throwable t) {
-            android.util.Log.w("VC_AUTOREPLY", "读时段规则失败: " + t);
+            android.util.Log.w("VC_AUTOREPLY", AutoReplyRuleText.readFailedLog(String.valueOf(t)));
         }
         return out;
     }
@@ -113,7 +113,7 @@ public class AutoReplyRule {
             for (AutoReplyRule r : rules) arr.put(toJson(r));
             prefs(c).edit().putString(K_RULES, arr.toString()).apply();
         } catch (Throwable t) {
-            android.util.Log.w("VC_AUTOREPLY", "写时段规则失败: " + t);
+            android.util.Log.w("VC_AUTOREPLY", AutoReplyRuleText.writeFailedLog(String.valueOf(t)));
         }
     }
 
