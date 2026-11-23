@@ -37,7 +37,7 @@ public class GmRoomCreatePanelDuplicateStructureTest {
             "      private void wireDuplicateDialog(Dialog dlg, EditText input, Button cancel, Button ok,";
 
     private static final String[] MAIN = {
-            "String baseTitle = src.title != null && !src.title.isEmpty() ? src.title : \"群聊\";",
+            "String baseTitle = src.title != null && !src.title.isEmpty() ? src.title : GmRoomCreateText.defaultRoomName();",
             "EditText input = duplicateInput(baseTitle);",
             "LinearLayout box = duplicateBox(input);",
             "Button[] buttons = duplicateButtons(box);",
@@ -142,7 +142,7 @@ public class GmRoomCreatePanelDuplicateStructureTest {
     @Test
     public void inputKeepsPrefillAndCursor() {
         String b = bodyText(SIG_INPUT);
-        assertTrue(b.contains("input.setText(baseTitle + \"-副本\");"));
+        assertTrue(b.contains("input.setText(GmRoomCreateText.copyName(baseTitle));"));
         assertTrue(b.contains("input.setSelection(input.getText().length());"));
         assertTrue(b.contains("input.setBackgroundResource(drawable.bg_edit);"));
         assertTrue(b.contains("input.setPadding(this.dp(12), this.dp(12), this.dp(12), this.dp(12));"));
@@ -157,10 +157,10 @@ public class GmRoomCreatePanelDuplicateStructureTest {
         assertTrue(b.contains("bg.setColor(this.col(color.surface));"));
         assertTrue(b.contains("bg.setCornerRadius((float)this.dp(20));"));
         assertTrue(b.contains("bg.setStroke(this.dp(1), this.col(color.border));"));
-        assertTrue(b.contains("h.setText(\"复制群聊\");"));
-        assertTrue(b.contains("会复制：全部角色"));
-        assertTrue(b.contains("不会复制：聊天记录"));
-        assertTrue(b.contains("lbl.setText(\"新群聊名称\");"));
+        assertTrue(b.contains("h.setText(GmRoomCreateText.duplicateTitle());"));
+        assertTrue(b.contains("tip.setText(GmRoomCreateText.duplicateTip());"));
+        assertFalse(b.contains("会复制：全部角色"));
+        assertTrue(b.contains("lbl.setText(GmRoomCreateText.duplicateNameLabel());"));
         assertTrue(b.contains("box.addView(input, new LinearLayout.LayoutParams(-1, -2));"));
         assertTrue(b.contains("return box;"));
     }
@@ -170,7 +170,7 @@ public class GmRoomCreatePanelDuplicateStructureTest {
         String b = bodyText(SIG_BUTTONS);
         assertTrue(b.contains("row.setGravity(8388613);"));
         assertTrue(b.contains("Button cancel = this.ghostButton(GmShellText.cancelLabel());"));
-        assertTrue(b.contains("Button ok = this.primaryButton(\"复制\", this.col(color.onAccent));"));
+        assertTrue(b.contains("Button ok = this.primaryButton(GmRoomCreateText.duplicateButton(), this.col(color.onAccent));"));
         assertTrue(b.contains("olp.setMarginStart(this.dp(8));"));
         assertTrue(b.contains("box.addView(row);"));
         assertTrue(b.contains("return new Button[]{cancel, ok};"));
@@ -181,11 +181,11 @@ public class GmRoomCreatePanelDuplicateStructureTest {
         String b = bodyText(SIG_WIRE);
         assertTrue(b.contains("cancel.setOnClickListener((v) -> dlg.dismiss());"));
         assertTrue(b.contains("String nm = input.getText().toString().trim();"));
-        assertTrue(b.contains("nm = baseTitle + \"-副本\";"));
+        assertTrue(b.contains("nm = GmRoomCreateText.copyName(baseTitle);"));
         assertTrue(b.contains("long newId = this.h.db().duplicateGmRoom(src.id, nm);"));
         assertTrue(b.contains("dlg.dismiss();"));
         assertTrue(b.contains("this.h.showRoomList();"));
-        assertTrue(b.contains("this.h.showToast(\"复制失败\");"));
+        assertTrue(b.contains("this.h.showToast(GmRoomCreateText.duplicateFailed());"));
     }
 
     @Test

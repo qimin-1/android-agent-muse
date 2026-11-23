@@ -59,7 +59,7 @@ final class GmRoomCreatePanel {
 
    private EditText buildRoomInput() {
       EditText input = new EditText(this.activity);
-      input.setHint("群聊名称，如：AI 创业讨论组");
+      input.setHint(GmRoomCreateText.nameHint());
       input.setBackgroundResource(drawable.bg_edit);
       input.setPadding(this.dp(12), this.dp(12), this.dp(12), this.dp(12));
       input.setTextColor(this.col(color.text));
@@ -77,7 +77,7 @@ final class GmRoomCreatePanel {
       bg.setStroke(this.dp(1), this.col(color.border));
       box.setBackground(bg);
       TextView h = new TextView(this.activity);
-      h.setText("新建空白群聊");
+      h.setText(GmRoomCreateText.newRoomTitle());
       h.setTextColor(this.col(color.text));
       h.setTextSize(16.0F);
       h.setTypeface((Typeface)null, 1);
@@ -118,7 +118,7 @@ final class GmRoomCreatePanel {
 
    private Button addRoomCreateButton(LinearLayout row) {
       Button ok = new Button(this.activity);
-      ok.setText("创建");
+      ok.setText(GmRoomCreateText.createButton());
       ok.setTextColor(this.col(color.onAccent));
       ok.setTextSize(13.0F);
       ok.setAllCaps(false);
@@ -147,22 +147,22 @@ final class GmRoomCreatePanel {
       ok.setOnClickListener((v) -> {
          String name = input.getText().toString().trim();
          if (name.isEmpty()) {
-            name = "群聊";
+            name = GmRoomCreateText.defaultRoomName();
          }
 
          long rid = this.h.db().insertGmRoom(name, 1000000, 0, 30, "");
          dlg.dismiss();
-         if (rid <= 0L) { this.h.showToast("创建失败，请重试"); return; }
+         if (rid <= 0L) { this.h.showToast(GmRoomCreateText.createFailed()); return; }
          this.h.openRoom(rid);
-         this.h.showToast("已创建空白群聊，勾选要加入的角色（也可直接关掉，稍后在成员页再加）");
+         this.h.showToast(GmRoomCreateText.createdToast());
          this.h.showRoleLibraryPicker();
       });
    }
 
       void saveRoomAsTemplate() {
-      if (this.h.currentRoomId() <= 0L) { this.h.showToast("先进入一个群聊，再存为模板"); return; }
+      if (this.h.currentRoomId() <= 0L) { this.h.showToast(GmRoomCreateText.needRoomFirst()); return; }
       final List<AppDatabase.GmMember> members = this.h.db().listGmMembers(this.h.currentRoomId());
-      if (members.isEmpty()) { this.h.showToast("这个群还没有角色，先添加角色再存"); return; }
+      if (members.isEmpty()) { this.h.showToast(GmRoomCreateText.noMembersToSave()); return; }
       AppDatabase.GmRoom room = this.h.db().getGmRoom(this.h.currentRoomId());
       final String roomPrompt = (room == null || room.globalPrompt == null) ? "" : room.globalPrompt;
       final EditText et = buildTemplateNameInput(room);
@@ -182,7 +182,7 @@ final class GmRoomCreatePanel {
 
    private EditText buildTemplateNameInput(AppDatabase.GmRoom room) {
       final EditText et = new EditText(this.activity);
-      et.setText((room == null || room.title == null) ? "我的模板" : room.title);
+      et.setText((room == null || room.title == null) ? GmRoomCreateText.defaultTemplateName() : room.title);
       et.setSelectAllOnFocus(true);
       et.setSingleLine(true);
       et.setTextColor(this.col(color.text));
@@ -207,7 +207,7 @@ final class GmRoomCreatePanel {
 
    private void addTemplateTitle(LinearLayout box) {
       TextView h = new TextView(this.activity);
-      h.setText("\ud83d\udcbe 存为自定义模板");
+      h.setText(GmRoomCreateText.templateTitle());
       h.setTextColor(this.col(color.text));
       h.setTextSize(17.0F);
       h.setTypeface((Typeface)null, 1);
@@ -226,7 +226,7 @@ final class GmRoomCreatePanel {
 
    private void addTemplateMemberChip(LinearLayout box, List<AppDatabase.GmMember> members) {
       TextView chip = new TextView(this.activity);
-      chip.setText("\ud83e\udde9 含当前 " + members.size() + " 位角色");
+      chip.setText(GmRoomCreateText.templateMemberChip(members.size()));
       chip.setTextColor(this.col(color.accent));
       chip.setTextSize(12.0F);
       chip.setPadding(this.dp(10), this.dp(5), this.dp(10), this.dp(5));
@@ -272,7 +272,7 @@ final class GmRoomCreatePanel {
 
    private Button addTemplateSave(LinearLayout row) {
       Button ok = new Button(this.activity);
-      ok.setText("保存模板");
+      ok.setText(GmRoomCreateText.saveTemplateButton());
       ok.setTextColor(this.col(color.onAccent));
       ok.setTextSize(13.0F);
       ok.setAllCaps(false);
@@ -301,7 +301,7 @@ final class GmRoomCreatePanel {
       cancel.setOnClickListener((v) -> dlg.dismiss());
       ok.setOnClickListener((v) -> {
          String name = et.getText().toString().trim();
-         if (name.isEmpty()) name = "我的模板";
+         if (name.isEmpty()) name = GmRoomCreateText.defaultTemplateName();
          try {
             org.json.JSONArray arr = new org.json.JSONArray();
             for (AppDatabase.GmMember m : members) {
@@ -319,16 +319,16 @@ final class GmRoomCreatePanel {
             String avatar = members.get(0).avatar;
             if (avatar == null || avatar.isEmpty()) avatar = "\ud83e\udde9";
             long id = this.h.db().insertCustomTemplate(name, avatar, arr.toString(), roomPrompt);
-            this.h.showToast(id > 0 ? "已存为模板「" + name + "」，去「群聊模板」里能看到" : "保存失败，请重试");
+            this.h.showToast(id > 0 ? GmRoomCreateText.templateSaved(name) : GmRoomCreateText.saveFailed());
             dlg.dismiss();
          } catch (Exception e) {
-            this.h.showToast("保存失败：" + e.getMessage());
+            this.h.showToast(GmRoomCreateText.saveFailedDetail(e.getMessage()));
          }
       });
    }
 
       void promptDuplicateRoom(AppDatabase.GmRoom src) {
-      String baseTitle = src.title != null && !src.title.isEmpty() ? src.title : "群聊";
+      String baseTitle = src.title != null && !src.title.isEmpty() ? src.title : GmRoomCreateText.defaultRoomName();
       EditText input = duplicateInput(baseTitle);
       LinearLayout box = duplicateBox(input);
       Button[] buttons = duplicateButtons(box);
@@ -340,7 +340,7 @@ final class GmRoomCreatePanel {
       /** 复制对话框的名称输入框：预填「原名-副本」，光标放到末尾。 */
       private EditText duplicateInput(String baseTitle) {
       EditText input = new EditText(this.activity);
-      input.setText(baseTitle + "-副本");
+      input.setText(GmRoomCreateText.copyName(baseTitle));
       input.setSelection(input.getText().length());
       input.setBackgroundResource(drawable.bg_edit);
       input.setPadding(this.dp(12), this.dp(12), this.dp(12), this.dp(12));
@@ -360,20 +360,20 @@ final class GmRoomCreatePanel {
       box.setBackground(bg);
       box.setPadding(this.dp(18), this.dp(18), this.dp(18), this.dp(14));
       TextView h = new TextView(this.activity);
-      h.setText("复制群聊");
+      h.setText(GmRoomCreateText.duplicateTitle());
       h.setTextColor(this.col(color.text));
       h.setTextSize(16.0F);
       h.setTypeface((Typeface)null, 1);
       box.addView(h);
       TextView tip = new TextView(this.activity);
-      tip.setText("会复制：全部角色（人设/提示词/模型/额度/思考档位/是否参与讨论）、房间设置（上下文与输出上限、配额、发言间隔、共享规则）。\n不会复制：聊天记录（新房间从空开始，角色用量清零，状态为待命）。");
+      tip.setText(GmRoomCreateText.duplicateTip());
       tip.setTextColor(this.col(color.muted));
       tip.setTextSize(11.0F);
       tip.setLineSpacing((float)this.dp(3), 1.0F);
       tip.setPadding(0, this.dp(8), 0, 0);
       box.addView(tip);
       TextView lbl = new TextView(this.activity);
-      lbl.setText("新群聊名称");
+      lbl.setText(GmRoomCreateText.duplicateNameLabel());
       lbl.setTextColor(this.col(color.muted));
       lbl.setTextSize(11.0F);
       lbl.setPadding(0, this.dp(10), 0, 0);
@@ -390,7 +390,7 @@ final class GmRoomCreatePanel {
       rlp.setMargins(0, this.dp(16), 0, 0);
       row.setLayoutParams(rlp);
       Button cancel = this.ghostButton(GmShellText.cancelLabel());
-      Button ok = this.primaryButton("复制", this.col(color.onAccent));
+      Button ok = this.primaryButton(GmRoomCreateText.duplicateButton(), this.col(color.onAccent));
       row.addView(cancel);
       LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(-2, -2);
       olp.setMarginStart(this.dp(8));
@@ -406,16 +406,16 @@ final class GmRoomCreatePanel {
       ok.setOnClickListener((v) -> {
          String nm = input.getText().toString().trim();
          if (nm.isEmpty()) {
-            nm = baseTitle + "-副本";
+            nm = GmRoomCreateText.copyName(baseTitle);
          }
 
          long newId = this.h.db().duplicateGmRoom(src.id, nm);
          dlg.dismiss();
          if (newId > 0L) {
             this.h.showRoomList();
-            this.h.showToast("已复制群聊「" + nm + "」（含 " + this.h.db().listGmMembers(newId).size() + " 个角色，无聊天记录）");
+            this.h.showToast(GmRoomCreateText.duplicatedToast(nm, this.h.db().listGmMembers(newId).size()));
          } else {
-            this.h.showToast("复制失败");
+            this.h.showToast(GmRoomCreateText.duplicateFailed());
          }
 
       });
