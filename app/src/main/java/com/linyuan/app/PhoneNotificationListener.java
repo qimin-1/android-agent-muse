@@ -2,6 +2,7 @@ package com.linyuan.app;
 
 import com.linyuan.app.groupchat.AutoReply;
 import com.linyuan.app.groupchat.PhoneAwareness;
+import com.linyuan.app.core.PhoneMediaText;
 import android.app.Notification;
 import android.content.ComponentName;
 import android.content.Context;
@@ -108,7 +109,7 @@ public class PhoneNotificationListener extends NotificationListenerService {
             }
             return list.get(0);
         } catch (Throwable t) {
-            android.util.Log.w("VC_MEDIA", "取媒体会话失败: " + t);
+            android.util.Log.w("VC_MEDIA", PhoneMediaText.sessionLog(t));
             return null;
         }
     }
@@ -148,53 +149,44 @@ public class PhoneNotificationListener extends NotificationListenerService {
 
     public static String control(Context c, String action) {
         String a = action == null ? "" : action.trim().toLowerCase(java.util.Locale.ROOT);
-        if (a.isEmpty()) return "要指定动作：play / pause / toggle / next / prev / stop。";
+        if (a.isEmpty()) return PhoneMediaText.actionRequired();
         android.media.session.MediaController mc;
         int cnt;
         try {
             cnt = sessionCount(c);
             mc = activeController(c);
         } catch (Throwable t) {
-            return "拿媒体会话时被系统拒绝：" + t.getMessage()
-                    + "（媒体控制需要「通知使用权」，设置 → 手机感知 → 通知使用权）";
+            return PhoneMediaText.permissionDenied(t.getMessage());
         }
         if (mc == null) {
             if (cnt < 0) {
-                return "系统没让我看媒体会话（可能「通知使用权」被关了或系统刚重启）。"
-                        + "去「设置 → 手机感知 → 通知使用权」确认一下，再让我试。";
+                return PhoneMediaText.noSessionsVisible();
             }
-            return "系统现在没有任何可控制的媒体会话（我这边能看到 0 个）——"
-                    + "也就是没有音乐/视频在播放，或者那个 App 没把会话开放给通知监听。"
-                    + (granted(c) ? "" : "另外「通知使用权」还没给。");
+            return PhoneMediaText.noActiveSessions(granted(c));
         }
         try {
             android.media.session.MediaController.TransportControls tc = mc.getTransportControls();
             String what;
             switch (a) {
-                case "play": tc.play(); what = "已播放"; break;
-                case "pause": tc.pause(); what = "已暂停"; break;
-                case "toggle": tc.play(); what = "已切换播放"; break;
-                case "next": tc.skipToNext(); what = "已切到下一首"; break;
-                case "prev": case "previous": tc.skipToPrevious(); what = "已回到上一首"; break;
-                case "stop": tc.stop(); what = "已停止"; break;
-                case "forward": tc.fastForward(); what = "已快进"; break;
-                case "rewind": tc.rewind(); what = "已快退"; break;
-                default: return "不认识的动作：" + action + "（可用 play/pause/toggle/next/prev/stop/forward/rewind）";
+                case "play": tc.play(); what = PhoneMediaText.actionPlayed(); break;
+                case "pause": tc.pause(); what = PhoneMediaText.actionPaused(); break;
+                case "toggle": tc.play(); what = PhoneMediaText.actionToggled(); break;
+                case "next": tc.skipToNext(); what = PhoneMediaText.actionNext(); break;
+                case "prev": case "previous": tc.skipToPrevious(); what = PhoneMediaText.actionPrevious(); break;
+                case "stop": tc.stop(); what = PhoneMediaText.actionStopped(); break;
+                case "forward": tc.fastForward(); what = PhoneMediaText.actionForward(); break;
+                case "rewind": tc.rewind(); what = PhoneMediaText.actionRewind(); break;
+                default: return PhoneMediaText.unknownAction(action);
             }
-            return what + " —— " + (nowPlaying(c) == null ? "" : nowPlaying(c));
+            String now = nowPlaying(c);
+            return PhoneMediaText.result(what, now);
         } catch (Throwable t) {
-            return "控制失败：" + t.getMessage();
+            return PhoneMediaText.controlFailed(t.getMessage());
         }
     }
 
     private static String playStateText(int state) {
-        switch (state) {
-            case android.media.session.PlaybackState.STATE_PLAYING: return "正在播放";
-            case android.media.session.PlaybackState.STATE_PAUSED: return "已暂停";
-            case android.media.session.PlaybackState.STATE_STOPPED: return "已停止";
-            case android.media.session.PlaybackState.STATE_BUFFERING: return "缓冲中";
-            default: return "空闲";
-        }
+        return PhoneMediaText.playStateText(state);
     }
 
     private static String str(CharSequence cs) {
