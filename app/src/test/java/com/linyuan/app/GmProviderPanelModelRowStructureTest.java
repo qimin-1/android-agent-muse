@@ -166,7 +166,7 @@ public class GmProviderPanelModelRowStructureTest {
         assertTrue(cb.contains("if (on) checkedModels.add(mName); else checkedModels.remove(mName);"));
         assertTrue(cb.contains("return cb;"));
         String nm = bodyText(SIG_NAME);
-        assertTrue(nm.contains("name.setText(\"• \" + mName);"));
+        assertTrue(nm.contains("name.setText(GmProviderText.modelName(mName));"));
         assertTrue(nm.contains("name.setTextColor(this.col(color.text));"));
         assertTrue(nm.contains("name.setTextSize(12.0F);"));
         assertTrue(nm.contains("return name;"));
@@ -185,8 +185,8 @@ public class GmProviderPanelModelRowStructureTest {
     @Test
     public void testButtonKeepsBackgroundThread() {
         String b = bodyText(SIG_TEST);
-        assertTrue(b.contains("Button testBtn = this.ghostButton(\"测试\");"));
-        assertTrue(b.contains("resTv.setText(\"…\");"));
+        assertTrue(b.contains("Button testBtn = this.ghostButton(GmProviderText.testButton());"));
+        assertTrue(b.contains("resTv.setText(GmProviderText.testingPlaceholder());"));
         assertTrue(b.contains("String bu = baseEt.getText().toString().trim();"));
         assertTrue(b.contains("String ak = keyEt.getText().toString().trim();"));
         assertTrue(b.contains("(new Thread(() -> {"));
@@ -200,9 +200,9 @@ public class GmProviderPanelModelRowStructureTest {
     @Test
     public void deleteButtonKeepsEditOnlySemantics() {
         String b = bodyText(SIG_DEL);
-        assertTrue(b.contains("Button del = this.ghostButton(\"\u2715\");"));
-        assertTrue(b.contains("this.confirmDanger(\"删除模型？\","));
-        assertTrue(b.contains("只是从编辑列表里移除"));
+        assertTrue(b.contains("Button del = this.ghostButton(GmProviderText.deleteModelIcon());"));
+        assertTrue(b.contains("this.confirmDanger(GmProviderText.deleteModelTitle(),"));
+        assertTrue(b.contains("GmProviderText.deleteModelMessage(mName)"));
         assertTrue(b.contains("models.remove(mName);"));
         assertTrue(b.contains("renderModels[0].run();"));
         assertTrue(b.contains("return del;"));

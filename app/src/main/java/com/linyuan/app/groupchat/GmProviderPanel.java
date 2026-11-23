@@ -99,12 +99,12 @@ final class GmProviderPanel {
       barRow.setOrientation(0);
       barRow.setGravity(16);
       barRow.addView(new View(this.activity), new LinearLayout.LayoutParams(0, 1, 1.0F));
-      Button add = this.primaryButton("＋ 添加服务商", this.col(color.onAccent));
+      Button add = this.primaryButton(GmProviderText.addProvider(), this.col(color.onAccent));
       add.setOnClickListener((v) -> this.showProviderEditor((AppDatabase.GmProvider)null));
       barRow.addView(add);
       root.addView(barRow);
       TextView hint = new TextView(this.activity);
-      hint.setText("服务商 = 一个请求地址 + 一组模型名。保存后，创建/编辑角色时可直接「选服务商 → 选模型」，不用手填地址和密钥。模型支持一键获取或单个添加。");
+      hint.setText(GmProviderText.managerHint());
       hint.setTextColor(this.col(color.muted));
       hint.setTextSize(11.0F);
       hint.setLineSpacing((float)this.dp(2), 1.0F);
@@ -122,7 +122,7 @@ final class GmProviderPanel {
 
    private void addProviderManagerEmpty(LinearLayout list) {
          TextView empty = new TextView(this.activity);
-         empty.setText("还没有服务商。");
+         empty.setText(GmProviderText.emptyList());
          empty.setTextColor(this.col(color.muted));
          empty.setTextSize(13.0F);
          list.addView(empty);
@@ -139,13 +139,13 @@ final class GmProviderPanel {
          card.setBackground(bg);
          card.setPadding(this.dp(14), this.dp(12), this.dp(14), this.dp(12));
          TextView n = new TextView(this.activity);
-         n.setText("\ud83c\udfe2 " + p.name);
+         n.setText(GmProviderText.providerName(p.name));
          n.setTextColor(this.col(color.text));
          n.setTextSize(15.0F);
          n.setTypeface((Typeface)null, 1);
          card.addView(n);
          TextView d = new TextView(this.activity);
-         d.setText(p.baseUrl + "\n模型：" + String.join("、", p.modelList()));
+         d.setText(GmProviderText.providerModels(p.baseUrl, p.modelList()));
          d.setTextColor(this.col(color.muted));
          d.setTextSize(11.0F);
          d.setLineSpacing((float)this.dp(2), 1.0F);
@@ -158,7 +158,7 @@ final class GmProviderPanel {
          row.setLayoutParams(rlp);
          Button del = this.ghostButton(GmShellText.deleteLabel());
          del.setTextColor(this.col(color.danger));
-         del.setOnClickListener((v) -> this.confirmDanger("删除服务商？", "\ud83c\udfe2 " + p.name + "\n" + p.baseUrl + "\n\n用该服务商的角色会失去可选的模型来源，删除后需重新添加。", () -> {
+         del.setOnClickListener((v) -> this.confirmDanger(GmProviderText.deleteTitle(), GmProviderText.deleteMessage(p.name, p.baseUrl, true), () -> {
                this.db.deleteGmProvider(p.id);
                this.showProviderManager();
             }));
@@ -218,13 +218,13 @@ final class GmProviderPanel {
       barRow.setOrientation(0);
       barRow.setGravity(16);
       TextView title = new TextView(this.activity);
-      title.setText("\ud83c\udfe2 服务商（全局）");
+      title.setText(GmProviderText.dialogTitle());
       title.setTextColor(this.col(color.text));
       title.setTextSize(16.0F);
       title.setTypeface((Typeface)null, 1);
       barRow.addView(title);
       barRow.addView(new View(this.activity), new LinearLayout.LayoutParams(0, 1, 1.0F));
-      Button add = this.primaryButton("＋ 添加", this.col(color.onAccent));
+      Button add = this.primaryButton(GmProviderText.addShort(), this.col(color.onAccent));
       add.setOnClickListener((v) -> {
          dlg.dismiss();
          this.showProviderEditorFromSettings(() -> this.showProviderManagerDialog());
@@ -235,7 +235,7 @@ final class GmProviderPanel {
 
    private void addProviderHint(LinearLayout root) {
       TextView hint = new TextView(this.activity);
-      hint.setText("服务商 = 一个请求地址 + 一组模型。在这里添加好之后，角色、群聊、方案提炼等所有地方都能直接「选服务商 → 选模型」。");
+      hint.setText(GmProviderText.dialogHint());
       hint.setTextColor(this.col(color.muted));
       hint.setTextSize(11.0F);
       hint.setLineSpacing((float)this.dp(3), 1.0F);
@@ -257,7 +257,7 @@ final class GmProviderPanel {
    private void addProviderEmptyState(LinearLayout list, List<AppDatabase.GmProvider> providers) {
       if (!providers.isEmpty()) return;
       TextView empty = new TextView(this.activity);
-      empty.setText("还没有服务商。");
+      empty.setText(GmProviderText.emptyList());
       empty.setTextColor(this.col(color.muted));
       empty.setTextSize(13.0F);
       empty.setLineSpacing((float)this.dp(3), 1.0F);
@@ -275,14 +275,14 @@ final class GmProviderPanel {
       card.setBackground(cbg);
       card.setPadding(this.dp(14), this.dp(12), this.dp(14), this.dp(10));
       TextView n = new TextView(this.activity);
-      n.setText("\ud83c\udfe2 " + p.name);
+      n.setText(GmProviderText.providerName(p.name));
       n.setTextColor(this.col(color.text));
       n.setTextSize(15.0F);
       n.setTypeface((Typeface)null, 1);
       card.addView(n);
       TextView d = new TextView(this.activity);
       List<String> mlist = p.modelList();
-      d.setText(p.baseUrl + "\n模型（" + mlist.size() + "）：" + (mlist.isEmpty() ? "（暂无，点编辑一键获取）" : String.join("、", mlist.subList(0, Math.min(6, mlist.size()))) + (mlist.size() > 6 ? "…" : "")));
+      d.setText(GmProviderText.dialogModels(p.baseUrl, mlist));
       d.setTextColor(this.col(color.muted));
       d.setTextSize(11.0F);
       d.setLineSpacing((float)this.dp(2), 1.0F);
@@ -295,7 +295,7 @@ final class GmProviderPanel {
       row.setLayoutParams(rlp);
       Button del = this.ghostButton(GmShellText.deleteLabel());
       del.setTextColor(this.col(color.danger));
-      del.setOnClickListener((v) -> this.confirmDanger("删除服务商？", "\ud83c\udfe2 " + p.name + "\n" + p.baseUrl + "\n\n删除后需重新添加。", () -> {
+      del.setOnClickListener((v) -> this.confirmDanger(GmProviderText.deleteTitle(), GmProviderText.deleteMessage(p.name, p.baseUrl, false), () -> {
             this.db.deleteGmProvider(p.id);
             dlg.dismiss();
             this.showProviderManagerDialog();
@@ -366,9 +366,9 @@ final class GmProviderPanel {
       LinearLayout form = new LinearLayout(this.activity);
       form.setOrientation(1);
       sv.addView(form);
-      EditText nameEt = this.field(form, "服务商名称", isNew ? "" : existing.name, "如：websearch 中转 / 阿里百炼");
-      EditText baseEt = this.field(form, "请求地址", isNew ? "" : existing.baseUrl, "OpenAI 兼容地址，如 https://xxx/v1");
-      EditText keyEt = this.field(form, "API Key", isNew ? "" : existing.apiKey, "该服务商的密钥");
+      EditText nameEt = this.field(form, GmProviderText.nameLabel(), isNew ? "" : existing.name, GmProviderText.nameHint());
+      EditText baseEt = this.field(form, GmProviderText.baseLabel(), isNew ? "" : existing.baseUrl, GmProviderText.baseHint());
+      EditText keyEt = this.field(form, GmProviderText.keyLabel(), isNew ? "" : existing.apiKey, GmProviderText.keyHint());
       this.attachPasswordToggleGM(keyEt);
       this.addModelLabel(form);
 
@@ -422,7 +422,7 @@ final class GmProviderPanel {
       box.setBackground(bg);
       box.setPadding(this.dp(18), this.dp(18), this.dp(18), this.dp(14));
       TextView h = new TextView(this.activity);
-      h.setText(isNew ? "添加服务商" : "编辑服务商");
+      h.setText(GmProviderText.editorTitle(isNew));
       h.setTextColor(this.col(color.text));
       h.setTextSize(16.0F);
       h.setTypeface((Typeface)null, 1);
@@ -432,7 +432,7 @@ final class GmProviderPanel {
 
    private void addModelLabel(LinearLayout form) {
       TextView modelLabel = new TextView(this.activity);
-      modelLabel.setText("模型列表（可单个测试 / 一键测试全部）");
+      modelLabel.setText(GmProviderText.modelListLabel());
       modelLabel.setTextColor(this.col(color.muted));
       modelLabel.setTextSize(11.0F);
       LinearLayout.LayoutParams mllp = new LinearLayout.LayoutParams(-1, -2);
@@ -452,7 +452,7 @@ final class GmProviderPanel {
          modelListBox.removeAllViews();
          if (models.isEmpty()) {
             TextView empty = new TextView(this.activity);
-            empty.setText("（还没有模型）");
+            empty.setText(GmProviderText.emptyModels());
             empty.setTextColor(this.col(color.muted));
             empty.setTextSize(11.0F);
             empty.setPadding(0, this.dp(4), 0, this.dp(4));
@@ -531,7 +531,7 @@ final class GmProviderPanel {
 
    private TextView buildModelNameView(String mName) {
       TextView name = new TextView(this.activity);
-      name.setText("• " + mName);
+      name.setText(GmProviderText.modelName(mName));
       name.setTextColor(this.col(color.text));
       name.setTextSize(12.0F);
       return name;
@@ -548,9 +548,9 @@ final class GmProviderPanel {
 
    private Button buildModelTestButton(final TextView resTv, final EditText baseEt, final EditText keyEt,
                                       final String mName, final Map<String, String> testResults) {
-      Button testBtn = this.ghostButton("测试");
+      Button testBtn = this.ghostButton(GmProviderText.testButton());
       testBtn.setOnClickListener((v) -> {
-         resTv.setText("…");
+         resTv.setText(GmProviderText.testingPlaceholder());
          resTv.setTextColor(this.col(color.muted));
          String bu = baseEt.getText().toString().trim();
          String ak = keyEt.getText().toString().trim();
@@ -568,10 +568,10 @@ final class GmProviderPanel {
 
    private Button buildModelDeleteButton(final String mName, final List<String> models,
                                        final Runnable[] renderModels) {
-      Button del = this.ghostButton("✕");
+      Button del = this.ghostButton(GmProviderText.deleteModelIcon());
       del.setTextColor(this.col(color.danger));
-      del.setOnClickListener((v) -> this.confirmDanger("删除模型？",
-              "• " + mName + "\n\n只是从编辑列表里移除；点「保存」后才真正生效，点「取消」不影响原数据。",
+      del.setOnClickListener((v) -> this.confirmDanger(GmProviderText.deleteModelTitle(),
+              GmProviderText.deleteModelMessage(mName),
               () -> {
                  models.remove(mName);
                  renderModels[0].run();
@@ -587,9 +587,9 @@ final class GmProviderPanel {
       LinearLayout.LayoutParams brlp = new LinearLayout.LayoutParams(-1, -2);
       brlp.setMargins(0, this.dp(4), 0, 0);
       batchRow.setLayoutParams(brlp);
-      final Button selectAll = this.ghostButton("全选");
+      final Button selectAll = this.ghostButton(GmProviderText.selectAll());
       batchRow.addView(selectAll);
-      Button delChecked = this.ghostButton("删除勾选");
+      Button delChecked = this.ghostButton(GmProviderText.deleteChecked());
       delChecked.setTextColor(this.col(color.danger));
       LinearLayout.LayoutParams dclp = new LinearLayout.LayoutParams(-2, -2);
       dclp.setMarginStart(this.dp(6));
@@ -600,22 +600,20 @@ final class GmProviderPanel {
          checkedModels.clear();
          if (!allChecked) checkedModels.addAll(models);
          renderModels[0].run();
-         selectAll.setText(allChecked ? "全选" : "取消全选");
+         selectAll.setText(allChecked ? GmProviderText.selectAll() : GmProviderText.selectNone());
       });
       delChecked.setOnClickListener((v) -> {
          if (checkedModels.isEmpty()) {
-            this.showToast("先勾选要删除的模型");
+            this.showToast(GmProviderText.needChecked());
             return;
          }
          final int n = checkedModels.size();
-         this.confirmDanger("删除勾选的 " + n + " 个模型？",
-                 "共 " + n + " 个：" + String.join("、",
-                         new ArrayList<String>(checkedModels))
-                         + "\n\n只是从编辑列表里移除；点「保存」后才真正生效，点「取消」不影响原数据。",
+         this.confirmDanger(GmProviderText.deleteCheckedTitle(n),
+                 GmProviderText.deleteCheckedMessage(n, new ArrayList<String>(checkedModels)),
                  () -> {
                     models.removeAll(checkedModels);
                     checkedModels.clear();
-                    selectAll.setText("全选");
+                    selectAll.setText(GmProviderText.selectAll());
                     renderModels[0].run();
                  });
       });
@@ -629,22 +627,22 @@ final class GmProviderPanel {
       arlp.setMargins(0, this.dp(8), 0, 0);
       addRow.setLayoutParams(arlp);
       EditText oneModelEt = new EditText(this.activity);
-      oneModelEt.setHint("输入模型名，如 deepseek-v4-flash-0731");
+      oneModelEt.setHint(GmProviderText.modelInputHint());
       oneModelEt.setBackgroundResource(drawable.bg_edit);
       oneModelEt.setPadding(this.dp(12), this.dp(10), this.dp(12), this.dp(10));
       oneModelEt.setTextColor(this.col(color.text));
       oneModelEt.setHintTextColor(this.col(color.muted));
       oneModelEt.setTextSize(12.0F);
       addRow.addView(oneModelEt, new LinearLayout.LayoutParams(0, -2, 1.0F));
-      Button addOne = this.primaryButton("＋ 添加", this.col(color.onAccent));
+      Button addOne = this.primaryButton(GmProviderText.addShort(), this.col(color.onAccent));
       LinearLayout.LayoutParams aolp = new LinearLayout.LayoutParams(-2, -2);
       aolp.setMarginStart(this.dp(6));
       addOne.setOnClickListener((v) -> {
          String m = oneModelEt.getText().toString().trim();
          if (m.isEmpty()) {
-            this.showToast("请输入模型名");
+            this.showToast(GmProviderText.needModelName());
          } else if (models.contains(m)) {
-            this.showToast("已存在该模型");
+            this.showToast(GmProviderText.modelExists());
          } else {
             models.add(m);
             oneModelEt.setText("");
@@ -657,7 +655,7 @@ final class GmProviderPanel {
 
    private void buildFetchButton(LinearLayout form, final List<String> models, final Runnable[] renderModels,
                                  final EditText baseEt, final EditText keyEt) {
-      Button fetchBtn = this.primaryButton("⬇ 一键获取模型（可勾选保存）", this.col(color.accent));
+      Button fetchBtn = this.primaryButton(GmProviderText.fetchModels(), this.col(color.accent));
       fetchBtn.setBackgroundResource(drawable.btn_secondary);
       LinearLayout.LayoutParams fblp = new LinearLayout.LayoutParams(-1, -2);
       fblp.setMargins(0, this.dp(8), 0, 0);
@@ -665,9 +663,9 @@ final class GmProviderPanel {
          String bu = baseEt.getText().toString().trim();
          String ak = keyEt.getText().toString().trim();
          if (bu.isEmpty()) {
-            this.showToast("请先填请求地址");
+            this.showToast(GmProviderText.needBaseUrl());
          } else {
-            this.showToast("正在获取模型列表…");
+            this.showToast(GmProviderText.fetchingModels());
             (new Thread(() -> {
                try {
                   List<String> fetched = AiClient.fetchModelList(bu, ak);
@@ -677,8 +675,8 @@ final class GmProviderPanel {
 
                   this.ui.post(() -> {
                      if (msg.contains("\n")) {
-                        LinearLayout errBox = this.dialogBox("获取模型列表失败", msg);
-                        Button okBtn = this.primaryButton("知道了", this.col(color.onAccent));
+                        LinearLayout errBox = this.dialogBox(GmProviderText.fetchFailedTitle(), msg);
+                        Button okBtn = this.primaryButton(GmProviderText.gotIt(), this.col(color.onAccent));
                         LinearLayout.LayoutParams oblp = new LinearLayout.LayoutParams(-2, -2);
                         oblp.gravity = 8388613;
                         oblp.setMargins(0, this.dp(14), 0, 0);
@@ -686,7 +684,7 @@ final class GmProviderPanel {
                         Dialog errDlg = this.showDialog(errBox);
                         okBtn.setOnClickListener((x) -> errDlg.dismiss());
                      } else {
-                        this.showToast("获取失败：" + msg);
+                        this.showToast(GmProviderText.fetchFailedToast(msg));
                      }
                   });
                }
@@ -700,17 +698,17 @@ final class GmProviderPanel {
    private void buildTestAllButton(LinearLayout form, final List<String> models,
                                    final Map<String, String> testResults, final Runnable[] renderModels,
                                    final EditText baseEt, final EditText keyEt) {
-      Button testAllBtn = this.primaryButton("\ud83e\uddea 一键测试全部模型", this.col(color.accent));
+      Button testAllBtn = this.primaryButton(GmProviderText.testAll(), this.col(color.accent));
       testAllBtn.setBackgroundResource(drawable.btn_secondary);
       LinearLayout.LayoutParams tblp = new LinearLayout.LayoutParams(-1, -2);
       tblp.setMargins(0, this.dp(8), 0, 0);
       testAllBtn.setOnClickListener((v) -> {
          if (models.isEmpty()) {
-            this.showToast("还没有模型");
+            this.showToast(GmProviderText.noModels());
          } else {
             String bu = baseEt.getText().toString().trim();
             String ak = keyEt.getText().toString().trim();
-            this.showToast("开始测试 " + models.size() + " 个模型…");
+            this.showToast(GmProviderText.testingCount(models.size()));
             (new Thread(() -> {
                for (String mName : new ArrayList<String>(models)) {
                   String r = AiClient.testModel(bu, ak, mName);
@@ -720,7 +718,7 @@ final class GmProviderPanel {
                   });
                }
 
-               this.ui.post(() -> this.showToast("测试完成"));
+               this.ui.post(() -> this.showToast(GmProviderText.testDone()));
             })).start();
          }
       });
@@ -756,7 +754,7 @@ final class GmProviderPanel {
 
             int touched = this.db.syncGmMembersByBaseUrl(oldBase, bu, newKey);
             if (touched > 0) {
-               this.showToast("服务商已保存，" + touched + " 位角色的地址/密钥已同步更新");
+               this.showToast(GmProviderText.savedSynced(touched));
             }
          }
 
@@ -768,7 +766,7 @@ final class GmProviderPanel {
          }
 
       } else {
-         this.showToast("名称和请求地址必填");
+         this.showToast(GmProviderText.needNameAndBase());
       }
    }
 
