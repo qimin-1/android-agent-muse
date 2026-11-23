@@ -79,18 +79,18 @@ final class GmExportFlow {
 
    void saveExportToDownloads(final String fileBase, final String content, final String what) {
       final long roomId = this.h.currentRoomId();
-      this.h.showToast("正在生成「" + what + "」文档…");
+      this.h.showToast(GmExportText.generating(what));
       this.h.bgExecute(() -> {
          String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.CHINA).format(new Date());
-         String safe = (fileBase == null ? "导出" : fileBase).replaceAll("[\\\\/:*?\"<>|]", "_");
+         String safe = (fileBase == null ? GmExportText.exportFallback() : fileBase).replaceAll("[\\\\/:*?\"<>|]", "_");
          String fileName = safe + "_" + stamp + ".txt";
          final File out = this.h.saveTextToDownloads(fileName, content == null ? "" : content);
          this.h.ui().post(() -> {
             if (this.activity.isFinishing() || this.activity.isDestroyed()) return;
             if (out == null) {
-               this.h.showToast("保存失败（可到「设置 → 实施方案」里再试一次）");
+               this.h.showToast(GmExportText.saveFailed());
             } else {
-               this.h.showToast("已保存到 手机存储/Download/" + fileName + "（" + content.length() + " 字）");
+               this.h.showToast(GmExportText.savedTo(fileName, content.length()));
 
                if (this.h.currentRoomId() == roomId) this.h.postRenderChat();
             }
@@ -122,10 +122,10 @@ final class GmExportFlow {
             String gKey = this.h.settings().chatApiKey == null ? "" : this.h.settings().chatApiKey.trim();
             if (gKey.isEmpty()) gKey = this.apiKeyFallbackFor(this.h.settings().chatBaseUrl);
             if (gKey.isEmpty()) {
-               this.h.showToast("没有可用的 API Key：请到「服务商」添加，或在角色上填一个");
+               this.h.showToast(GmExportText.noApiKey());
                return;
             }
-            this.confirmExport(reExportOf, this.h.settings().chatBaseUrl, gKey, this.isBlankSafe(this.h.settings().chatModel) ? "默认模型" : this.h.settings().chatModel);
+            this.confirmExport(reExportOf, this.h.settings().chatBaseUrl, gKey, this.isBlankSafe(this.h.settings().chatModel) ? GmExportText.defaultModel() : this.h.settings().chatModel);
          } else {
             List<String[]> items = new ArrayList();
 
@@ -143,22 +143,21 @@ final class GmExportFlow {
             }
 
             if (items.isEmpty()) {
-               this.h.showToast("服务商里还没有模型，请先到「服务商」添加");
+               this.h.showToast(GmExportText.noModelsInProviders());
             } else {
                String[] names = new String[items.size()];
                String[] subs = new String[items.size()];
 
                for(int i = 0; i < items.size(); ++i) {
-                  names[i] = "\ud83e\udd16 " + ((String[])items.get(i))[0];
-                  subs[i] = "用这个模型对全部讨论做高质量提炼";
+                  names[i] = GmExportText.modelOptionName(((String[])items.get(i))[0]);
+                  subs[i] = GmExportText.modelOptionSub();
                }
 
-               this.h.showStyledListPicker((View)null, "选择提炼用的模型", names, subs, -1, (which) -> {
+               this.h.showStyledListPicker((View)null, GmExportText.pickerTitle(), names, subs, -1, (which) -> {
                   String[] it = (String[])items.get(which);
 
                   if (it[2] == null || it[2].trim().isEmpty()) {
-                     this.h.showToast("这个服务商没有可用的 API Key：请到「服务商」补上，"
-                             + "或在任意角色上填一个同地址的 Key");
+                     this.h.showToast(GmExportText.providerKeyMissing());
                      return;
                   }
                   this.confirmExport(reExportOf, it[1], it[2], it[3]);
@@ -215,7 +214,7 @@ final class GmExportFlow {
       box.setBackground(bg);
       box.setPadding(this.dp(18), this.dp(18), this.dp(18), this.dp(14));
       TextView h = new TextView(this.activity);
-      h.setText(reExportOf == null ? "导出实施方案" : "重新导出实施方案");
+      h.setText(GmExportText.dialogTitle(reExportOf != null));
       h.setTextColor(this.col(color.text));
       h.setTextSize(16.0F);
       h.setTypeface((Typeface)null, 1);
@@ -225,14 +224,11 @@ final class GmExportFlow {
       long approxTok = this.estimateExportTokens();
       String sizeWarn = "";
       if (approxTok > 200000) {
-         sizeWarn = "\n\n⚠️ 本次讨论约 " + (approxTok / 10000) + " 万 token，只选上下文足够大的模型。"
-                 + "若失败提示「prompt is too long / 输入超长」，就是这个模型装不下，换上下文更大的模型。";
+         sizeWarn = GmExportText.sizeWarn(approxTok / 10000);
       }
 
-      String replaceWarn = reExportOf == null ? ""
-              : "\n\n⚠️ 这是**重新导出**：提炼成功后会**替换掉原来那份方案**（旧的会被删除，无法恢复）。"
-              + "想保留旧的请先取消，用「导出」另存一份新的。";
-      tip.setText("用「" + model + "」把本群全部讨论提炼成一份实施方案（保留需求、技术方案、界面与交互明细、风险、验收标准等核心内容，去掉寒暄与重复）。\n\n方案会保存到本群设置里，可随时查看、删除或重新导出。" + replaceWarn + sizeWarn);
+      String replaceWarn = reExportOf == null ? "" : GmExportText.replaceWarn();
+      tip.setText(GmExportText.tip(model, replaceWarn, sizeWarn));
       tip.setTextColor(this.col(color.muted));
       tip.setTextSize(12.0F);
       tip.setLineSpacing((float)this.dp(3), 1.0F);
@@ -243,7 +239,7 @@ final class GmExportFlow {
 
    private CheckBox addKeepRawCheckBox(LinearLayout box) {
       CheckBox keepRawCb = new CheckBox(this.activity);
-      keepRawCb.setText("文档末尾附上完整讨论原文（默认不附，只留提炼结果）");
+      keepRawCb.setText(GmExportText.keepRawLabel());
       keepRawCb.setTextColor(this.col(color.text));
       keepRawCb.setTextSize(12.0F);
       keepRawCb.setChecked(false);
@@ -255,7 +251,7 @@ final class GmExportFlow {
 
    private void addThinkLevelRow(LinearLayout box, int[] thinkSel) {
       TextView thinkLbl = new TextView(this.activity);
-      thinkLbl.setText("提炼思考档位");
+      thinkLbl.setText(GmExportText.thinkLabel());
       thinkLbl.setTextColor(this.col(color.muted));
       thinkLbl.setTextSize(11.0F);
       LinearLayout.LayoutParams tllp = new LinearLayout.LayoutParams(-1, -2);
@@ -296,7 +292,7 @@ final class GmExportFlow {
       rlp.setMargins(0, this.dp(14), 0, 0);
       row.setLayoutParams(rlp);
       Button cancel = this.ghostButton(GmShellText.cancelLabel());
-      Button ok = this.primaryButton("开始提炼", this.col(color.onAccent));
+      Button ok = this.primaryButton(GmExportText.startButton(), this.col(color.onAccent));
       row.addView(cancel);
       LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(-2, -2);
       olp.setMarginStart(this.dp(8));
@@ -333,13 +329,13 @@ final class GmExportFlow {
 
          List<AppDatabase.GmMessage> msgs = this.h.db().listGmMessages(this.h.currentRoomId(), 1000000);
          if (msgs.isEmpty()) {
-            this.h.showToast("群里还没有讨论内容");
+            this.h.showToast(GmExportText.noDiscussion());
          } else if (this.h.exportRunning()) {
 
             this.showExportBusyToast();
          } else {
             long roomId = this.h.currentRoomId();
-            String roomTitle = room.title == null ? "群聊" : room.title;
+            String roomTitle = room.title == null ? GmExportText.roomFallback() : room.title;
             this.beginExportRun(roomId, model);
 
             this.h.postRenderChat();
@@ -350,12 +346,11 @@ final class GmExportFlow {
 
    private void showExportBusyToast() {
       AppDatabase.GmRoom busy = this.h.db().getGmRoom(this.h.exportLiveRoomId());
-      this.h.showToast("「" + (busy == null || busy.title == null ? "其他群" : busy.title)
-              + "」正在提炼，等它完成后再导出");
+      this.h.showToast(GmExportText.busyMessage(busy == null ? null : busy.title));
    }
 
    private void beginExportRun(long roomId, String model) {
-      this.h.showToast("正在提炼（模型：" + model + "）…可在本群底部看到进度");
+      this.h.showToast(GmExportText.running(model));
       this.h.db().setGmRoomExportState(roomId, "running", model);
       this.h.refineLiveReset();
       this.h.setRefineRoomId(roomId);
@@ -374,7 +369,7 @@ final class GmExportFlow {
          if (this.h.exportCancel().get()) { this.h.db().setGmRoomExportState(roomId, "idle", null); this.h.postRenderChat(); return; }
          String err = e.getMessage();
          this.h.db().setGmRoomExportState(roomId, "failed", err);
-         this.h.ui().post(() -> { this.h.showToast("导出失败：" + err); this.h.postRenderChat(); });
+         this.h.ui().post(() -> { this.h.showToast(GmExportText.exportFailed(err)); this.h.postRenderChat(); });
       } finally {
          this.h.setExportRunning(false);
          this.h.setExportLiveRoomId(0L);
@@ -393,10 +388,10 @@ final class GmExportFlow {
          plan = AiClient.buildImplementationDoc(model, baseUrl, apiKey, roomTitle, docRoleSpeech, discussion, this.h.exportCancel(), this.h.exportThinkLevel(), this.buildExportStreamListener());
       } catch (Exception e) {
          if (this.h.exportCancel().get()) { this.h.db().setGmRoomExportState(roomId, "idle", null); this.h.postRenderChat(); return; }
-         Log.w("VC_EXPORT", "提炼失败: " + e.getMessage());
+         Log.w("VC_EXPORT", GmExportText.refineLog(e.getMessage()));
          String err = e.getMessage();
          this.h.db().setGmRoomExportState(roomId, "failed", err);
-         this.h.ui().post(() -> { this.h.showToast("提炼失败：" + err); this.h.postRenderChat(); });
+         this.h.ui().post(() -> { this.h.showToast(GmExportText.refineFailed(err)); this.h.postRenderChat(); });
          return;
       }
 
@@ -414,7 +409,7 @@ final class GmExportFlow {
 
       for(int i = msgs.size() - 1; i >= 0; --i) {
          AppDatabase.GmMessage m = (AppDatabase.GmMessage)msgs.get(i);
-         if (m.speaker != null && m.speaker.contains("技术文档师") && m.content != null && m.content.length() > 200) {
+         if (m.speaker != null && m.speaker.contains(GmExportText.docRoleName()) && m.content != null && m.content.length() > 200) {
 
             docRoleSpeech = AiClient.stripMarkersPublic(m.content);
             break;
@@ -431,7 +426,7 @@ final class GmExportFlow {
 
             String body = AiClient.stripMarkersPublic(m.content).trim();
             if (body.isEmpty()) continue;
-            log.append("[").append(m.speaker == null ? "成员" : m.speaker).append("] ")
+            log.append("[").append(m.speaker == null ? GmExportText.memberFallback() : m.speaker).append("] ")
                     .append(body).append("\n\n");
          }
       }
@@ -447,17 +442,17 @@ final class GmExportFlow {
             GmExportFlow.this.h.refineLiveAppend(delta);
          }
          public void onToolStart(String name, String argSummary) {
-            GmExportFlow.this.h.refineLiveAppend("\n🔧 调用 " + name + "\n");
+            GmExportFlow.this.h.refineLiveAppend(GmExportText.toolCall(name));
          }
          public void onToolEnd(String name, String resultSummary) {
-            GmExportFlow.this.h.refineLiveAppend("✅ " + name + " 返回\n");
+            GmExportFlow.this.h.refineLiveAppend(GmExportText.toolReturn(name));
          }
       };
    }
 
    private void saveExportResult(Long reExportOf, String model, boolean keepRawInDoc, long roomId,
                                  String roomTitle, String plan, String discussion) {
-      String title = roomTitle + " 实施方案";
+      String title = GmExportText.planTitle(roomTitle);
 
       String body0 = keepRawInDoc ? plan.trim()
               + "\n\n---\n\n## Appendix: Full Discussion Transcript\n\n" + discussion : plan.trim();
@@ -469,15 +464,13 @@ final class GmExportFlow {
       long docId = this.h.db().insertGmDoc(roomId, title, full, model);
       this.h.db().setGmRoomExportState(roomId, "done", model);
 
-      String outName = roomTitle.replaceAll("[\\\\/:*?\"<>|]", "_") + "_实施方案_"
+      String outName = roomTitle.replaceAll("[\\\\/:*?\"<>|]", "_") + GmExportText.planFileSuffix()
               + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.CHINA).format(new Date()) + ".txt";
       final File savedFile = this.h.saveTextToDownloads(outName, full);
       final String savedName = savedFile == null ? null : outName;
       this.h.ui().post(() -> {
          this.h.db().insertGmMessage(roomId, 0L, GmShellText.systemRole(), "\ud83d\udcc4",
-                 "已生成实施方案（" + model + "，约 " + full.length() + " 字）"
-                         + (savedName == null ? "，在「设置 → 实施方案」里查看/导出。"
-                                 : "，已保存到 手机存储/Download/" + savedName),
+                 GmExportText.docCreated(model, full.length(), savedName),
                  false, "system", 0);
          this.h.postRenderChat();
          this.h.showPlanReadyDialog(docId);
@@ -488,28 +481,28 @@ final class GmExportFlow {
       long roomId = this.h.currentRoomId();
       if (roomId <= 0L) return;
       String doc = this.buildFullTranscript(roomId);
-      if (doc.isEmpty()) { this.h.showToast("\u8fd8\u6ca1\u6709\u5bf9\u8bdd\u5185\u5bb9"); return; }
+      if (doc.isEmpty()) { this.h.showToast(GmExportText.noTranscript()); return; }
       AppDatabase.GmRoom room = this.h.db().getGmRoom(roomId);
-      String base = (room == null || room.title == null ? "\u7fa4\u804a" : room.title);
-      String title = base + " \u5168\u90e8\u5bf9\u8bdd";
-      long docId = this.h.db().insertGmDoc(roomId, title, doc, "\u5168\u91cf\u5bf9\u8bdd\u539f\u6587");
+      String base = (room == null || room.title == null ? GmExportText.roomFallback() : room.title);
+      String title = GmExportText.transcriptTitle(base);
+      long docId = this.h.db().insertGmDoc(roomId, title, doc, GmExportText.transcriptModel());
 
-      this.saveExportToDownloads(base + "_全部对话", doc, "全部对话原文");
+      this.saveExportToDownloads(GmExportText.transcriptFileBase(base), doc, GmExportText.transcriptFileName());
       this.h.postRenderChat();
    }
 
    String buildFullTranscript(long roomId) {
       AppDatabase.GmRoom room = this.h.db().getGmRoom(roomId);
-      String roomTitle = room == null || room.title == null ? "\u7fa4\u804a" : room.title;
+      String roomTitle = room == null || room.title == null ? GmExportText.roomFallback() : room.title;
       List<AppDatabase.GmMessage> msgs = this.h.db().listGmMessages(roomId, 100000);
-      StringBuilder sb = new StringBuilder("# " + roomTitle + " \u00b7 \u5168\u90e8\u5bf9\u8bdd\u8bb0\u5f55\n\n");
+      StringBuilder sb = new StringBuilder(GmExportText.transcriptHeader(roomTitle));
       SimpleDateFormat fmt = new SimpleDateFormat("MM-dd HH:mm", Locale.CHINA);
       int n = 0;
       for (AppDatabase.GmMessage m : msgs) {
          String body = AiClient.stripMarkersPublic(m.content).trim();
          if (body.isEmpty()) continue;
-         String who = m.speaker == null ? "\u6210\u5458" : m.speaker;
-         sb.append("**#").append(m.seq).append(" ").append(who).append("** \u3014").append(fmt.format(new Date(m.createdAt))).append("\u3015\n\n");
+         String who = m.speaker == null ? GmExportText.memberFallback() : m.speaker;
+         sb.append(GmExportText.transcriptLine(m.seq, who, fmt.format(new Date(m.createdAt))));
          sb.append(body).append("\n\n---\n\n");
          n++;
       }
@@ -520,10 +513,8 @@ final class GmExportFlow {
       long roomId = this.h.currentRoomId();
       if (roomId <= 0L) return;
 
-      String[] opts = new String[]{
-              "\ud83e\udd16 大模型提炼实施方案（选模型把全部讨论提炼成一份方案）",
-              "\ud83d\udcac 全部对话原文（所有发言存成文档文件，不调模型）"};
-      this.h.showActionSheet("\u5bfc\u51fa\u54ea\u79cd\uff1f", opts, (w) -> {
+      String[] opts = GmExportText.options();
+      this.h.showActionSheet(GmExportText.actionTitle(), opts, (w) -> {
          if (w == 0) this.pickModelThenExport(reExportOf);
          else this.exportFullTranscript();
       });
