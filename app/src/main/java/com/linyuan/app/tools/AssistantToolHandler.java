@@ -56,16 +56,16 @@ public class AssistantToolHandler implements AiClient.ToolHandler {
             String who = args == null ? "" : args.optString("agent", "").trim();
             String subject = nm.isEmpty() ? who : nm;
             if ("create".equals(action)) {
-                memoryActions.add(ok ? ("新建子智能体 " + subject) : ("建子智能体失败：" + subject));
+                memoryActions.add(ok ? AssistantToolText.subCreated(subject) : AssistantToolText.subCreateFailed(subject));
             } else if ("delete".equals(action)) {
-                memoryActions.add(ok ? ("删掉子智能体 " + subject) : ("删子智能体失败：" + subject));
+                memoryActions.add(ok ? AssistantToolText.subDeleted(subject) : AssistantToolText.subDeleteFailed(subject));
             } else {
-                memoryActions.add(ok ? ("改了子智能体 " + subject) : ("改子智能体失败：" + subject));
+                memoryActions.add(ok ? AssistantToolText.subUpdated(subject) : AssistantToolText.subUpdateFailed(subject));
             }
             return;
         }
         String who = args == null ? "" : args.optString("agent", "").trim();
-        memoryActions.add(ok ? ("派给子智能体 " + who) : ("子智能体 " + who + " 没做成"));
+        memoryActions.add(ok ? AssistantToolText.subDispatched(who) : AssistantToolText.subDispatchFailed(who));
     }
 
     private void record(String name, JSONObject args, String result) {
@@ -73,32 +73,31 @@ public class AssistantToolHandler implements AiClient.ToolHandler {
         String action = args.optString("action", "").trim();
         if ("perception".equals(name)) {
             if ("add".equals(action)) {
-                memoryActions.add("档案 +" + brief(args.optString("title", "")));
+                memoryActions.add(AssistantToolText.archiveAdded(brief(args.optString("title", ""))));
             } else if ("update".equals(action)) {
-                memoryActions.add("改档案：" + brief(args.optString("title", "")));
+                memoryActions.add(AssistantToolText.archiveUpdated(brief(args.optString("title", ""))));
             } else if ("delete".equals(action)) {
-                memoryActions.add("档案移入归档（id " + args.optLong("id", 0) + "）");
+                memoryActions.add(AssistantToolText.archiveArchived(args.optLong("id", 0)));
             } else if ("restore".equals(action)) {
-                memoryActions.add("从归档恢复（" + args.optLong("archive_id", 0) + "）");
+                memoryActions.add(AssistantToolText.archiveRestored(args.optLong("archive_id", 0)));
             } else if ("read".equals(action)) {
-                memoryActions.add("查了档案 id " + args.optLong("id", 0));
+                memoryActions.add(AssistantToolText.archiveRead(args.optLong("id", 0)));
             } else if ("tree".equals(action)) {
-                memoryActions.add("翻了档案地图");
+                memoryActions.add(AssistantToolText.archiveTree());
             } else if ("archive".equals(action)) {
-                memoryActions.add("看了归档");
+                memoryActions.add(AssistantToolText.archiveList());
             }
             return;
         }
         boolean self = "self_note".equals(name);
         if ("add".equals(action)) {
-            memoryActions.add((self ? "写给自己：" : "记下：") + brief(args.optString("content", "")));
+            memoryActions.add(AssistantToolText.noteAdded(self, brief(args.optString("content", ""))));
         } else if ("replace".equals(action)) {
-            memoryActions.add((self ? "改写自述：" : "改写：")
-                    + brief(args.optString("old_text", "")) + " → " + brief(args.optString("content", "")));
+            memoryActions.add(AssistantToolText.noteReplaced(self, brief(args.optString("old_text", "")), brief(args.optString("content", ""))));
         } else if ("remove".equals(action)) {
-            memoryActions.add((self ? "删除自述：" : "删除：") + brief(args.optString("old_text", "")));
+            memoryActions.add(AssistantToolText.noteRemoved(self, brief(args.optString("old_text", ""))));
         } else if ("list".equals(action)) {
-            memoryActions.add("翻看了自己的记忆");
+            memoryActions.add(AssistantToolText.memoryListed());
         }
     }
 

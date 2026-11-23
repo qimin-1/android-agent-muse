@@ -928,6 +928,10 @@ MainActivity（应用壳，9,327 行；工具执行已拆到 tools/，提示词�
 
 新建 `dsh/DshPairingText`（19 个方法：自签证书安装指引、连不上电脑、配对载荷/状态、拒绝/取消、超时与轮询降级、二维码过期/限流/待处理、HTTP 403/404/5xx 与兜底）；`DshPairing` 21 组替换共 22 处委托（「配对信息不完整」「拒绝」「取消」各 2 处），**代码中文字符串字面量归零**；新增 `DshPairingTextTest` 4 例（19 断言，含证书指引首尾与安装路径）；公开树 567 类 / 3,675 用例，0 失败；Checkstyle 保持不升（0 新增）。
 
+### 4.195 第 543 轮：助手工具动作摘要收口到 `AssistantToolText`
+
+新建 `tools/AssistantToolText`（19 个方法：子智能体建/删/改/派与四类失败、档案增改归档恢复查询地图列表七条、记忆/自述增改写删与列表四条）；`AssistantToolHandler` 15 组替换共 15 处委托（子智能体成功/失败成对、自述与普通记忆按 `self` 分流），**代码中文字符串字面量归零**；新增 `AssistantToolTextTest` 3 例（22 断言，覆盖 `self` 两态）；公开树 568 类 / 3,678 用例，0 失败；Checkstyle 保持不升（0 新增）。
+
 ## 5. 不能碰的边界（重构时强制执行）
 
 1. **applicationId / namespace / 数据库 schema / 权限声明 / 现有组件的完整类名**，不改。
@@ -1031,7 +1035,7 @@ com.linyuan.app
 ## 8. 行为基线与测试
 
 - **行为基线**：单测、`docs/REGRESSION.md` 与 git 历史共同约束；内部开发日志 `CHANGELOG_DEV.md` 不随公开树分发。改行为前先查相关测试与历史。
-- **当前全量单测**：567 个测试类 / 3,675 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
+- **当前全量单测**：568 个测试类 / 3,678 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
 - **能脱离 Android 跑的工具逻辑，要直接跑真逻辑而不是只看结构**：`org.json` 是测试依赖、`AssistTimerStore.norm` 这类是纯函数，把私有方法用反射拉出来就能在 JVM 里喂真实输入（第 164 轮 `parseSelfTimes` 的 7 个用例就是反射 + 真 JSON 跑出来的）。
 - 注释密度不均：MainActivity 约 352 行、AppDatabase 210、SubAgentRunner 65、AssistantPanel 61、TaskPanel 1、MemoryPanel 16、SubAgentManagerPanel 14；而 GroupChatManager 只有 1 行、AmapMapPanel 1 行、PhoneAwareness 只在新拆的 promptBlock 分段方法上有 13 行。**不要假设注释覆盖了所有边界。**
 - 每个重构 PR 至少：`./gradlew :app:assembleDebug` 通过 + 受影响路径的真机冒烟；没测到的部分要在 PR 里写明。
