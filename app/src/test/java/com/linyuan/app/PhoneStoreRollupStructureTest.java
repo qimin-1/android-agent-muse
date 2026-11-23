@@ -47,7 +47,7 @@ public class PhoneStoreRollupStructureTest {
             "wdb.endTransaction();",
             "}",
             "} catch (Exception e) {",
-            "android.util.Log.w(\"VC_DB\", \"归档/清理手机感知失败: \" + e.getMessage());",
+            "android.util.Log.w(\"VC_DB\", PhoneStoreText.rollupFailed(e.getMessage()));",
             "}",
     };
 
@@ -147,7 +147,7 @@ public class PhoneStoreRollupStructureTest {
     @Test
     public void rollupKeepsKeyUpsertAndDelete() {
         String b = bodyText(SIG_ROLLUP);
-        assertTrue(b.contains("String key = day + \"\u0001\" + (app == null ? \"未知应用\" : app);"));
+        assertTrue(b.contains("String key = day + \"\u0001\" + (app == null ? PhoneStoreText.unknownApp() : app);"));
         assertTrue(b.contains("int cut = e.getKey().indexOf('\u0001');"));
         assertTrue(b.contains("\"SELECT 1 FROM phone_days WHERE day=? AND app=? LIMIT 1\""));
         assertTrue(b.contains("wdb.execSQL(\"UPDATE phone_days SET fg_ms=fg_ms+?, switches=switches+?,\""));

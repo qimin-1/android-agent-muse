@@ -27,7 +27,7 @@ final class PhoneStore {
             v.put("detail", detail == null ? "" : detail);
             db.getWritableDatabase().insert("phone_events", null, v);
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "写 phone_events 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", PhoneStoreText.writeEventsFailed(e.getMessage()));
         }
     }
 
@@ -103,7 +103,7 @@ final class PhoneStore {
     }
 
     void upsertPhoneBucket(long bucketTs, String app, long fgMs, long sw, long cl, long sc) {
-        final String name = (app == null || app.trim().isEmpty()) ? "未知应用" : app.trim();
+        final String name = (app == null || app.trim().isEmpty()) ? PhoneStoreText.unknownApp() : app.trim();
         try {
             SQLiteDatabase wdb = db.getWritableDatabase();
             wdb.beginTransaction();
@@ -132,7 +132,7 @@ final class PhoneStore {
                 wdb.endTransaction();
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "写 phone_buckets 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", PhoneStoreText.writeBucketsFailed(e.getMessage()));
         }
     }
 
@@ -150,7 +150,7 @@ final class PhoneStore {
             db.getWritableDatabase().insertWithOnConflict("phone_snapshots", null, v,
                     SQLiteDatabase.CONFLICT_REPLACE);
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "写 phone_snapshots 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", PhoneStoreText.writeSnapshotsFailed(e.getMessage()));
         }
     }
 
@@ -197,7 +197,7 @@ final class PhoneStore {
                     new String[]{String.valueOf(fromTs), String.valueOf(toTs)});
             while (c.moveToNext()) out.add(bucketCellOf(c));
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "读 phone_buckets 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", PhoneStoreText.readBucketsFailed(e.getMessage()));
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
         }
@@ -236,7 +236,7 @@ final class PhoneStore {
                 out.add(cell);
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "聚合 phone_buckets 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", PhoneStoreText.aggregateBucketsFailed(e.getMessage()));
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
         }
@@ -253,7 +253,7 @@ final class PhoneStore {
                 aggregateDays(agg, fromTs, bucketFrom, filter);
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "统计 App 合计失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", PhoneStoreText.appTotalsFailed(e.getMessage()));
         }
         return toTotals(agg);
     }
@@ -328,7 +328,7 @@ final class PhoneStore {
 
     private static void addTotal(java.util.LinkedHashMap<String, long[]> agg, String app,
                                 long fgMs, long sw, long cl, long sc) {
-        String key = (app == null || app.trim().isEmpty()) ? "未知应用" : app;
+        String key = (app == null || app.trim().isEmpty()) ? PhoneStoreText.unknownApp() : app;
         long[] v = agg.get(key);
         if (v == null) { v = new long[4]; agg.put(key, v); }
         v[0] += fgMs; v[1] += sw; v[2] += cl; v[3] += sc;
@@ -366,7 +366,7 @@ final class PhoneStore {
                 out.add(s);
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "读 phone_snapshots 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", PhoneStoreText.readSnapshotsFailed(e.getMessage()));
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
         }
@@ -384,7 +384,7 @@ final class PhoneStore {
             db.getWritableDatabase().insertWithOnConflict("phone_calls", null, v,
                     SQLiteDatabase.CONFLICT_IGNORE);
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "写 phone_calls 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", PhoneStoreText.writeCallsFailed(e.getMessage()));
         }
     }
 
@@ -406,7 +406,7 @@ final class PhoneStore {
                 out.add(cl);
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "读 phone_calls 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", PhoneStoreText.readCallsFailed(e.getMessage()));
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
         }
@@ -430,7 +430,7 @@ final class PhoneStore {
                 wdb.endTransaction();
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "归档/清理手机感知失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", PhoneStoreText.rollupFailed(e.getMessage()));
         }
     }
 
@@ -442,7 +442,7 @@ final class PhoneStore {
         while (c.moveToNext()) {
             String day = df.format(new java.util.Date(c.getLong(0)));
             String app = c.getString(1);
-            String key = day + "" + (app == null ? "未知应用" : app);
+            String key = day + "" + (app == null ? PhoneStoreText.unknownApp() : app);
             long[] v = agg.get(key);
             if (v == null) { v = new long[4]; agg.put(key, v); }
             v[0] += c.getLong(2); v[1] += c.getInt(3); v[2] += c.getInt(4); v[3] += c.getInt(5);
@@ -525,7 +525,7 @@ final class PhoneStore {
                 wdb.endTransaction();
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "清空手机感知失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", PhoneStoreText.clearFailed(e.getMessage()));
         }
     }
 
@@ -541,7 +541,7 @@ final class PhoneStore {
             v.put("ongoing", ongoing ? 1 : 0);
             db.getWritableDatabase().insert("phone_notifications", null, v);
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "写 phone_notifications 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", PhoneStoreText.writeNotificationsFailed(e.getMessage()));
         }
     }
 
@@ -564,7 +564,7 @@ final class PhoneStore {
                 out.add(n);
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "读 phone_notifications 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", PhoneStoreText.readNotificationsFailed(e.getMessage()));
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
         }

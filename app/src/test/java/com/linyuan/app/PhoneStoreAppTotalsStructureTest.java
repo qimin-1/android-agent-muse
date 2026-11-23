@@ -43,7 +43,7 @@ public class PhoneStoreAppTotalsStructureTest {
             "aggregateDays(agg, fromTs, bucketFrom, filter);",
             "}",
             "} catch (Exception e) {",
-            "android.util.Log.w(\"VC_DB\", \"统计 App 合计失败: \" + e.getMessage());",
+            "android.util.Log.w(\"VC_DB\", PhoneStoreText.appTotalsFailed(e.getMessage()));",
             "}",
             "return toTotals(agg);",
     };
