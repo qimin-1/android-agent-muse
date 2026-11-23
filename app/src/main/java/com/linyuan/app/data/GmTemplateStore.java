@@ -26,7 +26,7 @@ final class GmTemplateStore {
                     + "room_prompt TEXT,"
                     + "created_at INTEGER NOT NULL)");
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "ensureCustomTemplateTable 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmTemplateStoreText.ensureTableFailed(e.getMessage()));
         }
     }
 

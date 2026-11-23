@@ -84,6 +84,10 @@ final class GmShellText {
       return com.linyuan.app.core.CommonLabels.edit();
    }
 
+   static String editMessageTitle() {
+      return "编辑消息";
+   }
+
    static String inquiryBody(int count) {
       return "有 " + count + " 个问题需要你确认，点开填写后继续讨论";
    }

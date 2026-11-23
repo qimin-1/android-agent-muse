@@ -124,9 +124,9 @@ public class OfflineAsr {
     public String selfTest() {
         try {
             recognizer();
-            return "模型已加载（" + MODEL_FILE + "）";
+            return OfflineAsrText.modelLoaded(MODEL_FILE);
         } catch (Throwable t) {
-            return "加载失败: " + t;
+            return OfflineAsrText.loadFailed(t);
         }
     }
 }

@@ -119,4 +119,9 @@ public class GmShellTextTest {
     public void inquiryBodyKeepsZeroVerbatim() {
         assertEquals("有 0 个问题需要你确认，点开填写后继续讨论", GmShellText.inquiryBody(0));
     }
+
+    @Test
+    public void editMessageTitleIsExact() {
+        assertEquals("编辑消息", GmShellText.editMessageTitle());
+    }
 }

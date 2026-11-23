@@ -120,7 +120,7 @@ public final class GmFullScreenEditor {
         frlp.setMargins(0, host.dp(10), 0, 0);
 
         TextView title = new TextView(act);
-        title.setText("编辑消息");
+        title.setText(GmShellText.editMessageTitle());
         title.setTextColor(host.col(R.color.text));
         title.setTextSize(15.0F);
         title.setTypeface((Typeface) null, Typeface.BOLD);

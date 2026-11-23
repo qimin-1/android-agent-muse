@@ -203,6 +203,6 @@ final class GmMemberStore {
             v.put("confirmed_round", Math.max(0, round));
             db.getWritableDatabase().update("gm_members", v, "id=?", new String[]{String.valueOf(memberId)});
         } catch (Exception e) {
-            android.util.Log.w("VC_GM", "setGmMemberConfirmedRound 失败: " + e.getMessage());
+            android.util.Log.w("VC_GM", GmMemberStoreText.confirmRoundFailed(e.getMessage()));
         }
     }}

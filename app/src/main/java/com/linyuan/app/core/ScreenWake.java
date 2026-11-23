@@ -84,7 +84,7 @@ public final class ScreenWake {
             }, 3000L);
             return true;
         } catch (Throwable t) {
-            android.util.Log.w("VC_WAKE", "点亮屏幕失败: " + t.getMessage());
+            android.util.Log.w("VC_WAKE", ScreenWakeText.screenOnFailed(t.getMessage()));
             return false;
         }
     }

@@ -212,7 +212,7 @@ public final class DbBackup {
             long rid = d.insertWithOnConflict(table, null, cv, SQLiteDatabase.CONFLICT_IGNORE);
             return rid > 0 ? 1 : -1;
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "恢复 " + table + " 一行失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", DbBackupText.restoreRowFailed(table, e.getMessage()));
             return -1;
         }
     }

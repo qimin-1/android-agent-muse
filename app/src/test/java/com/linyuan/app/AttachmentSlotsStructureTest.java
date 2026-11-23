@@ -152,7 +152,7 @@ public class AttachmentSlotsStructureTest {
         String b = String.join("\n", bodyAt(sourceLines(), "    public void add(String kind, String path, String name) {"));
         List<String> lines = Arrays.asList(b.split("\n"));
         String[] order = {
-            "if (pending.size() >= MAX) { host.toast(\"最多同时带 3 个附件\"); return; }",
+            "if (pending.size() >= MAX) { host.toast(AttachmentSlotsText.maxAttachments(MAX)); return; }",
             "pending.add(new Attach(kind, path, name));",
             "render();",
             "host.onChanged();",

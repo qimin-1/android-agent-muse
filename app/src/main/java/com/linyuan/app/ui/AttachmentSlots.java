@@ -61,7 +61,7 @@ public final class AttachmentSlots {
 
     /** 附件预览：三格固定（有内容的显示 + ✕，第一个空格点一下继续加）。 */
     public void add(String kind, String path, String name) {
-        if (pending.size() >= MAX) { host.toast("最多同时带 3 个附件"); return; }
+        if (pending.size() >= MAX) { host.toast(AttachmentSlotsText.maxAttachments(MAX)); return; }
         pending.add(new Attach(kind, path, name));
         render();
         host.onChanged();

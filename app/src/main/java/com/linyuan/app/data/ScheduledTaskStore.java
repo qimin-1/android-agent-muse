@@ -102,7 +102,7 @@ final class ScheduledTaskStore {
                         new Object[]{System.currentTimeMillis(), id});
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_TASK", "markScheduledTaskRun 失败: " + e.getMessage());
+            android.util.Log.w("VC_TASK", ScheduledTaskStoreText.markRunFailed(e.getMessage()));
         }
     }
 

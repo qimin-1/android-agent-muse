@@ -33,7 +33,7 @@ final class TapScriptStore {
             v.put("created_at", System.currentTimeMillis());
             return db.getWritableDatabase().insert("tap_scripts", null, v);
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "insertTapScript 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", TapScriptStoreText.insertFailed(e.getMessage()));
             return -1L;
         }
     }
@@ -54,7 +54,7 @@ final class TapScriptStore {
             }
             while (c.moveToNext()) out.add(read(c));
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "listTapScripts 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", TapScriptStoreText.listFailed(e.getMessage()));
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
         }
