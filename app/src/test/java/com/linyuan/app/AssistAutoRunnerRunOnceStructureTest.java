@@ -42,7 +42,7 @@ public class AssistAutoRunnerRunOnceStructureTest {
             "String baseUrl = pp.getString(\"baseUrl\", \"\");",
             "String apiKey = pp.getString(\"apiKey\", \"\");",
             "if (model == null || model.trim().isEmpty()) {",
-            "throw new Exception(\"没选服务商和模型（去面板设置里选）\");",
+            "throw new Exception(AssistAutoRunnerText.noProvider());",
             "}",
             "int thinkLevel = ReasoningNegotiator.clampLevel(pp.getInt(\"thinkLevel\", -1));",
             "String agentId = pp.getString(\"activeAgent\", \"main\");",
@@ -57,10 +57,10 @@ public class AssistAutoRunnerRunOnceStructureTest {
             "JSONArray tools = SubAgentRunner.fullAssistantTools(act, agentId);",
             "AiClient.ToolHandler handler = new AssistantToolHandler(act, agentId);",
             "s = act.buildAssistantSettings(model, baseUrl, apiKey, thinkLevel);",
-            "android.util.Log.i(\"VC_ASSIST_T\", \"定时激活走主助手完整工具集（\" + tools.length() + \" 个工具）\");",
+            "android.util.Log.i(\"VC_ASSIST_T\", AssistAutoRunnerText.fullToolsRun(tools.length()));",
             "String out = askModel(s, sys, hist, fireNote, tools, handler, c, thinkLevel);",
             "if (out == null) return null;",
-            "db.insertMessage(\"assistant\", \"⏰ 【定时激活】\\n\" + out, null, model.trim(), 0, convId, true);",
+            "db.insertMessage(\"assistant\", AssistAutoRunnerText.replyHead() + out, null, model.trim(), 0, convId, true);",
             "return out;",
             "} finally {",
             "try { db.close(); } catch (Exception ignored) { }",
@@ -189,9 +189,9 @@ public class AssistAutoRunnerRunOnceStructureTest {
     public void activityHelperFailsHonestlyInsteadOfDegrading() {
         String b = bodyText(SIG_ACT);
         assertTrue(b.contains("MainActivity act = MainActivity.current();"));
-        assertTrue(b.contains("android.util.Log.i(\"VC_ASSIST_T\", \"定时激活：主助手不在，拉起它\");"));
+        assertTrue(b.contains("android.util.Log.i(\"VC_ASSIST_T\", AssistAutoRunnerText.assistantMissing());"));
         assertTrue(b.contains("act = MainActivity.wake(c);"));
-        assertTrue(b.contains("throw new Exception(\"主助手起不来（后台拉 Activity 被拦），这一轮没跑\");"));
+        assertTrue(b.contains("throw new Exception(AssistAutoRunnerText.assistantUnavailable());"));
         assertTrue(b.contains("return act;"));
     }
 
@@ -199,8 +199,8 @@ public class AssistAutoRunnerRunOnceStructureTest {
     public void askKeepsTwoOpenersAndEmptyReplyContract() {
         String b = bodyText(SIG_ASK);
         assertTrue(b.contains("AiClient.ChatResult r = AiClient.chatDirect("));
-        assertTrue(b.contains("\"【自我激活】现在是你自己定下的时间到了。按上面说的做这一步。\""));
-        assertTrue(b.contains(": \"【定时激活】\" + fireNote.trim(),"));
+        assertTrue(b.contains("AssistAutoRunnerText.selfActivationPrompt()"));
+        assertTrue(b.contains(": AssistAutoRunnerText.timerPromptHead() + fireNote.trim(),"));
         assertTrue(b.contains("tools, maxIters(c), handler, thinkLevel);"));
         assertTrue(b.contains("String out = r == null || r.content == null ? \"\" : r.content.trim();"));
         assertTrue(b.contains("if (out.isEmpty()) return null;"));

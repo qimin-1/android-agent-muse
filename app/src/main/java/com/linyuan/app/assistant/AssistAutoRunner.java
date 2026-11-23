@@ -66,7 +66,7 @@ public final class AssistAutoRunner {
         try {
             // 1) 总开关关着就什么都不做（用户定：默认关闭，必须他选好并保存）
             if (!AssistTimerStore.enabled(c)) {
-                android.util.Log.i("VC_ASSIST_T", "定时激活：总开关关着，跳过");
+                android.util.Log.i("VC_ASSIST_T", AssistAutoRunnerText.switchOffSkip());
                 AssistTimer.reschedule(c);   // 只保留"撤掉闹钟"的效果
                 return;
             }
@@ -93,23 +93,23 @@ public final class AssistAutoRunner {
                 try {
                     String out = runOnce(c, fireNote);
                     if (out != null) {
-                        android.util.Log.i("VC_ASSIST_T", "定时激活完成（第 " + (i + 1) + " 次尝试）");
+                        android.util.Log.i("VC_ASSIST_T", AssistAutoRunnerText.completedAttempt(i + 1));
                         return;
                     }
-                    err = "本轮没有产出内容";
+                    err = AssistAutoRunnerText.emptyReply();
                 } catch (Throwable t) {
                     err = String.valueOf(t.getMessage());
                     if (err.length() > 300) err = err.substring(0, 300);
-                    android.util.Log.w("VC_ASSIST_T", "定时激活第 " + (i + 1) + " 次失败: " + err);
+                    android.util.Log.w("VC_ASSIST_T", AssistAutoRunnerText.attemptFailed(i + 1, err));
                 }
                 if (i < attempts - 1) {
                     try { Thread.sleep(RETRY_GAP_MS); } catch (InterruptedException ie) { return; }
                 }
             }
             AssistTimerStore.recordFail(c, err, src);
-            android.util.Log.w("VC_ASSIST_T", "定时激活重试 " + RETRY + " 次全失败：" + err);
+            android.util.Log.w("VC_ASSIST_T", AssistAutoRunnerText.allAttemptsFailed(RETRY, err));
         } catch (Throwable t) {
-            android.util.Log.w("VC_ASSIST_T", "定时激活调度异常: " + t);
+            android.util.Log.w("VC_ASSIST_T", AssistAutoRunnerText.scheduleFailed(t));
         }
     }
 
@@ -196,7 +196,7 @@ public final class AssistAutoRunner {
         String baseUrl = pp.getString("baseUrl", "");
         String apiKey = pp.getString("apiKey", "");
         if (model == null || model.trim().isEmpty()) {
-            throw new Exception("没选服务商和模型（去面板设置里选）");
+            throw new Exception(AssistAutoRunnerText.noProvider());
         }
         int thinkLevel = ReasoningNegotiator.clampLevel(pp.getInt("thinkLevel", -1));
         String agentId = pp.getString("activeAgent", "main");
@@ -216,11 +216,11 @@ public final class AssistAutoRunner {
             JSONArray tools = SubAgentRunner.fullAssistantTools(act, agentId);
             AiClient.ToolHandler handler = new AssistantToolHandler(act, agentId);
             s = act.buildAssistantSettings(model, baseUrl, apiKey, thinkLevel);
-            android.util.Log.i("VC_ASSIST_T", "定时激活走主助手完整工具集（" + tools.length() + " 个工具）");
+            android.util.Log.i("VC_ASSIST_T", AssistAutoRunnerText.fullToolsRun(tools.length()));
             String out = askModel(s, sys, hist, fireNote, tools, handler, c, thinkLevel);
             if (out == null) return null;
 
-            db.insertMessage("assistant", "⏰ 【定时激活】\n" + out, null, model.trim(), 0, convId, true);
+            db.insertMessage("assistant", AssistAutoRunnerText.replyHead() + out, null, model.trim(), 0, convId, true);
             return out;
         } finally {
             try { db.close(); } catch (Exception ignored) { }
@@ -261,11 +261,11 @@ public final class AssistAutoRunner {
         MainActivity act = MainActivity.current();
         if (act == null) {
             // 用户定案：不要"残缺版助手"兜底。没界面就把主助手拉起来，拉不起来如实失败（重试+记失败）。
-            android.util.Log.i("VC_ASSIST_T", "定时激活：主助手不在，拉起它");
+            android.util.Log.i("VC_ASSIST_T", AssistAutoRunnerText.assistantMissing());
             act = MainActivity.wake(c);
         }
         if (act == null) {
-            throw new Exception("主助手起不来（后台拉 Activity 被拦），这一轮没跑");
+            throw new Exception(AssistAutoRunnerText.assistantUnavailable());
         }
         return act;
     }
@@ -277,8 +277,8 @@ public final class AssistAutoRunner {
         AiClient.ChatResult r = AiClient.chatDirect(
                 s.baseUrl, s.apiKey, s.model, sys, hist,
                 (fireNote == null || fireNote.trim().isEmpty())
-                        ? "【自我激活】现在是你自己定下的时间到了。按上面说的做这一步。"
-                        : "【定时激活】" + fireNote.trim(),
+                        ? AssistAutoRunnerText.selfActivationPrompt()
+                        : AssistAutoRunnerText.timerPromptHead() + fireNote.trim(),
                 tools, maxIters(c), handler, thinkLevel);
         String out = r == null || r.content == null ? "" : r.content.trim();
         if (out.isEmpty()) return null;
@@ -395,8 +395,7 @@ public final class AssistAutoRunner {
         // 总开关关着的时候排了也不会触发（AssistFireTimes.next 直接返回 0），
         // 所以这里必须挡住，不能让助手回一句"定了"然后就没了（2026-10-16 用户就是被这么坑的）。
         if (!AssistTimerStore.enabled(c)) {
-            return err("定时激活总开关关着（用户还没在助手面板的「定时」里打开并保存），"
-                    + "现在排了也不会触发。先跟用户说清楚，让他去打开那个开关。");
+            return err(AssistAutoRunnerText.switchOffExplanation());
         }
         // add：支持一次给多个时间点（"某一天的某几个时间段"）
         List<Long> ats = parseSelfTimes(args);
