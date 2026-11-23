@@ -165,8 +165,8 @@ public class GmRolePickerPanelRenderStructureTest {
         assertTrue(b.contains("rowBg.setCornerRadius((float) this.dp(12));"));
         assertTrue(b.contains("rowBg.setStroke(this.dp(1), isChecked ? this.col(color.accent) : this.col(color.border));"));
         assertTrue(b.contains("row.setPadding(this.dp(12), this.dp(10), this.dp(12), this.dp(10));"));
-        assertTrue(b.contains("t.setText(c[1] + \" \" + c[0] + \"\u3000\" + c[5]);"));
-        assertTrue(b.contains("sub.setText(c[2] + \"\u3000\\ud83d\\udd0d可联网\");"));
+        assertTrue(b.contains("t.setText(GmRolePickerText.rowTitle(c[1], c[0], c[5]));"));
+        assertTrue(b.contains("sub.setText(GmRolePickerText.rowSubtitle(c[2]));"));
         assertTrue(b.contains("sub.setLineSpacing((float) this.dp(2), 1.0F);"));
         assertTrue(b.contains("return row;"));
     }
@@ -174,7 +174,7 @@ public class GmRolePickerPanelRenderStructureTest {
     @Test
     public void inRoomTagAndClickKeepBehaviour() {
         String tag = bodyText(SIG_TAG);
-        assertTrue(tag.contains("tag.setText(\"\u2713 已在本群\");"));
+        assertTrue(tag.contains("tag.setText(GmRolePickerText.inRoomTag());"));
         assertTrue(tag.contains("tag.setTextColor(this.col(color.accent));"));
         assertTrue(tag.contains("row.addView(tag);"));
         String click = bodyText(SIG_CLICK);
@@ -188,7 +188,7 @@ public class GmRolePickerPanelRenderStructureTest {
     @Test
     public void emptyHintStays() {
         String b = bodyText(SIG_EMPTY);
-        assertTrue(b.contains("empty.setText(\"没有匹配的角色\");"));
+        assertTrue(b.contains("empty.setText(GmRolePickerText.empty());"));
         assertTrue(b.contains("empty.setTextColor(this.col(color.muted));"));
         assertTrue(b.contains("empty.setTextSize(12.0F);"));
         assertTrue(b.contains("list.addView(empty);"));

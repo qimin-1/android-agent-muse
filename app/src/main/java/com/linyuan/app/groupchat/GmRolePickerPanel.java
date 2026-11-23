@@ -96,16 +96,16 @@ final class GmRolePickerPanel {
       List<String[]> candidates = new ArrayList();
 
       for (String[] e : ExpertLibrary.EXPERTS) {
-         candidates.add(new String[]{e[0], e[1], e[2], e[3], e[4], "专家"});
+         candidates.add(new String[]{e[0], e[1], e[2], e[3], e[4], GmRolePickerText.categoryExpert()});
       }
 
       for (String[] p : PersonaLibrary.CELEBRITY_PERSONAS) {
-         candidates.add(new String[]{p[0], p[1], p[2], this.h.celebrityPrompt(p), p[4], "名人思维"});
+         candidates.add(new String[]{p[0], p[1], p[2], this.h.celebrityPrompt(p), p[4], GmRolePickerText.categoryCelebrity()});
       }
 
       for (String[] r : DevRoleLibrary.DEV_ROLES) {
          if (r == null || r.length < 5) continue;
-         candidates.add(new String[]{r[0], r[1], r[2], this.h.assetPrompt(r[3], r[2]), r[4], "开发角色"});
+         candidates.add(new String[]{r[0], r[1], r[2], this.h.assetPrompt(r[3], r[2]), r[4], GmRolePickerText.categoryDev()});
       }
       return candidates;
    }
@@ -120,7 +120,7 @@ final class GmRolePickerPanel {
       box.setBackground(bg);
       box.setPadding(this.dp(16), this.dp(14), this.dp(16), this.dp(12));
       TextView hTitle = new TextView(this.activity);
-      hTitle.setText("从角色库添加");
+      hTitle.setText(GmRolePickerText.title());
       hTitle.setTextColor(this.col(color.text));
       hTitle.setTextSize(16.0F);
       hTitle.setTypeface((Typeface) null, 1);
@@ -130,7 +130,7 @@ final class GmRolePickerPanel {
 
    private EditText addRoleSearchField(LinearLayout box) {
       EditText searchEt = new EditText(this.activity);
-      searchEt.setHint("\ud83d\udd0d 搜索角色名（如 小红书 / 马斯克）");
+      searchEt.setHint(GmRolePickerText.searchHint());
       searchEt.setBackgroundResource(drawable.bg_edit);
       searchEt.setPadding(this.dp(12), this.dp(10), this.dp(12), this.dp(10));
       searchEt.setTextColor(this.col(color.text));
@@ -148,9 +148,9 @@ final class GmRolePickerPanel {
       LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, -2);
       tlp.setMargins(0, this.dp(8), 0, 0);
       tools.setLayoutParams(tlp);
-      Button clearSearch = this.ghostButton("清搜索");
-      Button selectAll = this.ghostButton("全选可添加");
-      Button clearAll = this.ghostButton("清空选择");
+      Button clearSearch = this.ghostButton(GmRolePickerText.clearSearchButton());
+      Button selectAll = this.ghostButton(GmRolePickerText.selectAllButton());
+      Button clearAll = this.ghostButton(GmRolePickerText.clearAllButton());
       tools.addView(clearSearch);
       LinearLayout.LayoutParams csLp = new LinearLayout.LayoutParams(-2, -2);
       csLp.setMarginStart(this.dp(8));
@@ -216,14 +216,14 @@ final class GmRolePickerPanel {
       row.setBackground(rowBg);
       row.setPadding(this.dp(12), this.dp(10), this.dp(12), this.dp(10));
       TextView t = new TextView(this.activity);
-      t.setText(c[1] + " " + c[0] + "　" + c[5]);
+      t.setText(GmRolePickerText.rowTitle(c[1], c[0], c[5]));
       t.setTextColor(already ? this.col(color.muted) : this.col(color.text));
       t.setTextSize(14.0F);
       t.setTypeface((Typeface) null, 1);
       row.addView(t);
       TextView sub = new TextView(this.activity);
 
-      sub.setText(c[2] + "　\ud83d\udd0d可联网");
+      sub.setText(GmRolePickerText.rowSubtitle(c[2]));
       sub.setTextColor(this.col(color.muted));
       sub.setTextSize(11.0F);
       sub.setLineSpacing((float) this.dp(2), 1.0F);
@@ -239,7 +239,7 @@ final class GmRolePickerPanel {
 
    private void addRoleInRoomTag(LinearLayout row) {
          TextView tag = new TextView(this.activity);
-         tag.setText("✓ 已在本群");
+         tag.setText(GmRolePickerText.inRoomTag());
          tag.setTextColor(this.col(color.accent));
          tag.setTextSize(11.0F);
          tag.setPadding(0, this.dp(5), 0, 0);
@@ -261,7 +261,7 @@ final class GmRolePickerPanel {
 
    private void addRoleEmptyHint(LinearLayout list) {
       TextView empty = new TextView(this.activity);
-      empty.setText("没有匹配的角色");
+      empty.setText(GmRolePickerText.empty());
       empty.setTextColor(this.col(color.muted));
       empty.setTextSize(12.0F);
       list.addView(empty);
@@ -315,7 +315,7 @@ final class GmRolePickerPanel {
       rlp2.setMargins(0, this.dp(12), 0, 0);
       row.setLayoutParams(rlp2);
       Button cancel = this.ghostButton(GmShellText.cancelLabel());
-      Button ok = this.primaryButton("加入群聊", this.col(color.onAccent));
+      Button ok = this.primaryButton(GmRolePickerText.joinButton(), this.col(color.onAccent));
       row.addView(cancel);
       LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(-2, -2);
       olp.setMarginStart(this.dp(8));
@@ -340,7 +340,7 @@ final class GmRolePickerPanel {
       cancel.setOnClickListener((v) -> dlg.dismiss());
       ok.setOnClickListener((v) -> {
          if (checked.isEmpty()) {
-            this.showToast("还没有勾选角色");
+            this.showToast(GmRolePickerText.noSelection());
          } else {
             int added = 0;
             int skippedDup = 0;
@@ -356,7 +356,7 @@ final class GmRolePickerPanel {
                String[] c = candidates.get(idx);
                if (haveNames.contains(c[0])) { ++skippedDup; continue; }
                haveNames.add(c[0]);
-               boolean isCelebrity = "名人思维".equals(c[5]);
+               boolean isCelebrity = GmRolePickerText.categoryCelebrity().equals(c[5]);
 
                AppSettings st = this.h.settings();
                long mid = this.db.insertGmMember(roomId, c[0], c[1], c[2], c[3],
@@ -368,8 +368,7 @@ final class GmRolePickerPanel {
 
             dlg.dismiss();
             this.h.showMemberManager();
-            this.showToast("已加入 " + added + " 位角色（名人思维默认待命，其余进群即参战，可随时调整）"
-                    + (skippedDup > 0 ? "；跳过 " + skippedDup + " 位已在本群的" : ""));
+            this.showToast(GmRolePickerText.addedToast(added, skippedDup));
          }
       });
    }
