@@ -1100,6 +1100,10 @@ MainActivity（应用壳，9,327 行；工具执行已拆到 tools/，提示词�
 
 新建 `ui/LiveProcessBubbleText`（8 个方法：准备中/重新生成两态、思考/工具调用/回答三段标题、被摘掉重建日志、工具开始与工具返回两行）；`LiveProcessBubble` 11 处中文字面量全部改调用，**本文件归零**，字段初始值、重置、状态行与重建日志共用同一来源；`LiveProcessBubbleStructureTest` 的状态字段断言与「重建日志/三段标题」两条整句断言、`MainActivityLiveProcessViewsStructureTest` 的默认状态断言同步改为委托检查；新增 `LiveProcessBubbleTextTest` 4 例（11 断言）；公开树 612 类 / 3,868 用例，0 失败；Checkstyle 不升。
 
+### 4.238 第 586 轮：管理员配置库失败日志收口到 `GmAdminStoreText`
+
+新建 `data/GmAdminStoreText`（12 个方法：10 条「操作名 失败: 原因」、回滚那条带「顺序保持原样」、异常提问丢弃那条带长度/上限/样本）；`GmAdminStore` 12 处日志全部改调用，**本文件归零**；异常提问的三段拼接收成一个 `droppedQuestion(length, limit, shown)`；新增 `GmAdminStoreTextTest` 3 例（13 断言）；公开树 613 类 / 3,871 用例，0 失败；Checkstyle 不升。
+
 ## 5. 不能碰的边界（重构时强制执行）
 
 1. **applicationId / namespace / 数据库 schema / 权限声明 / 现有组件的完整类名**，不改。
@@ -1203,7 +1207,7 @@ com.linyuan.app
 ## 8. 行为基线与测试
 
 - **行为基线**：单测、`docs/REGRESSION.md` 与 git 历史共同约束；内部开发日志 `CHANGELOG_DEV.md` 不随公开树分发。改行为前先查相关测试与历史。
-- **当前全量单测**：612 个测试类 / 3,868 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
+- **当前全量单测**：613 个测试类 / 3,871 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
 - **能脱离 Android 跑的工具逻辑，要直接跑真逻辑而不是只看结构**：`org.json` 是测试依赖、`AssistTimerStore.norm` 这类是纯函数，把私有方法用反射拉出来就能在 JVM 里喂真实输入（第 164 轮 `parseSelfTimes` 的 7 个用例就是反射 + 真 JSON 跑出来的）。
 - 注释密度不均：MainActivity 约 352 行、AppDatabase 210、SubAgentRunner 65、AssistantPanel 61、TaskPanel 1、MemoryPanel 16、SubAgentManagerPanel 14；而 GroupChatManager 只有 1 行、AmapMapPanel 1 行、PhoneAwareness 只在新拆的 promptBlock 分段方法上有 13 行。**不要假设注释覆盖了所有边界。**
 - 每个重构 PR 至少：`./gradlew :app:assembleDebug` 通过 + 受影响路径的真机冒烟；没测到的部分要在 PR 里写明。

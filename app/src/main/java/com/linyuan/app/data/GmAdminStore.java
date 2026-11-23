@@ -79,7 +79,7 @@ final class GmAdminStore {
                 }
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "getGmAdminConfig 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmAdminStoreText.getConfigFailed(e.getMessage()));
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
         }
@@ -133,7 +133,7 @@ final class GmAdminStore {
             db.getWritableDatabase().insertWithOnConflict("gm_admin_config", null, v,
                     android.database.sqlite.SQLiteDatabase.CONFLICT_REPLACE);
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "setGmAdminConfig 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmAdminStoreText.setConfigFailed(e.getMessage()));
         }
     }
 
@@ -155,7 +155,7 @@ final class GmAdminStore {
             v.put("created_at", System.currentTimeMillis());
             db.getWritableDatabase().insert("gm_anomalies", null, v);
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "insertGmAnomaly 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmAdminStoreText.insertAnomalyFailed(e.getMessage()));
         }
     }
 
@@ -183,7 +183,7 @@ final class GmAdminStore {
                 out.add(a);
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "listGmAnomalies 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmAdminStoreText.listAnomaliesFailed(e.getMessage()));
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
         }
@@ -250,7 +250,7 @@ final class GmAdminStore {
                 while (c.moveToNext()) out.add(cursorToAdminMsg(c));
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "listGmAdminMessages 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmAdminStoreText.listMessagesFailed(e.getMessage()));
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
         }
@@ -299,7 +299,7 @@ final class GmAdminStore {
                     null, null, "id ASC");
             while (c.moveToNext()) out.add(cursorToProposal(c));
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "listPendingGmAdminProposals 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmAdminStoreText.listPendingProposalsFailed(e.getMessage()));
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
         }
@@ -353,7 +353,7 @@ final class GmAdminStore {
             }
             wdb.setTransactionSuccessful();
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "setGmMemberSortOrder 失败（已回滚，顺序保持原样）: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmAdminStoreText.setMemberSortFailed(e.getMessage()));
         } finally {
             wdb.endTransaction();
         }
@@ -386,7 +386,7 @@ final class GmAdminStore {
                     "CASE WHEN status='unread' THEN 0 ELSE 1 END, id DESC");
             while (c.moveToNext()) out.add(cursorToGmFeedback(c));
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "listGmFeedback 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmAdminStoreText.listFeedbackFailed(e.getMessage()));
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
         }
@@ -416,7 +416,7 @@ final class GmAdminStore {
             db.getWritableDatabase().update("gm_feedback", v, "room_id=? AND status='unread'",
                     new String[]{String.valueOf(roomId)});
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "markGmFeedbackRead 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmAdminStoreText.markFeedbackReadFailed(e.getMessage()));
         }
     }
 
@@ -443,8 +443,9 @@ final class GmAdminStore {
 
         String q = question == null ? "" : question.trim();
         if (q.isEmpty() || q.length() > AppDatabase.MAX_QUESTION_CHARS) {
-            android.util.Log.w("VC_DB", "丢弃异常提问（长度 " + q.length() + "，上限 " + AppDatabase.MAX_QUESTION_CHARS
-                    + "）：" + (q.length() > 80 ? q.substring(0, 80) + "…" : q));
+            android.util.Log.w("VC_DB", GmAdminStoreText.droppedQuestion(q.length(),
+                    AppDatabase.MAX_QUESTION_CHARS,
+                    q.length() > 80 ? q.substring(0, 80) + "…" : q));
             return;
         }
         ContentValues v = new ContentValues();
@@ -476,7 +477,7 @@ final class GmAdminStore {
                 out.add(it);
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "queryPendingQuestions 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmAdminStoreText.queryPendingQuestionsFailed(e.getMessage()));
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
         }
@@ -515,7 +516,7 @@ final class GmAdminStore {
                     new String[]{String.valueOf(roomId)});
             if (c.moveToFirst()) return c.getLong(0);
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "sumGmRoomTokens 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmAdminStoreText.sumRoomTokensFailed(e.getMessage()));
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
         }
