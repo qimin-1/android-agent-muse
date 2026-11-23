@@ -1844,52 +1844,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     }
 
     private View wrapCollapseContent(View content) {
-        try {
-            if (content == null) return null;
-
-            if ("wrapped".equals(content.getTag())) {
-                View p = (View) content.getParent();
-                return (p instanceof NestedLimitScrollView) ? p : content;
-            }
-            View parent = (View) content.getParent();
-            if (!(parent instanceof android.view.ViewGroup)) return content;
-            android.view.ViewGroup vg = (android.view.ViewGroup) parent;
-            int idx = vg.indexOfChild(content);
-
-            android.view.ViewGroup.LayoutParams slotLp = content.getLayoutParams();
-            if (!(slotLp instanceof android.widget.LinearLayout.LayoutParams)) {
-                slotLp = new android.widget.LinearLayout.LayoutParams(
-                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                        android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
-            }
-
-            int maxH = Math.round(getResources().getDisplayMetrics().heightPixels * 0.62F);
-            maxH = Math.max(maxH, dp(360));
-
-            vg.removeViewAt(idx);
-            NestedLimitScrollView sv = new NestedLimitScrollView(this);
-            sv.setMaxHeightPx(maxH);
-
-            sv.setBackground(content.getBackground());
-            content.setBackground(null);
-            sv.setPadding(content.getPaddingLeft(), content.getPaddingTop(),
-                    content.getPaddingRight(), content.getPaddingBottom());
-            content.setPadding(0, 0, 0, 0);
-            sv.setElevation(content.getElevation());
-            content.setElevation(0F);
-
-            sv.setVisibility(content.getVisibility());
-            content.setVisibility(View.VISIBLE);
-
-            sv.addView(content, new android.widget.ScrollView.LayoutParams(
-                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
-            vg.addView(sv, idx, slotLp);
-            content.setTag("wrapped");
-            return sv;
-        } catch (Throwable t) {
-            return content;
-        }
+        return com.linyuan.app.ui.CollapseContentWrapper.wrap(this, content);
     }
 
     private void toggleCollapse(String title) {
