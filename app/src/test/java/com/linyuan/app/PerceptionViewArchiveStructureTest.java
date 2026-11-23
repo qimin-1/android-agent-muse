@@ -163,7 +163,7 @@ public class PerceptionViewArchiveStructureTest {
     @Test
     public void titleKeepsIconAndSize() {
         String b = bodyText(SIG_TITLE);
-        assertTrue(b.contains("h.setText(\"📦 归档\");"));
+        assertTrue(b.contains("h.setText(PerceptionText.archiveTitle());"));
         assertTrue(b.contains("h.setTextColor(host.col(R.color.text));"));
         assertTrue(b.contains("h.setTextSize(16);"));
         assertTrue(b.contains("h.setTypeface(null, Typeface.BOLD);"));
@@ -199,7 +199,7 @@ public class PerceptionViewArchiveStructureTest {
         assertTrue(b.contains("List<AppDatabase.PerceptionArchiveItem> items = db.listPerceptionArchive(shownCount[0], 0);"));
         assertTrue(b.contains("list.removeAllViews();"));
         assertTrue(b.contains("int total = db.countPerceptionArchive();"));
-        assertTrue(b.contains("empty.setText(\"归档是空的。\");"));
+        assertTrue(b.contains("empty.setText(PerceptionText.archiveEmpty());"));
         assertTrue(b.contains("addArchiveCard(list, a, shownCount, refresh, onChanged);"));
         assertTrue(b.contains("addArchiveFooter(list, items.size(), total, shownCount, refresh);"));
     }

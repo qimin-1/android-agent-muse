@@ -107,13 +107,13 @@ public class PerceptionView {
         LinearLayout head = new LinearLayout(act);
         head.setGravity(Gravity.CENTER_VERTICAL);
         TextView h = new TextView(act);
-        h.setText("🗺 感知树");
+        h.setText(PerceptionText.title());
         h.setTextColor(host.col(R.color.text));
         h.setTextSize(16);
         h.setTypeface(null, Typeface.BOLD);
         head.addView(h, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        Button newBtn = smallBtn("＋ 新建");
+        Button newBtn = smallBtn(PerceptionText.newButton());
         newBtn.setTextColor(host.col(R.color.onAccent));
         newBtn.setBackgroundResource(R.drawable.btn_primary);
         head.addView(newBtn);
@@ -132,7 +132,7 @@ public class PerceptionView {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         TextView empty = new TextView(act);
-        empty.setText("还没有记录。");
+        empty.setText(PerceptionText.emptyTree());
         empty.setTextColor(host.col(R.color.muted));
         empty.setTextSize(13);
         empty.setLineSpacing(host.dp(3), 1f);
@@ -155,9 +155,9 @@ public class PerceptionView {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         zrlp.topMargin = host.dp(8);
         zoomRow.setLayoutParams(zrlp);
-        Button zoomOut = smallBtn("−");
-        Button zoomIn = smallBtn("＋");
-        Button fitBtn = smallBtn("⟳ 适应");
+        Button zoomOut = smallBtn(PerceptionText.zoomOut());
+        Button zoomIn = smallBtn(PerceptionText.zoomIn());
+        Button fitBtn = smallBtn(PerceptionText.fit());
         zoomRow.addView(zoomOut, flexLp(0));
         zoomRow.addView(zoomIn, flexLp(6));
         zoomRow.addView(fitBtn, flexLp(6));
@@ -178,7 +178,7 @@ public class PerceptionView {
     }
 
     private Button addArchiveButton(LinearLayout btnRow) {
-        Button archBtn = smallBtn("📦 归档");
+        Button archBtn = smallBtn(PerceptionText.archiveButton());
         btnRow.addView(archBtn);
         return archBtn;
     }
@@ -230,9 +230,9 @@ public class PerceptionView {
 
         LinearLayout box = buildNodeEditorBox();
         box.addView(buildNodeEditorHeader(isNew, parentId, initTitle));
-        buildNodeFieldLabel(box, "标题", 12);
+        buildNodeFieldLabel(box, PerceptionText.titleLabel(), 12);
         final EditText titleEd = addNodeTitleField(box, initTitle);
-        buildNodeFieldLabel(box, "内容", 10);
+        buildNodeFieldLabel(box, PerceptionText.contentLabel(), 10);
         final EditText contentEd = addNodeContentField(box, initContent);
 
         final Dialog dlg = new Dialog(act);
@@ -260,12 +260,12 @@ public class PerceptionView {
         TextView h = new TextView(act);
         if (isNew) {
             if (parentId > 0) {
-                h.setText("新建子级 → " + PerceptionStore.pathOfId(db, parentId));
+                h.setText(PerceptionText.newChildHeader(PerceptionStore.pathOfId(db, parentId)));
             } else {
-                h.setText("新建主标题");
+                h.setText(PerceptionText.newRootHeader());
             }
         } else {
-            h.setText("修改：" + initTitle);
+            h.setText(PerceptionText.editHeader(initTitle));
         }
         h.setTextColor(host.col(R.color.text));
         h.setTextSize(15);
@@ -346,20 +346,20 @@ public class PerceptionView {
         save.setOnClickListener(v -> {
             String ttl = titleEd.getText() == null ? "" : titleEd.getText().toString().trim();
             String body = contentEd.getText() == null ? "" : contentEd.getText().toString().trim();
-            if (ttl.isEmpty()) { host.toast("标题不能空"); return; }
+            if (ttl.isEmpty()) { host.toast(PerceptionText.needTitle()); return; }
             // 固定标准节点的标题是保留名：新建/改名都不允许占用，否则会出现重名根
             if (parentId == 0 && PerceptionStore.FRAMEWORK_TITLE.equalsIgnoreCase(ttl)
                     && !PerceptionStore.isFrameworkNode(db, nodeId)) {
-                host.toast("「" + PerceptionStore.FRAMEWORK_TITLE + "」是固定标准节点的保留名，换一个");
+                host.toast(PerceptionText.reservedName(PerceptionStore.FRAMEWORK_TITLE));
                 return;
             }
             if (isNew) {
                 long nid = db.insertPerceptionNode(parentId, ttl, body);
-                if (nid <= 0) { host.toast("保存失败"); return; }
-                host.toast("已新建");
+                if (nid <= 0) { host.toast(PerceptionText.saveFailed()); return; }
+                host.toast(PerceptionText.savedNew());
             } else {
                 db.updatePerceptionNode(nodeId, ttl, body);
-                host.toast("已保存");
+                host.toast(PerceptionText.saved());
             }
             dlg.dismiss();
             if (onDone != null) onDone.run();
@@ -382,7 +382,7 @@ public class PerceptionView {
 
     private void showNodeDetail(long id) {
         AppDatabase.PerceptionNode n = db.getPerceptionNode(id);
-        if (n == null) { host.toast("这条已经不在了"); requestTreeReload(); return; }
+        if (n == null) { host.toast(PerceptionText.gone()); requestTreeReload(); return; }
 
         LinearLayout box = buildDetailBox();
         addDetailPath(box, id);
@@ -414,7 +414,7 @@ public class PerceptionView {
 
     private void addDetailPath(LinearLayout box, long id) {
         TextView pathView = new TextView(act);
-        pathView.setText("🗂 " + PerceptionStore.pathOfId(db, id));
+        pathView.setText(PerceptionText.pathLine(PerceptionStore.pathOfId(db, id)));
         pathView.setTextColor(host.col(R.color.muted));
         pathView.setTextSize(11);
         box.addView(pathView);
@@ -436,7 +436,7 @@ public class PerceptionView {
     private void addDetailContent(LinearLayout box, AppDatabase.PerceptionNode n) {
         TextView c = new TextView(act);
         boolean empty = n.content == null || n.content.trim().isEmpty();
-        c.setText(empty ? "（这条还没有内容）" : n.content);
+        c.setText(empty ? PerceptionText.noContent() : n.content);
         c.setTextColor(host.col(empty ? R.color.faint : R.color.text2));
         c.setTextSize(13);
         c.setLineSpacing(host.dp(3), 1f);
@@ -452,8 +452,8 @@ public class PerceptionView {
 
     private void addDetailMeta(LinearLayout box, AppDatabase.PerceptionNode n) {
         TextView meta = new TextView(act);
-        meta.setText("节点 #" + n.id + " · 建于 " + fmt(n.createdAt)
-                + (n.updatedAt > n.createdAt ? " · 改于 " + fmt(n.updatedAt) : ""));
+        meta.setText(PerceptionText.nodeMeta(n.id, fmt(n.createdAt),
+                n.updatedAt > n.createdAt ? fmt(n.updatedAt) : null));
         meta.setTextColor(host.col(R.color.faint));
         meta.setTextSize(10);
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(
@@ -467,7 +467,7 @@ public class PerceptionView {
      * "固定住……被AI改动了怎么办呢？或者被我不小心删了怎么办呢"）。 */
     private void addFrameworkLockNotice(LinearLayout box) {
         TextView lockInfo = new TextView(act);
-        lockInfo.setText("🔒 内置的建档标准（固定节点）：不可修改、不可删除。");
+        lockInfo.setText(PerceptionText.frameworkLock());
         lockInfo.setTextColor(host.col(R.color.faint));
         lockInfo.setTextSize(11);
         LinearLayout.LayoutParams lilp = new LinearLayout.LayoutParams(
@@ -493,9 +493,9 @@ public class PerceptionView {
         if (!fixed) {
             Button del = flexBtn(CommonLabels.delete());
             del.setTextColor(host.col(R.color.danger));
-            Button addKid = flexBtn("＋子级");
+            Button addKid = flexBtn(PerceptionText.addChild());
             addKid.setTextColor(host.col(R.color.accent));
-            Button edit = flexBtn("修改");
+            Button edit = flexBtn(PerceptionText.edit());
             edit.setTextColor(host.col(R.color.onAccent));
             edit.setBackgroundResource(R.drawable.btn_primary);
             btnRow.addView(del, flexLp(6));
@@ -512,15 +512,15 @@ public class PerceptionView {
             del.setOnClickListener(v -> {
                 String path = PerceptionStore.pathOfId(db, n.id);
                 int cnt = PerceptionStore.countSubtree(db, n.id);
-                host.showStyledConfirm("删除「" + (n.title == null ? "" : n.title) + "」？",
-                        (cnt > 1 ? "连它下面的 " + (cnt - 1) + " 个子级一起删。" : "")
-                                + "删除的内容会进归档，可以找回；归档只有你能彻底删。",
+                host.showStyledConfirm(PerceptionText.deleteTitle(n.title),
+                        (cnt > 1 ? PerceptionText.subtreeNote(cnt - 1) : "")
+                                + PerceptionText.archiveNote(),
                         CommonLabels.delete(), true, () -> {
                             long[] r = PerceptionStore.deleteSubtree(db, n.id);
-                            if (r == null) { host.toast("这条已经不在了"); }
-                            else if (r[0] == -2) { host.toast("这是固定标准节点，删不掉"); }
-                            else if (r[0] < 0) { host.toast("归档失败，没有删除"); }
-                            else { host.toast("已移入归档（" + path + "）"); }
+                            if (r == null) { host.toast(PerceptionText.gone()); }
+                            else if (r[0] == -2) { host.toast(PerceptionText.fixedUndeletable()); }
+                            else if (r[0] < 0) { host.toast(PerceptionText.archiveFailed()); }
+                            else { host.toast(PerceptionText.archived(path)); }
                             dlg.dismiss();
                             requestTreeReload();
                         });
@@ -584,7 +584,7 @@ public class PerceptionView {
     /** 标题：📦 归档，加粗 16sp。 */
     private TextView buildArchiveTitle() {
         TextView h = new TextView(act);
-        h.setText("📦 归档");
+        h.setText(PerceptionText.archiveTitle());
         h.setTextColor(host.col(R.color.text));
         h.setTextSize(16);
         h.setTypeface(null, Typeface.BOLD);
@@ -627,7 +627,7 @@ public class PerceptionView {
         int total = db.countPerceptionArchive();
         if (items.isEmpty()) {
             TextView empty = new TextView(act);
-            empty.setText("归档是空的。");
+            empty.setText(PerceptionText.archiveEmpty());
             empty.setTextColor(host.col(R.color.muted));
             empty.setTextSize(13);
             list.addView(empty);
@@ -669,8 +669,7 @@ public class PerceptionView {
 
     private void addArchiveCardTitle(LinearLayout card, AppDatabase.PerceptionArchiveItem a) {
         TextView t = new TextView(act);
-        t.setText("🗂 " + (a.path == null || a.path.isEmpty()
-                ? (a.title == null ? "" : a.title) : a.path));
+        t.setText(PerceptionText.cardTitle(a.path, a.title));
         t.setTextColor(host.col(R.color.text));
         t.setTextSize(13);
         t.setTypeface(null, Typeface.BOLD);
@@ -680,7 +679,7 @@ public class PerceptionView {
     private void addArchiveCardMeta(LinearLayout card, AppDatabase.PerceptionArchiveItem a,
                                     int nodes) {
         TextView meta = new TextView(act);
-        meta.setText("删除于 " + fmt(a.deletedAt) + " · 含 " + nodes + " 个节点");
+        meta.setText(PerceptionText.cardMeta(fmt(a.deletedAt), nodes));
         meta.setTextColor(host.col(R.color.faint));
         meta.setTextSize(10);
         meta.setPadding(0, host.dp(4), 0, 0);
@@ -691,7 +690,7 @@ public class PerceptionView {
         if (a.content != null && !a.content.trim().isEmpty()) {
             TextView c = new TextView(act);
             String txt = a.content.trim();
-            c.setText(txt.length() > 160 ? txt.substring(0, 160) + "…" : txt);
+            c.setText(txt.length() > 160 ? txt.substring(0, 160) + PerceptionText.ellipsis() : txt);
             c.setTextColor(host.col(R.color.muted));
             c.setTextSize(12);
             c.setLineSpacing(host.dp(2), 1f);
@@ -726,19 +725,19 @@ public class PerceptionView {
             // 固定标准节点的旧拷贝：树里永远有一份，没有"恢复"的意义（工具侧恢复也明确拒绝），
             // 只留用户手动彻底删除这一条路。
             TextView fx = new TextView(act);
-            fx.setText("🔒 内置建档标准的旧拷贝（无需恢复）。");
+            fx.setText(PerceptionText.fixedCopy());
             fx.setTextColor(host.col(R.color.faint));
             fx.setTextSize(10);
             fx.setPadding(0, host.dp(6), 0, 0);
             card.addView(fx);
         } else {
-            Button restore = smallBtn("恢复到档案树");
+            Button restore = smallBtn(PerceptionText.restore());
             restore.setTextColor(host.col(R.color.accent));
             restore.setOnClickListener(v -> {
                 // 恢复 = 移回档案树（内容回到树里，归档这条相应移出）——数据不丢，只是换了地方。
                 String r = PerceptionStore.restoreFromArchive(db, a.id);
-                if (r == null) { host.toast("这条归档读不出来了"); return; }
-                host.toast("已恢复到档案树：" + nodesFinal + " 个节点");
+                if (r == null) { host.toast(PerceptionText.unreadable()); return; }
+                host.toast(PerceptionText.restored(nodesFinal));
                 refresh[0].run();
                 if (onChanged != null) onChanged.run();
             });
@@ -749,14 +748,14 @@ public class PerceptionView {
     private void addArchivePurge(final LinearLayout row,
                                  final AppDatabase.PerceptionArchiveItem a,
                                  final Runnable[] refresh, final Runnable onChanged) {
-        Button purge = smallBtn("彻底删除");
+        Button purge = smallBtn(PerceptionText.purge());
         purge.setTextColor(host.col(R.color.danger));
         purge.setOnClickListener(v -> host.showStyledConfirm(
-                "彻底删除这条归档？",
-                "「" + (a.path == null ? "" : a.path) + "」会被永久删除，这一步无法恢复。",
-                "彻底删除", true, () -> {
+                PerceptionText.purgeTitle(),
+                PerceptionText.purgeMessage(a.path),
+                PerceptionText.purge(), true, () -> {
                     db.deletePerceptionArchiveRow(a.id);
-                    host.toast("已彻底删除");
+                    host.toast(PerceptionText.purged());
                     refresh[0].run();
                     if (onChanged != null) onChanged.run();
                 }));
@@ -768,8 +767,8 @@ public class PerceptionView {
         // 归档无上限：超过当前渲染量时给一个"载入更早"，并明说库里还完整保留。
         if (total > itemCount) {
             TextView more = new TextView(act);
-            more.setText("⟳ 载入更早的 " + Math.min(500, total - itemCount) + " 项"
-                    + "（当前显示 " + itemCount + " / 共 " + total + " 项）");
+            more.setText(PerceptionText.loadMore(
+                    Math.min(500, total - itemCount), itemCount, total));
             more.setTextColor(host.col(R.color.accent));
             more.setTextSize(12);
             more.setGravity(Gravity.CENTER);
@@ -785,7 +784,7 @@ public class PerceptionView {
             list.addView(more);
         } else if (total > 500) {
             TextView all = new TextView(act);
-            all.setText("已全部列出 " + total + " 项。");
+            all.setText(PerceptionText.allListed(total));
             all.setTextColor(host.col(R.color.faint));
             all.setTextSize(11);
             all.setGravity(Gravity.CENTER);
