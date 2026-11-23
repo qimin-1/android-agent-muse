@@ -287,9 +287,8 @@ public class BrowserIslandView extends LinearLayout {
         charsRight = charsLeft;
 
         setPadding(0, 0, 0, 0);
-        android.util.Log.i("VC_ISLAND", "灵动岛已开中缝：让位 " + gapWidthPx
-                + "px，瓣宽 桌面待命" + narrowLobeW + "/通话待命" + idleLobeW
-                + "/干活" + workLobeW + "px");
+        android.util.Log.i("VC_ISLAND",
+                BrowserIslandText.splitLog(gapWidthPx, narrowLobeW, idleLobeW, workLobeW));
     }
 
     private void applyLobeWidth(int lobe) {
@@ -329,7 +328,7 @@ public class BrowserIslandView extends LinearLayout {
     private float measureHanPx() {
         if (hanPx > 0) return hanPx;
         try {
-            hanPx = label.getPaint().measureText("汉");
+            hanPx = label.getPaint().measureText(BrowserIslandText.measureSample());
         } catch (Throwable ignored) { }
         if (hanPx <= 0) hanPx = getResources().getDisplayMetrics().scaledDensity * 12f;
         return hanPx;
@@ -386,7 +385,7 @@ public class BrowserIslandView extends LinearLayout {
     public void pushToolDone(String name) {
         synchronized (lock) {
             mode = ST_TOOL;
-            toolText = (name == null ? "" : name) + " 已返回";
+            toolText = BrowserIslandText.toolReturned(name);
         }
         unlockMarquee();
         touchEvent();
@@ -497,7 +496,7 @@ public class BrowserIslandView extends LinearLayout {
         Runnable r = doubleTapAction;
         if (r != null) {
             try { r.run(); } catch (Throwable t) {
-                android.util.Log.w("VC_ISLAND", "双击动作失败: " + t);
+                android.util.Log.w("VC_ISLAND", BrowserIslandText.doubleTapFailed(t));
             }
         }
     };
@@ -527,7 +526,7 @@ public class BrowserIslandView extends LinearLayout {
                 Runnable r = tripleTapAction;
                 if (r != null) {
                     try { r.run(); } catch (Throwable t) {
-                        android.util.Log.w("VC_ISLAND", "三连点动作失败: " + t);
+                        android.util.Log.w("VC_ISLAND", BrowserIslandText.tripleTapFailed(t));
                     }
                 }
             }
@@ -667,7 +666,7 @@ public class BrowserIslandView extends LinearLayout {
 
             applyLobeWidth(workLobeW);
             String text = snap.text;
-            if (snap.mode == ST_THINK) text = "💭 正在思考" + dots(now, 3);
+            if (snap.mode == ST_THINK) text = BrowserIslandText.thinking() + dots(now, 3);
             renderSplitText(text, snap.spoken);
         } else if (marqueeDone && snap.mode == ST_STREAM && !snap.spoken) {
 
@@ -700,7 +699,7 @@ public class BrowserIslandView extends LinearLayout {
                 dirty = true;
             }
             if (snap.mode == ST_THINK) {
-                label.setText("💭 正在思考" + dots(now, 3));
+                label.setText(BrowserIslandText.thinking() + dots(now, 3));
             } else if (dirty) {
                 label.setText(tail(snap.text, TAIL_CHARS));
             }
@@ -942,10 +941,10 @@ public class BrowserIslandView extends LinearLayout {
         switch (m) {
 
             case ST_STATUS: return statusText == null ? "" : statusText;
-            case ST_THINK:  return "💭 正在思考";
+            case ST_THINK:  return BrowserIslandText.thinking();
             case ST_TOOL:   return "🔧 " + toolText;
             case ST_STREAM: return tail(streamBuf.toString(), TAIL_CHARS);
-            case ST_DONE:   return "✅ 完成";
+            case ST_DONE:   return BrowserIslandText.done();
             default:        return "";
         }
     }
