@@ -32,7 +32,7 @@ public final class TaskToolHandler {
         if ("create_task".equals(name)) return create(host, args);
         if ("list_tasks".equals(name)) return list(host);
         if ("manage_task".equals(name)) return manage(host, args);
-        return err("未知任务工具");
+        return err(TaskToolText.unknownTool());
     }
 
     private static String create(Host host, JSONObject args) throws Exception {
@@ -45,7 +45,7 @@ public final class TaskToolHandler {
         int dow = clamp(args.optInt("day_of_week", 1), 1, 7);
         int delayMin = args.optInt("once_delay_minutes", 0);
         boolean onlyIfImportant = args.optBoolean("only_if_important", false);
-        if (prompt.isEmpty()) return err("prompt 不能为空（到点要执行什么）");
+        if (prompt.isEmpty()) return err(TaskToolText.promptRequired());
         if (title.isEmpty()) title = prompt.length() > 12 ? prompt.substring(0, 12) : prompt;
 
         long timeMillis = type == 0
@@ -53,7 +53,7 @@ public final class TaskToolHandler {
                 : (long) hour * 60 + minute;
 
         if (db.listScheduledTasks(true).size() >= MAX_ACTIVE_TASKS) {
-            return err("活动定时任务已达上限 " + MAX_ACTIVE_TASKS + " 个。请先取消一些不用的任务（用 list_tasks 查看）。");
+            return err(TaskToolText.activeLimit(MAX_ACTIVE_TASKS));
         }
         long id = db.insertScheduledTask(title, prompt, type, timeMillis, dow,
                 host.currentConversationId(), onlyIfImportant, true);
@@ -61,7 +61,7 @@ public final class TaskToolHandler {
 
         String when = describeWhen(type, hour, minute, dow, timeMillis);
         return new JSONObject().put("ok", true).put("task_id", id).put("title", title)
-                .put("when", when).put("message", "已创建定时任务「" + title + "」，执行时间：" + when).toString();
+                .put("when", when).put("message", TaskToolText.created(title, when)).toString();
     }
 
     private static String list(Host host) throws Exception {
@@ -75,7 +75,7 @@ public final class TaskToolHandler {
                     .put("title", t.title)
                     .put("prompt", t.prompt)
                     .put("enabled", t.enabled)
-                    .put("next_run", next > 0 ? fmt.format(new Date(next)) : "（不再执行）"));
+                    .put("next_run", next > 0 ? fmt.format(new Date(next)) : TaskToolText.neverAgain()));
         }
         return new JSONObject().put("ok", true).put("count", tasks.size()).put("tasks", arr).toString();
     }
@@ -85,23 +85,23 @@ public final class TaskToolHandler {
         String action = args.optString("action", "");
         long id = args.optLong("task_id", 0);
         AppDatabase.ScheduledTask t = db.getScheduledTask(id);
-        if (t == null) return err("没有找到 id=" + id + " 的任务，请先用 list_tasks 查看");
+        if (t == null) return err(TaskToolText.taskNotFound(id));
         if ("cancel".equals(action)) {
             TaskScheduler.cancel(host.context(), id);
             db.deleteScheduledTask(id);
-            return new JSONObject().put("ok", true).put("message", "已取消并删除任务「" + t.title + "」").toString();
+            return new JSONObject().put("ok", true).put("message", TaskToolText.cancelled(t.title)).toString();
         }
         if ("pause".equals(action)) {
             db.setScheduledTaskEnabled(id, false);
             TaskScheduler.cancel(host.context(), id);
-            return new JSONObject().put("ok", true).put("message", "已暂停任务「" + t.title + "」").toString();
+            return new JSONObject().put("ok", true).put("message", TaskToolText.paused(t.title)).toString();
         }
         if ("resume".equals(action)) {
             db.setScheduledTaskEnabled(id, true);
             TaskScheduler.schedule(host.context(), db.getScheduledTask(id));
-            return new JSONObject().put("ok", true).put("message", "已恢复任务「" + t.title + "」").toString();
+            return new JSONObject().put("ok", true).put("message", TaskToolText.resumed(t.title)).toString();
         }
-        return err("未知 action：" + action);
+        return err(TaskToolText.unknownAction(action));
     }
 
     /** 一次性任务：给了延迟就按延迟，没给就 1 分钟后。 */
@@ -114,9 +114,8 @@ public final class TaskToolHandler {
         if (type == 0) {
             return new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.CHINA).format(new Date(timeMillis));
         }
-        if (type == 1) return "每天 " + hm;
-        String[] wd = {"", "周一", "周二", "周三", "周四", "周五", "周六", "周日"};
-        return wd[clamp(dow, 1, 7)] + " " + hm;
+        if (type == 1) return TaskToolText.daily(hm);
+        return TaskToolText.weekday(dow) + " " + hm;
     }
 
     static int clamp(int v, int min, int max) {
