@@ -51,9 +51,9 @@ public final class StartupRepairs {
             }
             int n = db.backfillConversationIds(ranges);
             sp.edit().putBoolean(FLAG, true).putLong("lastConversationId", currentConversationId).apply();
-            android.util.Log.i("VC_SESSION", "会话归属回填完成：" + n + " 条 / " + ranges.size() + " 段");
+            android.util.Log.i("VC_SESSION", StartupRepairLog.convBackfillDone(n, ranges.size()));
         } catch (Exception e) {
-            android.util.Log.w("VC_SESSION", "会话归属回填失败（下次启动重试）: " + e.getMessage());
+            android.util.Log.w("VC_SESSION", StartupRepairLog.convBackfillFailed(e.getMessage()));
         }
     }
 
@@ -69,7 +69,7 @@ public final class StartupRepairs {
             if (cur == 2000 || cur == 3000) {
                 sp.edit().putInt("memoryExtractMaxTokens", 110000).apply();
                 if (settings != null) settings.memoryExtractMaxTokens = 110000;
-                android.util.Log.i("VC_MEMCONS", "记忆提取额度 " + cur + " → 110000（老的过小默认值）");
+                android.util.Log.i("VC_MEMCONS", StartupRepairLog.memoryExtractRaised(cur));
             }
             sp.edit().putBoolean(MFLAG, true).apply();
         }
@@ -89,10 +89,10 @@ public final class StartupRepairs {
             int self = db.migrateSelfDim();
             sp.edit().putBoolean(FLAG, true).apply();
             if (moved > 0 || self > 0) {
-                android.util.Log.i("VC_MEM", "记忆维度迁移：用户侧 " + moved + " 条归入长期记忆，自述 " + self + " 条归入十维");
+                android.util.Log.i("VC_MEM", StartupRepairLog.memoryDimsMigrated(moved, self));
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_MEM", "记忆维度迁移失败（下次启动重试）: " + e.getMessage());
+            android.util.Log.w("VC_MEM", StartupRepairLog.memoryDimsFailed(e.getMessage()));
         }
     }
 
@@ -102,9 +102,9 @@ public final class StartupRepairs {
         try {
             int n = db.backfillProfileStore();
             sp.edit().putBoolean(FLAG, true).apply();
-            android.util.Log.i("VC_MEM", "画像归位完成：" + n + " 条从长期记忆挪到用户画像");
+            android.util.Log.i("VC_MEM", StartupRepairLog.profileBackfillDone(n));
         } catch (Exception e) {
-            android.util.Log.w("VC_MEM", "画像归位失败（下次启动重试）: " + e.getMessage());
+            android.util.Log.w("VC_MEM", StartupRepairLog.profileBackfillFailed(e.getMessage()));
         }
     }
 
@@ -115,10 +115,10 @@ public final class StartupRepairs {
             int n = db.migrateMisstoredSelfMemories();
             sp.edit().putBoolean(FLAG, true).apply();
             if (n > 0) {
-                android.util.Log.i("VC_MEM", "自述归位完成：" + n + " 条从长期记忆挪到自述（store=self）");
+                android.util.Log.i("VC_MEM", StartupRepairLog.selfBackfillDone(n));
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_MEM", "自述归位失败（下次启动重试）: " + e.getMessage());
+            android.util.Log.w("VC_MEM", StartupRepairLog.selfBackfillFailed(e.getMessage()));
         }
     }
 
@@ -141,10 +141,10 @@ public final class StartupRepairs {
                 int missing = db.countMemoriesWithoutEmbedding();
                 if (missing <= 0) {
 
-                    android.util.Log.i("VC_EMB", "记忆向量无缺口，无需回填");
+                    android.util.Log.i("VC_EMB", StartupRepairLog.noEmbeddingGap());
                     return;
                 }
-                android.util.Log.i("VC_EMB", "发现 " + missing + " 条记忆缺向量，开始后台补算");
+                android.util.Log.i("VC_EMB", StartupRepairLog.embeddingMissing(missing));
                 int done = 0, failed = 0;
 
                 for (int batch = 0; batch < 20; batch++) {
@@ -164,17 +164,17 @@ public final class StartupRepairs {
                         } catch (Exception e) {
                             failed++;
 
-                            android.util.Log.w("VC_EMB", "补向量失败（本批中止，下次启动再试）: " + e.getMessage());
+                            android.util.Log.w("VC_EMB", StartupRepairLog.embeddingBatchFailed(e.getMessage()));
                             break;
                         }
                     }
                     if (okThisBatch == 0) break;
                     try { Thread.sleep(300); } catch (InterruptedException ignored) { break; }
                 }
-                android.util.Log.i("VC_EMB", "向量回填结束：成功 " + done + " 条，失败 " + failed
-                        + "，剩余 " + db.countMemoriesWithoutEmbedding() + " 条");
+                android.util.Log.i("VC_EMB", StartupRepairLog.embeddingDone(done, failed,
+                        db.countMemoriesWithoutEmbedding()));
             } catch (Throwable t) {
-                android.util.Log.w("VC_EMB", "向量回填异常（下次启动重试）: " + t.getMessage());
+                android.util.Log.w("VC_EMB", StartupRepairLog.embeddingError(t.getMessage()));
             }
         });
     }
@@ -210,11 +210,11 @@ public final class StartupRepairs {
                 sp.edit().putString("sessionBoundaries", sb.toString())
                         .putLong("lastSessionStartId", newSavedStart)
                         .apply();
-                android.util.Log.i("VC_LIFE", "修正被拆散的一问一答边界 " + moved + " 处 → " + sb);
+                android.util.Log.i("VC_LIFE", StartupRepairLog.sessionBoundariesFixed(moved, sb));
             }
             sp.edit().putBoolean(FLAG, true).apply();
         } catch (Exception e) {
-            android.util.Log.w("VC_LIFE", "会话边界自检失败: " + e.getMessage());
+            android.util.Log.w("VC_LIFE", StartupRepairLog.sessionBoundaryCheckFailed(e.getMessage()));
         }
     }
 
@@ -244,11 +244,11 @@ public final class StartupRepairs {
                 fixed++;
             }
             if (fixed > 0) {
-                android.util.Log.i("VC_LIFE", "清理伪造的思考区块 " + fixed + " 处");
+                android.util.Log.i("VC_LIFE", StartupRepairLog.fakeThinkingCleaned(fixed));
             }
             sp.edit().putBoolean(FLAG, true).apply();
         } catch (Exception e) {
-            android.util.Log.w("VC_LIFE", "清理伪造思考区块失败: " + e.getMessage());
+            android.util.Log.w("VC_LIFE", StartupRepairLog.fakeThinkingCleanFailed(e.getMessage()));
         }
     }
 }
