@@ -159,11 +159,11 @@ public class GroupChatManagerTemplateRoomStructureTest {
         assertTrue(b.contains("String title = tpl[0];"));
         assertTrue(b.contains("String roleNames = tpl[3];"));
         assertTrue(b.contains("this.db.insertGmRoom(title, 1000000, 0, 30, GmGlobalRules.SCENE);"));
-        assertTrue(b.contains("this.host.showToast(\"创建失败，请重试\");"));
+        assertTrue(b.contains("this.host.showToast(GmRoomText.createFailed());"));
         assertTrue(b.indexOf("parseTemplatePhases(roleNames)") < b.indexOf("addTemplateExperts("));
         assertTrue(b.indexOf("addTemplateExperts(") < b.indexOf("addTemplateCelebrities("));
-        assertTrue(b.contains("已按「\" + title + \"」模板创建，含 \" + tally.added + \" 位角色（前期 \""));
-        assertTrue(b.contains("位参与讨论，其余配在中期/收尾阶段、当前待命）"));
+        assertTrue(b.contains("this.host.showToast(GmRoomText.templateCreated(title, tally.added, tally.coreCnt));"));
+        assertFalse("template copy must not come back", b.contains("位参与讨论，其余配在中期/收尾阶段、当前待命）"));
         assertTrue(b.contains("this.host.openRoom(rid);"));
     }
 

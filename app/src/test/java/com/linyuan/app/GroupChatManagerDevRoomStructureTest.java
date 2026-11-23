@@ -36,11 +36,11 @@ public class GroupChatManagerDevRoomStructureTest {
     private static final String SIG_TOAST = "   private String devRoomCreatedToast(String title, int core, int later) {";
 
     private static final String[] MAIN = {
-            "String title = solo ? \"个人小项目\" : \"开发全流程\";",
+            "String title = solo ? GmRoomText.titleSolo() : GmRoomText.titleDev();",
             "String roomPrompt = devRoomPrompt(solo);",
             "long rid = this.db.insertGmRoom(title, 1000000, 0, 30, roomPrompt);",
             "if (rid <= 0L) {",
-            "this.host.showToast(\"创建失败，请重试\");",
+            "this.host.showToast(GmRoomText.createFailed());",
             "} else {",
             "int[] counts = addDevMembers(rid, solo);",
             "this.host.showToast(devRoomCreatedToast(title, counts[0], counts[1]));",
@@ -142,16 +142,10 @@ public class GroupChatManagerDevRoomStructureTest {
     }
 
     @Test
-    public void promptKeepsBothDisciplines() {
+    public void promptDelegatesToTextClass() {
         String b = bodyText(SIG_PROMPT);
-        assertTrue(b.contains("return solo"));
-        assertTrue(b.contains("【本群目的】用户是**一个人（或带一个 AI 助手）做东西**"));
-        assertTrue(b.contains("【本群纪律（与「开发全流程」不同，请严格遵守）】"));
-        assertTrue(b.contains("1. **默认假定没有团队、没有预算、没有运维、用户很少**"));
-        assertTrue(b.contains("**反对过度设计**"));
-        assertTrue(b.contains("**成本是硬约束**"));
-        assertTrue(b.contains(": \"【本群目的】用户说出想做什么软件/系统/小程序"));
-        assertTrue(b.contains("【最终产出】"));
+        assertTrue(b.contains("return GmRoomText.devRoomPrompt(solo);"));
+        assertFalse("prompt copy must not come back: " + b.contains("【本群目的】"), b.contains("【本群目的】"));
     }
 
     @Test
@@ -164,7 +158,7 @@ public class GroupChatManagerDevRoomStructureTest {
         assertTrue(b.contains(": java.util.Arrays.asList(DevRoleLibrary.DEV_ROLES);"));
         assertTrue(b.contains("phase = Integer.parseInt(r[5]);"));
         assertTrue(b.contains("catch (Exception var16) {"));
-        assertTrue(b.contains("Log.w(\"VC_DEVROLE\", \"角色档案为空: \" + asset);"));
+        assertTrue(b.contains("Log.w(\"VC_DEVROLE\", GmRoomText.devRoleLog(asset));"));
         assertTrue(b.contains("prompt = DevRoleLibrary.buildDevPrompt(r[0], DevRoleLibrary.phaseName(phase), archive);"));
         assertTrue(b.contains("this.db.setGmMemberActiveBySystem(mid, phase == 0);"));
         assertTrue(b.contains("++core;"));
@@ -173,11 +167,9 @@ public class GroupChatManagerDevRoomStructureTest {
     }
 
     @Test
-    public void toastKeepsBothCounts() {
+    public void toastDelegatesToTextClass() {
         String b = bodyText(SIG_TOAST);
-        assertTrue(b.contains("return \"已创建「\" + title + \"」：前期 \" + core"));
-        assertTrue(b.contains("+ later"));
-        assertTrue(b.contains("位配在中期"));
+        assertTrue(b.contains("return GmRoomText.devRoomCreated(title, core, later);"));
     }
 
     @Test
