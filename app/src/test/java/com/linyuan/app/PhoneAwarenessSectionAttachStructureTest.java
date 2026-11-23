@@ -189,13 +189,13 @@ public class PhoneAwarenessSectionAttachStructureTest {
         assertTrue(head.contains("head.setPadding(host.dp(14), host.dp(13), host.dp(14), host.dp(13));"));
 
         String arrow = bodyText(SIG_ARROW);
-        assertTrue(arrow.contains("arrow.setText(\"▸\");"));
+        assertTrue(arrow.contains("arrow.setText(PhoneAwarenessText.expandGlyph());"));
         assertTrue(arrow.contains("arrow.setTextSize(14.0F);"));
         assertTrue(arrow.contains("alp.setMarginEnd(host.dp(8));"));
         assertTrue(arrow.contains("head.addView(arrow, alp);"));
 
         String title = bodyText(SIG_TITLE);
-        assertTrue(title.contains("headTitle.setText(\"\\ud83d\\udcf1 手机感知\");"));
+        assertTrue(title.contains("headTitle.setText(PhoneAwarenessText.sectionTitle());"));
         assertTrue(title.contains("headTitle.setTextSize(14.0F);"));
         assertTrue(title.contains("headTitle.setTypeface((Typeface) null, 1);"));
     }
@@ -215,7 +215,7 @@ public class PhoneAwarenessSectionAttachStructureTest {
         String b = bodyText(SIG_TOGGLE);
         assertTrue(b.contains("boolean show = boxShell.getVisibility() != View.VISIBLE;"));
         assertTrue(b.contains("boxShell.setVisibility(show ? View.VISIBLE : View.GONE);"));
-        assertTrue(b.contains("arrow.setText(show ? \"▾\" : \"▸\");"));
+        assertTrue(b.contains("arrow.setText(show ? PhoneAwarenessText.collapseGlyph() : PhoneAwarenessText.expandGlyph());"));
     }
 
     @Test

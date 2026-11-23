@@ -139,7 +139,7 @@ public final class PhoneAwarenessSection {
     /** 折叠箭头：默认 ▸，右侧留 8dp。 */
     private static TextView addHeadArrow(LinearLayout head, Activity act, Host host) {
         final TextView arrow = new TextView(act);
-        arrow.setText("▸");
+        arrow.setText(PhoneAwarenessText.expandGlyph());
         arrow.setTextColor(host.col(R.color.accent));
         arrow.setTextSize(14.0F);
         LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
@@ -153,7 +153,7 @@ public final class PhoneAwarenessSection {
     /** 折叠头标题：📱 手机感知，加粗。 */
     private static void addHeadTitle(LinearLayout head, Activity act, Host host) {
         TextView headTitle = new TextView(act);
-        headTitle.setText("\ud83d\udcf1 手机感知");
+        headTitle.setText(PhoneAwarenessText.sectionTitle());
         headTitle.setTextColor(host.col(R.color.text));
         headTitle.setTextSize(14.0F);
         headTitle.setTypeface((Typeface) null, 1);
@@ -176,7 +176,7 @@ public final class PhoneAwarenessSection {
         head.setOnClickListener(v -> {
             boolean show = boxShell.getVisibility() != View.VISIBLE;
             boxShell.setVisibility(show ? View.VISIBLE : View.GONE);
-            arrow.setText(show ? "▾" : "▸");
+            arrow.setText(show ? PhoneAwarenessText.collapseGlyph() : PhoneAwarenessText.expandGlyph());
         });
     }
 
@@ -193,14 +193,7 @@ public final class PhoneAwarenessSection {
 
     private static void addDescription(LinearLayout box, Host host, Activity act) {
         TextView desc = new TextView(act);
-        desc.setText("让主对话的 AI 每一轮都知道手机在发生什么：电量、今天各 App 用了多久、最近 1 小时/"
-                + "今天/最近 7 天的分层统计、刚点了什么、本应用内走到了哪一页，另有位置、通话记录、"
-                + "其它 App 的通知、今日日程（各自可单独关）。\n"
-                + "保存：5 分钟粒度留 7 天，7 天以前自动滚成「每天每 App 一行」归档保留 1 年 ——"
-                + "归档只占手机空间，不进每一轮的上下文；要看更早的由 AI 自己调 read_phone_history 查。\n"
-                + "隐私：全部只存在本机数据库里（位置/通话/通知正文/操作明细用系统密钥加密存储），"
-                + "只随提示词发给你自己配置的模型；只记应用名、动作和控件文字，密码框一律不记，"
-                + "你输入的内容永远不记。");
+        desc.setText(PhoneAwarenessText.description());
         desc.setTextColor(host.col(R.color.text2));
         desc.setTextSize(12.0F);
         desc.setPadding(0, host.dp(6), 0, host.dp(4));
@@ -209,14 +202,14 @@ public final class PhoneAwarenessSection {
 
     private static Switch[] createSwitches(Activity act, Host host, LinearLayout box) {
         final Switch masterSw = new Switch(act);
-        masterSw.setText("开启手机感知");
+        masterSw.setText(PhoneAwarenessText.masterLabel());
         masterSw.setTextColor(host.col(R.color.text));
         masterSw.setTextSize(13.0F);
         masterSw.setChecked(PhoneAwareness.enabled(act));
         box.addView(masterSw);
 
         final Switch idleSw = new Switch(act);
-        idleSw.setText("后台静默记录");
+        idleSw.setText(PhoneAwarenessText.idleLabel());
         idleSw.setTextColor(host.col(R.color.text));
         idleSw.setTextSize(13.0F);
         idleSw.setChecked(PhoneAwareness.idleLog(act));
@@ -225,7 +218,7 @@ public final class PhoneAwarenessSection {
         box.addView(idleSw);
 
         final Switch locSw = new Switch(act);
-        locSw.setText("位置感知");
+        locSw.setText(PhoneAwarenessText.locationLabel());
         locSw.setTextColor(host.col(R.color.text));
         locSw.setTextSize(13.0F);
         locSw.setChecked(PhoneAwareness.locationOn(act));
@@ -233,7 +226,7 @@ public final class PhoneAwarenessSection {
         box.addView(locSw);
 
         final Switch callSw = new Switch(act);
-        callSw.setText("通话记录");
+        callSw.setText(PhoneAwarenessText.callLabel());
         callSw.setTextColor(host.col(R.color.text));
         callSw.setTextSize(13.0F);
         callSw.setChecked(PhoneAwareness.callsOn(act));
@@ -241,7 +234,7 @@ public final class PhoneAwarenessSection {
         box.addView(callSw);
 
         final Switch notifSw = new Switch(act);
-        notifSw.setText("通知读取");
+        notifSw.setText(PhoneAwarenessText.notificationLabel());
         notifSw.setTextColor(host.col(R.color.text));
         notifSw.setTextSize(13.0F);
         notifSw.setChecked(PhoneAwareness.notifOn(act));
@@ -295,12 +288,7 @@ public final class PhoneAwarenessSection {
 
     /** 11 个权限入口的按钮文案（按 3 列排）。 */
     private static String[] permissionButtonTexts() {
-        return new String[]{
-                "使用情况访问", "无障碍设置", "位置权限",
-                "通话权限", "通知使用权", "日历权限",
-                "联系人权限", "短信权限", "运动权限",
-                "应用权限总览", "清空全部记录"
-        };
+        return PhoneAwarenessText.permissionButtons();
     }
 
     /** 11 个权限入口的点击行为；最后一个「清空全部记录」先弹确认再清。 */
@@ -318,17 +306,12 @@ public final class PhoneAwarenessSection {
                 v -> PhoneAwareness.openAppDetailSettings(act),
                 v -> {
                     int rows = host.phoneRowCount();
-                    host.showConfirm("清空全部记录？",
-                            "将删除手机感知库里的**全部**记录：\n"
-                                    + "· 操作流水（点按/滑动/切换应用）\n"
-                                    + "· 位置、通话记录、其它 App 的通知\n"
-                                    + "· 按天归档的统计（保留 1 年的那份也会删）\n\n"
-                                    + "共 " + rows + " 行。"
-                                    + "删除后无法恢复（设置开关与权限不受影响）。",
-                            "全部清空", () -> {
+                    host.showConfirm(PhoneAwarenessText.clearConfirmTitle(),
+                            PhoneAwarenessText.clearConfirmMessage(rows),
+                            PhoneAwarenessText.clearPositive(), () -> {
                                 host.clearPhoneRows();
                                 self.refresh();
-                                host.toast("已清空手机感知的全部记录");
+                                host.toast(PhoneAwarenessText.clearedToast());
                             });
                 }
         };
@@ -373,7 +356,7 @@ public final class PhoneAwarenessSection {
 
     public void collapse() {
         boxShell.setVisibility(View.GONE);
-        arrow.setText("▸");
+        arrow.setText(PhoneAwarenessText.expandGlyph());
     }
 
     public void refresh() {
@@ -384,23 +367,24 @@ public final class PhoneAwarenessSection {
         int rows = 0, tok = 0;
         try { rows = host.phoneRowCount(); } catch (Throwable ignored) { }
         try { tok = host.phoneTokenCost(); } catch (Throwable ignored) { }
-        boolean notif = PhoneAwareness.notifOn(act) && PhoneNotificationListener.granted(act);
-        statusText.setText("状态：" + (on ? "已开启" : "已关闭")
-                + " · 电量 " + (bat == null ? "读不到" : bat)
-                + "\n权限：使用情况访问 " + (usage ? "已授权" : "未授权")
-                + " · 无障碍服务 " + (acc ? "已开启" : "未开启")
-                + " · 位置 " + (PhoneAwareness.locationOn(act)
-                        ? (PhoneAwareness.hasLocationPermission(act) ? "已授权" : "缺权限") : "已关闭")
-                + " · 通话 " + (PhoneAwareness.callsOn(act)
-                        ? (PhoneAwareness.hasCallLogPermission(act) ? "已授权" : "缺权限") : "已关闭")
-                + " · 通知 " + (notif ? "已授权"
-                        : (PhoneAwareness.notifOn(act) ? "缺授权" : "已关闭"))
-                + " · 日历 " + (PhoneAwareness.hasCalendarPermission(act) ? "已授权" : "未授权")
-                + " · 联系人 " + (ContactsHelper.canRead(act) ? "已授权" : "未授权")
-                + " · 短信 " + (PhoneAwareness.hasSmsPermission(act) ? "已授权" : "未授权")
-                + "\n占用：库里 " + rows + " 行（5 分钟粒度 7 天 + 每天合计归档 1 年）；"
-                + "每轮随提示词注入约 " + tok + " token（上限 " + PhoneAwareness.PROMPT_TOKEN_CAP + "）"
-                + " · 加密 " + (SecretBox.active(act) ? "已开启（系统密钥）" : "不可用，明文存储"));
+        boolean notifOn = PhoneAwareness.notifOn(act);
+        boolean notif = notifOn && PhoneNotificationListener.granted(act);
+        boolean locOn = PhoneAwareness.locationOn(act);
+        boolean locGranted = PhoneAwareness.hasLocationPermission(act);
+        boolean callsOn = PhoneAwareness.callsOn(act);
+        boolean callsGranted = PhoneAwareness.hasCallLogPermission(act);
+        statusText.setText(PhoneAwarenessText.statusHead(on)
+                + PhoneAwarenessText.batterySegment(bat)
+                + PhoneAwarenessText.permissionHead(usage)
+                + PhoneAwarenessText.accessibilitySegment(acc)
+                + PhoneAwarenessText.locationSegment(locOn, locGranted)
+                + PhoneAwarenessText.callsSegment(callsOn, callsGranted)
+                + PhoneAwarenessText.notificationSegment(notif, notifOn)
+                + PhoneAwarenessText.calendarSegment(PhoneAwareness.hasCalendarPermission(act))
+                + PhoneAwarenessText.contactsSegment(ContactsHelper.canRead(act))
+                + PhoneAwarenessText.smsSegment(PhoneAwareness.hasSmsPermission(act))
+                + PhoneAwarenessText.occupancyLine(rows, tok, PhoneAwareness.PROMPT_TOKEN_CAP,
+                        SecretBox.active(act)));
     }
 
     private Button phoneBtn(String text, View.OnClickListener l) {

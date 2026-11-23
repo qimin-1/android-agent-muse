@@ -148,14 +148,8 @@ public class PhoneAwarenessSectionPermissionRowsStructureTest {
     @Test
     public void labelsKeepOrderAndCount() {
         String b = bodyText(SIG_TEXTS);
-        String[] expected = {"使用情况访问", "无障碍设置", "位置权限", "通话权限", "通知使用权", "日历权限",
-                "联系人权限", "短信权限", "运动权限", "应用权限总览", "清空全部记录"};
-        int from = 0;
-        for (String label : expected) {
-            int at = b.indexOf("\"" + label + "\"", from);
-            assertTrue("label missing or out of order: " + label, at >= 0);
-            from = at + 1;
-        }
+        assertTrue(b.contains("return PhoneAwarenessText.permissionButtons();"));
+        assertFalse(b.contains("使用情况访问"));
     }
 
     @Test
@@ -173,12 +167,12 @@ public class PhoneAwarenessSectionPermissionRowsStructureTest {
             assertTrue("action missing or out of order: " + call, at >= 0);
             from = at + 1;
         }
-        assertTrue(b.contains("host.showConfirm(\"清空全部记录？\","));
-        assertTrue(b.contains("+ \"· 按天归档的统计（保留 1 年的那份也会删）\\n\\n\""));
-        assertTrue(b.contains("+ \"删除后无法恢复（设置开关与权限不受影响）。\","));
+        assertTrue(b.contains("host.showConfirm(PhoneAwarenessText.clearConfirmTitle(),"));
+        assertTrue(b.contains("PhoneAwarenessText.clearConfirmMessage(rows),"));
+        assertTrue(b.contains("PhoneAwarenessText.clearPositive(), () -> {"));
         assertTrue(b.contains("host.clearPhoneRows();"));
         assertTrue(b.contains("self.refresh();"));
-        assertTrue(b.contains("host.toast(\"已清空手机感知的全部记录\");"));
+        assertTrue(b.contains("host.toast(PhoneAwarenessText.clearedToast());"));
     }
 
     @Test
