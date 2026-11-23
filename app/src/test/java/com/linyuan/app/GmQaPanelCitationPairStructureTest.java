@@ -148,9 +148,7 @@ public class GmQaPanelCitationPairStructureTest {
     @Test
     public void whoLineKeepsFallbacks() {
         String b = bodyText(SIG_WHO);
-        assertTrue(b.contains("String asker = x.asker == null || x.asker.trim().isEmpty() ? \"成员\" : x.asker.trim();"));
-        assertTrue(b.contains("String by = x.memberName == null || x.memberName.trim().isEmpty() ? \"某角色\" : x.memberName.trim();"));
-        assertTrue(b.contains("who.setText(\"\\ud83d\\udc64 \" + asker + \" 提问\u3000·\u3000\" + by + \" 引用了这组\");"));
+        assertTrue(b.contains("who.setText(GmQaText.whoLine(x.asker, x.memberName));"));
         assertTrue(b.contains("who.setTextColor(0xFFFFFFFF);"));
         assertTrue(b.contains("wbg.setColor(cAsk);"));
         assertTrue(b.contains("wbg.setCornerRadius((float) this.dp(8));"));
@@ -160,7 +158,7 @@ public class GmQaPanelCitationPairStructureTest {
     @Test
     public void questionBlockKeepsPurpleStyle() {
         String b = bodyText(SIG_Q);
-        assertTrue(b.contains("q.setText(\"\u2753 问题：\" + (x.question == null ? \"\" : x.question.trim()));"));
+        assertTrue(b.contains("q.setText(GmQaText.questionLine(x.question));"));
         assertTrue(b.contains("q.setTextColor(cQ);"));
         assertTrue(b.contains("qbg.setColor(cQBg);"));
         assertTrue(b.contains("qbg.setCornerRadius((float) this.dp(9));"));
@@ -172,10 +170,10 @@ public class GmQaPanelCitationPairStructureTest {
     public void answerBlockKeepsSkippedAndAnswered() {
         String b = bodyText(SIG_A);
         assertTrue(b.contains("if (x.answer == null || x.answer.trim().isEmpty()) {"));
-        assertTrue(b.contains("a.setText(\"\u26aa 用户当时跳过了这题\");"));
+        assertTrue(b.contains("a.setText(GmQaText.questionSkipped());"));
         assertTrue(b.contains("a.setTextColor(this.col(color.muted));"));
         assertTrue(b.contains("a.setBackground(null);"));
-        assertTrue(b.contains("a.setText(\"\u2705 用户当时的回答：\" + x.answer.trim());"));
+        assertTrue(b.contains("a.setText(GmQaText.answerLine(x.answer));"));
         assertTrue(b.contains("a.setTextColor(cA);"));
         assertTrue(b.contains("abg.setColor(cABg);"));
         assertTrue(b.contains("alp.setMargins(0, this.dp(6), 0, 0);"));

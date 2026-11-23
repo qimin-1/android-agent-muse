@@ -62,7 +62,7 @@ public class GmQaPanelBasicInfoEditorStructureTest {
             "bodyWrap.setMaxHeightPx((int) ((float) this.activity.getResources()",
             "elp.setMargins(0, this.dp(10), 0, 0);",
             "box.addView(bodyWrap, elp);",
-            "Button save = this.rowActionButton(editing == null ? GmShellText.saveLabel() : \"保存修改\", true, null);",
+            "Button save = this.rowActionButton(editing == null ? GmShellText.saveLabel() : GmQaText.saveEdits(), true, null);",
             "save.setOnClickListener((v) -> this.saveBasicInfo(dlg, eBody, editing, onSaved));",
             "Button cancel = this.rowActionButton(GmShellText.cancelLabel(), false, (v) -> dlg.dismiss());",
             "clp.setMarginStart(this.dp(8));",
@@ -72,7 +72,7 @@ public class GmQaPanelBasicInfoEditorStructureTest {
         },
         {
             "TextView h = new TextView(this.activity);",
-            "h.setText(editing == null ? \"添加基础信息\" : \"编辑基础信息\");",
+            "h.setText(GmQaText.editorTitle(editing == null));",
             "h.setTextColor(this.col(color.text));",
             "h.setTextSize(16.0F);",
             "h.setTypeface((Typeface) null, 1);",
@@ -98,13 +98,13 @@ public class GmQaPanelBasicInfoEditorStructureTest {
         {
             "String bo = eBody.getText().toString().trim();",
             "if (bo.isEmpty()) {",
-            "this.showToast(\"还没写内容\");",
+            "this.showToast(GmQaText.needContent());",
             "return;",
-            "String ti = bo.length() > 24 ? bo.substring(0, 24) + \"…\" : bo;",
+            "String ti = bo.length() > 24 ? bo.substring(0, 24) + GmQaText.ellipsis() : bo;",
             "this.db.insertGmBasicInfo(ti, bo, \"\");",
             "this.db.updateGmBasicInfo(editing.id, ti, bo, \"\");",
             "dlg.dismiss();",
-            "this.showToast(editing == null ? \"已添加\" : \"已保存\");",
+            "this.showToast(editing == null ? GmQaText.added() : GmQaText.saved());",
             "if (onSaved != null) onSaved.run();",
         },
         {
@@ -268,7 +268,7 @@ public class GmQaPanelBasicInfoEditorStructureTest {
         int insert = indexOfFrom(b, "this.db.insertGmBasicInfo(ti, bo, \"\");", 0);
         int update = indexOfFrom(b, "this.db.updateGmBasicInfo(editing.id, ti, bo, \"\");", 0);
         int dismiss = indexOfFrom(b, "dlg.dismiss();", 0);
-        int toast = indexOfFrom(b, "this.showToast(editing == null ? \"已添加\" : \"已保存\");", 0);
+        int toast = indexOfFrom(b, "this.showToast(editing == null ? GmQaText.added() : GmQaText.saved());", 0);
         int saved = indexOfFrom(b, "if (onSaved != null) onSaved.run();", 0);
         assertTrue("先取正文再拦空", trim >= 0 && guard > trim);
         assertTrue("标题按 24 字截断，再入库", truncate > guard && insert > truncate);
@@ -292,7 +292,7 @@ public class GmQaPanelBasicInfoEditorStructureTest {
     @Test
     public void headerSwitchesTitleByEditing() {
         List<String> b = bodyOf(sourceLines(), HELPER_SIGS[1]);
-        int title = indexOfFrom(b, "h.setText(editing == null ? \"添加基础信息\" : \"编辑基础信息\");", 0);
+        int title = indexOfFrom(b, "h.setText(GmQaText.editorTitle(editing == null));", 0);
         int size = indexOfFrom(b, "h.setTextSize(16.0F);", 0);
         int bold = indexOfFrom(b, "h.setTypeface((Typeface) null, 1);", 0);
         assertTrue("标题按「添加 / 编辑」切换", title >= 0);

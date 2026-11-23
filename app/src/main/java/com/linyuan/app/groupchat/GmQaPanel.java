@@ -90,7 +90,7 @@ final class GmQaPanel {
       head.setOrientation(0);
       head.setGravity(16);
       TextView h = new TextView(this.activity);
-      h.setText("\ud83d\udccc 基础信息");
+      h.setText(GmQaText.title());
       h.setTextColor(this.col(color.text));
       h.setTextSize(16.0F);
       h.setTypeface((Typeface) null, 1);
@@ -119,7 +119,7 @@ final class GmQaPanel {
    }
    private void addBasicInfoEmptyState(LinearLayout list) {
       TextView empty = new TextView(this.activity);
-      empty.setText("还没有基础信息。");
+      empty.setText(GmQaText.emptyBasic());
       empty.setTextColor(this.col(color.muted));
       empty.setTextSize(12.5F);
       empty.setLineSpacing((float) this.dp(4), 1.0F);
@@ -131,9 +131,8 @@ final class GmQaPanel {
       btnRow.setOrientation(0);
       int infoCount = 0;
       try { infoCount = this.db.countGmQaArchive(); } catch (Exception ignored) { }
-      Button add = this.rowActionButton("＋ 添加", true, (v) -> this.showBasicInfoEditor(null, rebuild[0]));
-      Button qa = this.rowActionButton("\ud83d\udcda 用户信息库"
-              + (infoCount > 0 ? "（" + infoCount + "）" : ""), false,
+      Button add = this.rowActionButton(GmQaText.addButton(), true, (v) -> this.showBasicInfoEditor(null, rebuild[0]));
+      Button qa = this.rowActionButton(GmQaText.qaButton(infoCount), false,
               (v) -> this.showQaArchiveDialog());
       Button close = this.rowActionButton(GmShellText.closeLabel(), false, (v) -> dlg.dismiss());
       btnRow.addView(add, new LinearLayout.LayoutParams(0, -2, 1.0F));
@@ -210,9 +209,9 @@ final class GmQaPanel {
 
          String pv = b.content == null ? "" : b.content.trim().replace("\n", " ");
          if (this.isBlankSafe(pv)) pv = b.title == null ? "" : b.title.trim();
-         if (pv.length() > 80) pv = pv.substring(0, 80) + "…";
-         this.confirmDanger("删除这条基础信息？",
-                 pv + "\n\n删除后无法恢复（角色们下一轮起就看不到它了）。",
+         if (pv.length() > 80) pv = pv.substring(0, 80) + GmQaText.ellipsis();
+         this.confirmDanger(GmQaText.deleteBasicTitle(),
+                 GmQaText.deleteBasicMessage(pv),
                  () -> {
                     this.db.deleteGmBasicInfo(b.id);
                     if (onChanged != null) onChanged.run();
@@ -259,7 +258,7 @@ final class GmQaPanel {
 
       LinearLayout btnRow = new LinearLayout(this.activity);
       btnRow.setOrientation(0);
-      Button save = this.rowActionButton(editing == null ? GmShellText.saveLabel() : "保存修改", true, null);
+      Button save = this.rowActionButton(editing == null ? GmShellText.saveLabel() : GmQaText.saveEdits(), true, null);
       save.setOnClickListener((v) -> this.saveBasicInfo(dlg, eBody, editing, onSaved));
       Button cancel = this.rowActionButton(GmShellText.cancelLabel(), false, (v) -> dlg.dismiss());
       btnRow.addView(save, new LinearLayout.LayoutParams(0, -2, 1.0F));
@@ -275,7 +274,7 @@ final class GmQaPanel {
    /** 标题行：按「添加 / 编辑」切换文案。 */
    private TextView buildBasicInfoHeader(AppDatabase.GmBasicInfo editing) {
       TextView h = new TextView(this.activity);
-      h.setText(editing == null ? "添加基础信息" : "编辑基础信息");
+      h.setText(GmQaText.editorTitle(editing == null));
       h.setTextColor(this.col(color.text));
       h.setTextSize(16.0F);
       h.setTypeface((Typeface) null, 1);
@@ -287,8 +286,7 @@ final class GmQaPanel {
       final EditText eBody = new EditText(this.activity);
       String init = editing == null ? "" : (editing.content == null ? "" : editing.content);
       eBody.setText(init);
-      eBody.setHint("例如：我有域名也备案了，营业执照也有，服务器也有；"
-              + "主要想卖实物和虚拟两种商品，电脑端也想能管理…");
+      eBody.setHint(GmQaText.inputHint());
       eBody.setBackgroundResource(drawable.bg_edit);
       eBody.setPadding(this.dp(12), this.dp(12), this.dp(12), this.dp(12));
       eBody.setTextColor(this.col(color.text));
@@ -306,18 +304,18 @@ final class GmQaPanel {
    private void saveBasicInfo(Dialog dlg, EditText eBody, AppDatabase.GmBasicInfo editing, Runnable onSaved) {
       String bo = eBody.getText().toString().trim();
       if (bo.isEmpty()) {
-         this.showToast("还没写内容");
+         this.showToast(GmQaText.needContent());
          return;
       }
 
-      String ti = bo.length() > 24 ? bo.substring(0, 24) + "…" : bo;
+      String ti = bo.length() > 24 ? bo.substring(0, 24) + GmQaText.ellipsis() : bo;
       if (editing == null) {
          this.db.insertGmBasicInfo(ti, bo, "");
       } else {
          this.db.updateGmBasicInfo(editing.id, ti, bo, "");
       }
       dlg.dismiss();
-      this.showToast(editing == null ? "已添加" : "已保存");
+      this.showToast(editing == null ? GmQaText.added() : GmQaText.saved());
       if (onSaved != null) onSaved.run();
    }
 
@@ -367,18 +365,15 @@ final class GmQaPanel {
 
    private void addQaArchiveHeader(LinearLayout box, List<AppDatabase.GmQaPair> all, int roomCount, int answeredCount) {
       TextView h = new TextView(this.activity);
-      h.setText("\ud83d\udcda 用户信息库");
+      h.setText(GmQaText.qaTitle());
       h.setTextColor(this.col(color.text));
       h.setTextSize(16.0F);
       h.setTypeface((Typeface) null, 1);
       box.addView(h);
 
       TextView sub = new TextView(this.activity);
-      sub.setText(all.isEmpty()
-              ? "还没有记录。"
-
-              : ("共 " + roomCount + " 个群的 " + all.size() + " 组问答（已答 " + answeredCount
-                  + " 组）。"));
+      sub.setText(all.isEmpty() ? GmQaText.qaEmpty()
+              : GmQaText.qaSummary(roomCount, all.size(), answeredCount));
       sub.setTextColor(this.col(color.muted));
       sub.setTextSize(11.5F);
       sub.setLineSpacing((float) this.dp(3), 1.0F);
@@ -402,7 +397,7 @@ final class GmQaPanel {
       String curRoom = null;
       for (AppDatabase.GmQaPair p : all) {
       String title = (p.roomTitle == null || p.roomTitle.trim().isEmpty())
-              ? ("群聊 #" + p.roomId) : p.roomTitle.trim();
+              ? GmQaText.roomFallback(p.roomId) : p.roomTitle.trim();
       if (!title.equals(curRoom)) {
          curRoom = title;
             addQaArchiveGroupHead(list, p, title);
@@ -416,7 +411,7 @@ final class GmQaPanel {
       LinearLayout groupHead = new LinearLayout(this.activity);
       groupHead.setOrientation(1);
       TextView gt = new TextView(this.activity);
-      gt.setText("\ud83d\udcac " + title);
+      gt.setText(GmQaText.roomHead(title));
       gt.setTextColor(this.col(color.accent));
       gt.setTextSize(13.0F);
       gt.setTypeface((Typeface) null, 1);
@@ -450,8 +445,7 @@ final class GmQaPanel {
       pair.setLayoutParams(plp);
 
       TextView q = new TextView(this.activity);
-      q.setText("\ud83d\udc64 " + (p.asker == null || p.asker.trim().isEmpty() ? "成员" : p.asker.trim())
-              + " 问：" + (p.question == null ? "" : p.question.trim()));
+      q.setText(GmQaText.pairQuestion(p.asker, p.question));
       q.setTextColor(this.col(color.text));
       q.setTextSize(12.5F);
       q.setLineSpacing((float) this.dp(3), 1.0F);
@@ -459,10 +453,10 @@ final class GmQaPanel {
 
       TextView a = new TextView(this.activity);
       if (p.answered) {
-         a.setText("\u2705 我的回答：" + (p.answer == null ? "" : p.answer.trim()));
+         a.setText(GmQaText.answerMine(p.answer));
          a.setTextColor(this.col(color.text2));
       } else {
-         a.setText("\u26aa 我当时跳过了这题（没有回答）");
+         a.setText(GmQaText.answerSkipped());
          a.setTextColor(this.col(color.muted));
       }
       a.setTextSize(12.5F);
@@ -477,7 +471,7 @@ final class GmQaPanel {
    private void addQaArchiveEmptyState(LinearLayout list, List<AppDatabase.GmQaPair> all) {
       if (all.isEmpty()) {
          TextView empty = new TextView(this.activity);
-         empty.setText("（空）");
+         empty.setText(GmQaText.emptyMark());
          empty.setTextColor(this.col(color.muted));
          empty.setTextSize(12.5F);
          empty.setPadding(this.dp(2), this.dp(10), this.dp(2), 0);
@@ -545,18 +539,15 @@ final class GmQaPanel {
 
    private void addCitationHeader(LinearLayout box, List<AppDatabase.GmCitation> all, int atLeastOnce, int demandCount) {
       TextView h = new TextView(this.activity);
-      h.setText("\ud83d\udcce 引用");
+      h.setText(GmQaText.citationTitle());
       h.setTextColor(this.col(color.text));
       h.setTextSize(16.0F);
       h.setTypeface((Typeface) null, 1);
       box.addView(h);
 
       TextView sub = new TextView(this.activity);
-      sub.setText(all.isEmpty()
-              ? "这个群还没有引用过旧问答。"
-
-              : ("这个群有 " + atLeastOnce + " 组旧问答被角色抓进了上下文（共 " + demandCount
-                  + " 套需求、累计 " + all.size() + " 次引用）。"));
+      sub.setText(all.isEmpty() ? GmQaText.citationEmpty()
+              : GmQaText.citationSummary(atLeastOnce, demandCount, all.size()));
       sub.setTextColor(this.col(color.muted));
       sub.setTextSize(11.5F);
       sub.setLineSpacing((float) this.dp(3), 1.0F);
@@ -611,8 +602,8 @@ final class GmQaPanel {
 
       TextView dt = new TextView(this.activity);
       String t = x.demandTitle == null || x.demandTitle.trim().isEmpty()
-              ? ("旧需求 #" + x.demandRoomId) : x.demandTitle.trim();
-      dt.setText("\ud83d\udccc 需求：\u300c" + t + "\u300d");
+              ? GmQaText.demandFallback(x.demandRoomId) : x.demandTitle.trim();
+      dt.setText(GmQaText.demandHead(t));
       dt.setTextColor(this.col(color.accent));
       dt.setTextSize(12.5F);
       dt.setTypeface((Typeface) null, 1);
@@ -622,7 +613,7 @@ final class GmQaPanel {
       String goal = x.demandGoal == null ? "" : x.demandGoal.trim();
 
       goal = goal.replaceAll("\\s*\\n+\\s*", " ").trim();
-      if (goal.length() > 90) goal = goal.substring(0, 90) + "…";
+      if (goal.length() > 90) goal = goal.substring(0, 90) + GmQaText.ellipsis();
       if (!goal.isEmpty() && !goal.equals(t)) {
          TextView dg = new TextView(this.activity);
          dg.setText(goal);
@@ -666,9 +657,7 @@ final class GmQaPanel {
 
    private void addCitationWho(LinearLayout pair, AppDatabase.GmCitation x, int cAsk) {
       TextView who = new TextView(this.activity);
-      String asker = x.asker == null || x.asker.trim().isEmpty() ? "成员" : x.asker.trim();
-      String by = x.memberName == null || x.memberName.trim().isEmpty() ? "某角色" : x.memberName.trim();
-      who.setText("\ud83d\udc64 " + asker + " 提问　·　" + by + " 引用了这组");
+      who.setText(GmQaText.whoLine(x.asker, x.memberName));
       who.setTextColor(0xFFFFFFFF);
       who.setTextSize(11.0F);
       GradientDrawable wbg = new GradientDrawable();
@@ -682,7 +671,7 @@ final class GmQaPanel {
 
    private void addCitationQuestion(LinearLayout pair, AppDatabase.GmCitation x, int cQ, int cQBg) {
       TextView q = new TextView(this.activity);
-      q.setText("❓ 问题：" + (x.question == null ? "" : x.question.trim()));
+      q.setText(GmQaText.questionLine(x.question));
       q.setTextColor(cQ);
       q.setTextSize(12.0F);
       q.setLineSpacing((float) this.dp(3), 1.0F);
@@ -699,11 +688,11 @@ final class GmQaPanel {
    private void addCitationAnswer(LinearLayout pair, AppDatabase.GmCitation x, int cA, int cABg) {
       TextView a = new TextView(this.activity);
       if (x.answer == null || x.answer.trim().isEmpty()) {
-         a.setText("⚪ 用户当时跳过了这题");
+         a.setText(GmQaText.questionSkipped());
          a.setTextColor(this.col(color.muted));
          a.setBackground(null);
       } else {
-         a.setText("✅ 用户当时的回答：" + x.answer.trim());
+         a.setText(GmQaText.answerLine(x.answer));
          a.setTextColor(cA);
          GradientDrawable abg = new GradientDrawable();
          abg.setColor(cABg);
@@ -721,7 +710,7 @@ final class GmQaPanel {
    private void addCitationEmptyState(LinearLayout list, List<AppDatabase.GmCitation> all) {
       if (all.isEmpty()) {
          TextView empty = new TextView(this.activity);
-         empty.setText("（空）");
+         empty.setText(GmQaText.emptyMark());
          empty.setTextColor(this.col(color.muted));
          empty.setTextSize(12.5F);
          empty.setPadding(this.dp(2), this.dp(10), this.dp(2), 0);
@@ -731,8 +720,7 @@ final class GmQaPanel {
 
    private void addCitationNote(LinearLayout box) {
       TextView note = new TextView(this.activity);
-      note.setText("\ud83d\udca1 这些是用户在过去某个时间点的回答，只能作为参考，不是当前事实——"
-              + "情况会变，是否仍然成立由角色自己判断。");
+      note.setText(GmQaText.citationNote());
       note.setTextColor(this.col(color.muted));
       note.setTextSize(11.0F);
       note.setLineSpacing((float) this.dp(2), 1.0F);
