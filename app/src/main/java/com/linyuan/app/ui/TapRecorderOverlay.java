@@ -93,9 +93,9 @@ public class TapRecorderOverlay extends FrameLayout {
     /** 顶部操作提示：点一下记点、按住拖动挪位、按住不动松手删除。 */
     private void addRecordingHint(Context context) {
         TextView hint = new TextView(context);
-        hint.setText("● 正在录制点击步骤（在任意界面都有效）"
-                + "\n点一下 = 记一个点；按住点位拖动 = 挪到别处；按住点位别动、松手 = 删掉那一个。"
-                + "\n底部：撤销上一步 / 清空重录 / 完成录制");
+        hint.setText(com.linyuan.app.core.TapRecordingText.overlayHintHead()
+                + com.linyuan.app.core.TapRecordingText.overlayHintBody()
+                + com.linyuan.app.core.TapRecordingText.overlayHintBar());
         hint.setTextColor(0xFFFFFFFF);
         hint.setTextSize(12);
         hint.setBackgroundColor(0xE6161616);
@@ -111,16 +111,16 @@ public class TapRecorderOverlay extends FrameLayout {
     private void addControlBar(Context context) {
         LinearLayout bar = new LinearLayout(context);
         bar.setGravity(Gravity.CENTER);
-        android.widget.Button undo = mkBtn(context, "撤销", 0xFF616161);
+        android.widget.Button undo = mkBtn(context, com.linyuan.app.core.TapRecordingText.undoButton(), 0xFF616161);
         undo.setOnClickListener(v -> {
             if (!dots.isEmpty()) deleteDot(dots.size() - 1);
         });
-        android.widget.Button clear = mkBtn(context, "清空重录", 0xFFC62828);
+        android.widget.Button clear = mkBtn(context, com.linyuan.app.core.TapRecordingText.clearButton(), 0xFFC62828);
 
         clear.setOnClickListener(v -> {
             if (listener != null) listener.onClearRequested();
         });
-        android.widget.Button done = mkBtn(context, "完成录制", 0xFF2E7D32);
+        android.widget.Button done = mkBtn(context, com.linyuan.app.core.TapRecordingText.finishButton(), 0xFF2E7D32);
         done.setOnClickListener(v -> {
             if (listener != null) listener.onFinish();
         });
@@ -329,7 +329,7 @@ public class TapRecorderOverlay extends FrameLayout {
                 cv.drawText(labels.get(i), p[0], p[1] + dp(5), textPaint);
                 if (armed) {
 
-                    String tip = "松手删除";
+                    String tip = com.linyuan.app.core.TapRecordingText.releaseToDelete();
                     textPaint.setTextSize(dp(12));
                     float tw = textPaint.measureText(tip);
                     float ty = p[1] + r + dp(20);
@@ -363,7 +363,7 @@ public class TapRecorderOverlay extends FrameLayout {
                                                    Listener listener) {
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M
                 && !android.provider.Settings.canDrawOverlays(ctx)) {
-            android.util.Log.w("VC_TAPSCRIPT", "没有悬浮窗权限，无法开系统级录制层");
+            android.util.Log.w("VC_TAPSCRIPT", com.linyuan.app.core.TapRecordingText.overlayPermissionMissing());
             return null;
         }
         android.view.WindowManager wm =
@@ -385,7 +385,7 @@ public class TapRecorderOverlay extends FrameLayout {
         try {
             wm.addView(overlay, lp);
         } catch (Throwable t) {
-            android.util.Log.w("VC_TAPSCRIPT", "addView 失败: " + t);
+            android.util.Log.w("VC_TAPSCRIPT", com.linyuan.app.core.TapRecordingText.addViewFailed() + t);
             return null;
         }
         overlay.sysWm = wm;

@@ -17,24 +17,24 @@ public class AutoReplySelfTest extends android.content.BroadcastReceiver {
             debuggable = false;
         }
         if (!debuggable) {
-            android.util.Log.w("VC_SELFTEST", "自动回复自检只在 debug 构建可用，已忽略");
+            android.util.Log.w("VC_SELFTEST", AutoReplySelfTestText.debugOnlyIgnored());
             return;
         }
 
-        android.util.Log.i("VC_SELFTEST", "===== 自动回复链路自检（绕过时段/主对话/总开关）=====");
-        android.util.Log.i("VC_SELFTEST", "无障碍=" + AutoReply.accessibilityGranted(ctx)
-                + "  通知使用权=" + AutoReply.notifGranted(ctx));
+        android.util.Log.i("VC_SELFTEST", AutoReplySelfTestText.banner());
+        android.util.Log.i("VC_SELFTEST", AutoReplySelfTestText.permissionLine(AutoReply.accessibilityGranted(ctx),
+                AutoReply.notifGranted(ctx)));
 
-        if (!AutoReply.tryAcquire("自检")) {
-            android.util.Log.w("VC_SELFTEST", "已有 AI 在跑（或锁被占），本次自检跳过 —— 不复用不抢占");
+        if (!AutoReply.tryAcquire(AutoReplySelfTestText.lockName())) {
+            android.util.Log.w("VC_SELFTEST", AutoReplySelfTestText.skippedBusy());
             return;
         }
         try {
             AutoReplyService.start(ctx);
-            android.util.Log.i("VC_SELFTEST", "已启动 AutoReplyService，接着看 VC_AUTOREPLY / VC_AGENT 日志");
+            android.util.Log.i("VC_SELFTEST", AutoReplySelfTestText.serviceStarted());
         } catch (Throwable t) {
-            AutoReply.release("自检启动失败：" + t.getMessage());
-            android.util.Log.w("VC_SELFTEST", "启动失败: " + t);
+            AutoReply.release(AutoReplySelfTestText.startFailed() + t.getMessage());
+            android.util.Log.w("VC_SELFTEST", AutoReplySelfTestText.launchFailed() + t);
         }
     }
 }

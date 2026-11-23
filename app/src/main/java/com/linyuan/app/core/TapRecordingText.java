@@ -61,4 +61,36 @@ public final class TapRecordingText {
     public static String clearConfirmReason() {
         return "用户按了「清空重录」并确认";
     }
+
+    public static String overlayHintHead() {
+        return "● 正在录制点击步骤（在任意界面都有效）";
+    }
+
+    public static String overlayHintBody() {
+        return "\n点一下 = 记一个点；按住点位拖动 = 挪到别处；按住点位别动、松手 = 删掉那一个。";
+    }
+
+    public static String overlayHintBar() {
+        return "\n底部：撤销上一步 / 清空重录 / 完成录制";
+    }
+
+    public static String undoButton() {
+        return "撤销";
+    }
+
+    public static String finishButton() {
+        return "完成录制";
+    }
+
+    public static String releaseToDelete() {
+        return "松手删除";
+    }
+
+    public static String overlayPermissionMissing() {
+        return "没有悬浮窗权限，无法开系统级录制层";
+    }
+
+    public static String addViewFailed() {
+        return "addView 失败: ";
+    }
 }

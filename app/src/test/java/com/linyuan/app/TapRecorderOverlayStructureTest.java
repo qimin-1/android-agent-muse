@@ -185,17 +185,17 @@ public class TapRecorderOverlayStructureTest {
     @Test
     public void hintAndBarKeepCopyAndButtons() {
         String hint = bodyText(SIG_HINT);
-        assertTrue(hint.contains("hint.setText(\"● 正在录制点击步骤（在任意界面都有效）\""));
-        assertTrue(hint.contains("+ \"\\n点一下 = 记一个点；按住点位拖动 = 挪到别处；按住点位别动、松手 = 删掉那一个。\""));
+        assertTrue(hint.contains("hint.setText(com.linyuan.app.core.TapRecordingText.overlayHintHead()"));
+        assertTrue(hint.contains("+ com.linyuan.app.core.TapRecordingText.overlayHintBody()"));
         assertTrue(hint.contains("hp.gravity = Gravity.TOP;"));
         assertTrue(hint.contains("hp.setMargins(dp(10), dp(6), dp(10), 0);"));
 
         String bar = bodyText(SIG_BAR);
-        assertTrue(bar.contains("android.widget.Button undo = mkBtn(context, \"撤销\", 0xFF616161);"));
+        assertTrue(bar.contains("android.widget.Button undo = mkBtn(context, com.linyuan.app.core.TapRecordingText.undoButton(), 0xFF616161);"));
         assertTrue(bar.contains("if (!dots.isEmpty()) deleteDot(dots.size() - 1);"));
-        assertTrue(bar.contains("android.widget.Button clear = mkBtn(context, \"清空重录\", 0xFFC62828);"));
+        assertTrue(bar.contains("android.widget.Button clear = mkBtn(context, com.linyuan.app.core.TapRecordingText.clearButton(), 0xFFC62828);"));
         assertTrue(bar.contains("if (listener != null) listener.onClearRequested();"));
-        assertTrue(bar.contains("android.widget.Button done = mkBtn(context, \"完成录制\", 0xFF2E7D32);"));
+        assertTrue(bar.contains("android.widget.Button done = mkBtn(context, com.linyuan.app.core.TapRecordingText.finishButton(), 0xFF2E7D32);"));
         assertTrue(bar.contains("if (listener != null) listener.onFinish();"));
         assertTrue(bar.contains("bp.bottomMargin = dp(90);"));
     }

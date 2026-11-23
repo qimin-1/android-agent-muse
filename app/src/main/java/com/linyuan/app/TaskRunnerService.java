@@ -37,10 +37,10 @@ public class TaskRunnerService extends Service {
             }
             if (!taskWakeLock.isHeld()) {
                 taskWakeLock.acquire(30 * 60_000L);
-                android.util.Log.i("VC_TASK", "已申请唤醒锁（熄屏也把任务跑完）");
+                android.util.Log.i("VC_TASK", TaskRunnerText.wakeLockHeld());
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_TASK", "申请唤醒锁失败: " + e.getMessage());
+            android.util.Log.w("VC_TASK", TaskRunnerText.wakeLockFailed() + e.getMessage());
         }
     }
 
@@ -62,7 +62,7 @@ public class TaskRunnerService extends Service {
             startForeground(NOTIFY_ID, buildNotification());
         } catch (Exception e) {
 
-            android.util.Log.w("VC_TASK", "startForeground 失败，直接执行: " + e.getMessage());
+            android.util.Log.w("VC_TASK", TaskRunnerText.foregroundFailed() + e.getMessage());
             if (taskId > 0) enqueue(taskId);
             else stopSelf();
             return START_NOT_STICKY;
@@ -83,7 +83,7 @@ public class TaskRunnerService extends Service {
                 try {
                     TaskRunner.run(getApplicationContext(), taskId);
                 } catch (Throwable t) {
-                    android.util.Log.w("VC_TASK", "任务 " + taskId + " 执行失败: " + t.getMessage());
+                    android.util.Log.w("VC_TASK", TaskRunnerText.taskFailed(taskId) + t.getMessage());
                 } finally {
                     if (pending.decrementAndGet() <= 0) {
                         releaseTaskWakeLock();
@@ -112,8 +112,8 @@ public class TaskRunnerService extends Service {
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (nm != null && Build.VERSION.SDK_INT >= 26) {
             NotificationChannel ch = new NotificationChannel(
-                    CHANNEL_ID, "定时任务执行中", NotificationManager.IMPORTANCE_LOW);
-            ch.setDescription("定时任务运行期间的临时通知，跑完自动消失");
+                    CHANNEL_ID, TaskRunnerText.channelName(), NotificationManager.IMPORTANCE_LOW);
+            ch.setDescription(TaskRunnerText.channelDescription());
             nm.createNotificationChannel(ch);
         }
         Intent open = new Intent(this, MainActivity.class);
@@ -124,8 +124,8 @@ public class TaskRunnerService extends Service {
                 ? new Notification.Builder(this, CHANNEL_ID)
                 : new Notification.Builder(this);
         return builder.setSmallIcon(android.R.drawable.ic_menu_recent_history)
-                .setContentTitle("正在执行定时任务")
-                .setContentText("跑完会自动结束")
+                .setContentTitle(TaskRunnerText.notificationTitle())
+                .setContentText(TaskRunnerText.notificationText())
                 .setContentIntent(pi)
                 .setOngoing(true)
                 .build();

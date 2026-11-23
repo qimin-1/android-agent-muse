@@ -92,4 +92,18 @@ public class TapRecordingTextTest {
     public void clearConfirmReasonIsExact() {
         assertEquals("用户按了「清空重录」并确认", TapRecordingText.clearConfirmReason());
     }
+
+    @Test
+    public void overlayHintAndButtons() {
+        assertEquals("● 正在录制点击步骤（在任意界面都有效）", TapRecordingText.overlayHintHead());
+        assertEquals("\n点一下 = 记一个点；按住点位拖动 = 挪到别处；按住点位别动、松手 = 删掉那一个。",
+                TapRecordingText.overlayHintBody());
+        assertEquals("\n底部：撤销上一步 / 清空重录 / 完成录制", TapRecordingText.overlayHintBar());
+        assertEquals("撤销", TapRecordingText.undoButton());
+        assertEquals("清空重录", TapRecordingText.clearButton());
+        assertEquals("完成录制", TapRecordingText.finishButton());
+        assertEquals("松手删除", TapRecordingText.releaseToDelete());
+        assertEquals("没有悬浮窗权限，无法开系统级录制层", TapRecordingText.overlayPermissionMissing());
+        assertEquals("addView 失败: boom", TapRecordingText.addViewFailed() + "boom");
+    }
 }
