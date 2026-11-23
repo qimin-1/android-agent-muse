@@ -45,7 +45,7 @@ public class EmbeddingLogTextStructureTest {
     @Test
     public void dataLayerOwnsItsOwnCopies() throws IOException {
         String writer = read(WRITER);
-        assertTrue(writer.contains("知识库分片算向量失败（该片将无向量，仅关键词可搜）"));
+        assertTrue(writer.contains("DocKnowledgeWriterText.embedFailLog(e.getMessage())"));
 
         String src = read(HELPER);
         assertTrue(src.contains("public static String chunkVectorFailed(String message)"));

@@ -158,9 +158,9 @@ public class DocKnowledgeWriterStructureTest {
         assertTrue(b.contains("if (settings.memoryUseVector) {"));
         assertTrue(b.contains("float[] vec = EmbeddingClient.embed(settings, c.text);"));
         assertTrue(b.contains("emb = EmbeddingClient.floatsToBytes(vec);"));
-        assertTrue(b.contains("知识库分片算向量失败（该片将无向量，仅关键词可搜）"));
+        assertTrue(b.contains("DocKnowledgeWriterText.embedFailLog(e.getMessage())"));
         assertTrue(b.contains("db.insertKnowledgeChunk(title, c.text, title, c.index, emb, sentAt);"));
-        assertTrue(b.contains("host.toast(\"已记入知识库：\" + title + \"（\" + n + \" 块），以后提问会自动检索\");"));
+        assertTrue(b.contains("host.toast(DocKnowledgeWriterText.savedToast(title, n));"));
         assertTrue(b.contains("host.refreshKnowledgeUi();"));
     }
 
@@ -174,10 +174,10 @@ public class DocKnowledgeWriterStructureTest {
         assertTrue(b.contains("int di = c.indexOf(\"@@DOC:\");"));
         assertTrue(b.contains("String title = after.substring(0, nl).trim();"));
         assertTrue(b.contains("body = stripDocWrapper(body);"));
-        assertTrue(b.contains("body = body.replace(\"（文档过长已截断）\", \"\").trim();"));
+        assertTrue(b.contains("body = body.replace(DocKnowledgeWriterText.truncatedMark(), \"\").trim();"));
         assertTrue(b.contains("saveSilently(db, settings, title, body, m.createdAt);"));
         assertTrue(b.contains("sp.edit().putBoolean(FLAG, true).apply();"));
-        assertTrue(b.contains("已把以前发过的 "));
+        assertTrue(b.contains("host.toast(DocKnowledgeWriterText.repairToast(cnt));"));
     }
 
     @Test
@@ -196,7 +196,7 @@ public class DocKnowledgeWriterStructureTest {
         String b = body(docLines(), SIG_STRIP);
         assertTrue(b.contains("if (body == null) return \"\";"));
         assertTrue(b.contains("while (guard++ < 50) {"));
-        assertTrue(b.contains("int i = b.indexOf(\"【文档：\");"));
+        assertTrue(b.contains("int i = b.indexOf(DocKnowledgeWriterText.wrapperOpen());"));
         assertTrue(b.contains("int j = b.indexOf(\"】\", i);"));
         assertTrue(b.contains("if (!before.isEmpty()) out.append(before).append(\"\\n\\n\");"));
         assertTrue(b.contains("return (out.length() == 0 ? b : out.append(b).toString()).trim();"));
@@ -208,7 +208,7 @@ public class DocKnowledgeWriterStructureTest {
         assertTrue(b.contains("java.util.List<DocExtractor.Chunk> chunks = DocExtractor.chunkText(fullText);"));
         assertTrue(b.contains("db.deleteKnowledgeByTitle(title);"));
         assertTrue(b.contains("db.insertKnowledgeChunk(title, c.text, title, c.index, emb, sentAt);"));
-        assertTrue(b.contains("\"silent 写入失败: \""));
+        assertTrue(b.contains("DocKnowledgeWriterText.silentFailLog(e.getMessage())"));
         assertFalse(b.contains("host."));
         assertFalse(b.contains("toast"));
     }

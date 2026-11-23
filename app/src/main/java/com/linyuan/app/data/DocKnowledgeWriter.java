@@ -46,20 +46,20 @@ public final class DocKnowledgeWriter {
                         emb = EmbeddingClient.floatsToBytes(vec);
                     } catch (Exception e) {
 
-                        android.util.Log.w("VC_EMB", "知识库分片算向量失败（该片将无向量，仅关键词可搜）: " + e.getMessage());
+                        android.util.Log.w("VC_EMB", DocKnowledgeWriterText.embedFailLog(e.getMessage()));
                     }
                 }
                 db.insertKnowledgeChunk(title, c.text, title, c.index, emb, sentAt);
                 saved++;
             }
-            android.util.Log.i("VC_DOC", "文档已写入知识库: " + title + " (" + saved + " 块)");
+            android.util.Log.i("VC_DOC", DocKnowledgeWriterText.savedLog(title, saved));
             final int n = saved;
             host.runOnUi(() -> {
-                host.toast("已记入知识库：" + title + "（" + n + " 块），以后提问会自动检索");
+                host.toast(DocKnowledgeWriterText.savedToast(title, n));
                 host.refreshKnowledgeUi();
             });
         } catch (Exception e) {
-            android.util.Log.w("VC_DOC", "写入知识库失败: " + e.getMessage());
+            android.util.Log.w("VC_DOC", DocKnowledgeWriterText.writeFailLog(e.getMessage()));
         }
     }
 
@@ -82,7 +82,7 @@ public final class DocKnowledgeWriter {
                     // 批量附件路存下来的正文外面包了一层"【文档：xxx】"（2026-10-17 修）：
                     // 补录时剥掉，否则那行标记会被当成正文开头写进知识库。
                     body = stripDocWrapper(body);
-                    body = body.replace("（文档过长已截断）", "").trim();
+                    body = body.replace(DocKnowledgeWriterText.truncatedMark(), "").trim();
                     if (title.isEmpty() || body.isEmpty()) continue;
                     // 补录用"那条消息当初的时间"当发送时间，这样老文档的卡片显示的是真实发送时间
                     //（而不是补录时的今天）。补完之后时间已存在 knowledge 表里，不再依赖消息。
@@ -90,16 +90,16 @@ public final class DocKnowledgeWriter {
                     n++;
                 }
                 sp.edit().putBoolean(FLAG, true).apply();
-                android.util.Log.i("VC_DOC", "历史文档补录完成，共 " + n + " 份");
+                android.util.Log.i("VC_DOC", DocKnowledgeWriterText.repairDoneLog(n));
                 if (n > 0) {
                     final int cnt = n;
                     host.runOnUi(() -> {
-                        host.toast("已把以前发过的 " + cnt + " 份文档补进知识库（以后提问会自动检索）");
+                        host.toast(DocKnowledgeWriterText.repairToast(cnt));
                         host.refreshKnowledgeUi();
                     });
                 }
             } catch (Exception e) {
-                android.util.Log.w("VC_DOC", "补录失败: " + e.getMessage());
+                android.util.Log.w("VC_DOC", DocKnowledgeWriterText.repairFailLog(e.getMessage()));
             }
         });
     }
@@ -134,10 +134,10 @@ public final class DocKnowledgeWriter {
                     n += db.setKnowledgeSentAtByTitle(title, m.createdAt);
                 }
                 sp.edit().putBoolean(FLAG, true).apply();
-                android.util.Log.i("VC_DOC", "回填文档发送时间完成，改了 " + n + " 行");
+                android.util.Log.i("VC_DOC", DocKnowledgeWriterText.backfillDoneLog(n));
                 if (n > 0) host.runOnUi(host::refreshKnowledgeUi);
             } catch (Exception e) {
-                android.util.Log.w("VC_DOC", "回填文档发送时间失败: " + e.getMessage());
+                android.util.Log.w("VC_DOC", DocKnowledgeWriterText.backfillFailLog(e.getMessage()));
             }
         });
     }
@@ -149,7 +149,7 @@ public final class DocKnowledgeWriter {
         StringBuilder out = new StringBuilder();
         int guard = 0;
         while (guard++ < 50) {
-            int i = b.indexOf("【文档：");
+            int i = b.indexOf(DocKnowledgeWriterText.wrapperOpen());
             if (i < 0) break;
             int j = b.indexOf("】", i);
             if (j < 0) break;
@@ -178,13 +178,13 @@ public final class DocKnowledgeWriter {
                         emb = EmbeddingClient.floatsToBytes(vec);
                     } catch (Exception e) {
 
-                        android.util.Log.w("VC_EMB", "知识库分片算向量失败（该片将无向量，仅关键词可搜）: " + e.getMessage());
+                        android.util.Log.w("VC_EMB", DocKnowledgeWriterText.embedFailLog(e.getMessage()));
                     }
                 }
                 db.insertKnowledgeChunk(title, c.text, title, c.index, emb, sentAt);
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_DOC", "silent 写入失败: " + e.getMessage());
+            android.util.Log.w("VC_DOC", DocKnowledgeWriterText.silentFailLog(e.getMessage()));
         }
     }
 }
