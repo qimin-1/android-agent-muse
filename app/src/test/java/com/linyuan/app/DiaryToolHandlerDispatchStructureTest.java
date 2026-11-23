@@ -41,7 +41,7 @@ public class DiaryToolHandlerDispatchStructureTest {
             "if (\"save\".equals(action)) return saveDiary(db, args);",
             "if (\"list\".equals(action)) return listDiaries(db);",
             "if (\"read\".equals(action)) return readDiary(db, args);",
-            "return err(\"action 只能是 save / list / read\");",
+            "return err(DiaryToolText.actionInvalid());",
     };
 
     private static List<String> cache;
@@ -141,12 +141,12 @@ public class DiaryToolHandlerDispatchStructureTest {
     public void saveKeepsEmptyGuardAndAppendRule() {
         String b = bodyText(SIG_SAVE);
         assertTrue(b.contains("if (content.isEmpty()) {"));
-        assertTrue(b.contains("content 是空的 —— 先把用户讲的事整理成一段正文，放进 content 再存"));
-        assertTrue(b.contains("new SimpleDateFormat(\"yyyy年M月d日\", Locale.CHINA)"));
+        assertTrue(b.contains("return err(DiaryToolText.emptyContent());"));
+        assertTrue(b.contains("new SimpleDateFormat(DiaryToolText.defaultTitlePattern(), Locale.CHINA)"));
         assertTrue(b.contains("long exist = db.findDiaryIdByTitle(title);"));
         assertTrue(b.contains("db.appendDiaryEntry(exist, content);"));
-        assertTrue(b.contains("\"已接在日记「\" + title + \"」后面（这篇现在共 \""));
-        assertTrue(b.contains("if (id <= 0) return err(\"写入失败\");"));
+        assertTrue(b.contains("DiaryToolText.appended(title, full == null ? 0 : full.length())"));
+        assertTrue(b.contains("if (id <= 0) return err(DiaryToolText.writeFailed());"));
         assertTrue(b.contains("db.insertDiaryEntry(title, content);"));
     }
 
@@ -161,8 +161,8 @@ public class DiaryToolHandlerDispatchStructureTest {
     @Test
     public void readKeepsBothErrorTexts() {
         String b = bodyText(SIG_READ);
-        assertTrue(b.contains("read 要带上标题（先用 list 看看有哪些）"));
-        assertTrue(b.contains("\"没有标题正好叫「\" + title + \"」的日记；先 list 看看标题\""));
+        assertTrue(b.contains("return err(DiaryToolText.readNeedsTitle());"));
+        assertTrue(b.contains("return err(DiaryToolText.missing(title));"));
         assertTrue(b.contains(".put(\"content\", full == null ? \"\" : full)"));
     }
 

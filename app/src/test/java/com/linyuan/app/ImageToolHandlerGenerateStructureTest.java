@@ -36,13 +36,13 @@ public class ImageToolHandlerGenerateStructureTest {
 
     private static final String[] MAIN = {
             "String prompt = args.optString(\"prompt\", \"\").trim();",
-            "if (prompt.isEmpty()) return err(\"prompt 是必填：写清楚要画什么\");",
+            "if (prompt.isEmpty()) return err(ImageToolText.promptRequired());",
             "AppSettings settings = host.settings();",
             "String size = normalizeSize(args.optString(\"size\", \"\").trim());",
             "String model = normalizeModel(args.optString(\"model\", \"\").trim(), settings.imageGenModel);",
             "int count = clampCount(args.optInt(\"count\", 1));",
             "if (ImageGen.poolSize() == 0) ImageGen.refreshPool(settings);",
-            "if (ImageGen.poolSize() == 0) return err(\"生图密钥池为空，检查 AppSettings.BUILTIN_IMAGE_KEY_POOL\");",
+            "if (ImageGen.poolSize() == 0) return err(ImageToolText.poolEmpty());",
             "final Context ctx = host.context();",
             "final String fPrompt = prompt, fSize = size, fModel = model;",
             "final int fCount = count;",
@@ -52,7 +52,8 @@ public class ImageToolHandlerGenerateStructureTest {
             "List<String> pathList = new ArrayList<>();",
             "int okN = collectResults(results, pathList, paths, errs);",
             "if (okN == 0) {",
-            "return err(\"生图失败：\" + (errs.length() > 0 ? errs.toString() : \"未知原因\"));",
+            "return err(ImageToolText.failed(errs.length() > 0 ? errs.toString()",
+            ": ImageToolText.unknownReason()));",
             "}",
             "host.rememberGenerated(pathList, fModel);",
             "return buildGenerateResponse(okN, fModel, fSize, paths, errs);",
@@ -159,7 +160,7 @@ public class ImageToolHandlerGenerateStructureTest {
         assertTrue(b.contains("ExecutorService ex = Executors.newFixedThreadPool(Math.min(count, 3));"));
         assertTrue(b.contains("futs.add(ex.submit(() -> ImageGen.generateAndSave(ctx, settings, prompt, model, size)));"));
         assertTrue(b.contains("results.add(f.get(GEN_TIMEOUT_SECONDS, TimeUnit.SECONDS));"));
-        assertTrue(b.contains("bad.error = \"超时或中断：\" + e.getMessage();"));
+        assertTrue(b.contains("bad.error = ImageToolText.timeout(e.getMessage());"));
         assertTrue(b.contains("ex.shutdown();"));
         assertTrue(b.contains("return results;"));
     }
@@ -183,8 +184,7 @@ public class ImageToolHandlerGenerateStructureTest {
         assertTrue(b.contains("out.put(\"model\", model);"));
         assertTrue(b.contains("out.put(\"size\", size);"));
         assertTrue(b.contains("out.put(\"paths\", paths.toString());"));
-        assertTrue(b.contains("+ \"同时自动存进「画廊」（主对话输入框 ＋ 面板第二页的「画廊」可看全部历史、保存到相册、看参数）。\""));
-        assertTrue(b.contains("+ \"请用一两句话说说你画了什么、为什么这么设计，不要重复列出图片路径。\");"));
+        assertTrue(b.contains("out.put(\"note\", ImageToolText.responseNote());"));
         assertTrue(b.contains("if (errs.length() > 0) out.put(\"partial_errors\", errs.toString());"));
         assertTrue(b.contains("return out.toString();"));
     }

@@ -61,14 +61,14 @@ public final class ImageToolHandler {
 
     private static String generate(Host host, JSONObject args) throws Exception {
         String prompt = args.optString("prompt", "").trim();
-        if (prompt.isEmpty()) return err("prompt 是必填：写清楚要画什么");
+        if (prompt.isEmpty()) return err(ImageToolText.promptRequired());
         AppSettings settings = host.settings();
         String size = normalizeSize(args.optString("size", "").trim());
         String model = normalizeModel(args.optString("model", "").trim(), settings.imageGenModel);
         int count = clampCount(args.optInt("count", 1));
 
         if (ImageGen.poolSize() == 0) ImageGen.refreshPool(settings);
-        if (ImageGen.poolSize() == 0) return err("生图密钥池为空，检查 AppSettings.BUILTIN_IMAGE_KEY_POOL");
+        if (ImageGen.poolSize() == 0) return err(ImageToolText.poolEmpty());
 
         final Context ctx = host.context();
         final String fPrompt = prompt, fSize = size, fModel = model;
@@ -82,7 +82,8 @@ public final class ImageToolHandler {
         int okN = collectResults(results, pathList, paths, errs);
 
         if (okN == 0) {
-            return err("生图失败：" + (errs.length() > 0 ? errs.toString() : "未知原因"));
+            return err(ImageToolText.failed(errs.length() > 0 ? errs.toString()
+                    : ImageToolText.unknownReason()));
         }
 
         host.rememberGenerated(pathList, fModel);
@@ -103,7 +104,7 @@ public final class ImageToolHandler {
                 results.add(f.get(GEN_TIMEOUT_SECONDS, TimeUnit.SECONDS));
             } catch (Exception e) {
                 ImageGen.GenResult bad = new ImageGen.GenResult();
-                bad.error = "超时或中断：" + e.getMessage();
+                bad.error = ImageToolText.timeout(e.getMessage());
                 results.add(bad);
             }
         }
@@ -138,9 +139,7 @@ public final class ImageToolHandler {
         out.put("model", model);
         out.put("size", size);
         out.put("paths", paths.toString());
-        out.put("note", "图片已生成，会显示在这条回复里（在「工具调用」下面新增的「图片生成」一栏），"
-                + "同时自动存进「画廊」（主对话输入框 ＋ 面板第二页的「画廊」可看全部历史、保存到相册、看参数）。"
-                + "请用一两句话说说你画了什么、为什么这么设计，不要重复列出图片路径。");
+        out.put("note", ImageToolText.responseNote());
         if (errs.length() > 0) out.put("partial_errors", errs.toString());
         return out.toString();
     }
@@ -149,20 +148,19 @@ public final class ImageToolHandler {
         JSONArray arr = new JSONArray();
         arr.put(new JSONObject()
                 .put("model", ImageGen.MODEL_PRO)
-                .put("note", "高版本，质量更好（约 9 秒）—— **默认首选**")
+                .put("note", ImageToolText.modelProNote())
                 .put("sizes", new JSONArray().put(ImageGen.SIZE_SQUARE)
                         .put(ImageGen.SIZE_LANDSCAPE).put(ImageGen.SIZE_PORTRAIT))
                 .put("ratio_hint", "1:1 / 16:9 / 9:16"));
         arr.put(new JSONObject()
                 .put("model", ImageGen.MODEL_FAST)
-                .put("note", "低版本，快一点（约 8 秒）—— 只在用户要「快」时用")
+                .put("note", ImageToolText.modelFastNote())
                 .put("sizes", new JSONArray().put(ImageGen.SIZE_SQUARE)
                         .put(ImageGen.SIZE_LANDSCAPE).put(ImageGen.SIZE_PORTRAIT))
                 .put("ratio_hint", "1:1 / 16:9 / 9:16"));
         JSONObject out = new JSONObject();
         out.put("models", arr);
-        out.put("count_per_request", "每次请求只能出 1 张（上游限制），要 N 张由系统自动并发多次调用，"
-                + "你只要在 generate_image 里填 count 即可");
+        out.put("count_per_request", ImageToolText.countPerRequestHint());
         out.put("default", host.settings().imageGenModel);
         out.put("pool_size", ImageGen.poolSize());
         return out.toString();

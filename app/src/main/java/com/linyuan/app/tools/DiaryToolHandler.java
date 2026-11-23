@@ -30,18 +30,18 @@ public final class DiaryToolHandler {
         if ("save".equals(action)) return saveDiary(db, args);
         if ("list".equals(action)) return listDiaries(db);
         if ("read".equals(action)) return readDiary(db, args);
-        return err("action 只能是 save / list / read");
+        return err(DiaryToolText.actionInvalid());
     }
 
     /** save：同名就接在后面，否则新建；标题为空时用今天的日期。 */
     private static String saveDiary(AppDatabase db, JSONObject args) throws Exception {
         String content = args.optString("content", "").trim();
         if (content.isEmpty()) {
-            return err("content 是空的 —— 先把用户讲的事整理成一段正文，放进 content 再存");
+            return err(DiaryToolText.emptyContent());
         }
         String title = args.optString("title", "").trim();
         if (title.isEmpty()) {
-            title = new SimpleDateFormat("yyyy年M月d日", Locale.CHINA).format(new Date());
+            title = new SimpleDateFormat(DiaryToolText.defaultTitlePattern(), Locale.CHINA).format(new Date());
         }
         long exist = db.findDiaryIdByTitle(title);
         if (exist > 0) {
@@ -49,15 +49,13 @@ public final class DiaryToolHandler {
             String full = db.getDiaryContent(exist);
             return new JSONObject().put("success", true)
                     .put("appended", true)
-                    .put("message", "已接在日记「" + title + "」后面（这篇现在共 "
-                            + (full == null ? 0 : full.length()) + " 字）").toString();
+                    .put("message", DiaryToolText.appended(title, full == null ? 0 : full.length())).toString();
         }
         long id = db.insertDiaryEntry(title, content);
-        if (id <= 0) return err("写入失败");
+        if (id <= 0) return err(DiaryToolText.writeFailed());
         return new JSONObject().put("success", true)
                 .put("id", id)
-                .put("message", "已存成日记「" + title + "」（" + content.length()
-                        + " 字，文档库 → 日记 里能看到）").toString();
+                .put("message", DiaryToolText.saved(title, content.length())).toString();
     }
 
     /** list：标题 + 时间 + 字数。 */
@@ -78,11 +76,11 @@ public final class DiaryToolHandler {
     private static String readDiary(AppDatabase db, JSONObject args) throws Exception {
         String title = args.optString("title", "").trim();
         if (title.isEmpty()) {
-            return err("read 要带上标题（先用 list 看看有哪些）");
+            return err(DiaryToolText.readNeedsTitle());
         }
         long id = db.findDiaryIdByTitle(title);
         if (id <= 0) {
-            return err("没有标题正好叫「" + title + "」的日记；先 list 看看标题");
+            return err(DiaryToolText.missing(title));
         }
         String full = db.getDiaryContent(id);
         return new JSONObject().put("success", true).put("title", title)
