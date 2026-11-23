@@ -2501,14 +2501,14 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     private void deliverPickedImage(final android.net.Uri uri, final String label) {
         statusText.setText(com.linyuan.app.core.ImportStatusText.reading(label));
         bgExecute(() -> {
-            final String b64 = loadImageAsBase64(uri);
+            final String b64 = com.linyuan.app.data.ImageStore.load(this, uri);
             runOnUiThread(() -> {
                 if (b64 == null) {
                     toast(com.linyuan.app.core.ImportStatusText.readFailed(label));
                     return;
                 }
                 if (gmAttachTarget != null) {
-                    String path = saveImageFile(b64);
+                    String path = com.linyuan.app.data.ImageStore.save(this, b64);
                     final String p2 = path;
                     runOnUiThread(() -> {
                         groupChat.appendToInput(gmAttachTarget, "\n@@IMG:" + p2);
@@ -2516,7 +2516,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                         toast(com.linyuan.app.core.ImportStatusText.imported(label));
                     });
                 } else {
-                    String saved = saveImageFile(b64);
+                    String saved = com.linyuan.app.data.ImageStore.save(this, b64);
                     if (saved != null) {
                         addAttachment("img", saved, label);
                         statusText.setText(com.linyuan.app.core.ImportStatusText.addedPending(label));
@@ -2781,74 +2781,6 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         }
     }
 
-    private String loadImageAsBase64(android.net.Uri uri) {
-        android.graphics.Bitmap bitmap = null;
-        android.graphics.Bitmap scaled = null;
-        try {
-
-            int maxSide = 768;
-            android.graphics.BitmapFactory.Options probe = new android.graphics.BitmapFactory.Options();
-            probe.inJustDecodeBounds = true;
-            java.io.InputStream pis = getContentResolver().openInputStream(uri);
-            if (pis != null) {
-                try { android.graphics.BitmapFactory.decodeStream(pis, null, probe); } finally { pis.close(); }
-            }
-            int sample = 1;
-            if (probe.outWidth > 0 && probe.outHeight > 0) {
-                while (probe.outWidth / (sample * 2) >= maxSide || probe.outHeight / (sample * 2) >= maxSide) {
-                    sample *= 2;
-                }
-            }
-            android.graphics.BitmapFactory.Options opts = new android.graphics.BitmapFactory.Options();
-            opts.inSampleSize = sample;
-            java.io.InputStream is = getContentResolver().openInputStream(uri);
-            if (is == null) return null;
-            try {
-                bitmap = android.graphics.BitmapFactory.decodeStream(is, null, opts);
-            } finally {
-                is.close();
-            }
-            if (bitmap == null) return null;
-            scaled = bitmap;
-            int w = bitmap.getWidth();
-            int h = bitmap.getHeight();
-            if (w > maxSide || h > maxSide) {
-                float scale = Math.min((float) maxSide / w, (float) maxSide / h);
-                scaled = android.graphics.Bitmap.createScaledBitmap(bitmap,
-                        Math.max(1, (int) (w * scale)), Math.max(1, (int) (h * scale)), true);
-            }
-            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
-            scaled.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, out);
-            android.util.Log.i("VC_IMG", "compressed to " + out.size() + " bytes, size " + scaled.getWidth() + "x" + scaled.getHeight());
-            return java.util.Base64.getEncoder().encodeToString(out.toByteArray());
-        } catch (Exception e) {
-            return null;
-        } finally {
-
-            if (scaled != null && scaled != bitmap) { try { scaled.recycle(); } catch (Exception ignored) {} }
-            if (bitmap != null) { try { bitmap.recycle(); } catch (Exception ignored) {} }
-        }
-    }
-
-    private String saveImageFile(String b64) {
-        if (b64 == null || b64.isEmpty()) return null;
-        try {
-            File dir = new File(getFilesDir(), "imgs");
-            if (!dir.exists()) dir.mkdirs();
-            File f = new File(dir, "img_" + System.currentTimeMillis() + ".jpg");
-            byte[] bytes = java.util.Base64.getDecoder().decode(b64);
-            java.io.FileOutputStream out = new java.io.FileOutputStream(f);
-            try {
-                out.write(bytes);
-            } finally {
-                try { out.close(); } catch (Exception ignored) {}
-            }
-            return f.getAbsolutePath();
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
     String readImageAsBase64(String path) {
         if (path == null || path.isEmpty()) return null;
         try {
@@ -3039,7 +2971,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         }
         String userContent = com.linyuan.app.core.VisionUserPrompt.questionOr(text);
 
-        String imgPath = saveImageFile(imageB64);
+        String imgPath = com.linyuan.app.data.ImageStore.save(this, imageB64);
         String storedContent = com.linyuan.app.core.VisionUserPrompt.storedContent(userContent, imgPath);
 
         final long imgConvId = currentConversationId;
