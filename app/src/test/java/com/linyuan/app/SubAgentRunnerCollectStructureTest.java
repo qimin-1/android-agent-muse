@@ -155,7 +155,8 @@ public class SubAgentRunnerCollectStructureTest {
         String b = bodyText(SIG_RECORD);
         assertTrue(b.contains("boolean ok = !result.contains(\"\\\"success\\\":false\");"));
         assertTrue(b.contains("if (!ok) failed++;"));
-        assertTrue(b.contains("searched.add((ok ? \"\" : \"没做成：\") + SubAgentToolCatalog.toolLabel(name)"));
+        assertTrue(b.contains("searched.add((ok ? \"\" : SubAgentRunText.failedToolPrefix())"
+                + " + SubAgentToolCatalog.toolLabel(name)"));
         assertTrue(b.contains("+ (argText.isEmpty() ? \"\" : \"（\" + argText + \"）\"));"));
         assertTrue(b.contains("return ok;"));
         assertFalse("recordCall must leave the early exit to collect", b.contains("if (!ok) return;"));

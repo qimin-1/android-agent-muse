@@ -52,13 +52,12 @@ public class SubAgentRunnerRunStructureTest {
         "int toolCalls = countLines(r == null ? null : r.toolLog);",
         "appendToolNodes(log, handler, r);",
         "if (out.isEmpty()) {",
-        "android.util.Log.w(\"VC_SUBAGENT\", \"「\" + sub.name + \"」第一轮只调工具没写结论\"",
-        "+ \"（工具日志 \" + (r == null ? \"无\" : String.valueOf(r.toolLog == null",
-        "? 0 : r.toolLog.length())) + \" 字）→ 去掉工具，带着资料要一次结论\");",
+        "android.util.Log.w(\"VC_SUBAGENT\", SubAgentRunText.toolOnlyLog(sub.name,",
+        "r == null ? null : String.valueOf(r.toolLog == null ? 0 : r.toolLog.length())));",
         "String digest = handler.digest();",
         "if (digest.isEmpty()) return digestEmptyFailure(act, sub, log, startAt);",
-        "log.steps.add(node(\"DECIDE\", \"发现它只查不写，判断不能就这么交\",",
-        "\"撤掉工具，把已查到的资料塞回去再要一次结论\", \"重试一次\", \"\"));",
+        "log.steps.add(node(\"DECIDE\", SubAgentRunText.judgeOnlyResearch(),",
+        "SubAgentRunText.actionRetryWithoutTools(), SubAgentRunText.resultRetried(), \"\"));",
         "out = retryWithoutTools(s, sys, t, digest, stop);",
         "}",
         "if (out.isEmpty()) return noContentFailure(act, sub, log, startAt);",
@@ -197,8 +196,8 @@ public class SubAgentRunnerRunStructureTest {
         List<String> b = bodyOf(sourceLines(), MAIN_SIG);
         List<Integer> blanks = new ArrayList<Integer>();
         for (int i = 0; i < b.size(); i++) if (b.get(i).trim().isEmpty()) blanks.add(i);
-        assertEquals("分段空行的位置变了", Arrays.asList(5, 8, 11, 14, 24, 35, 37), blanks);
-        assertEquals("主方法行数变了", 45, b.size());
+        assertEquals("分段空行的位置变了", Arrays.asList(5, 8, 11, 14, 24, 34, 36), blanks);
+        assertEquals("主方法行数变了", 44, b.size());
     }
 
     @Test
@@ -244,7 +243,7 @@ public class SubAgentRunnerRunStructureTest {
                 "log.at = startAt;",
                 "log.caller = caller == null ? \"\" : caller.trim();",
                 "log.task = t;",
-                "log.steps.add(node(\"DECIDE\", \"接到任务，按职责判断该怎么做\",",
+                "log.steps.add(node(\"DECIDE\", SubAgentRunText.judgeReceived(),",
                 "String toolNames = SubAgentToolCatalog.toolsText(granted);",
                 "if (!toolNames.isEmpty()) {",
                 "log.steps.add(node(\"OBSERVE\",",
@@ -279,8 +278,8 @@ public class SubAgentRunnerRunStructureTest {
             "    private static String digestEmptyFailure(SubAgentHost act, SubAgentStore.Sub sub,"});
         assertInOrder(b,
                 "log.outcome = \"fail\";",
-                "log.summary = \"只查资料没写出结论，且没拿到任何内容\";",
-                "log.steps.add(node(\"EXCEPTION\", \"没有再查下去，因为查到的资料为空\",",
+                "log.summary = SubAgentRunText.summaryNoConclusion();",
+                "log.steps.add(node(\"EXCEPTION\", SubAgentRunText.judgeNoMoreResearch(),",
                 "finish(act, sub, log, startAt, \"\" , false);",
                 "return err(\"Sub-agent");
     }
@@ -291,8 +290,8 @@ public class SubAgentRunnerRunStructureTest {
             "    private static String noContentFailure(SubAgentHost act, SubAgentStore.Sub sub,"});
         assertInOrder(b,
                 "log.outcome = \"fail\";",
-                "log.summary = \"没有产出内容\";",
-                "log.steps.add(node(\"EXCEPTION\", \"两次都没拿到正文\",",
+                "log.summary = SubAgentRunText.summaryNoContent();",
+                "log.steps.add(node(\"EXCEPTION\", SubAgentRunText.judgeNoBodyTwice(),",
                 "finish(act, sub, log, startAt, \"\", false);",
                 "return err(\"Sub-agent");
     }
@@ -306,8 +305,8 @@ public class SubAgentRunnerRunStructureTest {
                 "log.steps.add(node(narr ? \"EXCEPTION\" : \"OUTPUT\",",
                 "log.outcome = (cut || narr) ? \"part\" : \"ok\";",
                 "if (narr) {",
-                "log.lesson = \"交回来的是过程碎碎念，不是汇报（已作废标 ok）\";",
-                "out = \"⚠️ 这一份不是按汇报格式交的（下面可能是它的过程原文，别当成已验证的结论）：\\n\" + out;",
+                "log.lesson = SubAgentRunText.lessonNarration();",
+                "out = SubAgentRunText.narrationPrefix() + out;",
                 "log.summary = brief(out, 160);",
                 "if (!narr && toolCalls == 0) {",
                 "return out;");
@@ -333,8 +332,8 @@ public class SubAgentRunnerRunStructureTest {
         assertInOrder(b,
                 "String m = e.getMessage();",
                 "log.outcome = \"fail\";",
-                "log.summary = \"执行出错：\" + brief(m, 100);",
-                "log.steps.add(node(\"EXCEPTION\", \"上游/网络出错，无法继续\",",
+                "log.summary = SubAgentRunText.summaryError(brief(m, 100));",
+                "log.steps.add(node(\"EXCEPTION\", SubAgentRunText.judgeUpstreamError(),",
                 "finish(act, sub, log, startAt, \"\", false);",
                 "return err(\"Sub-agent");
     }

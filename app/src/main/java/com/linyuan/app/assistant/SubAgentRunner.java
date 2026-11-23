@@ -110,13 +110,12 @@ public class SubAgentRunner {
             appendToolNodes(log, handler, r);
 
             if (out.isEmpty()) {
-                android.util.Log.w("VC_SUBAGENT", "「" + sub.name + "」第一轮只调工具没写结论"
-                        + "（工具日志 " + (r == null ? "无" : String.valueOf(r.toolLog == null
-                        ? 0 : r.toolLog.length())) + " 字）→ 去掉工具，带着资料要一次结论");
+                android.util.Log.w("VC_SUBAGENT", SubAgentRunText.toolOnlyLog(sub.name,
+                        r == null ? null : String.valueOf(r.toolLog == null ? 0 : r.toolLog.length())));
                 String digest = handler.digest();
                 if (digest.isEmpty()) return digestEmptyFailure(act, sub, log, startAt);
-                log.steps.add(node("DECIDE", "发现它只查不写，判断不能就这么交",
-                        "撤掉工具，把已查到的资料塞回去再要一次结论", "重试一次", ""));
+                log.steps.add(node("DECIDE", SubAgentRunText.judgeOnlyResearch(),
+                        SubAgentRunText.actionRetryWithoutTools(), SubAgentRunText.resultRetried(), ""));
                 out = retryWithoutTools(s, sys, t, digest, stop);
             }
 
@@ -137,12 +136,12 @@ public class SubAgentRunner {
         log.at = startAt;
         log.caller = caller == null ? "" : caller.trim();
         log.task = t;
-        log.steps.add(node("DECIDE", "接到任务，按职责判断该怎么做",
-                "职责：" + brief(sub.purpose, 60), "已受理", ""));
+        log.steps.add(node("DECIDE", SubAgentRunText.judgeReceived(),
+                SubAgentRunText.actionDuty(brief(sub.purpose, 60)), SubAgentRunText.resultAccepted(), ""));
         String toolNames = SubAgentToolCatalog.toolsText(granted);
         if (!toolNames.isEmpty()) {
-            log.steps.add(node("OBSERVE", "看清自己手上有什么工具",
-                    "本任务可用工具：" + toolNames, "已确认", ""));
+            log.steps.add(node("OBSERVE", SubAgentRunText.judgeToolsSeen(),
+                    SubAgentRunText.actionTools(toolNames), SubAgentRunText.resultConfirmed(), ""));
         }
         return log;
     }
@@ -169,9 +168,10 @@ public class SubAgentRunner {
     private static String digestEmptyFailure(SubAgentHost act, SubAgentStore.Sub sub,
                                              SubAgentLog.Run log, long startAt) {
         log.outcome = "fail";
-        log.summary = "只查资料没写出结论，且没拿到任何内容";
-        log.steps.add(node("EXCEPTION", "没有再查下去，因为查到的资料为空",
-                "停止并回报委托方", "失败", "空转无产出"));
+        log.summary = SubAgentRunText.summaryNoConclusion();
+        log.steps.add(node("EXCEPTION", SubAgentRunText.judgeNoMoreResearch(),
+                SubAgentRunText.actionStopAndReport(), SubAgentRunText.resultFail(),
+                SubAgentRunText.remarkIdleNoOutput()));
         finish(act, sub, log, startAt, "" , false);
         return err("Sub-agent \"" + sub.name + "\" produced no result (it kept gathering data but never wrote a conclusion)");
     }
@@ -179,9 +179,10 @@ public class SubAgentRunner {
     private static String noContentFailure(SubAgentHost act, SubAgentStore.Sub sub,
                                            SubAgentLog.Run log, long startAt) {
         log.outcome = "fail";
-        log.summary = "没有产出内容";
-        log.steps.add(node("EXCEPTION", "两次都没拿到正文",
-                "停止并回报委托方", "失败", "模型未产出"));
+        log.summary = SubAgentRunText.summaryNoContent();
+        log.steps.add(node("EXCEPTION", SubAgentRunText.judgeNoBodyTwice(),
+                SubAgentRunText.actionStopAndReport(), SubAgentRunText.resultFail(),
+                SubAgentRunText.remarkModelNoOutput()));
         finish(act, sub, log, startAt, "", false);
         return err("Sub-agent \"" + sub.name + "\" returned no content");
     }
@@ -189,17 +190,18 @@ public class SubAgentRunner {
     private static String recordOutcome(SubAgentLog.Run log, String out, boolean cut, int toolCalls) {
         boolean narr = looksLikeNarration(out);
         log.steps.add(node(narr ? "EXCEPTION" : "OUTPUT",
-                narr ? "交回来的是过程碎碎念，不是汇报" : "拿到结果，判断可以交付",
-                "交出 " + out.length() + " 字", narr ? "不合格" : "成功",
-                narr ? "要求按 做了什么/结果/证据/没做到 四段交，它没做到" : ""));
+                narr ? SubAgentRunText.judgeNarration() : SubAgentRunText.judgeDeliverable(),
+                SubAgentRunText.actionDelivered(out.length()),
+                narr ? SubAgentRunText.resultNotQualified() : SubAgentRunText.resultSuccess(),
+                narr ? SubAgentRunText.remarkFourPartFormat() : ""));
         log.outcome = (cut || narr) ? "part" : "ok";
         if (narr) {
-            log.lesson = "交回来的是过程碎碎念，不是汇报（已作废标 ok）";
-            out = "⚠️ 这一份不是按汇报格式交的（下面可能是它的过程原文，别当成已验证的结论）：\n" + out;
+            log.lesson = SubAgentRunText.lessonNarration();
+            out = SubAgentRunText.narrationPrefix() + out;
         }
         log.summary = brief(out, 160);
         if (!narr && toolCalls == 0) {
-            log.lesson = "这次没用工具就直接答了；时效性内容应至少查一次再下结论";
+            log.lesson = SubAgentRunText.lessonNoTools();
         }
         return out;
     }
@@ -217,9 +219,9 @@ public class SubAgentRunner {
                                          long startAt, Throwable e) {
         String m = e.getMessage();
         log.outcome = "fail";
-        log.summary = "执行出错：" + brief(m, 100);
-        log.steps.add(node("EXCEPTION", "上游/网络出错，无法继续",
-                "停止并回报委托方", "失败", brief(m, 60)));
+        log.summary = SubAgentRunText.summaryError(brief(m, 100));
+        log.steps.add(node("EXCEPTION", SubAgentRunText.judgeUpstreamError(),
+                SubAgentRunText.actionStopAndReport(), SubAgentRunText.resultFail(), brief(m, 60)));
         finish(act, sub, log, startAt, "", false);
         return err("Sub-agent \"" + sub.name + "\" failed: " + (m == null ? e.toString() : m));
     }
@@ -517,7 +519,11 @@ public class SubAgentRunner {
         String s = out.trim();
         if (s.length() < 80) return false;
         String head = s.length() > 240 ? s.substring(0, 240) : s;
-        if (head.contains("做了什么") || head.contains("结果：") || head.contains("结果:")) return false;
+        if (head.contains(SubAgentRunText.reportMarkerDo())
+                || head.contains(SubAgentRunText.reportMarkerResultFull())
+                || head.contains(SubAgentRunText.reportMarkerResultHalf())) {
+            return false;
+        }
         String[] openers = {"I'll ", "I will ", "Let me ", "Sure, ", "Okay, ", "OK, ", "First, ", "Let's "};
         for (String o : openers) {
             if (head.startsWith(o)) return true;
@@ -529,11 +535,13 @@ public class SubAgentRunner {
                                long startAt, String out, boolean cut) {
         log.costMs = System.currentTimeMillis() - startAt;
         log.nodes = log.steps.size();
-        if (cut && log.lesson.isEmpty()) log.lesson = "输出被上游截断，交付内容可能不完整";
+        if (cut && log.lesson.isEmpty()) {
+            log.lesson = SubAgentRunText.lessonTruncated();
+        }
         try {
             SubAgentLog.add(act.context(), sub.id, log);
         } catch (Throwable t) {
-            android.util.Log.w("VC_SUBAGENT", "写子智能体记录失败: " + t.getMessage());
+            android.util.Log.w("VC_SUBAGENT", SubAgentRunText.writeRunLogFailed(t.getMessage()));
         }
     }
 
@@ -542,19 +550,22 @@ public class SubAgentRunner {
         List<String> hits = handler.searchDigests();
         int failed = handler.failedCount();
         for (String h : hits) {
-            boolean bad = h.startsWith("没做成：");
-            log.steps.add(node(bad ? "EXCEPTION" : "ACT", "按题意判断该用哪个工具",
-                    h, bad ? "失败" : "成功", bad ? "这一步没做成" : ""));
+            boolean bad = h.startsWith(SubAgentRunText.failedToolPrefix());
+            log.steps.add(node(bad ? "EXCEPTION" : "ACT", SubAgentRunText.judgeToolChoice(),
+                    h, bad ? SubAgentRunText.resultFail() : SubAgentRunText.resultSuccess(),
+                    bad ? SubAgentRunText.remarkStepFailed() : ""));
         }
         if (failed > 0) {
-            log.steps.add(node("EXCEPTION", "有步骤没做成，判断要在交付里说明",
-                    "共 " + failed + " 步失败", "已如实记录", "不许当成做成了"));
+            log.steps.add(node("EXCEPTION", SubAgentRunText.judgeSomeStepsFailed(),
+                    SubAgentRunText.actionStepsFailed(failed),
+                    SubAgentRunText.resultRecordedHonestly(), SubAgentRunText.remarkNotPretend()));
         }
         if (r != null && r.toolLog != null && !r.toolLog.trim().isEmpty()) {
             int n = countLines(r.toolLog);
             if (n > hits.size()) {
-                log.steps.add(node("ACT", "还需要读页面正文",
-                        "又调了 " + (n - hits.size()) + " 次工具", "成功", ""));
+                log.steps.add(node("ACT", SubAgentRunText.judgeNeedPageText(),
+                        SubAgentRunText.actionMoreToolCalls(n - hits.size()),
+                        SubAgentRunText.resultSuccess(), ""));
             }
         }
     }
@@ -676,7 +687,7 @@ public class SubAgentRunner {
         private boolean recordCall(String name, String result, String argText) {
             boolean ok = !result.contains("\"success\":false");
             if (!ok) failed++;
-            searched.add((ok ? "" : "没做成：") + SubAgentToolCatalog.toolLabel(name)
+            searched.add((ok ? "" : SubAgentRunText.failedToolPrefix()) + SubAgentToolCatalog.toolLabel(name)
                     + (argText.isEmpty() ? "" : "（" + argText + "）"));
             return ok;
         }
