@@ -17,6 +17,8 @@ public class ImportStatusTextStructureTest {
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
     private static final Path SEARCH =
             Path.of("src/main/java/com/linyuan/app/data/KnowledgeSearch.java");
+    private static final Path FLOW =
+            Path.of("src/main/java/com/linyuan/app/chat/DocImportFlow.java");
     private static final Path HELPER = Path.of("src/main/java/com/linyuan/app/core/ImportStatusText.java");
 
     private static String read(Path path) throws IOException {
@@ -26,28 +28,29 @@ public class ImportStatusTextStructureTest {
     @Test
     public void activityDelegatesImportStatusTexts() throws IOException {
         String src = read(ACTIVITY);
+        String flow = read(FLOW);
         assertTrue(src.contains("com.linyuan.app.core.ImportStatusText.reading(label)"));
-        assertTrue(src.contains("com.linyuan.app.core.ImportStatusText.reading(com.linyuan.app.core.ImportStatusText.documentLabel())"));
+        assertTrue(flow.contains("com.linyuan.app.core.ImportStatusText.reading("));
+        assertTrue(flow.contains("com.linyuan.app.core.ImportStatusText.documentLabel()));"));
         assertTrue(src.contains("toast(com.linyuan.app.core.ImportStatusText.readFailed(label));"));
         assertTrue(src.contains("com.linyuan.app.core.ImportStatusText.addedToInput(label)"));
-        assertTrue(src.contains("com.linyuan.app.core.ImportStatusText.addedToInput(com.linyuan.app.core.ImportStatusText.documentLabel())"));
+        assertTrue(flow.contains("com.linyuan.app.core.ImportStatusText.addedToInput("));
         assertTrue(src.contains("toast(com.linyuan.app.core.ImportStatusText.imported(label));"));
-        assertEquals(4, count(src, "com.linyuan.app.core.ImportStatusText.addedPending("));
+        assertEquals(2, count(src, "com.linyuan.app.core.ImportStatusText.addedPending("));
+        assertEquals(2, count(flow, "com.linyuan.app.core.ImportStatusText.addedPending("));
         assertTrue(src.contains("toast(com.linyuan.app.core.ImportStatusText.saveFailed(label));"));
-        assertTrue(src.contains("com.linyuan.app.core.ImportStatusText.docReadFailed(e.getMessage())"));
-        assertTrue(src.contains("com.linyuan.app.core.ImportStatusText.docPickFailed(e.getMessage())"));
+        assertTrue(flow.contains("com.linyuan.app.core.ImportStatusText.docReadFailed(e.getMessage())"));
+        assertTrue(flow.contains("com.linyuan.app.core.ImportStatusText.docPickFailed(e.getMessage())"));
         assertTrue(src.contains("if (uris.isEmpty()) { toast("
                 + "com.linyuan.app.core.ImportStatusText.noneSelected()); return; }"));
         assertTrue(src.contains("toast(com.linyuan.app.core.ImportStatusText.importing(uris.size()));"));
-        assertTrue(src.contains("com.linyuan.app.core.ImportStatusText.docTruncated("
-                + "imp.body.length(), imp.rawLength)"));
-        assertTrue(src.contains("com.linyuan.app.core.ImportStatusText.docComplete(imp.rawLength)"));
-        assertTrue(src.contains("new RuntimeException("
+        assertTrue(flow.contains("com.linyuan.app.core.ImportStatusText.docTruncated("));
+        assertTrue(flow.contains("com.linyuan.app.core.ImportStatusText.docComplete(imp.rawLength)"));
+        assertTrue(flow.contains("new RuntimeException("
                 + "com.linyuan.app.core.ImportStatusText.cannotOpenFile())"));
         assertTrue(src.contains("com.linyuan.app.core.ImportStatusText.unnamedDocument()"));
-        assertEquals(2, count(src,
-                "com.linyuan.app.core.ImportStatusText.addedPending("
-                        + "com.linyuan.app.core.ImportStatusText.documentLabel())"));
+        assertEquals(2, count(flow,
+                "com.linyuan.app.core.ImportStatusText.addedPending("));
         assertTrue(src.contains("com.linyuan.app.core.ImportStatusText.imageLabel()"));
         assertTrue(src.contains("com.linyuan.app.core.ImportStatusText.photoLabel()"));
         assertTrue(read(SEARCH).contains("? k.title : "
@@ -77,6 +80,10 @@ public class ImportStatusTextStructureTest {
         assertFalse(src.contains("\"已完整导入 \" + imp.rawLength"));
         assertFalse(src.contains("\"未命名文档\""));
         assertFalse(src.contains("new RuntimeException(\"无法打开文件\")"));
+        assertFalse(flow.contains("\"正在读取文档…\""));
+        assertFalse(flow.contains("\"文档已加入输入框"));
+        assertFalse(flow.contains("\"读取文档失败：\" + e.getMessage()"));
+        assertFalse(flow.contains("\"选择文档失败：\" + e.getMessage()"));
     }
 
     @Test

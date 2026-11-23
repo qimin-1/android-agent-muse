@@ -312,8 +312,10 @@ public class ChatSendPipelineStructureTest {
         assertTrue("sendText must stay a delegation", l.contains("    private void sendText() {"));
         assertTrue("lazy accessor missing", all.contains("sendPipeline = new ChatSendPipeline(chatSendHost());"));
         assertTrue("sendText delegation body missing", all.contains("        sendPipeline().sendText();"));
-        assertTrue("picker must feed the pipeline", all.contains("sendPipeline().setPendingDocUri(uri);"));
-        assertTrue("picker must read the name back", all.contains("sendPipeline().pendingDocName()"));
+        assertTrue("picker must hand the Uri to the flow", all.contains("docImportFlow.handle(data);"));
+        String flow = String.join("\n", read("src/main/java/com/linyuan/app/chat/DocImportFlow.java"));
+        assertTrue("picker must feed the pipeline", flow.contains("host.pipeline().setPendingDocUri(uri);"));
+        assertTrue("picker must read the name back", flow.contains("host.pipeline().pendingDocName()"));
         assertTrue("hasSendableContent must ask the pipeline", all.contains("!slots().isEmpty() || sendPipeline().hasPendingImageOrDoc()"));
     }
 

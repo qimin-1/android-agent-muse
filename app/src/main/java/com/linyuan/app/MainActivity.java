@@ -2425,7 +2425,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             return;
         }
         if (requestCode == REQ_DOC_SEND && resultCode == RESULT_OK && data != null && data.getData() != null) {
-            handleDocSendResult(data);
+            docImportFlow.handle(data);
             return;
         }
         if (requestCode == REQ_IMPORT_DOC && resultCode == RESULT_OK && data != null) {
@@ -2484,56 +2484,6 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         });
     }
 
-    /** 选完文档：群聊里读成正文插进输入框，主对话挂成待发送附件。 */
-    private void handleDocSendResult(Intent data) {
-        try {
-            android.net.Uri uri = data.getData();
-            takePersistableUriPermission(uri);
-            sendPipeline().setPendingDocUri(uri);
-            updateSendButtonMode();
-            sendPipeline().setPendingDocName(queryDisplayName(uri));
-            if (gmAttachTarget != null) {
-
-                final EditText target = gmAttachTarget;
-                final android.net.Uri docUri = uri;
-                final String docName = sendPipeline().pendingDocName();
-                sendPipeline().setPendingDocUri(null);
-                statusText.setText(com.linyuan.app.core.ImportStatusText.reading(com.linyuan.app.core.ImportStatusText.documentLabel()));
-                bgExecute(() -> {
-                    try {
-                        java.io.InputStream is = getContentResolver().openInputStream(docUri);
-                        if (is == null) throw new RuntimeException(com.linyuan.app.core.ImportStatusText.cannotOpenFile());
-                        DocExtractor.DocResult r;
-                        try {
-                            r = DocExtractor.extract(is, docName);
-                        } finally {
-                            try { is.close(); } catch (Exception ignored) {}
-                        }
-                        String content = r.text == null ? "" : r.text;
-                        final com.linyuan.app.core.DocImportNote.Imported imp =
-                                com.linyuan.app.core.DocImportNote.prepare(content);
-                        final String trimmed = imp.withNote;
-                        runOnUiThread(() -> {
-                            groupChat.appendToInput(target, "\n📎【" + docName + "】\n" + trimmed);
-                            statusText.setText(com.linyuan.app.core.ImportStatusText.addedToInput(com.linyuan.app.core.ImportStatusText.documentLabel()));
-                            toast(imp.truncated
-                                    ? com.linyuan.app.core.ImportStatusText.docTruncated(imp.body.length(), imp.rawLength)
-                                    : com.linyuan.app.core.ImportStatusText.docComplete(imp.rawLength));
-                        });
-                    } catch (Exception e) {
-                        runOnUiThread(() -> toast(com.linyuan.app.core.ImportStatusText.docReadFailed(e.getMessage())));
-                    }
-                });
-            } else {
-                sendPipeline().setPendingDocUri(null);
-                addAttachment("doc", uri.toString(), sendPipeline().pendingDocName());
-                statusText.setText(com.linyuan.app.core.ImportStatusText.addedPending(com.linyuan.app.core.ImportStatusText.documentLabel()));
-                toast(com.linyuan.app.core.ImportStatusText.addedPending(com.linyuan.app.core.ImportStatusText.documentLabel()));
-            }
-        } catch (Exception e) {
-            toast(com.linyuan.app.core.ImportStatusText.docPickFailed(e.getMessage()));
-        }
-    }
 
     private BackupFlow backupFlow;
 
@@ -8329,6 +8279,34 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         @Override public int estimateTokens(String text) { return MainActivity.this.estimateTokens(text); }
         @Override public void runBg(Runnable task) { MainActivity.this.bgExecute(task); }
     }
+    private final com.linyuan.app.chat.DocImportFlow docImportFlow =
+            new com.linyuan.app.chat.DocImportFlow(new DocImportFlowHost());
+
+    private final class DocImportFlowHost implements com.linyuan.app.chat.DocImportFlow.Host {
+        @Override public android.content.Context context() { return MainActivity.this; }
+        @Override public void takePersistablePermission(android.net.Uri uri) {
+            MainActivity.this.takePersistableUriPermission(uri);
+        }
+        @Override public com.linyuan.app.chat.ChatSendPipeline pipeline() {
+            return MainActivity.this.sendPipeline();
+        }
+        @Override public void updateSendButtonMode() { MainActivity.this.updateSendButtonMode(); }
+        @Override public String displayName(android.net.Uri uri) {
+            return MainActivity.this.queryDisplayName(uri);
+        }
+        @Override public android.widget.EditText groupTarget() { return gmAttachTarget; }
+        @Override public void appendGroupInput(android.widget.EditText target, String text) {
+            groupChat.appendToInput(target, text);
+        }
+        @Override public void setStatus(String text) { statusText.setText(text); }
+        @Override public void toast(String message) { MainActivity.this.toast(message); }
+        @Override public void runBg(Runnable task) { MainActivity.this.bgExecute(task); }
+        @Override public void runUi(Runnable task) { MainActivity.this.runOnUiThread(task); }
+        @Override public void addAttachment(String kind, String path, String label) {
+            MainActivity.this.addAttachment(kind, path, label);
+        }
+    }
+
 
 
 
