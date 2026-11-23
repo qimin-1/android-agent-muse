@@ -49,7 +49,7 @@ public class LiveProcessBubbleStructureTest {
             "private final StringBuilder liveContentBuf = new StringBuilder();",
             "private final Object liveBufLock = new Object();",
             "private boolean liveFlushPosted = false;",
-            "private String liveStatusText = \"⏳ 正在准备…\";",
+            "private String liveStatusText = LiveProcessBubbleText.preparing();",
             "private static final long LIVE_FLUSH_MS = 80L;",
     };
 
@@ -206,8 +206,11 @@ public class LiveProcessBubbleStructureTest {
         assertTrue("首次展开才响思考音", src.contains("if (needOpen) WorkSound.play(host.activity(), WorkSound.EV_THINK, false);"));
         assertTrue("首次展开才响回答音", src.contains("if (needOpen) WorkSound.play(host.activity(), WorkSound.EV_REPLY, false);"));
         assertTrue("工具开始才响工具音", src.contains("WorkSound.play(host.activity(), WorkSound.EV_TOOL, false);"));
-        assertTrue("被摘掉要重建并留日志", src.contains("\"VC_LIVE\", \"实时气泡被摘掉 → 重建（reasoning=\""));
-        assertTrue("三段标题", src.contains("\"💭 思考\"") && src.contains("\"🔧 工具调用\"") && src.contains("\"💬 回答\""));
+        assertTrue("被摘掉要重建并留日志", src.contains("\"VC_LIVE\",")
+                && src.contains("LiveProcessBubbleText.detachedRebuild("));
+        assertTrue("三段标题", src.contains("LiveProcessBubbleText.thinkingHeader()")
+                && src.contains("LiveProcessBubbleText.toolHeader()")
+                && src.contains("LiveProcessBubbleText.answerHeader()"));
         assertTrue("工具链接可点", src.contains("LinkMovementMethod.getInstance()"));
         assertTrue("收尾必须摘掉气泡", src.contains("((android.view.ViewGroup) liveProcessView.getParent()).removeView(liveProcessView);"));
     }

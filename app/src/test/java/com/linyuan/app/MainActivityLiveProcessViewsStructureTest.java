@@ -184,7 +184,7 @@ public class MainActivityLiveProcessViewsStructureTest {
     public void statusTextKeepsDefaultAndStyle() {
         String b = bodyText(SIG_STATUS);
         assertTrue(b.contains("liveProcessStatusText = new TextView(host.activity());"));
-        assertTrue(b.contains("liveStatusText == null ? \"⏳ 正在准备…\" : liveStatusText"));
+        assertTrue(b.contains("liveStatusText == null ? LiveProcessBubbleText.preparing() : liveStatusText"));
         assertTrue(b.contains("liveProcessStatusText.setTextColor(host.col(R.color.muted));"));
         assertTrue(b.contains("liveProcessStatusText.setTextSize(12);"));
         assertTrue(b.contains("bubble.addView(liveProcessStatusText);"));

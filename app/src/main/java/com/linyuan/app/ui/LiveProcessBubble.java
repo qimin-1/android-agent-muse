@@ -78,7 +78,7 @@ public final class LiveProcessBubble {
     private TextView liveReasoningBodyView = null;
     private TextView liveContentBodyView = null;
 
-    private String liveStatusText = "⏳ 正在准备…";
+    private String liveStatusText = LiveProcessBubbleText.preparing();
 
     public LiveProcessBubble(Host host) {
         this.host = host;
@@ -94,7 +94,7 @@ public final class LiveProcessBubble {
             liveReasoningSectionOpen = false;
             liveContentSectionOpen = false;
             liveLastFlushAt = 0L;
-            liveStatusText = "⏳ 正在准备…";
+            liveStatusText = LiveProcessBubbleText.preparing();
             buildLiveProcessViews();
             host.pushIslandReset();
             host.pushIslandStatus(liveStatusText);
@@ -175,7 +175,7 @@ public final class LiveProcessBubble {
     private void addLiveProcessStatusText(LinearLayout bubble) {
         liveProcessStatusText = new TextView(host.activity());
 
-        liveProcessStatusText.setText(liveStatusText == null ? "⏳ 正在准备…" : liveStatusText);
+        liveProcessStatusText.setText(liveStatusText == null ? LiveProcessBubbleText.preparing() : liveStatusText);
         liveProcessStatusText.setTextColor(host.col(R.color.muted));
         liveProcessStatusText.setTextSize(12);
         bubble.addView(liveProcessStatusText);
@@ -250,7 +250,7 @@ public final class LiveProcessBubble {
             liveLastFlushAt = 0L;
             liveFlushPosted = false;
             if (liveProcessStatusText != null) {
-                liveProcessStatusText.setText("⏳ " + (reason == null ? "正在重新生成…" : reason));
+                liveProcessStatusText.setText(LiveProcessBubbleText.restarted(reason));
             }
         });
     }
@@ -274,7 +274,7 @@ public final class LiveProcessBubble {
     private void buildThreeLiveSections() {
 
         liveReasoningHeader = new TextView(host.activity());
-        liveReasoningHeader.setText("💭 思考");
+        liveReasoningHeader.setText(LiveProcessBubbleText.thinkingHeader());
         liveReasoningHeader.setTextColor(host.col(R.color.accentBright));
         liveReasoningHeader.setTextSize(12);
         liveReasoningHeader.setPadding(0, host.dp(2), 0, host.dp(2));
@@ -292,7 +292,7 @@ public final class LiveProcessBubble {
         liveReasoningBodyView = rBody;
 
         liveToolHeader = new TextView(host.activity());
-        liveToolHeader.setText("🔧 工具调用");
+        liveToolHeader.setText(LiveProcessBubbleText.toolHeader());
         liveToolHeader.setTextColor(host.col(R.color.searchAccent));
         liveToolHeader.setTextSize(12);
         liveToolHeader.setPadding(0, host.dp(6), 0, host.dp(2));
@@ -306,7 +306,7 @@ public final class LiveProcessBubble {
         liveProcessContainer.addView(liveToolWrapper);
 
         liveContentHeader = new TextView(host.activity());
-        liveContentHeader.setText("💬 回答");
+        liveContentHeader.setText(LiveProcessBubbleText.answerHeader());
         liveContentHeader.setTextColor(host.col(R.color.accentBright));
         liveContentHeader.setTextSize(12);
         liveContentHeader.setPadding(0, host.dp(6), 0, host.dp(2));
@@ -346,8 +346,8 @@ public final class LiveProcessBubble {
         }
         if (!isLiveProcessAttached()) {
 
-            android.util.Log.w("VC_LIVE", "实时气泡被摘掉 → 重建（reasoning="
-                    + liveReasoningBuf.length() + " content=" + liveContentBuf.length() + "）");
+            android.util.Log.w("VC_LIVE",
+                    LiveProcessBubbleText.detachedRebuild(liveReasoningBuf.length(), liveContentBuf.length()));
             buildLiveProcessViews();
         }
         String rText, cText;
@@ -403,10 +403,9 @@ public final class LiveProcessBubble {
             tv.setTextSize(12);
             tv.setPadding(0, host.dp(4), 0, host.dp(2));
             if (start) {
-                tv.setText("🔧 调用工具：" + name + (argSummary == null || argSummary.isEmpty() ? "" : "（" + argSummary + "）"));
+                tv.setText(LiveProcessBubbleText.toolStart(name, argSummary));
             } else {
-                tv.setText("✅ " + name + " 返回" + (argSummary == null || argSummary.isEmpty() ? "" : "：" + argSummary)
-                        + (viaNew ? "  🟠 新搜索服务" : ""));
+                tv.setText(LiveProcessBubbleText.toolDone(name, argSummary, viaNew));
                 tv.setTextColor(viaNew ? host.col(R.color.searchAccent) : host.col(R.color.muted));
             }
 
