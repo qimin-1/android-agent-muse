@@ -38,22 +38,18 @@ final class GmRetryPolicy {
               ? (rateLimited ? (long) cooldownSec * 1000L + 5000L : PLAIN_RETRY_WAIT_MS)
               : 0L;
 
-      String who = memberName == null || memberName.isEmpty() ? "该角色" : memberName;
+      String who = GmRetryPolicyText.actor(memberName);
       String tip;
       if (rateLimited && canAutoRetry) {
-         tip = "上游限流：约 " + fmtDuration(cooldownSec) + " 后可再请求，"
-                 + "会自动重试（第 " + (retryCount + 1) + "/" + MAX_AUTO_RETRY + " 次）。"
-                 + "想更快可先换服务商（「👥 成员」或批量面板「🔁 统一设置模型」）。";
+         tip = GmRetryPolicyText.rateLimitedRetrying(fmtDuration(cooldownSec),
+                 retryCount + 1, MAX_AUTO_RETRY);
       } else if (rateLimited) {
-         tip = "上游限流：约 " + fmtDuration(cooldownSec) + " 后可再请求，自动重试已用完。"
-                 + "已交给管理员判断下一步（他会给你发消息）。";
+         tip = GmRetryPolicyText.rateLimitedExhausted(fmtDuration(cooldownSec));
       } else if (canAutoRetry) {
-         tip = "请求没成功（非限流）。约 " + fmtDuration((int) (PLAIN_RETRY_WAIT_MS / 1000L))
-                 + "后自动重试（第 " + (retryCount + 1) + "/" + MAX_PLAIN_RETRY + " 次）。"
-                 + "若一直失败，可到「👥 成员」给 " + who + " 换模型/服务商。";
+         tip = GmRetryPolicyText.plainRetrying(fmtDuration((int) (PLAIN_RETRY_WAIT_MS / 1000L)),
+                 retryCount + 1, MAX_PLAIN_RETRY, who);
       } else {
-         tip = "已自动重试 " + MAX_PLAIN_RETRY + " 次仍未成功，已交给管理员判断下一步"
-                 + "（他会给你发消息）。也可到「👥 成员」给 " + who + " 换模型/服务商。";
+         tip = GmRetryPolicyText.plainExhausted(MAX_PLAIN_RETRY, who);
       }
       return new Decision(canAutoRetry, rateLimited, cooldownSec, waitMs, tip);
    }
