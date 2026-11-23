@@ -38,8 +38,7 @@ public final class ScreenshotToolHandler {
     public static String handle(Host host, JSONObject args) throws Exception {
         Context ctx = host.context();
         if (!AssistantAccessibilityService.canScreenshot()) {
-            return err("现在截不了屏：需要在「设置 → 手机感知 → 无障碍设置」里打开本应用的无障碍服务"
-                    + "（截图靠它，免 root、只授权一次）。");
+            return err(ScreenshotToolText.noAccessibility());
         }
         final boolean keep = args.optBoolean("keep", false);
 
@@ -48,14 +47,13 @@ public final class ScreenshotToolHandler {
         if (keep) {
             File gallery = createGalleryFile(ctx, pending);
             if (gallery == null) {
-                return err("没法在相册里创建截图文件（可能缺存储权限）。"
-                        + "可以退一步：告诉用户这次先存应用私有目录。");
+                return err(ScreenshotToolText.galleryCreateBlocked());
             }
             out = gallery;
         } else {
             File dir = ctx.getExternalFilesDir("screenshots_temp");
             if (dir == null) dir = new File(ctx.getFilesDir(), "screenshots_temp");
-            if (!dir.exists() && !dir.mkdirs()) return err("建不了截图临时目录");
+            if (!dir.exists() && !dir.mkdirs()) return err(ScreenshotToolText.tempDirFailed());
             out = new File(dir, "shot_"
                     + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.CHINA).format(new Date()) + ".png");
         }
@@ -65,7 +63,7 @@ public final class ScreenshotToolHandler {
                 finishGallery(ctx, pending[0], false);
                 pending[0] = null;
             }
-            return err("系统没有返回截图（可能当前界面禁止截屏，例如支付/密码页面）");
+            return err(ScreenshotToolText.screenshotEmpty());
         }
         if (keep) {
             finishGallery(ctx, pending[0], true);
@@ -74,12 +72,8 @@ public final class ScreenshotToolHandler {
             pruneTemp(done.getParentFile(), TEMP_KEEP_MAX);
         }
 
-        String note = keep
-                ? "截图已保存到**系统相册**（就像用户自己按截屏键那样，他在图库/相册里能直接看到），"
-                + "不会自动清理。画面也已直接给你看了 —— 基于你看到的内容回答，不要靠猜。"
-                : "截图只存在**应用临时目录**里（最多留 " + TEMP_KEEP_MAX + " 张、更早的自动删），"
-                + "不会进相册、用户在图库里看不到。画面已直接给你看了 —— 基于你看到的内容回答，不要靠猜。"
-                + "如果用户其实是要**保存**这张图，告诉他这次没存进相册，需要的话重截一次保留版。";
+        String note = keep ? ScreenshotToolText.keptNote()
+                : ScreenshotToolText.tempNote(TEMP_KEEP_MAX);
         return new JSONObject().put("saved", true).put("path", done.getAbsolutePath())
                 .put(AiClient.KEY_VISION_IMAGE, done.getAbsolutePath())
                 .put("kept", keep)
@@ -98,7 +92,7 @@ public final class ScreenshotToolHandler {
                 v.put(MediaStore.Images.Media.DISPLAY_NAME, name);
                 v.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
                 v.put(MediaStore.Images.Media.RELATIVE_PATH,
-                        Environment.DIRECTORY_PICTURES + "/lin渊");
+                        Environment.DIRECTORY_PICTURES + "/" + ScreenshotToolText.gallerySubdir());
                 v.put(MediaStore.Images.Media.IS_PENDING, 1);
                 Uri uri = ctx.getContentResolver().insert(
                         MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
@@ -114,11 +108,12 @@ public final class ScreenshotToolHandler {
             }
 
             File dir = new File(
-                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "lin渊");
+                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES),
+                    ScreenshotToolText.gallerySubdir());
             if (!dir.exists() && !dir.mkdirs()) return null;
             return new File(dir, name);
         } catch (Throwable t) {
-            android.util.Log.w("VC_SHOT", "创建相册截图文件失败: " + t.getMessage());
+            android.util.Log.w("VC_SHOT", ScreenshotToolText.galleryCreateFailed(t.getMessage()));
             return null;
         }
     }
@@ -146,13 +141,13 @@ public final class ScreenshotToolHandler {
                 ContentValues v = new ContentValues();
                 v.put(MediaStore.Images.Media.IS_PENDING, 0);
                 ctx.getContentResolver().update(uri, v, null, null);
-                android.util.Log.i("VC_SHOT", "已保存到系统相册: " + uri);
+                android.util.Log.i("VC_SHOT", ScreenshotToolText.savedToGallery(uri.toString()));
             } else {
                 ctx.getContentResolver().delete(uri, null, null);
-                android.util.Log.i("VC_SHOT", "截图失败，已撤掉相册里的占位记录");
+                android.util.Log.i("VC_SHOT", ScreenshotToolText.galleryPlaceholderRemoved());
             }
         } catch (Throwable t) {
-            android.util.Log.w("VC_SHOT", "收尾相册记录失败: " + t.getMessage());
+            android.util.Log.w("VC_SHOT", ScreenshotToolText.galleryFinishFailed(t.getMessage()));
         }
     }
 
@@ -167,9 +162,9 @@ public final class ScreenshotToolHandler {
             for (int i = 0; i < removeCount; i++) {
                 if (files[i].delete()) removed++;
             }
-            android.util.Log.i("VC_SHOT", "临时截图清理：删除 " + removed + " 张，保留最新 " + maxKeep + " 张");
+            android.util.Log.i("VC_SHOT", ScreenshotToolText.tempPruned(removed, maxKeep));
         } catch (Throwable t) {
-            android.util.Log.w("VC_SHOT", "清理临时截图失败: " + t.getMessage());
+            android.util.Log.w("VC_SHOT", ScreenshotToolText.tempPruneFailed(t.getMessage()));
         }
     }
 
