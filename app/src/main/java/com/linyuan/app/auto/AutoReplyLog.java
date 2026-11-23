@@ -82,4 +82,12 @@ public final class AutoReplyLog {
     public static String pruned(int deleted, int maxKeep) {
         return "清理临时截图 " + deleted + " 张（保留最新 " + maxKeep + "）";
     }
+
+    public static String recordBlockedFailed(Throwable error) {
+        return "记录拦截失败: " + error;
+    }
+
+    public static String notifyBlockedFailed(Throwable error) {
+        return "发提醒通知失败: " + error;
+    }
 }

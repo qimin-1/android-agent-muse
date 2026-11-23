@@ -35,4 +35,13 @@ public class AutoReplyTextTest {
         assertEquals("微信", AutoReplyText.wechatAlias());
         assertEquals("企业", AutoReplyText.enterpriseAlias());
     }
+
+    @Test
+    public void blockedNotificationCopyIsExact() {
+        assertEquals("自动回复相关的状态提醒（例如授权被系统撤销）",
+                AutoReplyText.blockedChannelDescription());
+        assertEquals("⚠️ 自动回复没能生效", AutoReplyText.blockedNotifyTitle());
+        assertEquals("微信来消息了，但我没法动手：授权被撤销。点这里去打开。",
+                AutoReplyText.blockedNotifyText("授权被撤销"));
+    }
 }

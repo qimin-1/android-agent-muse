@@ -77,4 +77,16 @@ public final class AutoReplyText {
     public static String enterpriseAlias() {
         return "企业";
     }
+
+    public static String blockedChannelDescription() {
+        return "自动回复相关的状态提醒（例如授权被系统撤销）";
+    }
+
+    public static String blockedNotifyTitle() {
+        return "⚠️ 自动回复没能生效";
+    }
+
+    public static String blockedNotifyText(String reason) {
+        return "微信来消息了，但我没法动手：" + reason + "。点这里去打开。";
+    }
 }

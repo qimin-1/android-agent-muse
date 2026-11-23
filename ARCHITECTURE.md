@@ -1180,6 +1180,10 @@ MainActivity（应用壳，9,327 行；工具执行已拆到 tools/，提示词�
 
 新建 `core/ScreenWakeText`（1 个方法：点亮屏幕失败）、`data/DbBackupText`（1 个方法：恢复某表一行失败收表名）、`ui/AttachmentSlotsText`（1 个方法：附件上限收数量）、`voice/OfflineAsrText`（2 个方法：模型已加载收文件名、加载失败收异常）、`data/GmMemberStoreText`（1 个方法）、`data/GmTemplateStoreText`（1 个方法）、`data/ScheduledTaskStoreText`（1 个方法）、`data/TapScriptStoreText`（2 个方法）；扩展 `groupchat/GmShellText`（1 个方法：编辑消息标题）。ScreenWake、DbBackup、GmFullScreenEditor、AttachmentSlots、OfflineAsr、GmMemberStore、GmTemplateStore、ScheduledTaskStore、TapScriptStore 全部归零；新增八个测试类 10 例、`GmShellTextTest` 补 1 例，`AttachmentSlotsStructureTest` 一行断言改委托；公开树 675 类 / 4,070 用例，0 失败；Checkstyle 不升。
 
+### 4.258 第 606 轮：工具日志标题、自动回复通知与群聊阶段名收口
+
+新建 `core/ToolCallSummaryText`（3 个方法：标题前缀、搜索收次数、抓取收次数）与 `groupchat/GmPhaseText`（1 个方法：四阶段名收编号）；扩展 `auto/AutoReplyText`（3 个方法：拦截通知渠道描述、通知标题、通知正文收原因）与 `auto/AutoReplyLog`（2 个方法：记录拦截失败、发提醒失败）。ToolCallSummary 与 AutoReplyNotice 归零（5+6 处）；Convergence 的 `phaseName` 改委托后从 8 处降到 4 处（剩余四条是给模型的阶段指令，按提示词豁免）；`channelName` 复用 `AutoReplyText.channelName()`；新增两个测试类 4 例，`AutoReplyTextTest` 补 1 例、`AutoReplyLogTest` 补 2 条断言；公开树 677 类 / 4,075 用例，0 失败；Checkstyle 不升。
+
 ## 5. 不能碰的边界（重构时强制执行）
 
 1. **applicationId / namespace / 数据库 schema / 权限声明 / 现有组件的完整类名**，不改。
@@ -1283,7 +1287,7 @@ com.linyuan.app
 ## 8. 行为基线与测试
 
 - **行为基线**：单测、`docs/REGRESSION.md` 与 git 历史共同约束；内部开发日志 `CHANGELOG_DEV.md` 不随公开树分发。改行为前先查相关测试与历史。
-- **当前全量单测**：675 个测试类 / 4,070 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
+- **当前全量单测**：677 个测试类 / 4,075 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
 - **能脱离 Android 跑的工具逻辑，要直接跑真逻辑而不是只看结构**：`org.json` 是测试依赖、`AssistTimerStore.norm` 这类是纯函数，把私有方法用反射拉出来就能在 JVM 里喂真实输入（第 164 轮 `parseSelfTimes` 的 7 个用例就是反射 + 真 JSON 跑出来的）。
 - 注释密度不均：MainActivity 约 352 行、AppDatabase 210、SubAgentRunner 65、AssistantPanel 61、TaskPanel 1、MemoryPanel 16、SubAgentManagerPanel 14；而 GroupChatManager 只有 1 行、AmapMapPanel 1 行、PhoneAwareness 只在新拆的 promptBlock 分段方法上有 13 行。**不要假设注释覆盖了所有边界。**
 - 每个重构 PR 至少：`./gradlew :app:assembleDebug` 通过 + 受影响路径的真机冒烟；没测到的部分要在 PR 里写明。

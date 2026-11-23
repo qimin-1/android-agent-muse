@@ -31,12 +31,7 @@ final class Convergence {
     }
 
     static String phaseName(int p) {
-        switch (p) {
-            case 1: return "深化";
-            case 2: return "收敛";
-            case 3: return "定稿";
-            default: return "探索";
-        }
+        return GmPhaseText.phaseName(p);
     }
 
     static String phaseHint(int p) {

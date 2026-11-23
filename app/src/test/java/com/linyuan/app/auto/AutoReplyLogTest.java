@@ -51,5 +51,9 @@ public class AutoReplyLogTest {
         assertEquals("向量搜知识库失败: java.lang.IllegalStateException: x",
                 AutoReplyLog.vectorKnowledgeFailed(new IllegalStateException("x")));
         assertEquals("清理临时截图 3 张（保留最新 20）", AutoReplyLog.pruned(3, 20));
+        assertEquals("记录拦截失败: java.lang.IllegalStateException: x",
+                AutoReplyLog.recordBlockedFailed(new IllegalStateException("x")));
+        assertEquals("发提醒通知失败: java.lang.IllegalStateException: x",
+                AutoReplyLog.notifyBlockedFailed(new IllegalStateException("x")));
     }
 }

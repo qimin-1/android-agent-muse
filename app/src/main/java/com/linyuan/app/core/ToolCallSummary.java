@@ -32,9 +32,9 @@ public final class ToolCallSummary {
     public static String title(String toolLog) {
         int search = count(toolLog, SEARCH);
         int fetch = count(toolLog, FETCH);
-        StringBuilder sb = new StringBuilder("🔧 工具调用");
-        if (search > 0) sb.append(" · 🔍 搜索 ").append(search).append(" 次");
-        if (fetch > 0) sb.append(" · 📄 抓取 ").append(fetch).append(" 次");
+        StringBuilder sb = new StringBuilder(ToolCallSummaryText.prefix());
+        if (search > 0) sb.append(ToolCallSummaryText.searchPart(search));
+        if (fetch > 0) sb.append(ToolCallSummaryText.fetchPart(fetch));
         return sb.toString();
     }
 }

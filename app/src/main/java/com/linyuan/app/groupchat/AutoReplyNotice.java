@@ -37,7 +37,7 @@ public final class AutoReplyNotice {
             p.edit().putString(K_BLOCKED_REASON, reason).putLong(K_BLOCKED_AT, now).apply();
             if (shouldNotify) notifyBlocked(c, reason);
         } catch (Throwable t) {
-            android.util.Log.w("VC_AUTOREPLY", "记录拦截失败: " + t);
+            android.util.Log.w("VC_AUTOREPLY", com.linyuan.app.auto.AutoReplyLog.recordBlockedFailed(t));
         }
     }
 
@@ -60,8 +60,8 @@ public final class AutoReplyNotice {
             if (nm == null) return;
             if (Build.VERSION.SDK_INT >= 26) {
                 NotificationChannel ch = new NotificationChannel(
-                        CHANNEL_ID, "微信自动回复", NotificationManager.IMPORTANCE_HIGH);
-                ch.setDescription("自动回复相关的状态提醒（例如授权被系统撤销）");
+                        CHANNEL_ID, com.linyuan.app.auto.AutoReplyText.channelName(), NotificationManager.IMPORTANCE_HIGH);
+                ch.setDescription(com.linyuan.app.auto.AutoReplyText.blockedChannelDescription());
                 nm.createNotificationChannel(ch);
             }
             Intent open = new Intent(c, MainActivity.class);
@@ -70,10 +70,10 @@ public final class AutoReplyNotice {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
             PendingIntent pi = PendingIntent.getActivity(c, NOTIFY_ID, open, flags);
 
-            String text = "微信来消息了，但我没法动手：" + reason + "。点这里去打开。";
+            String text = com.linyuan.app.auto.AutoReplyText.blockedNotifyText(reason);
             Notification n = new Notification.Builder(c, CHANNEL_ID)
                     .setSmallIcon(android.R.drawable.ic_dialog_alert)
-                    .setContentTitle("⚠️ 自动回复没能生效")
+                    .setContentTitle(com.linyuan.app.auto.AutoReplyText.blockedNotifyTitle())
                     .setContentText(text)
                     .setStyle(new Notification.BigTextStyle().bigText(text))
                     .setAutoCancel(true)
@@ -81,7 +81,7 @@ public final class AutoReplyNotice {
                     .build();
             nm.notify(NOTIFY_ID, n);
         } catch (Throwable t) {
-            android.util.Log.w("VC_AUTOREPLY", "发提醒通知失败: " + t);
+            android.util.Log.w("VC_AUTOREPLY", com.linyuan.app.auto.AutoReplyLog.notifyBlockedFailed(t));
         }
     }
 }
