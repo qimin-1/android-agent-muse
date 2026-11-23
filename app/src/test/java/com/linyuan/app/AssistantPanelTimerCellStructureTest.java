@@ -28,7 +28,7 @@ public class AssistantPanelTimerCellStructureTest {
     private static final String SIG = "    private View timerCell(final Runnable refresh) {";
 
     private static final String[] MAIN = {
-            "View card = mkAgentCard(\"⏰ 定时\", timerSubtitle(), false, true);",
+            "View card = mkAgentCard(AssistantText.timerTitle(), timerSubtitle(), false, true);",
             "final FrameLayout wrap = new FrameLayout(act);",
             "wrap.addView(card, new FrameLayout.LayoutParams(",
             "ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));",
@@ -163,13 +163,12 @@ public class AssistantPanelTimerCellStructureTest {
         assertTrue(b.contains("boolean on = AssistTimerStore.enabled(act);"));
         assertTrue(b.contains("List<String> times = AssistTimerStore.times(act);"));
         assertTrue(b.contains("int selfN = AssistTimerStore.selfList(act).size();"));
-        assertTrue(b.contains("sub = \"已关闭 · 点一下开\";"));
-        assertTrue(b.contains("sub = \"已开启 · 还没设时间\";"));
-        assertTrue(b.contains("sub = \"已开启 · 只有它自己排的 \" + selfN + \" 个\";"));
-        assertTrue(b.contains("s.append(times.size()).append(\" 个时间点\");"));
-        assertTrue(b.contains("(每天)"));
-        assertTrue(b.contains("(每星期 "));
-        assertTrue(b.contains("s.append(\"它自己排了 \").append(selfN).append(\" 个\");"));
+        assertTrue(b.contains("sub = AssistantText.timerOff();"));
+        assertTrue(b.contains("sub = AssistantText.timerOnNoTime();"));
+        assertTrue(b.contains("sub = AssistantText.timerSelfOnly(selfN);"));
+        assertTrue(b.contains("s.append(AssistantText.timerTimes(times.size()));"));
+        assertTrue(b.contains("s.append(AssistantText.timerDays(days));"));
+        assertTrue(b.contains("s.append(AssistantText.timerSelfJobs(selfN));"));
         assertTrue(b.contains("return sub;"));
     }
 
@@ -178,7 +177,7 @@ public class AssistantPanelTimerCellStructureTest {
         String b = bodyText("attachTimerUnseenDot");
         assertTrue(b.contains("int unseen = AssistTimerStore.failUnseen(act);"));
         assertTrue(b.contains("if (unseen > 0) {"));
-        assertTrue(b.contains("dot.setText(unseen > 99 ? \"99+\" : String.valueOf(unseen));"));
+        assertTrue(b.contains("dot.setText(unseen > 99 ? AssistantText.dotCap() : String.valueOf(unseen));"));
         assertTrue(b.contains("db.setColor(act.col(R.color.danger));"));
         assertTrue(b.contains("db.setCornerRadius(act.dp(999));"));
         assertTrue(b.contains("dlp.gravity = Gravity.END | Gravity.TOP;"));

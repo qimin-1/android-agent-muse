@@ -177,20 +177,19 @@ public class AssistantPanelStartAssistantChatStructureTest {
     public void outcomeKeepsPauseAndTruncationCopy() {
         String b = bodyText(SIG_OUTCOME);
         assertTrue(b.contains("boolean paused = stopFlag != null && stopFlag.get();"));
-        assertTrue(b.contains("am.text = \"（已暂停，还没有生成内容）\";"));
-        assertTrue(b.contains("am.text = \"（没有返回内容）\";"));
+        assertTrue(b.contains("am.text = AssistantText.pausedNoContent();"));
+        assertTrue(b.contains("am.text = AssistantText.noContent();"));
         assertTrue(b.contains("else if (r != null && r.truncated) {"));
-        assertTrue(b.contains("\"\\n\\n（这段可能没写完——上游把输出掐了，续了 \""));
-        assertTrue(b.contains("+ r.continueRounds + \" 次还是断的。说「继续」我再往下写。）\";"));
+        assertTrue(b.contains("am.text = am.text + AssistantText.truncatedSuffix(r.continueRounds);"));
     }
 
     @Test
     public void failureKeepsPausedBranchAndLog() {
         String b = bodyText(SIG_FAIL);
-        assertTrue(b.contains("am.text = \"（已暂停）\";"));
+        assertTrue(b.contains("am.text = AssistantText.pausedShort();"));
         assertTrue(b.contains("persist(am);"));
         assertTrue(b.contains("am.text = friendlyError(t);"));
-        assertTrue(b.contains("android.util.Log.w(TAG, \"助手对话失败: \" + t);"));
+        assertTrue(b.contains("android.util.Log.w(TAG, AssistantText.chatFailedLog(String.valueOf(t)));"));
     }
 
     @Test

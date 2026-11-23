@@ -56,7 +56,7 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
     private static final String AGENT_MAIN = "main";
 
     private static final String[][] AGENTS = {
-            {AGENT_MAIN, "主助手", "面板默认助手"},
+            {AGENT_MAIN, AssistantText.agentMainName(), AssistantText.agentMainDesc()},
     };
 
     private int msgSeq = 0;
@@ -172,7 +172,7 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
             }
             loadMessages();
         } catch (Throwable t) {
-            android.util.Log.w(TAG, "载入助手对话失败: " + t);
+            android.util.Log.w(TAG, AssistantText.loadChatFailed(String.valueOf(t)));
         }
     }
 
@@ -229,7 +229,7 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
                 if ("user".equals(m.role)) lastUserMsgIdForEdit = id;
             }
         } catch (Throwable t) {
-            android.util.Log.w(TAG, "助手消息入库失败: " + t);
+            android.util.Log.w(TAG, AssistantText.persistFailed(String.valueOf(t)));
         }
     }
 
@@ -374,7 +374,7 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
 
     private EditText buildAsstInput() {
         input = new EditText(act);
-        input.setHint("输入消息");
+        input.setHint(AssistantText.inputHint());
         input.setTextColor(act.col(R.color.text));
         input.setHintTextColor(act.col(R.color.muted));
         input.setTextSize(15);
@@ -453,7 +453,7 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
 
     private void showEditAndResendDialog(final ChatMsg target) {
         if (target == null) return;
-        if (busy) { act.toast("助手正在思考…"); return; }
+        if (busy) { act.toast(AssistantText.busyToast()); return; }
         AsstDialogs.showEditAndResend(asstDialogUi(), target.text, () -> busy,
                 newText -> deleteFromAndResend(target, newText));
     }
@@ -481,7 +481,7 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
         try {
             db.deleteMessagesInConversationFrom(convId, target.dbId, true);
         } catch (Throwable t) {
-            act.toast("删除旧消息失败：" + t.getMessage());
+            act.toast(AssistantText.deleteOldFailed(String.valueOf(t.getMessage())));
             return;
         }
         loadMessages();
@@ -536,23 +536,23 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
         AsstDialogs.showEditNote(asstDialogUi(), s.note, note -> {
             try {
                 db.updateConversationNote(s.conversationId, note, true);
-                act.toast(note.isEmpty() ? "已清空备注" : "备注已保存");
+                act.toast(note.isEmpty() ? AssistantText.noteCleared() : AssistantText.noteSaved());
             } catch (Throwable t) {
-                act.toast("保存失败：" + t.getMessage());
+                act.toast(AssistantText.saveFailed(String.valueOf(t.getMessage())));
             }
         }, onSaved);
     }
 
     private void confirmDeleteConversation(final AppDatabase.ConversationSummary s,
                                            final Runnable onSaved, final Dialog dlg) {
-        act.showStyledConfirm("删除对话",
-                "「对话 " + s.count + " 条」和它的全部消息都会被删掉，不可恢复。",
+        act.showStyledConfirm(AssistantText.deleteConversationTitle(),
+                AssistantText.deleteConversationMessage(s.count),
                 CommonLabels.delete(), true, () -> {
                     try {
                         db.deleteAssistantConversation(s.conversationId);
-                        act.toast("已删除");
+                        act.toast(AssistantText.deletedToast());
                     } catch (Throwable t) {
-                        act.toast("删除失败：" + t.getMessage());
+                        act.toast(AssistantText.deleteFailed(String.valueOf(t.getMessage())));
                         return;
                     }
                     if (s.conversationId == convId) {
@@ -579,7 +579,7 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
     private void refreshThinkLabel() {
         if (thinkBtn == null) return;
         String m = notBlank(model) ? model : act.currentChatModelLabel();
-        thinkBtn.setText(notBlank(m) ? shortModel(m) : "选模型");
+        thinkBtn.setText(notBlank(m) ? shortModel(m) : AssistantText.pickModel());
     }
 
     /**
@@ -613,7 +613,7 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
                 refreshThinkLabel();
                 if (refreshPlusModel != null) refreshPlusModel.run();
                 refreshModelLine();
-                act.toast("这个助手将使用：" + m);
+                act.toast(AssistantText.assistantWillUse(m));
             }
         };
         act.showThinkLevelSlider(thinkLevel,
@@ -631,7 +631,7 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
             modelLine.setVisibility(View.GONE);
         } else {
             modelLine.setVisibility(View.VISIBLE);
-            modelLine.setText("先点输入框右侧的 ＋ 选一个服务商和模型");
+            modelLine.setText(AssistantText.pickProviderHint());
         }
     }
 
@@ -649,7 +649,7 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
         if (msgs.isEmpty()) {
 
             TextView empty = new TextView(act);
-            empty.setText("还没有对话");
+            empty.setText(AssistantText.emptyChat());
             empty.setTextColor(act.col(R.color.faint));
             empty.setTextSize(13);
             empty.setLineSpacing(act.dp(3), 1.2f);
@@ -799,7 +799,7 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
 
         if (live && !isUser) {
             TextView st = new TextView(act);
-            st.setText("⏳ 正在准备…");
+            st.setText(AssistantText.preparingStatus());
             st.setTextColor(act.col(R.color.muted));
             st.setTextSize(11);
             st.setPadding(act.dp(2), 0, 0, act.dp(4));
@@ -809,7 +809,7 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
         }
 
         if (!isUser && hasThinking) {
-            act.addFoldedSection(bubble, tagBase + "think", "💭 思考过程",
+            act.addFoldedSection(bubble, tagBase + "think", AssistantText.thinkingSection(),
                     m.thinking, act.col(R.color.accentBright), 0x0F2F6BE6, true, false,
                     headerInfoCard);
             if (live) liveThinking = bubble.findViewWithTag("sectionBody_" + tagBase + "think");
@@ -820,13 +820,13 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
             if (live) liveTools = bubble.findViewWithTag("sectionBody_" + tagBase + "tools");
         }
         if (!isUser && hasMemory) {
-            act.addFoldedSection(bubble, tagBase + "mem", "🧠 记忆",
+            act.addFoldedSection(bubble, tagBase + "mem", AssistantText.memorySection(),
                     m.memoryLog, act.col(R.color.muted), 0x0F8A8A8A, true, false);
             if (live) liveMemory = bubble.findViewWithTag("sectionBody_" + tagBase + "mem");
         }
         if (!isUser && hasMemUse) {
             TextView mu = new TextView(act);
-            mu.setText("🧠 用了 " + m.memUse + " 条记忆");
+            mu.setText(AssistantText.memUsed(m.memUse));
             mu.setTextColor(act.col(R.color.muted));
             mu.setTextSize(11);
             mu.setPadding(act.dp(4), act.dp(2), 0, act.dp(2));
@@ -861,7 +861,7 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
         addInlineImages(bubble, m);
 
         if (notBlank(m.docBody)) {
-            act.addFoldedSection(bubble, tagBase + "doc", "📄 文档内容",
+            act.addFoldedSection(bubble, tagBase + "doc", AssistantText.docSection(),
                     m.docBody, act.col(R.color.accent), 0x0F2F6BE6, true, true);
         }
     }
@@ -888,7 +888,7 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
             head.setOrientation(LinearLayout.HORIZONTAL);
             head.setGravity(Gravity.CENTER_VERTICAL);
             final TextView toggle = new TextView(act);
-            toggle.setText("💬 回复（" + raw.length() + " 字）  ▾");
+            toggle.setText(AssistantText.longReplyHead(raw.length()));
             toggle.setTextColor(act.col(R.color.accent));
             toggle.setTextSize(12);
             toggle.setTypeface(null, Typeface.BOLD);
@@ -910,7 +910,7 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
             toggle.setOnClickListener(v -> {
                 boolean show = box.getVisibility() != View.VISIBLE;
                 box.setVisibility(show ? View.VISIBLE : View.GONE);
-                toggle.setText("💬 回复（" + raw.length() + " 字）  " + (show ? "▴" : "▾"));
+                toggle.setText(AssistantText.longReplyHead(raw.length(), show));
             });
     }
 
@@ -1011,7 +1011,7 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
     }
 
     private String effectiveModelName() {
-        return notBlank(model) ? model : "未设置";
+        return notBlank(model) ? model : AssistantText.unsetModel();
     }
 
     private ChatMsg streamingMsg;
@@ -1038,16 +1038,16 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
         if (phase != null) {
             s = phase;
         } else if (am != null && notBlank(am.text)) {
-            s = "正在生成… " + am.text.length() + " 字";
+            s = AssistantText.generating(am.text.length());
         } else if (am != null && notBlank(am.thinking)) {
-            s = "正在思考…";
+            s = AssistantText.thinkingNow();
         } else {
-            s = "正在准备…";
+            s = AssistantText.preparingNow();
         }
         long sec = streamStartMs <= 0 ? 0
                 : (System.currentTimeMillis() - streamStartMs) / 1000;
         if (sec > 0) s += " · " + sec + "s";
-        v.setText("⏳ " + s);
+        v.setText(AssistantText.statusPrefix() + s);
     }
 
     private class PanelStreamListener implements AiClient.StreamListener {
@@ -1073,7 +1073,7 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
 
         @Override
         public void onToolStart(String name, String argSummary) {
-            streamPhase = "正在用 " + name + "…";
+            streamPhase = AssistantText.usingTool(name);
             appendTool("▶ " + name + "（" + nz(argSummary) + "）");
         }
 
@@ -1086,7 +1086,7 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
         @Override
         public void onRoundDiscarded(String reason) {
             streamPhase = reason == null || reason.trim().isEmpty()
-                    ? "这一轮没拿到可用内容，正在重来…" : "正在重来：" + reason;
+                    ? AssistantText.roundDiscarded() : AssistantText.roundRetrying(reason);
             act.runOnUiThread(AssistantPanel.this::paintLiveStatus);
         }
 
@@ -1135,19 +1135,18 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
         String m = t == null || t.getMessage() == null ? "" : t.getMessage();
         String low = m.toLowerCase();
         if (com.linyuan.app.core.AiErrorText.isRateLimited(m)) {
-            return "这个模型这会儿被限流了（发得太快）。等十几秒再发一次就行。\n\n"
-                    + "可以点输入框右侧的 ＋ 换一个模型，那边的额度是另一份。";
+            return AssistantText.rateLimited();
         }
         if (low.contains("timeout") || low.contains("timed out")) {
-            return "等超时了 —— 这个模型一直没返回。可以点输入框右侧的 ＋ 换一个快点的模型再试。";
+            return AssistantText.timeout();
         }
         if (low.contains("401") || low.contains("unauthorized") || low.contains("invalid api key")) {
-            return "这个模型的密钥不对或过期了。点输入框右侧的 ＋ 重新选一次服务商和模型。";
+            return AssistantText.badKey();
         }
         if (low.contains("404") || low.contains("model_not_found")) {
-            return "这个模型在服务商那边不存在了。点输入框右侧的 ＋ 换一个。";
+            return AssistantText.modelMissing();
         }
-        return "出错了：" + (m.isEmpty() ? t : m);
+        return AssistantText.errorPrefix() + (m.isEmpty() ? t : m);
     }
 
     private void stopGenerating() {
@@ -1157,7 +1156,7 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
 
             AiClient.abortGeneration(sf);
         }
-        act.toast("已暂停");
+        act.toast(AssistantText.pausedToast());
     }
 
     private void updateSendBtnMode() {
@@ -1167,18 +1166,18 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
                 sendBtn.setText("");
                 sendBtn.setRotation(0f);
                 sendBtn.setBackgroundResource(R.drawable.ic_pause_ring);
-                sendBtn.setContentDescription("暂停生成");
+                sendBtn.setContentDescription(AssistantText.pauseDesc());
             } else if (input != null && !input.getText().toString().trim().isEmpty()) {
                 sendBtn.setText("↑");
                 sendBtn.setRotation(0f);
                 sendBtn.setBackgroundResource(R.drawable.fab_accent);
-                sendBtn.setContentDescription("发送");
+                sendBtn.setContentDescription(AssistantText.sendDesc());
             } else {
                 sendBtn.setText("");
                 sendBtn.setRotation(inputPlusPanel != null
                         && inputPlusPanel.getVisibility() == View.VISIBLE ? 45f : 0f);
                 sendBtn.setBackgroundResource(R.drawable.ic_plus_ring);
-                sendBtn.setContentDescription("更多");
+                sendBtn.setContentDescription(AssistantText.moreDesc());
             }
         });
     }
@@ -1186,10 +1185,10 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
     private void onSend() {
         final String rawInput = input.getText().toString().trim();
         if (rawInput.isEmpty()) return;
-        if (busy) { act.toast("助手正在思考…"); return; }
+        if (busy) { act.toast(AssistantText.busyToast()); return; }
         if (!notBlank(model)) {
 
-            act.toast("请先选一个服务商和模型");
+            act.toast(AssistantText.needProvider());
             return;
         }
 
@@ -1202,7 +1201,7 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
         final ChatMsg am = beginAssistantTurn(text, imagePath, docBody);
         final String imgB64 = imagePath == null ? null : act.readImageAsBase64(imagePath);
         final String sendText = docBody == null ? text
-                : text + "\n\n【文档内容】\n" + docBody;
+                : text + AssistantText.docBlockPrefix() + docBody;
         final String promptText = text;
         updateSendBtnMode();
 
@@ -1314,13 +1313,12 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
     private void applyAssistantChatOutcome(final ChatMsg am, AiClient.ChatResult r) {
         boolean paused = stopFlag != null && stopFlag.get();
         if (paused) {
-            if (!notBlank(am.text)) am.text = "（已暂停，还没有生成内容）";
+            if (!notBlank(am.text)) am.text = AssistantText.pausedNoContent();
         } else {
 
-            if (!notBlank(am.text)) am.text = "（没有返回内容）";
+            if (!notBlank(am.text)) am.text = AssistantText.noContent();
             else if (r != null && r.truncated) {
-                am.text = am.text + "\n\n（这段可能没写完——上游把输出掐了，续了 "
-                        + r.continueRounds + " 次还是断的。说「继续」我再往下写。）";
+                am.text = am.text + AssistantText.truncatedSuffix(r.continueRounds);
             }
         }
     }
@@ -1328,11 +1326,11 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
     private void handleAssistantChatFailure(final ChatMsg am, Throwable t) {
         if (stopFlag != null && stopFlag.get()) {
 
-            if (!notBlank(am.text)) am.text = "（已暂停）";
+            if (!notBlank(am.text)) am.text = AssistantText.pausedShort();
             persist(am);
         } else {
             am.text = friendlyError(t);
-            android.util.Log.w(TAG, "助手对话失败: " + t);
+            android.util.Log.w(TAG, AssistantText.chatFailedLog(String.valueOf(t)));
         }
     }
 
@@ -1362,7 +1360,7 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
     }
 
     public String callerName(String id) {
-        if (id == null || id.trim().isEmpty()) return "（未知）";
+        if (id == null || id.trim().isEmpty()) return AssistantText.unknownCaller();
         for (String[] a : AGENTS) if (a[0].equals(id)) return a[1];
         return id;
     }
@@ -1411,7 +1409,7 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
 
     /** 感知树（原来在第三页的按钮；用户 2026-10-20 让挪到第二页原来「主助手」卡的位置）。 */
     private View perceptionCell() {
-        View card = mkAgentCard("🗺 感知树", "点一下打开", false, true);
+        View card = mkAgentCard(AssistantText.perceptionTitle(), AssistantText.openHint(), false, true);
         card.setOnClickListener(v -> {
             hideAsstPlusPanel();
             act.openPerceptionRecords();
@@ -1445,7 +1443,7 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
         root.setPadding(act.dp(14), act.dp(12), act.dp(14), act.dp(10));
 
         TextView title = new TextView(act);
-        title.setText("主助手");                       // 不带机器人表情（用户 2026-10-20 定）
+        title.setText(AssistantText.hubTitle());                       // 不带机器人表情（用户 2026-10-20 定）
         title.setTextColor(act.col(R.color.text));
         title.setTextSize(15);
         title.setTypeface(null, Typeface.BOLD);
@@ -1456,14 +1454,14 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
     /** ① 服务商 / 模型（从第一页那个位置搬进来）。 */
     private void addAsstProviderRow(LinearLayout root) {
         final String[] mo = {model}, bo = {baseUrl}, ko = {apiKey};
-        View provCard = mkAgentCard("服务商 / 模型",
-                notBlank(model) ? shortModel(model) : "跟随主对话", false, true);
+        View provCard = mkAgentCard(AssistantText.providerCardTitle(),
+                notBlank(model) ? shortModel(model) : AssistantText.followMain(), false, true);
         provCard.setOnClickListener(v -> act.showProviderModelPicker(mo, bo, ko, () -> {
             model = mo[0]; baseUrl = bo[0]; apiKey = ko[0];
             saveConfig();
             refreshThinkLabel();
             refreshModelLine();
-            act.toast("这个助手将使用：" + model);
+            act.toast(AssistantText.assistantWillUse(model));
         }));
         LinearLayout.LayoutParams c1 = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, act.dp(48));
@@ -1473,8 +1471,8 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
 
     /** ② 助手的工具授权（原来第二页那张单独的卡，并进来）。 */
     private void addAsstToolRow(LinearLayout root) {
-        View toolCard = mkAgentCard("助手的工具",
-                mainGrantedTools().size() + " 个 · 点一下改", false, true);
+        View toolCard = mkAgentCard(AssistantText.toolCardTitle(),
+                AssistantText.toolCountSub(mainGrantedTools().size()), false, true);
         toolCard.setOnClickListener(v -> showMainToolPicker(null));
         LinearLayout.LayoutParams c2 = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, act.dp(48));
@@ -1540,16 +1538,16 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
 
     private View subAgentsCell(final Runnable refresh) {
         int n = SubAgentStore.list(act, activeAgent).size();
-        String sub = n > 0 ? ("已配 " + n + " 个 · 点一下管理") : "还没有 · 点一下创建";
-        View card = mkAgentCard("🧩 子智能体", sub, false, true);
+        String sub = AssistantText.subAgentsSub(n);
+        View card = mkAgentCard(AssistantText.subAgentsTitle(), sub, false, true);
         card.setOnClickListener(v -> subAgentUi().showManager(activeAgent, refresh));
         return card;
     }
 
     private View rolePromptCell(final Runnable refresh) {
         final String rp = rolePromptOf(activeAgent);
-        String sub = notBlank(rp) ? "已自定义 · 点一下改" : "沿用默认 · 点一下改";
-        View card = mkAgentCard("🎭 角色提示词", sub, false, true);
+        String sub = AssistantText.roleSub(notBlank(rp));
+        View card = mkAgentCard(AssistantText.roleCardTitle(), sub, false, true);
         card.setOnClickListener(v ->
                 showRolePromptDialog(activeAgent, agentName(activeAgent), refresh));
         return card;
@@ -1557,8 +1555,8 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
 
     private View asstProviderCell(final Runnable refresh) {
         int n = AsstProviderStore.list(act).size();
-        String sub = n > 0 ? (n + " 个 · 点一下管理") : "还没有 · 点一下加";
-        View card = mkAgentCard("🏢 子智能体服务商", sub, false, true);
+        String sub = AssistantText.asstProviderSub(n);
+        View card = mkAgentCard(AssistantText.asstProviderTitle(), sub, false, true);
         card.setOnClickListener(v -> showAsstProviderManager(refresh));
         return card;
     }
@@ -1568,7 +1566,7 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
      * 右边挂一个红色小气泡显示"没看过的失败次数"（跟微信那个一个意思）。
      */
     private View timerCell(final Runnable refresh) {
-        View card = mkAgentCard("⏰ 定时", timerSubtitle(), false, true);
+        View card = mkAgentCard(AssistantText.timerTitle(), timerSubtitle(), false, true);
         final FrameLayout wrap = new FrameLayout(act);
         wrap.addView(card, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -1584,21 +1582,21 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
         int selfN = AssistTimerStore.selfList(act).size();
         String sub;
         if (!on) {
-            sub = "已关闭 · 点一下开";
+            sub = AssistantText.timerOff();
         } else if (times.isEmpty() && selfN == 0) {
-            sub = "已开启 · 还没设时间";
+            sub = AssistantText.timerOnNoTime();
         } else if (times.isEmpty()) {
-            sub = "已开启 · 只有它自己排的 " + selfN + " 个";
+            sub = AssistantText.timerSelfOnly(selfN);
         } else {
             StringBuilder s = new StringBuilder();
             if (!times.isEmpty()) {
-                s.append(times.size()).append(" 个时间点");
+                s.append(AssistantText.timerTimes(times.size()));
                 String days = AssistTimerStore.daysRaw(act);
-                s.append(days == null || days.trim().isEmpty() ? "(每天)" : "(每星期 " + days + ")");
+                s.append(AssistantText.timerDays(days));
             }
             if (selfN > 0) {
                 if (s.length() > 0) s.append(" · ");
-                s.append("它自己排了 ").append(selfN).append(" 个");
+                s.append(AssistantText.timerSelfJobs(selfN));
             }
             sub = s.toString();
         }
@@ -1610,7 +1608,7 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
         int unseen = AssistTimerStore.failUnseen(act);
         if (unseen > 0) {
             TextView dot = new TextView(act);
-            dot.setText(unseen > 99 ? "99+" : String.valueOf(unseen));
+            dot.setText(unseen > 99 ? AssistantText.dotCap() : String.valueOf(unseen));
             dot.setTextColor(act.col(R.color.onAccent));
             dot.setTextSize(9);
             dot.setTypeface(null, Typeface.BOLD);
@@ -1721,7 +1719,7 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
         final List<String> sel = new ArrayList<>(mainGrantedTools());
         subAgentUi().showToolPicker(sel, false, () -> {
             saveGrantedTools(sel);
-            act.toast("助手现在能用 " + sel.size() + " 个工具");
+            act.toast(AssistantText.toolsGranted(sel.size()));
             if (onSaved != null) onSaved.run();
         });
     }
@@ -1736,19 +1734,19 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
                 act.defaultAssistantSystemPrompt(), t -> {
                     saveRolePrompt(agentId, t);
                     act.toast(notBlank(rolePromptOf(agentId))
-                            ? aName + " 的角色提示词已保存"
-                            : aName + " 用回默认角色（跟主对话同一份）");
+                            ? AssistantText.roleSaved(aName)
+                            : AssistantText.roleReset(aName));
                 }, onSaved);
     }
 
     private void showUsageSheet() {
         final long cid = convId;
-        act.toast("正在统计…");
+        act.toast(AssistantText.countingToast());
         new Thread(() -> {
             final String report = act.buildAssistantUsageReport(cid);
             act.runOnUiThread(() -> {
                 if (act.isFinishing() || act.isDestroyed()) return;
-                act.showStyledConfirm("📊 用量 / 上下文", report, "知道了", false, null);
+                act.showStyledConfirm(AssistantText.usageTitle(), report, AssistantText.gotIt(), false, null);
             });
         }, "asst-usage").start();
     }

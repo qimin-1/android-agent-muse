@@ -169,7 +169,7 @@ public class AssistantPanelHubDialogStructureTest {
         assertTrue(b.contains("bg.setColor(act.col(R.color.surface));"));
         assertTrue(b.contains("bg.setCornerRadius(act.dp(18));"));
         assertTrue(b.contains("bg.setStroke(act.dp(1), act.col(R.color.border));"));
-        assertTrue(b.contains("title.setText(\"主助手\");"));
+        assertTrue(b.contains("title.setText(AssistantText.hubTitle());"));
         assertTrue(b.contains("title.setTextSize(15);"));
         assertTrue(b.contains("title.setTypeface(null, Typeface.BOLD);"));
     }
@@ -177,19 +177,19 @@ public class AssistantPanelHubDialogStructureTest {
     @Test
     public void providerRowKeepsThePickerCallback() {
         String b = bodyText("addAsstProviderRow");
-        assertTrue(b.contains("mkAgentCard(\"服务商 / 模型\","));
+        assertTrue(b.contains("mkAgentCard(AssistantText.providerCardTitle(),"));
         assertTrue(b.contains("act.showProviderModelPicker(mo, bo, ko,"));
         assertTrue(b.contains("model = mo[0]; baseUrl = bo[0]; apiKey = ko[0];"));
         assertTrue(b.contains("saveConfig();"));
         assertTrue(b.contains("refreshThinkLabel();"));
         assertTrue(b.contains("refreshModelLine();"));
-        assertTrue(b.contains("act.toast(\"这个助手将使用：\" + model);"));
+        assertTrue(b.contains("act.toast(AssistantText.assistantWillUse(model));"));
     }
 
     @Test
     public void toolRowKeepsGrantedCountAndPicker() {
         String b = bodyText("addAsstToolRow");
-        assertTrue(b.contains("mainGrantedTools().size() + \" 个 · 点一下改\""));
+        assertTrue(b.contains("AssistantText.toolCountSub(mainGrantedTools().size())"));
         assertTrue(b.contains("showMainToolPicker(null)"));
     }
 
