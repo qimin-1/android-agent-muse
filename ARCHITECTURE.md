@@ -972,6 +972,10 @@ MainActivity（应用壳，9,327 行；工具执行已拆到 tools/，提示词�
 
 新建 `groupchat/GmRoomCreateText`（22 个方法：新建输入提示/标题/创建按钮/默认名/失败与成功、存模板前置两条与默认名、模板标题/角色数 chip/保存按钮/成功失败两式、复制名/标题/说明卡/名称标签/按钮/失败/成功回执）；`GmRoomCreatePanel` 24 组替换（新建、存模板、复制三段），**代码中文字符串字面量归零**；`GmRoomCreatePanelDuplicateStructureTest` 七处锁定项改为委托断言（含「会复制/不会复制」说明卡）；新增 `GmRoomCreateTextTest` 5 例（25 断言）；公开树 578 类 / 3,727 用例，0 失败；Checkstyle 不升。
 
+### 4.206 第 554 轮：管理员模型/思考档位弹窗文案收口到 `GmAdminModelText`
+
+新建 `groupchat/GmAdminModelText`（18 个方法：模型区标题、跟随主对话两式、服务商详情两式、选择服务商按钮、思考区标题/展开名/跟随详情/六条说明/选择器标题、无服务商与无模型提示、服务商条目与副标题、模型选择器标题、保存回执）；`GmAdminModelPanel` 23 组替换（模型展示、服务商选择、思考档位、保存），**代码中文字符串字面量归零**；弹窗标题复用 `GmAdminPageText.settingsButton()`；新增 `GmAdminModelTextTest` 4 例（22 断言）；公开树 579 类 / 3,731 用例，0 失败；Checkstyle 不升。
+
 ## 5. 不能碰的边界（重构时强制执行）
 
 1. **applicationId / namespace / 数据库 schema / 权限声明 / 现有组件的完整类名**，不改。
@@ -1075,7 +1079,7 @@ com.linyuan.app
 ## 8. 行为基线与测试
 
 - **行为基线**：单测、`docs/REGRESSION.md` 与 git 历史共同约束；内部开发日志 `CHANGELOG_DEV.md` 不随公开树分发。改行为前先查相关测试与历史。
-- **当前全量单测**：578 个测试类 / 3,727 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
+- **当前全量单测**：579 个测试类 / 3,731 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
 - **能脱离 Android 跑的工具逻辑，要直接跑真逻辑而不是只看结构**：`org.json` 是测试依赖、`AssistTimerStore.norm` 这类是纯函数，把私有方法用反射拉出来就能在 JVM 里喂真实输入（第 164 轮 `parseSelfTimes` 的 7 个用例就是反射 + 真 JSON 跑出来的）。
 - 注释密度不均：MainActivity 约 352 行、AppDatabase 210、SubAgentRunner 65、AssistantPanel 61、TaskPanel 1、MemoryPanel 16、SubAgentManagerPanel 14；而 GroupChatManager 只有 1 行、AmapMapPanel 1 行、PhoneAwareness 只在新拆的 promptBlock 分段方法上有 13 行。**不要假设注释覆盖了所有边界。**
 - 每个重构 PR 至少：`./gradlew :app:assembleDebug` 通过 + 受影响路径的真机冒烟；没测到的部分要在 PR 里写明。

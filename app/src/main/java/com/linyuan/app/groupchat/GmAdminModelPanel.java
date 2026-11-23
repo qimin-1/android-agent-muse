@@ -156,7 +156,7 @@ final class GmAdminModelPanel {
 
    private void addAdminModelHeader(LinearLayout box) {
       TextView h = new TextView(this.activity);
-      h.setText("\u2699 管理员设置");
+      h.setText(GmAdminPageText.settingsButton());
       h.setTextColor(this.col(color.text));
       h.setTextSize(16.0F);
       h.setTypeface((Typeface) null, 1);
@@ -172,9 +172,9 @@ final class GmAdminModelPanel {
    }
 
    private AdminModelViews addAdminModelRows(LinearLayout box, AppDatabase.GmAdminConfig[] cfg) {
-      this.settingsSectionLabel(box, "\ud83e\udd16 模型");
+      this.settingsSectionLabel(box, GmAdminModelText.modelSection());
       String modelShown = cfg[0].model.isEmpty()
-              ? ("跟随主对话：" + (this.h.settings().model == null ? "-" : this.h.settings().model))
+              ? GmAdminModelText.followMainModel(this.h.settings().model)
               : cfg[0].model;
       final TextView modelVal = new TextView(this.activity);
       modelVal.setText(modelShown);
@@ -183,8 +183,9 @@ final class GmAdminModelPanel {
       modelVal.setPadding(0, this.dp(2), 0, 0);
       box.addView(modelVal);
       final TextView modelSub = new TextView(this.activity);
-      modelSub.setText(cfg[0].baseUrl.isEmpty() ? "服务商：跟随主对话配置"
-              : ("服务商：" + this.providerNameOf(cfg[0].baseUrl) + "\n" + cfg[0].baseUrl));
+      modelSub.setText(cfg[0].baseUrl.isEmpty()
+              ? GmAdminModelText.providerFollowMain()
+              : GmAdminModelText.providerDetail(this.providerNameOf(cfg[0].baseUrl), cfg[0].baseUrl));
       modelSub.setTextColor(this.col(color.muted));
       modelSub.setTextSize(10.0F);
       modelSub.setLineSpacing((float) this.dp(2), 1.0F);
@@ -194,10 +195,10 @@ final class GmAdminModelPanel {
       LinearLayout modelRow = new LinearLayout(this.activity);
       modelRow.setOrientation(0);
       modelRow.setPadding(0, this.dp(8), 0, 0);
-      Button pickProv = this.primaryButton("\ud83c\udfe2 选择服务商 + 模型", this.col(color.onAccent));
+      Button pickProv = this.primaryButton(GmAdminModelText.pickProviderButton(), this.col(color.onAccent));
       pickProv.setTextSize(12.0F);
       modelRow.addView(pickProv);
-      Button follow = this.ghostButton("跟随主对话");
+      Button follow = this.ghostButton(GmAdminModelText.followMainModelShort());
       follow.setTextSize(12.0F);
       LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(-2, -2);
       flp.setMarginStart(this.dp(8));
@@ -207,22 +208,23 @@ final class GmAdminModelPanel {
    }
 
    private AdminThinkViews addAdminThinkRows(LinearLayout box, AppDatabase.GmAdminConfig[] cfg) {
-      this.settingsSectionLabel(box, "\ud83e\udde0 思考档位");
+      this.settingsSectionLabel(box, GmAdminModelText.thinkSection());
       final int[] think = new int[]{cfg[0].thinkLevel};
       final Button thinkBtn = this.ghostButton("");
       thinkBtn.setTextSize(12.0F);
       thinkBtn.setTextColor(this.col(color.accent));
       Runnable syncThink = () -> {
-         String nm = think[0] < 0 ? "跟随主对话（当前 " + GmText.thinkNameOf(this.h.settings().thinkLevel, this.h.settings()) + "）"
+         String nm = think[0] < 0
+                 ? GmAdminModelText.thinkFollowMainDetail(GmText.thinkNameOf(this.h.settings().thinkLevel, this.h.settings()))
                  : ReasoningNegotiator.levelName(think[0]);
-         thinkBtn.setText("\ud83e\udde0 " + nm + "  ▾");
+         thinkBtn.setText(GmAdminModelText.thinkExpanded(nm));
       };
       syncThink.run();
       LinearLayout thinkRow = new LinearLayout(this.activity);
       thinkRow.setOrientation(0);
       thinkRow.setPadding(0, this.dp(6), 0, 0);
       thinkRow.addView(thinkBtn);
-      Button thinkFollow = this.ghostButton("跟随主对话");
+      Button thinkFollow = this.ghostButton(GmAdminModelText.followMainModelShort());
       thinkFollow.setTextSize(12.0F);
       LinearLayout.LayoutParams tflp = new LinearLayout.LayoutParams(-2, -2);
       tflp.setMarginStart(this.dp(8));
@@ -243,11 +245,10 @@ final class GmAdminModelPanel {
          String[] names = ReasoningNegotiator.levelNames();
          String[] icons = new String[]{"\u26a1", "\ud83d\udca4", "\ud83e\udde0", "\ud83d\udd2c",
                  "\ud83d\udd2c", "\ud83d\ude80"};
-         String[] descs = new String[]{"直接回答，最快", "思考少一点，快一些", "先思考再回答",
-                 "思考更深入（深度思考）", "思考很深、慢一些", "思考最深入，最慢"};
+         String[] descs = GmAdminModelText.thinkDescriptions();
          String[] items = new String[names.length];
          for (int i = 0; i < names.length; ++i) items[i] = icons[i] + " " + names[i];
-         this.showStyledListPicker((View) null, "管理员的思考档位",
+         this.showStyledListPicker((View) null, GmAdminModelText.thinkPickerTitle(),
                  items, descs, think[0] < 0 ? -1 : think[0], (chosen) -> {
                     think[0] = chosen;
                     syncThink.run();
@@ -267,17 +268,17 @@ final class GmAdminModelPanel {
       pickProv.setOnClickListener((v) -> {
          List<AppDatabase.GmProvider> providers = this.db.listGmProviders();
          if (providers.isEmpty()) {
-            this.showToast("还没有服务商，先到「设置 → \ud83c\udfe2 服务商（全局）」添加");
+            this.showToast(GmAdminModelText.noProvidersToast());
             return;
          }
          String[] names = new String[providers.size()];
          String[] subs = new String[providers.size()];
          for (int i = 0; i < providers.size(); ++i) {
             AppDatabase.GmProvider p = providers.get(i);
-            names[i] = "\ud83c\udfe2 " + p.name;
-            subs[i] = p.baseUrl + " · " + p.modelList().size() + " 个模型";
+            names[i] = GmAdminModelText.providerItem(p.name);
+            subs[i] = GmAdminModelText.providerSub(p.baseUrl, p.modelList().size());
          }
-         this.showStyledListPicker((View) null, "选择服务商", names, subs, -1, (which) -> {
+         this.showStyledListPicker((View) null, GmAdminModelText.providerPickerTitle(), names, subs, -1, (which) -> {
             AppDatabase.GmProvider p = providers.get(which);
             List<String> models = p.modelList();
             if (models.isEmpty()) {
@@ -285,21 +286,22 @@ final class GmAdminModelPanel {
                cfg[0].baseUrl = p.baseUrl;
                cfg[0].apiKey = p.apiKey == null ? "" : p.apiKey;
                this.db.setGmAdminConfig(cfg[0]);
-               modelVal.setText(cfg[0].model.isEmpty() ? "跟随主对话" : cfg[0].model);
-               modelSub.setText("服务商：" + p.name + "\n" + p.baseUrl);
-               this.showToast("该服务商还没有模型，可到「服务商（全局）」一键获取，或先只定服务商");
+               modelVal.setText(cfg[0].model.isEmpty()
+                       ? GmAdminModelText.followMainModelShort() : cfg[0].model);
+               modelSub.setText(GmAdminModelText.providerDetail(p.name, p.baseUrl));
+               this.showToast(GmAdminModelText.noModelsToast());
                return;
             }
             String[] arr = models.toArray(new String[0]);
             String[] msubs = new String[arr.length];
             for (int i = 0; i < msubs.length; ++i) msubs[i] = "";
-            this.showStyledListPicker((View) null, "选择模型（" + p.name + "）", arr, msubs, -1, (mi) -> {
+            this.showStyledListPicker((View) null, GmAdminModelText.modelPickerTitle(p.name), arr, msubs, -1, (mi) -> {
                cfg[0].baseUrl = p.baseUrl;
                cfg[0].apiKey = p.apiKey == null ? "" : p.apiKey;
                cfg[0].model = arr[mi];
                this.db.setGmAdminConfig(cfg[0]);
                modelVal.setText(arr[mi]);
-               modelSub.setText("服务商：" + p.name + "\n" + p.baseUrl);
+               modelSub.setText(GmAdminModelText.providerDetail(p.name, p.baseUrl));
             });
          });
       });
@@ -312,8 +314,8 @@ final class GmAdminModelPanel {
          cfg[0].apiKey = "";
          cfg[0].model = "";
          this.db.setGmAdminConfig(cfg[0]);
-         modelVal.setText("跟随主对话：" + (this.h.settings().model == null ? "-" : this.h.settings().model));
-         modelSub.setText("服务商：跟随主对话配置");
+         modelVal.setText(GmAdminModelText.followMainModel(this.h.settings().model));
+         modelSub.setText(GmAdminModelText.providerFollowMain());
       });
    }
 
@@ -344,7 +346,7 @@ final class GmAdminModelPanel {
          cfg[0].thinkLevel = think[0];
          this.db.setGmAdminConfig(cfg[0]);
          dlg.dismiss();
-         this.showToast("已保存");
+         this.showToast(GmAdminModelText.savedToast());
       });
    }
 }
