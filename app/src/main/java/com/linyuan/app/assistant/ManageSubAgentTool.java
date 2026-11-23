@@ -46,10 +46,10 @@ public final class ManageSubAgentTool {
             if ("update".equals(action) || "delete".equals(action)) {
                 return handleUpdateOrDelete(host, ctx, agentId, args, action, who);
             }
-            return err("未知 action（只支持 create / update / delete）");
+            return err(SubAgentToolText.unknownAction());
         } catch (Throwable t) {
-            return err("管子智能体时出错："
-                    + (t.getMessage() == null ? t.toString() : t.getMessage()));
+            return err(SubAgentToolText.handleError(
+                    t.getMessage() == null ? t.toString() : t.getMessage()));
         }
     }
 
@@ -63,26 +63,26 @@ public final class ManageSubAgentTool {
                 pick = AsstProviderStore.byName(ctx, wantProv);
                 if (pick == null) pick = AsstProviderStore.byId(ctx, wantProv);
                 if (pick == null) {
-                    return err("助手的服务商里没有「" + wantProv + "」。有的："
-                            + AsstProviderStore.namesText(ctx));
+                    return err(SubAgentToolText.providerMissing(wantProv,
+                            AsstProviderStore.namesText(ctx)));
                 }
             } else {
                 pick = AsstProviderStore.byBaseUrl(ctx, panelBase);
             }
             if (pick == null) {
-                return err("要指定 provider 才能用子智能体服务商里的模型。可选的："
-                        + AsstProviderStore.namesText(ctx));
+                return err(SubAgentToolText.providerRequiredForModel(
+                        AsstProviderStore.namesText(ctx)));
             }
             s.baseUrl = pick.baseUrl;
             s.apiKey = pick.apiKey;
             List<String> models = pick.modelList();
             if (models.isEmpty()) {
-                return err("「" + pick.name + "」还没有模型列表，让用户先到「子智能体服务商」里补上，你不能自己编一个模型名");
+                return err(SubAgentToolText.modelListEmpty(pick.name));
             }
             if (!wantModel.isEmpty()) {
                 if (!models.contains(wantModel)) {
-                    return err("「" + pick.name + "」里没有模型「" + wantModel + "」。它有："
-                            + SubAgentRunner.joinText(models));
+                    return err(SubAgentToolText.modelMissing(pick.name, wantModel,
+                            SubAgentRunner.joinText(models)));
                 }
                 s.model = wantModel;
             } else {
@@ -99,33 +99,31 @@ public final class ManageSubAgentTool {
         java.util.List<SubAgentRunner.Job> before = SubAgentRunner.jobs();
         int n = SubAgentRunner.stopJobs(who, false);
         StringBuilder sb = new StringBuilder();
-        sb.append(n == 0 ? "没有匹配的活儿可以叫停" : ("已发出叫停（" + n + " 个）"));
-        if (!who.isEmpty()) sb.append("，筛选：").append(who);
-        sb.append("。实际状态：\n");
+        sb.append(n == 0 ? SubAgentToolText.noMatchedJobToStop()
+                : SubAgentToolText.stopIssued(n));
+        if (!who.isEmpty()) sb.append(SubAgentToolText.filterNote(who));
+        sb.append(SubAgentToolText.actualStateHeader());
         boolean any = false;
         for (SubAgentRunner.Job j : before) {
             if (j.sub == null) continue;
             if (!who.isEmpty() && !who.equals(j.sub.name) && !who.equals(j.sub.id)) continue;
-            sb.append("· ").append(j.sub.name).append(" job ").append(j.id)
-                    .append(" → ").append(j.state).append("\n");
+            sb.append(SubAgentToolText.jobLine(j.sub.name, j.id, j.state));
             any = true;
         }
-        if (!any) sb.append("（没有匹配的活儿）\n");
-        sb.append("现在系统里的活儿：\n").append(SubAgentRunner.jobsText());
+        if (!any) sb.append(SubAgentToolText.noMatchedJob());
+        sb.append(SubAgentToolText.currentJobsHeader()).append(SubAgentRunner.jobsText());
         return ok(sb.toString());
     }
 
     private static String handleCreate(Host host, Context ctx, String agentId, JSONObject args,
                                      String panelModel, String panelBase, String panelKey) {
         String nm = args.optString("name", "").trim();
-        if (nm.isEmpty()) return err("name 不能为空（要给它起个名字）");
+        if (nm.isEmpty()) return err(SubAgentToolText.nameRequired());
         if (SubAgentStore.byName(ctx, agentId, nm) != null) {
-            return err("已经有一个叫「" + nm + "」的子智能体了，换个名字，"
-                    + "或者用 action=update 改它");
+            return err(SubAgentToolText.nameTaken(nm));
         }
         if (panelModel == null || panelModel.trim().isEmpty()) {
-            return err("现在这个助手还没选服务商和模型，先让用户去「设置」里选一个，"
-                    + "子智能体跟它用同一个服务商");
+            return err(SubAgentToolText.panelModelMissing());
         }
         SubAgentStore.Sub s = new SubAgentStore.Sub();
         s.name = nm;
@@ -146,43 +144,36 @@ public final class ManageSubAgentTool {
         // 两个人同时驱动会互相抢焦点、抢输入框，谁都干不成。
         String busy = host.screenToolHolder(agentId, null);
         if (SubAgentToolCatalog.usesScreenTools(picked) && busy != null) {
-            return err("不能再建带屏幕操作工具的子智能体：「" + busy
-                    + "」已经在管这块屏幕了。一台手机同一时刻只能有一个无障碍操作者，"
-                    + "两个会互相抢焦点和输入框，谁都干不成。"
-                    + "要加要求就用它的「追加要求」，要换人就先删掉它或改它的工具。");
+            return err(SubAgentToolText.screenBusyCreate(busy));
         }
         s.setTools(picked);
         SubAgentStore.save(ctx, agentId, s);
-        return ok("已创建子智能体「" + s.name + "」。职责："
-                + (s.purpose.isEmpty() ? "（没写）" : s.purpose)
-                + "；工具：" + SubAgentToolCatalog.toolsText(picked)
-                + "；上下文：" + s.ctxTokens + " token。"
-                + "现在可以用 call_subagent 派活给它。");
+        return ok(SubAgentToolText.created(s.name, s.purpose,
+                SubAgentToolCatalog.toolsText(picked), s.ctxTokens));
     }
 
     private static String handleUpdateOrDelete(Host host, Context ctx, String agentId, JSONObject args,
                                              String action, String who) {
-        if (who.isEmpty()) return err("要指定 agent（改/删哪个子智能体）");
+        if (who.isEmpty()) return err(SubAgentToolText.agentRequired());
         SubAgentStore.Sub s = SubAgentStore.byName(ctx, agentId, who);
         if (s == null) s = SubAgentStore.byId(ctx, agentId, who);
         if (s == null) {
-            return err("没有叫「" + who + "」的子智能体。可用的有：\n"
-                    + SubAgentRunner.listText(SubAgentStore.list(ctx, agentId)));
+            return err(SubAgentToolText.agentNotFound(who,
+                    SubAgentRunner.listText(SubAgentStore.list(ctx, agentId))));
         }
         if ("delete".equals(action)) return handleDelete(ctx, agentId, s);
         if (s.fixed) {
-            return err("「" + s.name + "」是用户固定下来的，你改不了 —— "
-                    + "它的职责、提示词、工具都由用户自己管。要调整，请让用户到「子智能体」里改。");
+            return err(SubAgentToolText.fixedCannotEdit(s.name));
         }
         return handleUpdate(host, ctx, agentId, args, s);
     }
 
     private static String handleDelete(Context ctx, String agentId, SubAgentStore.Sub s) {
         if (s.fixed) {
-            return err("「" + s.name + "」是用户固定下来的子智能体，不能删。");
+            return err(SubAgentToolText.fixedCannotDelete(s.name));
         }
         SubAgentStore.delete(ctx, agentId, s.id);
-        return ok("已删除子智能体「" + s.name + "」");
+        return ok(SubAgentToolText.deleted(s.name));
     }
 
     private static String handleUpdate(Host host, Context ctx, String agentId, JSONObject args,
@@ -195,37 +186,36 @@ public final class ManageSubAgentTool {
         problem = applyUpdateProvider(ctx, args, s, changed);
         if (problem != null) return problem;
         SubAgentStore.save(ctx, agentId, s);
-        return ok("已更新子智能体「" + s.name + "」（"
-                + (changed.length() == 0 ? "没有要改的字段" : changed.toString().trim()) + "）");
+        return ok(SubAgentToolText.updated(s.name, changed.toString().trim()));
     }
 
     private static String applyUpdateFields(Context ctx, String agentId, JSONObject args,
                                         SubAgentStore.Sub s, StringBuilder changed) {
         if (args.has("name")) {
             String nm = args.optString("name", "").trim();
-            if (nm.isEmpty()) return err("name 不能改成空");
+            if (nm.isEmpty()) return err(SubAgentToolText.nameCannotBeEmpty());
             SubAgentStore.Sub other = SubAgentStore.byName(ctx, agentId, nm);
             if (other != null && !other.id.equals(s.id)) {
-                return err("已经有一个叫「" + nm + "」的了，换个名字");
+                return err(SubAgentToolText.nameTakenShort(nm));
             }
             s.name = nm;
-            changed.append("名字=").append(nm).append(" ");
+            changed.append(SubAgentToolText.changedName(nm));
         }
         if (args.has("purpose")) {
             s.purpose = args.optString("purpose", "").trim();
-            changed.append("职责 ");
+            changed.append(SubAgentToolText.fieldPurpose());
         }
         if (args.has("prompt")) {
             s.prompt = args.optString("prompt", "").trim();
-            changed.append("提示词 ");
+            changed.append(SubAgentToolText.fieldPrompt());
         }
         if (args.has("think_level")) {
             s.thinkLevel = ReasoningNegotiator.clampLevel(args.optInt("think_level", -1));
-            changed.append("思考档=").append(s.thinkLevel).append(" ");
+            changed.append(SubAgentToolText.changedThink(s.thinkLevel));
         }
         if (args.has("ctx_tokens")) {
             s.ctxTokens = normalizeCtxTokens(args.optInt("ctx_tokens", SubAgentRunner.DEFAULT_CTX_TOKENS));
-            changed.append("上下文=").append(s.ctxTokens).append(" ");
+            changed.append(SubAgentToolText.changedCtx(s.ctxTokens));
         }
         return null;
     }
@@ -237,11 +227,10 @@ public final class ManageSubAgentTool {
             // 同 create：屏幕操作独占，不能把第二个人也接到这块屏幕上。
             String busy = host.screenToolHolder(agentId, s.id);
             if (SubAgentToolCatalog.usesScreenTools(picked) && busy != null) {
-                return err("「" + s.name + "」不能拿屏幕操作工具：「" + busy
-                        + "」已经在管这块屏幕了。一台手机同一时刻只能有一个无障碍操作者。");
+                return err(SubAgentToolText.screenBusyUpdate(s.name, busy));
             }
             s.setTools(picked);
-            changed.append("工具=").append(SubAgentToolCatalog.toolsText(picked)).append(" ");
+            changed.append(SubAgentToolText.changedTools(SubAgentToolCatalog.toolsText(picked)));
         }
         return null;
     }
@@ -256,8 +245,8 @@ public final class ManageSubAgentTool {
                 pick = AsstProviderStore.byName(ctx, upProv);
                 if (pick == null) pick = AsstProviderStore.byId(ctx, upProv);
                 if (pick == null) {
-                    return err("助手的服务商里没有「" + upProv + "」。有的："
-                            + AsstProviderStore.namesText(ctx));
+                    return err(SubAgentToolText.providerMissing(upProv,
+                            AsstProviderStore.namesText(ctx)));
                 }
             } else {
                 pick = AsstProviderStore.byBaseUrl(ctx, s.baseUrl);
@@ -266,18 +255,18 @@ public final class ManageSubAgentTool {
                 if (!pick.baseUrl.equals(s.baseUrl)) {
                     s.baseUrl = pick.baseUrl;
                     s.apiKey = pick.apiKey;
-                    changed.append("服务商=").append(pick.name).append(" ");
+                    changed.append(SubAgentToolText.changedProvider(pick.name));
                 }
                 if (!upModel.isEmpty()) {
                     List<String> models = pick.modelList();
                     if (!models.contains(upModel)) {
                         return err(models.isEmpty()
-                                ? ("「" + pick.name + "」还没有模型列表，让用户先补上")
-                                : ("「" + pick.name + "」里没有模型「" + upModel + "」。它有："
-                                        + SubAgentRunner.joinText(models)));
+                                ? SubAgentToolText.modelListEmptyShort(pick.name)
+                                : SubAgentToolText.modelMissing(pick.name, upModel,
+                                        SubAgentRunner.joinText(models)));
                     }
                     s.model = upModel;
-                    changed.append("模型=").append(upModel).append(" ");
+                    changed.append(SubAgentToolText.changedModel(upModel));
                 }
             }
         }
@@ -315,4 +304,3 @@ public final class ManageSubAgentTool {
         return ToolJson.err(msg);
     }
 }
-
