@@ -139,4 +139,10 @@ public class AutoReplyTextTest {
         assertEquals("期间收到了微信消息，但因为「没动」，我没有动手。\n\n⚠️ 还缺：通知使用权（门铃）",
                 AutoReplyText.blockedBody("没动", "⚠️ 还缺：通知使用权（门铃）"));
     }
+
+    @Test
+    public void permissionPromptAndReminderLog() {
+        assertEquals("去打开", AutoReplyText.openSettings());
+        assertEquals("提醒失败: boom", AutoReplyText.reminderFailed() + "boom");
+    }
 }

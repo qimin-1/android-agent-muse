@@ -218,7 +218,7 @@ public class ChatSendPipelineStructureTest {
             "pendingDocUri = null;",
             "pendingDocName = null;",
             "host.beginGenerating();",
-            "host.toast(\"正在读取文档…\");",
+            "host.toast(ChatSendText.readingDoc());",
             "host.runInBackground(() -> readPendingDocThenSend(text, docUri, docName));",
             "if (host.callActive()) host.setStatus(com.linyuan.app.core.ChatRunText.callActiveStatus());",
         }, "sendPendingDoc");
@@ -231,7 +231,7 @@ public class ChatSendPipelineStructureTest {
         String[] order = {
             "host.context().getContentResolver().openInputStream(docUri);",
             "if (is == null) {",
-            "host.resetGenerating(); host.toast(\"文档读取失败\");",
+            "host.resetGenerating(); host.toast(ChatSendText.readDocFailed());",
             "DocExtractor.DocResult r = DocExtractor.extract(is, docName);",
             "DocKnowledgeWriter.save(host.db(), host.settings(), host.knowledgeHost(), docName, content);",
             "String sentText = DocMessageStored.askText(text);",
@@ -242,7 +242,7 @@ public class ChatSendPipelineStructureTest {
             "host.setStatus(com.linyuan.app.core.ChatRunText.thinking());",
             "host.resetGenerating();",
             "host.handleUserTextWithDoc(sentText, docContent, wasTruncated);",
-            "host.toast(\"文档读取失败：\" + e.getMessage());",
+            "host.toast(ChatSendText.readDocFailed(e.getMessage()));",
         };
         expectOrder(b, order, "readPendingDocThenSend");
         assertTrue("doc block must be trimmed before saving", b.toString().contains("wasTruncated"));
@@ -291,7 +291,7 @@ public class ChatSendPipelineStructureTest {
             "else host.handleUserText(text);",
         };
         expectOrder(b, order, "handleUserTextWithImageMulti");
-        assertTrue("read failure must fall back to text", b.toString().contains("\"图片读取失败: \" + t"));
+        assertTrue("read failure must fall back to text", b.toString().contains("ChatSendText.imageReadLog() + t"));
     }
 
     @Test

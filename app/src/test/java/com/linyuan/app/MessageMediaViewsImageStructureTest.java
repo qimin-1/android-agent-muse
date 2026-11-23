@@ -53,7 +53,7 @@ public class MessageMediaViewsImageStructureTest {
             "imgToggle.setOnClickListener(v -> {",
             "boolean show = imgView.getVisibility() != View.VISIBLE;",
             "imgView.setVisibility(show ? View.VISIBLE : View.GONE);",
-            "imgToggle.setText(show ? \"📷 收起图片\" : \"📷 查看图片\");",
+            "imgToggle.setText(show ? MessageMediaText.imageCollapse() : MessageMediaText.imageView());",
             "});",
             "return true;",
     };
@@ -170,7 +170,7 @@ public class MessageMediaViewsImageStructureTest {
     @Test
     public void toggleKeepsGhostStyleAndLabels() {
         String b = bodyText(SIG_TOGGLE);
-        assertTrue(b.contains("imgToggle.setText(\"📷 查看图片\");"));
+        assertTrue(b.contains("imgToggle.setText(MessageMediaText.imageView());"));
         assertTrue(b.contains("imgToggle.setBackgroundResource(R.drawable.btn_ghost);"));
         assertTrue(b.contains("imgToggle.setPadding(dp * 10, dp * 4, dp * 10, dp * 4);"));
         assertTrue(b.contains("toggleParams.setMargins(0, 0, 0, dp * 6);"));

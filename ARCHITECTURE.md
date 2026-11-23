@@ -1148,6 +1148,10 @@ MainActivity（应用壳，9,327 行；工具执行已拆到 tools/，提示词�
 
 新建 `AssistTimerText`（7 个方法：唤醒锁失败、前台失败、执行失败、渠道名与说明、通知标题与正文）、`data/CompactorText`（4 个方法：开始压缩收 token 与断点、空结果、完成收字数与断点、异常前缀）与 `data/GmDocStoreText`（6 个方法：建表/分组列表/单房间列表/单篇/分块读取/预览失败，分块失败把 off 留给调用方）；AssistTimerService 归零，Compactor 只剩转写角色标签「用户」，GmDocStore 只剩建表 SQL 的「（已删除的群）」兜底值；新增三个测试类共 12 例；`CompactorCompactStructureTest` 四条日志断言改委托；公开树 638 类 / 3,971 用例，0 失败；Checkstyle 不升。
 
+### 4.250 第 598 轮：发送链路、消息附件按钮、任务面板残留文案收口
+
+新建 `chat/ChatSendText`（8 个方法：读取文档中、两条读取失败、图片/文档/附件兜底名、两条附件读取日志）与 `ui/MessageMediaText`（4 个方法：查看/收起图片、文档标题带字数、收起标题）；扩展 `core/CommonLabels.create()` 与 `core/AutoReplyText.openSettings()/reminderFailed()`。ChatSendPipeline 只剩 4 处写给模型的协议/提示（过长截断、【文档：、请看、这些附件），MessageMediaViews 归零，TaskPanel 只剩 `s.contains("没动")` 这条状态判断；新增两个测试类各 4 例（10+7 断言），AutoReplyTextTest 补 1 例、CommonLabelsTest 补 1 条断言；`ChatSendPipelineStructureTest` 四条、`MessageMediaViewsImageStructureTest` 两条改委托，`AutoReplyTextStructureTest` 的委托计数 31→34；公开树 640 类 / 3,980 用例，0 失败；Checkstyle 不升。
+
 ## 5. 不能碰的边界（重构时强制执行）
 
 1. **applicationId / namespace / 数据库 schema / 权限声明 / 现有组件的完整类名**，不改。
@@ -1251,7 +1255,7 @@ com.linyuan.app
 ## 8. 行为基线与测试
 
 - **行为基线**：单测、`docs/REGRESSION.md` 与 git 历史共同约束；内部开发日志 `CHANGELOG_DEV.md` 不随公开树分发。改行为前先查相关测试与历史。
-- **当前全量单测**：638 个测试类 / 3,971 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
+- **当前全量单测**：640 个测试类 / 3,980 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
 - **能脱离 Android 跑的工具逻辑，要直接跑真逻辑而不是只看结构**：`org.json` 是测试依赖、`AssistTimerStore.norm` 这类是纯函数，把私有方法用反射拉出来就能在 JVM 里喂真实输入（第 164 轮 `parseSelfTimes` 的 7 个用例就是反射 + 真 JSON 跑出来的）。
 - 注释密度不均：MainActivity 约 352 行、AppDatabase 210、SubAgentRunner 65、AssistantPanel 61、TaskPanel 1、MemoryPanel 16、SubAgentManagerPanel 14；而 GroupChatManager 只有 1 行、AmapMapPanel 1 行、PhoneAwareness 只在新拆的 promptBlock 分段方法上有 13 行。**不要假设注释覆盖了所有边界。**
 - 每个重构 PR 至少：`./gradlew :app:assembleDebug` 通过 + 受影响路径的真机冒烟；没测到的部分要在 PR 里写明。

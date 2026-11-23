@@ -64,7 +64,7 @@ public final class MessageMediaViews {
         imgToggle.setOnClickListener(v -> {
             boolean show = imgView.getVisibility() != View.VISIBLE;
             imgView.setVisibility(show ? View.VISIBLE : View.GONE);
-            imgToggle.setText(show ? "📷 收起图片" : "📷 查看图片");
+            imgToggle.setText(show ? MessageMediaText.imageCollapse() : MessageMediaText.imageView());
         });
         return true;
     }
@@ -94,7 +94,7 @@ public final class MessageMediaViews {
     /** 「📷 查看图片」按钮：ghost 底、11sp、10/4 内距、下留 6dp。 */
     private static Button buildImageToggle(Host host, int dp) {
         final Button imgToggle = new Button(host.activity());
-        imgToggle.setText("📷 查看图片");
+        imgToggle.setText(MessageMediaText.imageView());
         imgToggle.setTextColor(host.col(R.color.text2));
         imgToggle.setTextSize(11);
         imgToggle.setAllCaps(false);
@@ -117,7 +117,7 @@ public final class MessageMediaViews {
         final Button docToggle = new Button(act);
         String docTitle = docName.length() > 30 ? docName.substring(0, 30) + "…" : docName;
         int docCharCount = docBody == null ? 0 : docBody.length();
-        docToggle.setText("📄 " + docTitle + "（" + docCharCount + " 字）");
+        docToggle.setText(MessageMediaText.docTitle(docTitle, docCharCount));
         docToggle.setTextColor(host.col(R.color.accent));
         docToggle.setTextSize(11);
         docToggle.setAllCaps(false);
@@ -154,8 +154,8 @@ public final class MessageMediaViews {
             boolean show = docScroll.getVisibility() == View.GONE;
             docScroll.setVisibility(show ? View.VISIBLE : View.GONE);
             docToggle.setText(show
-                    ? "📄 " + docTitle + "（收起）"
-                    : "📄 " + docTitle + "（" + docCharCount + " 字）");
+                    ? MessageMediaText.docCollapsed(docTitle)
+                    : MessageMediaText.docTitle(docTitle, docCharCount));
         });
     }
 }

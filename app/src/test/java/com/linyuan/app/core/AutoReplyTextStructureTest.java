@@ -45,7 +45,7 @@ public class AutoReplyTextStructureTest {
     @Test
     public void panelDelegatesEveryAutoReplyText() {
         String src = read(PANEL);
-        assertEquals(31, count(src, "AutoReplyText."));
+        assertEquals(34, count(src, "AutoReplyText."));
         String[] gone = {
             "已开启：在时段内收到微信消息会自动回复",
             "已关闭自动回复",

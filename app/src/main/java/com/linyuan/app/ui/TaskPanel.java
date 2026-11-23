@@ -360,7 +360,7 @@ public class TaskPanel extends ContextWrapper {
             host.toast(com.linyuan.app.core.AutoReplyText.permissionsAllGood());
             return;
         }
-        host.showStyledConfirm(com.linyuan.app.core.AutoReplyText.cannotEnableTitle(), hint, "去打开", false, () -> {
+        host.showStyledConfirm(com.linyuan.app.core.AutoReplyText.cannotEnableTitle(), hint, com.linyuan.app.core.AutoReplyText.openSettings(), false, () -> {
 
             if (!AutoReply.notifGranted(this)) {
                 PhoneNotificationListener.openSettings(this);
@@ -686,7 +686,7 @@ public class TaskPanel extends ContextWrapper {
         rlp.setMargins(0, host.dp(14), 0, 0);
         row.setLayoutParams(rlp);
         Button cancel = host.ghostBtn(CommonLabels.cancel());
-        Button okBtn = host.primaryBtn(isNew ? "创建" : CommonLabels.save(), host.col(R.color.onAccent));
+        Button okBtn = host.primaryBtn(isNew ? CommonLabels.create() : CommonLabels.save(), host.col(R.color.onAccent));
         row.addView(cancel);
         LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -733,12 +733,12 @@ public class TaskPanel extends ContextWrapper {
             AutoReplyNotice.clearBlocked(this);
             host.showStyledConfirm(com.linyuan.app.core.AutoReplyText.blockedTitle(),
                     com.linyuan.app.core.AutoReplyText.blockedBody(reason, AutoReply.missingPermissionHint(this)),
-                    "去打开", false, () -> {
+                    com.linyuan.app.core.AutoReplyText.openSettings(), false, () -> {
                         if (!AutoReply.notifGranted(this)) PhoneNotificationListener.openSettings(this);
                         else openAccessibilitySettings();
                     });
         } catch (Throwable t) {
-            android.util.Log.w("VC_AUTOREPLY", "提醒失败: " + t);
+            android.util.Log.w("VC_AUTOREPLY", com.linyuan.app.core.AutoReplyText.reminderFailed() + t);
         }
     }
 
@@ -1087,7 +1087,7 @@ public class TaskPanel extends ContextWrapper {
         rlp.setMargins(0, host.dp(14), 0, 0);
         row.setLayoutParams(rlp);
         Button cancel = host.ghostBtn(CommonLabels.cancel());
-        Button ok = host.primaryBtn(isNew ? "创建" : CommonLabels.save(), host.col(R.color.onAccent));
+        Button ok = host.primaryBtn(isNew ? CommonLabels.create() : CommonLabels.save(), host.col(R.color.onAccent));
         row.addView(cancel);
         LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);

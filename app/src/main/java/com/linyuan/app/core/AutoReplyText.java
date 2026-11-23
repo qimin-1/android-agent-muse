@@ -142,4 +142,12 @@ public final class AutoReplyText {
     public static String accessibilitySettingsHint() {
         return "请手动到 设置→无障碍 里打开「lin渊无障碍控制」";
     }
+
+    public static String openSettings() {
+        return "去打开";
+    }
+
+    public static String reminderFailed() {
+        return "提醒失败: ";
+    }
 }

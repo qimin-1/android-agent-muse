@@ -120,7 +120,7 @@ public final class ChatSendPipeline {
         pendingDocName = null;
 
         host.beginGenerating();
-        host.toast("正在读取文档…");
+        host.toast(ChatSendText.readingDoc());
         host.runInBackground(() -> readPendingDocThenSend(text, docUri, docName));
         if (host.callActive()) host.setStatus(com.linyuan.app.core.ChatRunText.callActiveStatus());
     }
@@ -129,7 +129,7 @@ public final class ChatSendPipeline {
         try {
             InputStream is = host.context().getContentResolver().openInputStream(docUri);
             if (is == null) {
-                host.runOnUi(() -> { host.resetGenerating(); host.toast("文档读取失败"); });
+                host.runOnUi(() -> { host.resetGenerating(); host.toast(ChatSendText.readDocFailed()); });
                 return;
             }
             String content;
@@ -166,7 +166,7 @@ public final class ChatSendPipeline {
                 host.handleUserTextWithDoc(sentText, docContent, wasTruncated);
             });
         } catch (Exception e) {
-            host.runOnUi(() -> { host.resetGenerating(); host.toast("文档读取失败：" + e.getMessage()); });
+            host.runOnUi(() -> { host.resetGenerating(); host.toast(ChatSendText.readDocFailed(e.getMessage())); });
         }
     }
 
@@ -185,9 +185,9 @@ public final class ChatSendPipeline {
                 if (a == null) continue;
                 if ("img".equals(a.kind)) {
                     imgPaths.add(a.path);
-                    names.add(a.name == null ? "图片" : a.name);
+                    names.add(a.name == null ? ChatSendText.imageFallback() : a.name);
                 } else {
-                    names.add(a.name == null ? "文档" : a.name);
+                    names.add(a.name == null ? ChatSendText.docFallback() : a.name);
                     try {
                         InputStream is = host.context().getContentResolver().openInputStream(
                                 Uri.parse(a.path));
@@ -202,12 +202,12 @@ public final class ChatSendPipeline {
                         // 结果"发出去的文档"只在当轮上下文里活一次，文档库「我发的文档」里看不到。
                         if (r.error == null) DocKnowledgeWriter.save(host.db(), host.settings(), host.knowledgeHost(), a.name, body);
                     } catch (Throwable t) {
-                        android.util.Log.w("VC_ATTACH", "文档读取失败: " + t);
+                        android.util.Log.w("VC_ATTACH", ChatSendText.docReadLog() + t);
                     }
                 }
             }
             final String docs = docPart.toString();
-            final String firstName = names.isEmpty() ? "附件" : names.get(0);
+            final String firstName = names.isEmpty() ? ChatSendText.attachmentFallback() : names.get(0);
             final String label = names.size() > 1
                     ? String.join("、", names) : firstName;
             host.runOnUi(() -> {
@@ -228,7 +228,7 @@ public final class ChatSendPipeline {
     }
 
     private String nameWord(String n) {
-        return n == null ? "附件" : n;
+        return n == null ? ChatSendText.attachmentFallback() : n;
     }
 
     private void handleUserTextWithImageMulti(String composed, List<String> imgPaths) {
@@ -249,7 +249,7 @@ public final class ChatSendPipeline {
             is.close();
             b64 = android.util.Base64.encodeToString(bos.toByteArray(), android.util.Base64.NO_WRAP);
         } catch (Throwable t) {
-            android.util.Log.w("VC_ATTACH", "图片读取失败: " + t);
+            android.util.Log.w("VC_ATTACH", ChatSendText.imageReadLog() + t);
         }
         String text = composed + extra.toString();
         if (b64 != null) host.handleUserTextWithImage(text, b64);
