@@ -164,7 +164,7 @@ public final class MemoryConsolidator {
     public void noteActivity(long conversationId, AppSettings s) {
         enqueue(conversationId);
         int idleSec = s != null && s.memoryIdleSeconds > 0 ? s.memoryIdleSeconds : 30;
-        android.util.Log.i("VC_MEMCONS", "记一次活动，将在 " + idleSec + " 秒空闲后整理对话 " + conversationId);
+        android.util.Log.i("VC_MEMCONS", MemoryConsolidatorText.activityLogged(idleSec, conversationId));
         if (idleTask != null) idleHandler.removeCallbacks(idleTask);
         idleTask = () -> pump(null, s);
         idleHandler.postDelayed(idleTask, idleSec * 1000L);
@@ -196,7 +196,7 @@ public final class MemoryConsolidator {
             enqueue(cid);
             n++;
         }
-        if (n > 0) android.util.Log.i("VC_MEMCONS", "自动重试扫描：入队 " + n + " 个未整理对话");
+        if (n > 0) android.util.Log.i("VC_MEMCONS", MemoryConsolidatorText.retryQueued(n));
         pump(null, s);
     }
 
@@ -250,8 +250,8 @@ public final class MemoryConsolidator {
             try {
                 consolidateOne(cid, s);
             } catch (Throwable e) {
-                android.util.Log.w("VC_MEMCONS", "整理对话 " + cid + " 失败：" + e.getMessage());
-                rememberError("对话 " + cid + " 整理异常：" + e.getMessage());
+                android.util.Log.w("VC_MEMCONS", MemoryConsolidatorText.consolidateFailed(cid, e.getMessage()));
+                rememberError(MemoryConsolidatorText.consolidateException(cid, e.getMessage()));
                 bumpFail(ctx, cid);   // 记一次失败 → 退避后自动重试
             } finally {
                 synchronized (MemoryConsolidator.this) { running = false; }
@@ -297,9 +297,8 @@ public final class MemoryConsolidator {
         // 只有真的写进记忆库才通知（added+updated>0；只触发了模型、没存 → 不弹）。
         notifyStored(applied.added, applied.updated);
         rememberError("");
-        android.util.Log.i("VC_MEMCONS", "对话 " + conversationId + " 整理完成："
-                + msgs.size() + " 条消息 → 新增 " + applied.added + "、更新 " + applied.updated
-                + "、实体 " + entCount);
+        android.util.Log.i("VC_MEMCONS", MemoryConsolidatorText.consolidateDone(
+                conversationId, msgs.size(), applied.added, applied.updated, entCount));
     }
 
     /** 一次整理要发给模型的原文，以及它覆盖到的消息 id（空壳消息也要算处理过）。 */
@@ -345,8 +344,8 @@ public final class MemoryConsolidator {
 
     /** 模型请求失败：记日志、留错误、退避重试；消息保持未处理。 */
     private void reportFailure(long conversationId, String error) {
-        android.util.Log.w("VC_MEMCONS", "对话 " + conversationId + " 整理失败（保持未处理，下次重扫）：" + error);
-        rememberError("对话 " + conversationId + " 整理失败：" + error);
+        android.util.Log.w("VC_MEMCONS", MemoryConsolidatorText.failureKept(conversationId, error));
+        rememberError(MemoryConsolidatorText.failureRemembered(conversationId, error));
         bumpFail(ctx, conversationId);   // 记一次失败 → 退避后自动重试
     }
 
@@ -361,7 +360,7 @@ public final class MemoryConsolidator {
                             emb = EmbeddingClient.floatsToBytes(EmbeddingClient.embed(s, op.content));
                         } catch (Exception ignored) { }
                     }
-                    double imp = "重要".equals(op.category) ? 0.8 : 0.5;
+                    double imp = MemoryConsolidatorText.importantCategory().equals(op.category) ? 0.8 : 0.5;
                     // ★ 必须带上模型判定的 store（memory=关于用户 / self=关于你自己）。
                     //   漏传会走 autoStoreFor() 兜底，而它恒定返回 "memory" ——
                     //   于是"自述"全部落进用户记忆，提示词里那块"你自己的笔记"永远是空的
@@ -383,7 +382,7 @@ public final class MemoryConsolidator {
                     applied.updated++;
                 }
             } catch (Exception e) {
-                android.util.Log.w("VC_MEMCONS", "执行 " + op.op + " 失败：" + e.getMessage());
+                android.util.Log.w("VC_MEMCONS", MemoryConsolidatorText.opFailed(op.op, e.getMessage()));
             }
         }
     }
@@ -398,7 +397,7 @@ public final class MemoryConsolidator {
                     db.upsertEntity(eo.name, eo.type, attrs);
                     entCount++;
                 } catch (Exception e) {
-                    android.util.Log.w("VC_MEMCONS", "写实体失败：" + e.getMessage());
+                    android.util.Log.w("VC_MEMCONS", MemoryConsolidatorText.entityWriteFailed(e.getMessage()));
                 }
             }
         }
@@ -415,7 +414,7 @@ public final class MemoryConsolidator {
         String speech = parts[0] == null ? "" : parts[0].trim();
         if (speech.isEmpty()) return "";
         // 通话时长这种纯记录不进记忆
-        if (speech.startsWith("📞 本次通话")) return "";
+        if (speech.startsWith(MemoryConsolidatorText.callSummaryPrefix())) return "";
         return speech;
     }
 }
