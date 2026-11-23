@@ -46,13 +46,13 @@ public final class BackupFlow {
 
     /** 导出备份到用户选的文件。 */
     public void exportTo(Uri uri) {
-        host.toast("正在备份…");
+        host.toast(BackupFlowText.exporting());
         host.runInBackground(() -> {
             int[] counts = null;
             String err = null;
             try {
                 OutputStream os = host.activity().getContentResolver().openOutputStream(uri);
-                if (os == null) throw new Exception("打开所选文件失败");
+                if (os == null) throw new Exception(BackupFlowText.openOutputFailed());
                 counts = host.db().exportBackupTo(os);
                 os.flush();
                 os.close();
@@ -64,7 +64,7 @@ public final class BackupFlow {
             host.runOnUi(() -> {
                 if (!host.uiAlive()) return;
                 if (c == null) {
-                    host.toast("备份失败：" + e2);
+                    host.toast(BackupFlowText.backupFailed() + e2);
                     return;
                 }
                 host.toast(BackupSummary.exportMessage(c));
@@ -74,7 +74,7 @@ public final class BackupFlow {
 
     /** 从用户选的文件恢复备份。 */
     public void restoreFrom(Uri uri) {
-        host.toast("正在恢复…");
+        host.toast(BackupFlowText.restoring());
         host.runInBackground(() -> {
             int[] counts = null;
             String err = null;
@@ -90,7 +90,7 @@ public final class BackupFlow {
             host.runOnUi(() -> {
                 if (!host.uiAlive()) return;
                 if (c2 == null) {
-                    host.toast("恢复失败：" + e2);
+                    host.toast(BackupFlowText.restoreFailed() + e2);
                     return;
                 }
                 host.toast(BackupSummary.restoreMessage(c2));
@@ -114,7 +114,7 @@ public final class BackupFlow {
         try {
             host.activity().startActivityForResult(it, REQ_EXPORT);
         } catch (Exception e) {
-            host.toast("无法打开保存对话框：" + e.getMessage());
+            host.toast(BackupFlowText.saveDialogFailed() + e.getMessage());
         }
     }
 
@@ -136,7 +136,7 @@ public final class BackupFlow {
     public void shareToChat() {
         final String stamp = new SimpleDateFormat("yyyyMMdd_HHmm", Locale.CHINA).format(new Date());
         final String fileName = "voice_companion_backup_" + stamp + ".json";
-        host.toast("正在生成备份…");
+        host.toast(BackupFlowText.generating());
         host.runInBackground(() -> {
             String err = null;
             try {
@@ -155,7 +155,7 @@ public final class BackupFlow {
             host.runOnUi(() -> {
                 if (!host.uiAlive()) return;
                 if (e2 != null) {
-                    host.toast("生成备份失败：" + e2);
+                    host.toast(BackupFlowText.generateFailed() + e2);
                     return;
                 }
                 try {
@@ -166,9 +166,9 @@ public final class BackupFlow {
                     it.putExtra(Intent.EXTRA_STREAM, uri);
                     it.putExtra(Intent.EXTRA_SUBJECT, fileName);
                     it.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    host.activity().startActivity(Intent.createChooser(it, "发送备份到微信/QQ（微信里发出后长按可收藏）"));
+                    host.activity().startActivity(Intent.createChooser(it, BackupFlowText.shareChooserTitle()));
                 } catch (Exception e) {
-                    host.toast("分享失败：" + e.getMessage());
+                    host.toast(BackupFlowText.shareFailed() + e.getMessage());
                 }
             });
         });

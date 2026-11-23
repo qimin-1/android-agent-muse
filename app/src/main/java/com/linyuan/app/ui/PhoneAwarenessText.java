@@ -1,6 +1,9 @@
 package com.linyuan.app.ui;
 
-/** 「📱 手机感知」设置段的固定文案：标题、开关、权限入口、清空确认与状态行。 */
+/**
+ * 「📱 手机感知」设置段的固定文案：标题、开关、权限入口、清空确认与状态行；
+ * 另含采集层的应用兜底名、电量状态、通话导入与步数日志（r593 收口）。
+ */
 public final class PhoneAwarenessText {
 
     private PhoneAwarenessText() { }
@@ -122,5 +125,41 @@ public final class PhoneAwarenessText {
         return "\n占用：库里 " + rows + " 行（5 分钟粒度 7 天 + 每天合计归档 1 年）；"
                 + "每轮随提示词注入约 " + tokens + " token（上限 " + cap + "）"
                 + " · 加密 " + (encrypted ? "已开启（系统密钥）" : "不可用，明文存储");
+    }
+
+    public static String unknownApp() {
+        return "未知应用";
+    }
+
+    public static String selfApp() {
+        return "本应用";
+    }
+
+    public static String charging() {
+        return "正在充电";
+    }
+
+    public static String chargingSuffix() {
+        return "（正在充电）";
+    }
+
+    public static String callImport(int count, long since) {
+        return "通话导入：" + count + " 条（自 " + since + "）";
+    }
+
+    public static String callImportFailed() {
+        return "通话导入失败: ";
+    }
+
+    public static String stepsTotal(float total) {
+        return "读到步数总数 = " + total;
+    }
+
+    public static String stepsReadFailed() {
+        return "读步数失败: ";
+    }
+
+    public static String stepPermissionMissing() {
+        return "missing the activity permission (运动权限) - this device's step sensor requires it (设置 → 手机感知 → 运动权限)";
     }
 }

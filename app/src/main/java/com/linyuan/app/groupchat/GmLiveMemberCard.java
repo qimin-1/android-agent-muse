@@ -72,12 +72,12 @@ final class GmLiveMemberCard {
          lp.setMargins(0, host.dp(5), 0, 0);
          this.card.setLayoutParams(lp);
          TextView head = new TextView(host.activity());
-         head.setText((avatar == null ? "\ud83e\udd16" : avatar) + " " + name + "  ✍️ 正在输入…");
+         head.setText((avatar == null ? "\ud83e\udd16" : avatar) + " " + name + GmLiveMemberCardText.typingSuffix());
          head.setTextColor(host.col(R.color.accent));
          head.setTextSize(13.0F);
          head.setTypeface((Typeface) null, 1);
          this.card.addView(head);
-         this.thoughtTag = host.sectionTag("\ud83d\udcad 思考过程", host.col(R.color.accentBright));
+         this.thoughtTag = host.sectionTag(GmLiveMemberCardText.thoughtTag(), host.col(R.color.accentBright));
          this.card.addView(this.thoughtTag);
          this.thought = new TextView(host.activity());
          this.thought.setTextColor(host.col(R.color.muted));
@@ -85,7 +85,7 @@ final class GmLiveMemberCard {
          this.thoughtWrapper = host.wrapScroll(this.thought, 110);
          this.thoughtWrapper.setVisibility(8);
          this.card.addView(this.thoughtWrapper);
-         this.toolTag = host.sectionTag("\ud83d\udd27 工具调用", host.col(R.color.searchAccent));
+         this.toolTag = host.sectionTag(GmLiveMemberCardText.toolTag(), host.col(R.color.searchAccent));
          this.card.addView(this.toolTag);
          this.tool = new TextView(host.activity());
          this.tool.setTextColor(host.col(R.color.searchAccent));
@@ -93,7 +93,7 @@ final class GmLiveMemberCard {
          this.toolWrapper = host.wrapScroll(this.tool, 120);
          this.toolWrapper.setVisibility(8);
          this.card.addView(this.toolWrapper);
-         this.speechTag = host.sectionTag("\ud83d\udcac 回复", host.col(R.color.accent));
+         this.speechTag = host.sectionTag(GmLiveMemberCardText.replyTag(), host.col(R.color.accent));
          this.card.addView(this.speechTag);
          this.speech = new TextView(host.activity());
          this.speech.setTextColor(host.col(R.color.text));
@@ -175,8 +175,8 @@ final class GmLiveMemberCard {
                ++total;
                if (AiClient.isFallbackLine(ln)) ++fb;
             }
-            this.toolTag.setText("\ud83d\udd27 工具调用"
-                    + (fb > 0 ? "（" + fb + "/" + total + " 条降级）" : "")
+            this.toolTag.setText(GmLiveMemberCardText.toolTag()
+                    + (fb > 0 ? GmLiveMemberCardText.fallbackCount(fb, total) : "")
                     + (this.toolWrapper != null && this.toolWrapper.getVisibility() == 0 ? "  ▴" : "  ▾"));
             this.toolTag.setTextColor(host.col(fb > 0 ? R.color.accentBright : R.color.searchAccent));
          }
@@ -199,7 +199,7 @@ final class GmLiveMemberCard {
          String show = ln.replaceFirst("^\\[FB\\]\\s*", "").replaceFirst("^\\[TQ\\]\\s*", "")
                  .replaceFirst("^\\[API\\]\\s*", "");
          boolean fb = AiClient.isFallbackLine(ln);
-         if (fb) show = "⚠ 降级 · " + show;
+         if (fb) show = GmLiveMemberCardText.degradedPrefix() + show;
          if (sb.length() > 0) sb.append("\n");
          if (n < starts.length) { starts[n] = sb.length(); isFb[n] = fb; ++n; }
          sb.append(show);

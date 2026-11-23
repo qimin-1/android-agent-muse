@@ -157,8 +157,8 @@ public class BackupFlowStructureTest {
         assertTrue("恢复后先刷记忆库再刷知识库",
                 src.indexOf("host.loadMemoryUi();") < src.indexOf("host.loadKnowledgeUi();"));
         assertEquals("每个后台回 UI 的出口都要 uiAlive 判定", 3, occurrences(src, "if (!host.uiAlive()) return;"));
-        assertTrue("导出失败提示保留", src.contains("host.toast(\"备份失败：\" + e2);"));
-        assertTrue("恢复失败提示保留", src.contains("host.toast(\"恢复失败：\" + e2);"));
+        assertTrue("导出失败提示保留", src.contains("host.toast(BackupFlowText.backupFailed() + e2);"));
+        assertTrue("恢复失败提示保留", src.contains("host.toast(BackupFlowText.restoreFailed() + e2);"));
         assertTrue("分享走 FileProvider", src.contains("FileProvider.getUriForFile(host.activity(), FileProvider.AUTHORITY, f)"));
         assertTrue("导出文件名保留秒级以外的时间戳格式", src.contains("\"voice_companion_backup_\" + stamp + \".json\""));
     }

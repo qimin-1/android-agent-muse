@@ -5,6 +5,7 @@ import com.linyuan.app.AssistantAccessibilityService;
 import com.linyuan.app.PhoneNotificationListener;
 import com.linyuan.app.ai.AiClient;
 import com.linyuan.app.data.AppDatabase;
+import com.linyuan.app.ui.PhoneAwarenessText;
 import android.app.AppOpsManager;
 import android.app.usage.UsageStats;
 import android.app.usage.UsageStatsManager;
@@ -219,7 +220,7 @@ public final class PhoneAwareness {
 
     private static String currentApp() {
         if (sessionApp != null) return sessionApp;
-        return TextUtils.isEmpty(foregroundLabel) ? "未知应用" : foregroundLabel;
+        return TextUtils.isEmpty(foregroundLabel) ? PhoneAwarenessText.unknownApp() : foregroundLabel;
     }
 
     private static void add(String app, long fgMs, long sw, long cl, long sc) {
@@ -330,7 +331,7 @@ public final class PhoneAwareness {
             if (last != null && now - last < gap) return;
             LAST_TS.put(kind, now);
         }
-        final String appLabel = TextUtils.isEmpty(app) ? "未知应用" : app;
+        final String appLabel = TextUtils.isEmpty(app) ? PhoneAwarenessText.unknownApp() : app;
         final String det = shorten(detail, 40);
         IO.execute(() -> {
             try {
@@ -354,7 +355,7 @@ public final class PhoneAwareness {
         IO.execute(() -> {
             try {
                 AppDatabase d = db(ctx);
-                d.insertPhoneEvent(now, "本应用", "inapp", SecretBox.seal(ctx, s));
+                d.insertPhoneEvent(now, PhoneAwarenessText.selfApp(), "inapp", SecretBox.seal(ctx, s));
                 d.prunePhoneEvents(KEEP_EVENTS);
             } catch (Throwable ignored) { }
         });
@@ -411,8 +412,8 @@ public final class PhoneAwareness {
 
     public static String batteryText(Context c) {
         int[] b = batteryPair(c);
-        if (b[0] < 0) return b[1] == 1 ? "正在充电" : null;
-        return b[0] + "%" + (b[1] == 1 ? "（正在充电）" : "");
+        if (b[0] < 0) return b[1] == 1 ? PhoneAwarenessText.charging() : null;
+        return b[0] + "%" + (b[1] == 1 ? PhoneAwarenessText.chargingSuffix() : "");
     }
 
     private static double[] preciseLocation(Context c) {
@@ -499,11 +500,11 @@ public final class PhoneAwareness {
 
             if (n > 0) {
                 prefs(c).edit().putLong(K_LAST_CALL_TS, max).apply();
-                android.util.Log.i("VC_PHONE", "通话导入：" + n + " 条（自 " + since + "）");
+                android.util.Log.i("VC_PHONE", PhoneAwarenessText.callImport(n, since));
             }
         } catch (Throwable t) {
 
-            android.util.Log.w("VC_PHONE", "通话导入失败: " + t);
+            android.util.Log.w("VC_PHONE", PhoneAwarenessText.callImportFailed() + t);
         }
     }
 
@@ -571,10 +572,10 @@ public final class PhoneAwareness {
                 try { sm.unregisterListener(lis); } catch (Throwable ignored) { }
             }
             if (got[0] < 0) return STEP_PENDING;
-            android.util.Log.i("VC_STEP", "读到步数总数 = " + got[0]);
+            android.util.Log.i("VC_STEP", PhoneAwarenessText.stepsTotal(got[0]));
             return (long) got[0];
         } catch (Throwable t) {
-            android.util.Log.w("VC_STEP", "读步数失败: " + t);
+            android.util.Log.w("VC_STEP", PhoneAwarenessText.stepsReadFailed() + t);
             return STEP_NONE;
         }
     }
@@ -1244,7 +1245,7 @@ public final class PhoneAwareness {
             stepText += " (counting basis: the sensor reports a total since boot and we take the difference for the day; "
                     + "time before a phone reboot or before the app was first opened today cannot be counted)";
         }
-        else if (st == STEP_NO_PERM) stepText = "missing the activity permission (运动权限) - this device's step sensor requires it (设置 → 手机感知 → 运动权限)";
+        else if (st == STEP_NO_PERM) stepText = PhoneAwarenessText.stepPermissionMissing();
         else if (st == STEP_PENDING) stepText = "sensor present but no reading yet; try again shortly";
         else stepText = "this device has no step sensor";
         sb.append("· Steps/network: ").append(stepText)

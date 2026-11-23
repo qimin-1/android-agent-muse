@@ -187,7 +187,7 @@ public class GmLiveMemberCardStructureTest {
         String src = card();
         String tool = String.join("\n", body(lines(src), "   private void setToolSection(String tool) {"));
         assertTrue(tool.contains("AiClient.isFallbackLine(ln)"));
-        assertTrue(tool.contains("\"（\" + fb + \"/\" + total + \" 条降级）\""));
+        assertTrue(tool.contains("GmLiveMemberCardText.fallbackCount(fb, total)"));
         assertTrue(tool.contains("host.col(fb > 0 ? R.color.accentBright : R.color.searchAccent)"));
         assertTrue(tool.contains("new ForegroundColorSpan(host.col(R.color.accentBright))"));
         assertTrue(tool.contains("starts[n] = sb.length(); isFb[n] = fb; ++n;"));
@@ -199,10 +199,10 @@ public class GmLiveMemberCardStructureTest {
         String src = card();
         String ensure = String.join("\n", body(lines(src), "   boolean ensure(String name, String avatar) {"));
         assertTrue(ensure.contains("\"\\ud83e\\udd16\""));
-        assertTrue(ensure.contains("✍️ 正在输入…"));
-        assertTrue(ensure.contains("host.sectionTag(\"\\ud83d\\udcad 思考过程\""));
-        assertTrue(ensure.contains("host.sectionTag(\"\\ud83d\\udd27 工具调用\""));
-        assertTrue(ensure.contains("host.sectionTag(\"\\ud83d\\udcac 回复\""));
+        assertTrue(ensure.contains("GmLiveMemberCardText.typingSuffix()"));
+        assertTrue(ensure.contains("host.sectionTag(GmLiveMemberCardText.thoughtTag()"));
+        assertTrue(ensure.contains("host.sectionTag(GmLiveMemberCardText.toolTag()"));
+        assertTrue(ensure.contains("host.sectionTag(GmLiveMemberCardText.replyTag()"));
         assertTrue(ensure.contains("host.wrapScroll(this.thought, 110)"));
         assertTrue(ensure.contains("host.wrapScroll(this.tool, 120)"));
         assertTrue(ensure.contains("host.wrapScroll(this.speech, 200)"));

@@ -74,4 +74,18 @@ public class PhoneAwarenessTextTest {
         assertTrue(PhoneAwarenessText.occupancyLine(0, 0, 1, false)
                 .endsWith("· 加密 不可用，明文存储"));
     }
+
+    @Test
+    public void collectLayerLabelsAndLogs() {
+        assertEquals("未知应用", PhoneAwarenessText.unknownApp());
+        assertEquals("本应用", PhoneAwarenessText.selfApp());
+        assertEquals("正在充电", PhoneAwarenessText.charging());
+        assertEquals("（正在充电）", PhoneAwarenessText.chargingSuffix());
+        assertEquals("通话导入：12 条（自 0）", PhoneAwarenessText.callImport(12, 0L));
+        assertEquals("通话导入失败: boom", PhoneAwarenessText.callImportFailed() + "boom");
+        assertEquals("读到步数总数 = 1234.0", PhoneAwarenessText.stepsTotal(1234f));
+        assertEquals("读步数失败: boom", PhoneAwarenessText.stepsReadFailed() + "boom");
+        assertEquals("missing the activity permission (运动权限) - this device's step sensor requires it (设置 → 手机感知 → 运动权限)",
+                PhoneAwarenessText.stepPermissionMissing());
+    }
 }

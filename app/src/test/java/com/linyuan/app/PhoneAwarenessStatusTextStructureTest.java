@@ -204,7 +204,7 @@ public class PhoneAwarenessStatusTextStructureTest {
         assertTrue(b.contains("stepText = st + \" steps today\";"));
         assertTrue(b.contains("if (since != null) stepText += since;"));
         assertTrue(b.contains("(counting basis: the sensor reports a total since boot and we take the difference for the day; "));
-        assertTrue(b.contains("else if (st == STEP_NO_PERM) stepText = \"missing the activity permission (运动权限)"));
+        assertTrue(b.contains("else if (st == STEP_NO_PERM) stepText = PhoneAwarenessText.stepPermissionMissing();"));
         assertTrue(b.contains("else if (st == STEP_PENDING) stepText = \"sensor present but no reading yet; try again shortly\";"));
         assertTrue(b.contains("else stepText = \"this device has no step sensor\";"));
         assertTrue(b.contains("nt == null ? \"network unreadable\" : nt"));
