@@ -46,7 +46,7 @@ public class BrowserPanelClickByTextStructureTest {
             "String href = o.optString(\"href\", \"\");",
             "String hit = o.optString(\"hit\", text);",
             "String nav = postClickNavigation(beforeUrl, href);",
-            "return \"Clicked \\\"\" + hit + \"\\\"\" + (href.isEmpty() ? \" (in-page element)\" : \" -> \" + href) + \". \" + nav;",
+            "return BrowserText.clicked(hit, href, nav);",
             "} catch (Throwable t) {",
             "return null;",
             "}",
@@ -165,9 +165,8 @@ public class BrowserPanelClickByTextStructureTest {
     @Test
     public void failureTextKeepsTwoReasons() {
         String b = bodyText(SIG_FAIL);
-        assertTrue(b.contains("if (o.has(\"err\")) return \"Click failed: \" + o.optString(\"err\");"));
-        assertTrue(b.contains("return \"No clickable \\\"\" + text + \"\\\" found on the page (the page has \" + o.optInt(\"n\")"));
-        assertTrue(b.contains("+ \" clickable elements). Use browser_read to see what is actually on the page.\";"));
+        assertTrue(b.contains("if (o.has(\"err\")) return BrowserText.clickFailed(o.optString(\"err\"));"));
+        assertTrue(b.contains("return BrowserText.clickNotFound(text, o.optInt(\"n\"));"));
     }
 
     @Test
@@ -179,8 +178,8 @@ public class BrowserPanelClickByTextStructureTest {
         assertTrue(b.contains("&& href.startsWith(\"http\") && !href.equals(beforeUrl)) {"));
         assertTrue(b.contains("loadUrl(href);"));
         assertTrue(b.contains("String nav2 = waitNav(beforeUrl, 4000);"));
-        assertTrue(b.contains("nav = \"The click did not trigger navigation, so its target URL was opened directly. \" + nav2;"));
-        assertTrue(b.contains("nav = \"Neither the click nor opening the URL directly caused navigation (the link may require login or open in-site via JS). \""));
+        assertTrue(b.contains("nav = BrowserText.navDirectOpen(nav2);"));
+        assertTrue(b.contains("nav = BrowserText.navNeither();"));
         assertTrue(b.contains("return nav;"));
     }
 

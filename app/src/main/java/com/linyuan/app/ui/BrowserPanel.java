@@ -95,7 +95,7 @@ public class BrowserPanel {
 
     private long paceGate() {
         if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
-            dlog("paceGate skipped: 在主线程上不等待（避免 ANR）");
+            dlog(BrowserText.paceGateSkipped());
             return 0L;
         }
         long wait;
@@ -107,7 +107,7 @@ public class BrowserPanel {
             lastActionAt = System.currentTimeMillis() + wait;
         }
         if (wait > 0) {
-            dlog("paceGate: 等 " + wait + "ms（人类节奏，防反爬）");
+            dlog(BrowserText.paceGateWaiting(wait));
             try { Thread.sleep(wait); } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
         }
         return wait;
@@ -197,15 +197,15 @@ public class BrowserPanel {
         try {
             ws.setSaveFormData(true);
             ws.setSavePassword(true);
-            dlog("表单/密码保存已开启（saveFormData/savePassword）");
+            dlog(BrowserText.formSaveEnabled());
         } catch (Throwable t) {
-            dlog("开启表单/密码保存失败（不影响浏览）: " + t);
+            dlog(BrowserText.formSaveFailed(String.valueOf(t)));
         }
 
         try {
             web.addJavascriptInterface(new LoginBridge(), "vcLogin");
         } catch (Throwable t) {
-            dlog("注册登录账号 JS 桥失败（不影响浏览）: " + t);
+            dlog(BrowserText.loginBridgeFailed(String.valueOf(t)));
         }
 
     }
@@ -256,7 +256,7 @@ public class BrowserPanel {
 
         ui.post(() -> {
             if (statusText != null) {
-                statusText.setText("正在加载 " + url + " …");
+                statusText.setText(BrowserText.loading(url));
                 statusText.setVisibility(View.VISIBLE);
             }
         });
@@ -270,11 +270,11 @@ public class BrowserPanel {
             try {
                 NavWaiter w = navWaiter;
                 if (w != null) w.onDone(req.getUrl() == null ? "" : req.getUrl().toString(),
-                        "页面打不开：" + d);
+                        BrowserText.pageError(d));
             } catch (Throwable ignored) { }
             ui.post(() -> {
                 if (statusText != null) {
-                    statusText.setText("打不开这个网页（" + d + "）。");
+                    statusText.setText(BrowserText.pageErrorStatus(d));
                     statusText.setVisibility(View.VISIBLE);
                 }
             });
@@ -434,43 +434,41 @@ public class BrowserPanel {
     private class LoginBridge {
         @JavascriptInterface
         public void save(String json) {
-            dbg("LoginBridge.save 被调用 json长度=" + (json == null ? -1 : json.length()));
+            dbg(BrowserText.bridgeSaveCalled(json == null ? -1 : json.length()));
             try {
                 if (json == null || json.length() > 4000) return;
                 org.json.JSONObject o = new org.json.JSONObject(json);
                 final String u0 = o.optString("u", "");
                 final String p0 = o.optString("p", "");
-                dbg("  解析：用户名长度=" + u0.length() + " 密码长度=" + p0.length());
+                dbg(BrowserText.parseLengths(u0.length(), p0.length()));
                 if (p0.isEmpty() || p0.length() > 512) return;
                 final String u = u0.length() > 256 ? u0.substring(0, 256) : u0;
 
                 // host 由原生取（不信页面报的），且必须回到主线程读 WebView 的当前地址
                 ui.post(() -> {
                     final String host = AppDatabase.hostOf(currentUrlSafe());
-                    dbg("  当前地址=" + currentUrlSafe() + " → host=" + host);
+                    dbg(BrowserText.currentAddress(currentUrlSafe(), host));
                     if (host.isEmpty()) return;
                     Thread t = new Thread(() -> {
                         try {
                             AppDatabase d = loginDb();
                             long row = d == null ? -1 : d.saveWebLogin(host, u, p0);
-                            dbg("  写库结果 rowId=" + row);
-                            dlog("登录账号已保存 host=" + host
-                                    + " 用户名=" + (u.isEmpty() ? "(空)" : "(有)")
-                                    + " 密码长度=" + p0.length());
+                            dbg(BrowserText.writeResult(row));
+                            dlog(BrowserText.loginSaved(host, !u.isEmpty(), p0.length()));
                             ui.post(() -> Toast.makeText(activity,
-                                    "已记住 " + host + " 的登录账号（加密存在本机）",
+                                    BrowserText.loginSavedToast(host),
                                     Toast.LENGTH_SHORT).show());
                         } catch (Throwable ex) {
-                            dbg("  保存失败: " + ex);
-                            dlog("保存登录账号失败: " + ex);
+                            dbg(BrowserText.saveFailed(String.valueOf(ex)));
+                            dlog(BrowserText.saveLoginFailed(String.valueOf(ex)));
                         }
                     }, "vc-login-save");
                     t.setDaemon(true);
                     t.start();
                 });
             } catch (Throwable t) {
-                dbg("  解析失败: " + t);
-                dlog("解析登录表单数据失败: " + t);
+                dbg(BrowserText.parseFailed(String.valueOf(t)));
+                dlog(BrowserText.parseLoginFailed(String.valueOf(t)));
             }
         }
     }
@@ -494,7 +492,7 @@ public class BrowserPanel {
     private void showLoginBar(final String who) {
         ui.post(() -> {
             if (loginBar == null) return;
-            loginBar.setText("🔑 用「" + who + "」登录");
+            loginBar.setText(BrowserText.loginBar(who));
             loginBar.setVisibility(View.VISIBLE);
         });
     }
@@ -535,7 +533,7 @@ public class BrowserPanel {
                 + "}catch(e){return 'none';}})()";
         String raw = evalSync(js, 4000);
         String bridge = evalSync("(typeof window.vcLogin)", 3000);
-        dbg("detectLoginForm host=" + host + " 结果=" + raw + " 桥=" + bridge);
+        dbg(BrowserText.detectResult(host, raw, bridge));
         if (raw == null || raw.startsWith("none")) { hideLoginBar(); return; }
 
         AppDatabase.WebLogin w = null;
@@ -547,7 +545,7 @@ public class BrowserPanel {
                 || (w.password != null && !w.password.isEmpty()));
         if (!usable) { hideLoginBar(); return; }
         loginHost = host;
-        showLoginBar(w.username == null || w.username.isEmpty() ? "已存的账号" : w.username);
+        showLoginBar(w.username == null || w.username.isEmpty() ? BrowserText.savedAccountLabel() : w.username);
     }
 
     private void fillSavedLoginAsync() {
@@ -570,15 +568,15 @@ public class BrowserPanel {
         String raw = evalSync(buildLoginFillJs(ju, jp), 5000);
         if (!loginFillSucceeded(raw)) {
             ui.post(() -> Toast.makeText(activity,
-                    "没找到登录框（页面可能还没加载完，或登录框在弹层里）",
+                    BrowserText.loginFormNotFound(),
                     Toast.LENGTH_SHORT).show());
             return;
         }
         markLoginUsed(host);
         hideLoginBar();
-        ui.post(() -> Toast.makeText(activity, "账号密码已填入，点页面上的登录按钮即可",
+        ui.post(() -> Toast.makeText(activity, BrowserText.loginFilled(),
                 Toast.LENGTH_SHORT).show());
-        dlog("已填入登录账号 host=" + host);
+        dlog(BrowserText.loginFilledLog(host));
     }
 
     /** 查这个站点存过的账号；查不到或出错都返回 null。 */
@@ -647,8 +645,8 @@ public class BrowserPanel {
                 ? AppDatabase.hostOf(lastUrl == null ? "" : lastUrl) : loginHost;
         if (host.isEmpty()) return;
         try {
-            StyledDialog.confirm(activity, "忘掉这个网站的登录账号？",
-                    host + "\n\n密码是加密存在本机的，删掉之后就只剩这一次登录要重输。",
+            StyledDialog.confirm(activity, BrowserText.forgetLoginTitle(),
+                    BrowserText.forgetLoginMessage(host),
                     CommonLabels.delete(), true, () -> {
                         try {
                             AppDatabase d = loginDb();
@@ -656,11 +654,11 @@ public class BrowserPanel {
                         } catch (Throwable ignored) { }
                         loginHost = "";
                         hideLoginBar();
-                        Toast.makeText(activity, "已删除 " + host + " 的登录账号",
+                        Toast.makeText(activity, BrowserText.loginDeletedToast(host),
                                 Toast.LENGTH_SHORT).show();
                     });
         } catch (Throwable t) {
-            dlog("删除登录账号弹窗失败: " + t);
+            dlog(BrowserText.forgetDialogFailed(String.valueOf(t)));
         }
     }
 
@@ -692,17 +690,15 @@ public class BrowserPanel {
             finished = false;
         }
         navWaiter = null;
-        String pacedNote = paced > 0 ? " (waited " + (paced / 100) / 10.0 + "s between actions to look human)" : "";
         if (finished && (got[1] == null || got[1].isEmpty())) {
             String t = lastTitle == null ? "" : lastTitle;
             return "{\"ok\":true,\"url\":" + jsonStr(got[0]) + ",\"title\":" + jsonStr(t)
-                    + ",\"note\":" + jsonStr("Opened." + pacedNote) + "}";
+                    + ",\"note\":" + jsonStr(BrowserText.openedNote(paced)) + "}";
         }
         if (!finished) {
 
             return "{\"ok\":false,\"pending\":true,\"url\":" + jsonStr(u)
-                    + ",\"error\":\"Still not loaded after " + (timeoutMs / 1000) + "s (slow network or unresponsive site). "
-                    + "Use browser_read to check the outcome.\"}";
+                    + ",\"error\":" + jsonStr(BrowserText.pendingError(timeoutMs)) + "}";
         }
         return "{\"ok\":false,\"url\":" + jsonStr(got[0]) + ",\"error\":" + jsonStr(got[1]) + "}";
     }
@@ -739,7 +735,7 @@ public class BrowserPanel {
             final String u = normalizeUrl(url);
 
             if (statusText != null) {
-                statusText.setText("正在打开 " + u + " …");
+                statusText.setText(BrowserText.opening(u));
                 statusText.setVisibility(View.VISIBLE);
             }
             if (show) raisePanel();
@@ -756,7 +752,7 @@ public class BrowserPanel {
             try {
                 web.loadUrl(u);
             } catch (Throwable t) {
-                Toast.makeText(activity, "打开失败：" + t.getMessage(), Toast.LENGTH_SHORT).show();
+                Toast.makeText(activity, BrowserText.openFailed(String.valueOf(t.getMessage())), Toast.LENGTH_SHORT).show();
             }
         });
     }
@@ -827,7 +823,7 @@ public class BrowserPanel {
         ui.postDelayed(() -> bringPanelToFront("raise+600ms"), 600);
 
         if (statusText != null && !hasPage()) {
-            statusText.setText("还没有打开网页 —— 跟我说「搜一下 xxx」或「打开 xxx.com」就行。");
+            statusText.setText(BrowserText.emptyStatus());
             statusText.setVisibility(View.VISIBLE);
         }
         try {
@@ -938,8 +934,8 @@ public class BrowserPanel {
     public String currentInfo() {
         String t = lastTitle == null ? "" : lastTitle;
         String u = lastUrl == null ? "" : lastUrl;
-        if (t.isEmpty() && u.isEmpty()) return "The built-in browser has not opened any page yet.";
-        return "Current page: " + (t.isEmpty() ? "(no title)" : t) + "\nURL: " + u;
+        if (t.isEmpty() && u.isEmpty()) return BrowserText.currentInfoNone();
+        return BrowserText.currentInfo(t, u);
     }
 
     public String readText(int maxChars) {
@@ -979,7 +975,7 @@ public class BrowserPanel {
 
             String nav = postClickNavigation(beforeUrl, href);
 
-            return "Clicked \"" + hit + "\"" + (href.isEmpty() ? " (in-page element)" : " -> " + href) + ". " + nav;
+            return BrowserText.clicked(hit, href, nav);
         } catch (Throwable t) {
             return null;
         }
@@ -1026,9 +1022,8 @@ public class BrowserPanel {
 
     /** 点击失败的两条文案：脚本异常直说，找不到元素则报可点元素数量并指向 browser_read。 */
     private static String clickFailureText(org.json.JSONObject o, String text) {
-        if (o.has("err")) return "Click failed: " + o.optString("err");
-        return "No clickable \"" + text + "\" found on the page (the page has " + o.optInt("n")
-                + " clickable elements). Use browser_read to see what is actually on the page.";
+        if (o.has("err")) return BrowserText.clickFailed(o.optString("err"));
+        return BrowserText.clickNotFound(text, o.optInt("n"));
     }
 
     /** 等点击带来的跳转；若没跳而 href 是外链，就直接打开并再等一次。 */
@@ -1041,10 +1036,9 @@ public class BrowserPanel {
             loadUrl(href);
             String nav2 = waitNav(beforeUrl, 4000);
             if (!(lastUrl == null ? "" : lastUrl).equals(beforeUrl)) {
-                nav = "The click did not trigger navigation, so its target URL was opened directly. " + nav2;
+                nav = BrowserText.navDirectOpen(nav2);
             } else {
-                nav = "Neither the click nor opening the URL directly caused navigation (the link may require login or open in-site via JS). "
-                        + "Use browser_read to see the page's current state.";
+                nav = BrowserText.navNeither();
             }
         }
         return nav;
@@ -1070,21 +1064,20 @@ public class BrowserPanel {
             if (pageLoading) sawLoading = true;
             String now = lastUrl == null ? "" : lastUrl;
             if (!now.equals(beforeUrl) && !now.isEmpty()) {
-                if (!pageLoading) return "The page has navigated to " + now + "; browser_read can now read the new content.";
+                if (!pageLoading) return BrowserText.navDone(now);
                 sawLoading = true;
             }
             try { Thread.sleep(step); } catch (InterruptedException ignored) { }
             waited += step;
         }
         if (pageLoading || sawLoading) {
-            return "The page is still navigating; **wait a moment before browser_read** (reading now would return the old page).";
+            return BrowserText.navStillLoading();
         }
         String now = lastUrl == null ? "" : lastUrl;
         if (!now.equals(beforeUrl) && !now.isEmpty()) {
-            return "The page navigated to " + now + "; use browser_read for the new content.";
+            return BrowserText.navDoneAfterWait(now);
         }
-        return "The page URL did not change (it may expand in-page or show a popup, or the element did nothing when clicked). "
-                + "Use browser_read or browser_links to check the current state.";
+        return BrowserText.navUnchanged();
     }
 
     public String listLinks(int limit) {
@@ -1143,8 +1136,7 @@ public class BrowserPanel {
                 return typeIntoFailureText(o);
             }
             String where = o.optString("where", "");
-            return "Typed \"" + text + "\" into " + (where.isEmpty() ? "the input field" : "the \"" + where + "\" field")
-                    + (submit ? " and submitted it (the page should be refreshing/navigating)." : " (not submitted yet; click the search button if needed).");
+            return BrowserText.typed(text, where, submit);
         } catch (Throwable t) {
             return null;
         }
@@ -1205,14 +1197,13 @@ public class BrowserPanel {
     private static String typeIntoFailureText(org.json.JSONObject o) {
         String why = o.optString("why");
         if ("password_only".equals(why)) {
-            return "This page only has a password field (or a protected login box). **Never fill in passwords** - leave it to the user.";
+            return BrowserText.typePasswordOnly();
         }
         if ("ambiguous".equals(why)) {
-            return "The page has " + o.optInt("n") + " input fields and it is unclear which one to fill. "
-                    + "Specify which one via the into parameter (use the text or placeholder next to it, e.g. \"搜索\" or \"手机号\").";
+            return BrowserText.typeAmbiguous(o.optInt("n"));
         }
-        if ("no_field".equals(why)) return "No typeable input field found on this page.";
-        return "Input failed: " + o.optString("msg", why);
+        if ("no_field".equals(why)) return BrowserText.typeNoField();
+        return BrowserText.typeFailed(o.optString("msg", why));
     }
 
     private static String jsString(String s) {

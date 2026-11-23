@@ -47,7 +47,7 @@ public class BrowserPanelWebViewClientStructureTest {
             "pageLoading = true;",
             "hideLoginBar();",
             "ui.post(() -> {",
-            "statusText.setText(\"正在加载 \" + url + \" …\");",
+            "statusText.setText(BrowserText.loading(url));",
         },
         {
             "if (req != null && req.isForMainFrame()) {",
@@ -55,8 +55,8 @@ public class BrowserPanelWebViewClientStructureTest {
             "pageLoading = false;",
             "NavWaiter w = navWaiter;",
             "w.onDone(req.getUrl() == null ? \"\" : req.getUrl().toString(),",
-            "\"页面打不开：\" + d);",
-            "statusText.setText(\"打不开这个网页（\" + d + \"）。\");",
+            "BrowserText.pageError(d));",
+            "statusText.setText(BrowserText.pageErrorStatus(d));",
         },
         {
             "NavWaiter w = navWaiter;",
@@ -214,8 +214,8 @@ public class BrowserPanelWebViewClientStructureTest {
             "if (req != null && req.isForMainFrame()) {",
             "pageLoading = false;",
             "if (w != null) w.onDone(",
-            "\"页面打不开：\" + d);",
-            "statusText.setText(\"打不开这个网页（\" + d + \"）。\");",
+            "BrowserText.pageError(d));",
+            "statusText.setText(BrowserText.pageErrorStatus(d));",
             "statusText.setVisibility(View.VISIBLE);",
         };
         int from = 0;

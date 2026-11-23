@@ -64,15 +64,15 @@ public class BrowserPanelOverlayAndLoginStructureTest {
             "String raw = evalSync(buildLoginFillJs(ju, jp), 5000);",
             "if (!loginFillSucceeded(raw)) {",
             "ui.post(() -> Toast.makeText(activity,",
-            "\"没找到登录框（页面可能还没加载完，或登录框在弹层里）\",",
+            "BrowserText.loginFormNotFound(),",
             "Toast.LENGTH_SHORT).show());",
             "return;",
             "}",
             "markLoginUsed(host);",
             "hideLoginBar();",
-            "ui.post(() -> Toast.makeText(activity, \"账号密码已填入，点页面上的登录按钮即可\",",
+            "ui.post(() -> Toast.makeText(activity, BrowserText.loginFilled(),",
             "Toast.LENGTH_SHORT).show());",
-            "dlog(\"已填入登录账号 host=\" + host);",
+            "dlog(BrowserText.loginFilledLog(host));",
     };
 
     private static List<String> cache;

@@ -43,8 +43,7 @@ public class BrowserPanelTypeIntoStructureTest {
             "return typeIntoFailureText(o);",
             "}",
             "String where = o.optString(\"where\", \"\");",
-            "return \"Typed \\\"\" + text + \"\\\" into \" + (where.isEmpty() ? \"the input field\" : \"the \\\"\" + where + \"\\\" field\")",
-            "+ (submit ? \" and submitted it (the page should be refreshing/navigating).\" : \" (not submitted yet; click the search button if needed).\");",
+            "return BrowserText.typed(text, where, submit);",
             "} catch (Throwable t) {",
             "return null;",
             "}",
@@ -188,11 +187,11 @@ public class BrowserPanelTypeIntoStructureTest {
     public void failureTextKeepsFourReasons() {
         String b = bodyText(SIG_FAIL);
         assertTrue(b.contains("if (\"password_only\".equals(why)) {"));
-        assertTrue(b.contains("**Never fill in passwords** - leave it to the user."));
+        assertTrue(b.contains("return BrowserText.typePasswordOnly();"));
         assertTrue(b.contains("if (\"ambiguous\".equals(why)) {"));
-        assertTrue(b.contains("Specify which one via the into parameter"));
-        assertTrue(b.contains("if (\"no_field\".equals(why)) return \"No typeable input field found on this page.\";"));
-        assertTrue(b.contains("return \"Input failed: \" + o.optString(\"msg\", why);"));
+        assertTrue(b.contains("return BrowserText.typeAmbiguous(o.optInt(\"n\"));"));
+        assertTrue(b.contains("if (\"no_field\".equals(why)) return BrowserText.typeNoField();"));
+        assertTrue(b.contains("return BrowserText.typeFailed(o.optString(\"msg\", why));"));
     }
 
     @Test
