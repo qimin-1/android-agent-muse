@@ -14,6 +14,8 @@ import java.util.List;
 
 import org.junit.Test;
 
+import com.linyuan.app.auto.AutoReplyPrompts;
+
 /**
  * 锁住第 259 轮对 AutoReplyService 两处长方法的拆分：
  * <ul>
@@ -55,7 +57,7 @@ public class AutoReplyServicePromptStructureTest {
             "appendAutoReplyFrugality(sb);",
             "appendAutoReplyIronRules(sb);",
             "injectLongTermMemory(sb, db, settings);",
-            "sb.append(\"[Current time] See the time line at the very top. For late-night/early-morning messages, think about whether replying immediately is appropriate.\\n\");",
+            "sb.append(AutoReplyPrompts.currentTimeNote());",
             "return sb.toString();",
     };
 
@@ -66,7 +68,7 @@ public class AutoReplyServicePromptStructureTest {
             "appendEntityMemory(sb, db, settings);",
             "appendKnowledgeExcerpts(sb, db);",
             "} catch (Throwable t) {",
-            "android.util.Log.w(TAG, \"注入长期记忆失败: \" + t);",
+            "android.util.Log.w(TAG, AutoReplyLog.injectMemoryFailed(t));",
             "}",
     };
 
@@ -168,38 +170,48 @@ public class AutoReplyServicePromptStructureTest {
     public void roleSectionKeepsTimelineAndScope() {
         String b = bodyText(PROMPT_HELPERS[0]);
         assertTrue(b.contains("sb.append(AiClient.timeLineForPrompt());"));
-        assertTrue(b.contains("**running automatically in the background**"));
-        assertTrue(b.contains("The only reason you were woken up: **a new 微信 message arrived**.\\n\\n"));
-        assertTrue(b.contains("then **decide for yourself** whether to reply and what to say"));
+        assertTrue(b.contains("sb.append(AutoReplyPrompts.roleBlock());"));
+        String copy = AutoReplyPrompts.roleBlock();
+        assertTrue(copy.contains("**running automatically in the background**"));
+        assertTrue(copy.contains("The only reason you were woken up: **a new 微信 message arrived**.\n\n"));
+        assertTrue(copy.contains("then **decide for yourself** whether to reply and what to say"));
     }
 
     @Test
     public void workStepsKeepSixStepsAndSearchMemoryRule() {
         String b = bodyText(PROMPT_HELPERS[1]);
-        assertTrue(b.contains("1. Open 微信 first: open_app (微信)."));
-        assertTrue(b.contains("**After you understand the message and before you reply, call search_memory first**"));
-        assertTrue(b.contains("☠️ Do not skip this step"));
-        assertTrue(b.contains("- Uncertain or sensitive (money, promises, meeting plans, privacy, arguments)"));
-        assertTrue(b.contains("6. When everything that needs handling is handled"));
+        assertTrue(b.contains("sb.append(AutoReplyPrompts.workStepsBlock());"));
+        String copy = AutoReplyPrompts.workStepsBlock();
+        assertTrue(copy.contains("1. Open 微信 first: open_app (微信)."));
+        assertTrue(copy.contains("**After you understand the message and before you reply, call search_memory first**"));
+        assertTrue(copy.contains("☠️ Do not skip this step"));
+        assertTrue(copy.contains("- Uncertain or sensitive (money, promises, meeting plans, privacy, arguments)"));
+        assertTrue(copy.contains("6. When everything that needs handling is handled"));
     }
 
     @Test
     public void typingGuideKeepsSendButtonAndScreenshotProof() {
         String b = bodyText(PROMPT_HELPERS[2]);
-        assertTrue(b.contains("**Sending: after typing, tap the on-screen 发送 (Send) button**"));
-        assertTrue(b.contains("**Verified on a real device**: on 2026-10-07"));
-        assertTrue(b.contains("A message counts as sent only when you see it in the screenshot"));
+        assertTrue(b.contains("sb.append(AutoReplyPrompts.typingGuideBlock());"));
+        String copy = AutoReplyPrompts.typingGuideBlock();
+        assertTrue(copy.contains("**Sending: after typing, tap the on-screen 发送 (Send) button**"));
+        assertTrue(copy.contains("**Verified on a real device**: on 2026-10-07"));
+        assertTrue(copy.contains("A message counts as sent only when you see it in the screenshot"));
     }
 
     @Test
     public void frugalityAndIronRulesKeepLimits() {
         String fr = bodyText(PROMPT_HELPERS[3]);
-        assertTrue(fr.contains("**Never repeat the same action more than 3 times**"));
-        assertTrue(fr.contains("One wake-up should take **10 steps or fewer**"));
+        assertTrue(fr.contains("sb.append(AutoReplyPrompts.frugalityBlock());"));
+        String frCopy = AutoReplyPrompts.frugalityBlock();
+        assertTrue(frCopy.contains("**Never repeat the same action more than 3 times**"));
+        assertTrue(frCopy.contains("One wake-up should take **10 steps or fewer**"));
         String ir = bodyText(PROMPT_HELPERS[4]);
-        assertTrue(ir.contains("**Missing one reply is fine; one wrong reply is serious.**"));
-        assertTrue(ir.contains("but **never make promises for the user**"));
-        assertTrue(ir.contains("☠️ Always speak **in Chinese**"));
+        assertTrue(ir.contains("sb.append(AutoReplyPrompts.ironRulesBlock());"));
+        String irCopy = AutoReplyPrompts.ironRulesBlock();
+        assertTrue(irCopy.contains("**Missing one reply is fine; one wrong reply is serious.**"));
+        assertTrue(irCopy.contains("but **never make promises for the user**"));
+        assertTrue(irCopy.contains("☠️ Always speak **in Chinese**"));
     }
 
     @Test
@@ -224,8 +236,9 @@ public class AutoReplyServicePromptStructureTest {
     public void storesKeepBothDefaultBudgets() {
         String b = bodyText(MEM_HELPERS[0]);
         assertTrue(b.contains("int ltBudget = settings.memoryStoreBudgetTokens > 0 ? settings.memoryStoreBudgetTokens : 350000;"));
-        assertTrue(b.contains("appendStore(sb, db, \"memory\", \"[Long-term memory] (about the user: \" + java.util.Arrays.toString(MemoryDim.USER_DIMS)"));
-        assertTrue(b.contains("appendStore(sb, db, \"self\", \"[Your own notes]\","));
+        assertTrue(b.contains("String dims = java.util.Arrays.toString(MemoryDim.USER_DIMS).replace(\"[\", \"\").replace(\"]\", \"\");"));
+        assertTrue(b.contains("appendStore(sb, db, \"memory\", AutoReplyPrompts.longTermTitle(dims),"));
+        assertTrue(b.contains("appendStore(sb, db, \"self\", AutoReplyPrompts.selfTitle(),"));
         assertTrue(b.contains("settings.selfStoreBudgetTokens > 0 ? settings.selfStoreBudgetTokens : 100000);"));
     }
 
@@ -236,7 +249,7 @@ public class AutoReplyServicePromptStructureTest {
         assertTrue(b.contains("List<AppDatabase.EntityItem> entities = db.listEntities(80);"));
         assertTrue(b.contains("if (used + t > 12000 && used > 0) break;"));
         assertTrue(b.contains("String attrs = (e.attributes != null && !e.attributes.isEmpty()"));
-        assertTrue(b.contains("android.util.Log.w(TAG, \"注入实体记忆失败: \" + t);"));
+        assertTrue(b.contains("android.util.Log.w(TAG, AutoReplyLog.injectEntityFailed(t));"));
     }
 
     @Test
@@ -245,7 +258,7 @@ public class AutoReplyServicePromptStructureTest {
         assertTrue(b.contains("int total = db.countKnowledge();"));
         assertTrue(b.contains("List<AppDatabase.KnowledgeItem> docs = db.listKnowledgeChunks(6);"));
         assertTrue(b.contains("if (txt.length() > 300) txt = txt.substring(0, 300) + \"…\";"));
-        assertTrue(b.contains("android.util.Log.w(TAG, \"注入知识库失败: \" + t);"));
+        assertTrue(b.contains("android.util.Log.w(TAG, AutoReplyLog.injectKnowledgeFailed(t));"));
     }
 
     @Test

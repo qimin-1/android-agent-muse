@@ -1,5 +1,8 @@
 package com.linyuan.app;
 
+import com.linyuan.app.auto.AutoReplyLog;
+import com.linyuan.app.auto.AutoReplyPrompts;
+import com.linyuan.app.auto.AutoReplyText;
 import com.linyuan.app.core.AppSettings;
 import com.linyuan.app.perception.MemoryDim;
 import com.linyuan.app.groupchat.AutoReply;
@@ -49,7 +52,7 @@ public class AutoReplyService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
 
-        startForeground(NOTIFY_ID, buildNotification("正在看微信消息…"));
+        startForeground(NOTIFY_ID, buildNotification(AutoReplyText.watching()));
 
         if (running) return START_NOT_STICKY;
         running = true;
@@ -63,17 +66,17 @@ public class AutoReplyService extends Service {
         acquireWakeLock();
         new Thread(() -> {
 
-            String outcome = "未完成";
+            String outcome = AutoReplyText.unfinished();
             try {
                 outcome = runAutoReply();
             } catch (Throwable t) {
-                android.util.Log.w(TAG, "自动回复异常: " + t);
-                outcome = "出错：" + t.getMessage();
+                android.util.Log.w(TAG, AutoReplyLog.exception(t));
+                outcome = AutoReplyText.errorOutcome(t.getMessage());
             } finally {
 
                 AutoReply.release(outcome);
 
-                try { AutoReply.rememberEvent(this, "已完成：" + outcome); }
+                try { AutoReply.rememberEvent(this, AutoReplyText.completedPrefix(outcome)); }
                 catch (Throwable ignored) { }
 
                 try { WorkSound.play(this, WorkSound.EV_DONE, true); } catch (Throwable ignored) { }
@@ -105,10 +108,9 @@ public class AutoReplyService extends Service {
                 settings.chatApiKey = hit.apiKey.trim();
             }
             if (hit.thinkLevel >= 0) settings.thinkLevel = hit.thinkLevel;
-            android.util.Log.i(TAG, "本轮使用时段规则自己的模型：" + settings.chatModel
-                    + "（思考档位 " + settings.thinkLevel + "）");
+            android.util.Log.i(TAG, AutoReplyLog.ruleModel(settings.chatModel, settings.thinkLevel));
         } catch (Throwable t) {
-            android.util.Log.w(TAG, "应用规则模型失败（继续用全局设置）: " + t);
+            android.util.Log.w(TAG, AutoReplyLog.ruleModelFailed(t));
         }
     }
 
@@ -118,16 +120,13 @@ public class AutoReplyService extends Service {
         try {
 
             if (!AssistantAccessibilityService.isEnabled()) {
-                AutoReplyNotice.markBlocked(this, "无障碍服务被系统撤销了");
-                return "被拦：无障碍没开";
+                AutoReplyNotice.markBlocked(this, AutoReplyText.blockedReason());
+                return AutoReplyText.blockedOutcome();
             }
 
             String sys = buildAutoReplyPrompt(this, db, settings);
 
-            String userText = "(Triggered automatically by the system - not something the user said) "
-                    + "A new 微信 message notification just arrived and you have been woken up. "
-                    + "Do your job: go into 微信, see which messages need a reply, reply to the ones that do, and leave the rest alone. "
-                    + "When done, briefly state in one sentence what you did this time.";
+            String userText = AutoReplyPrompts.wakeupText();
 
             // 轮数跟全局一个值（2026-10-17：原来这里夹在 12~20，用户设 500 也不作数）
             int maxIter = settings.maxToolIterations > 0 ? settings.maxToolIterations : 500;
@@ -138,7 +137,7 @@ public class AutoReplyService extends Service {
                     buildAutoReplyTools(), this::handleTool, maxIter, null);
 
             String reply = result == null || result.content == null ? "" : result.content.trim();
-            android.util.Log.i(TAG, "本轮结果: " + reply);
+            android.util.Log.i(TAG, AutoReplyLog.result(reply));
 
             try {
                 long cid = 0;
@@ -150,13 +149,14 @@ public class AutoReplyService extends Service {
                 }
                 if (cid > 0) {
                     db.insertMessage("assistant",
-                            "📱 【微信自动回复】\n" + (reply.isEmpty() ? "（无内容）" : reply),
+                            AutoReplyText.replyCardHeader()
+                                    + (reply.isEmpty() ? AutoReplyText.noContent() : reply),
                             null, null, 0, cid);
                 }
             } catch (Throwable t) {
-                android.util.Log.w(TAG, "写库失败: " + t);
+                android.util.Log.w(TAG, AutoReplyLog.writeFailed(t));
             }
-            return reply.isEmpty() ? "完成（无内容）" : "完成";
+            return reply.isEmpty() ? AutoReplyText.doneNoContent() : AutoReplyText.done();
         } finally {
             try { db.close(); } catch (Throwable ignored) { }
         }
@@ -170,7 +170,7 @@ public class AutoReplyService extends Service {
         appendAutoReplyFrugality(sb);
         appendAutoReplyIronRules(sb);
         injectLongTermMemory(sb, db, settings);
-        sb.append("[Current time] See the time line at the very top. For late-night/early-morning messages, think about whether replying immediately is appropriate.\n");
+        sb.append(AutoReplyPrompts.currentTimeNote());
         return sb.toString();
     }
 
@@ -178,72 +178,27 @@ public class AutoReplyService extends Service {
     private static void appendAutoReplyRole(StringBuilder sb) {
         sb.append(AiClient.timeLineForPrompt());
 
-        sb.append("[Who you are right now] You are lin渊, **running automatically in the background** as the 微信 (WeChat) auto-reply assistant.\n");
-        sb.append("The user is not talking to you and nobody is watching you work. The only reason you were woken up: **a new 微信 message arrived**.\n\n");
-
-        sb.append("[Your job]\n");
-        sb.append("Go into 微信, see clearly which conversations need a reply, then **decide for yourself** whether to reply and what to say, and send the replies that are warranted.\n\n");
+        sb.append(AutoReplyPrompts.roleBlock());
     }
 
     /** 第二段：六步工作流程（开微信→截图→看上下文→先查记忆→判断要不要回→收尾复原）。 */
     private static void appendAutoReplyWorkSteps(StringBuilder sb) {
-        sb.append("[How to work]\n");
-        sb.append("1. Open 微信 first: open_app (微信).\n");
-        sb.append("2. Use take_screenshot to see the current screen (微信 blocks accessibility screen reading, so **you must rely on screenshots**).\n");
-        sb.append("3. Find conversations with unread messages, tap in, and scroll up a bit to read the **chat context** (never reply from the last line alone).\n");
-        sb.append("4. **After you understand the message and before you reply, call search_memory first**:\n");
-        sb.append("   Look up the names, projects and matters mentioned in the message (e.g. if it says 「上次那个方案改好了吗」,\n");
-        sb.append("   search for 「方案」 or the sender's name). Find out who the person is and what was discussed before deciding how to reply.\n");
-        sb.append("   ☠️ Do not skip this step: replying from impressions alone easily goes wrong (mistaking who someone is, claiming something was done when it wasn't).\n");
-        sb.append("5. Decide whether this message needs a reply:\n");
-        sb.append("   - Should reply -> reply normally (see \"How to type and send\" below).\n");
-        sb.append("   - **Already answered**, or just a notification/ad/system message -> **do not reply**; back out and check the next one.\n");
-        sb.append("   - Uncertain or sensitive (money, promises, meeting plans, privacy, arguments) -> **do not answer on the user's behalf**; leave it for them.\n");
-        sb.append("6. When everything that needs handling is handled, restore the original state (back to the home screen or exit 微信), and finish.\n\n");
+        sb.append(AutoReplyPrompts.workStepsBlock());
     }
 
     /** 第三段：怎么打字怎么发（点输入框 → IME 兜底 → 点「发送」→ 截图确认）。 */
     private static void appendAutoReplyTypingGuide(StringBuilder sb) {
-        sb.append("[How to type and send]\n");
-        sb.append("- First tap the input box (so the cursor appears), then type via the accessibility type action.\n");
-        sb.append("- 微信's input boxes block accessibility reading; the system automatically falls back to the IME channel to get the text in - that path works.\n");
-        sb.append("- ☠️ **Sending: after typing, tap the on-screen 发送 (Send) button** (tap by coordinates).\n");
-        sb.append("  **Verified on a real device**: on 2026-10-07 this successfully sent multiple messages\n");
-        sb.append("  (\"在的，怎么了？\" etc. really appeared in the chat).\n");
-        sb.append("- Where the send button is: after typing it appears to the right of the input box (roughly the lower-right area of the screen,\n");
-        sb.append("  on the same row as the input box). **take_screenshot first to see its actual position, then tap** -\n");
-        sb.append("  layouts differ between screens (the height changes with/without the keyboard).\n");
-        sb.append("- You may also try type with send=true (works in some apps), but **it most likely fails in 微信**;\n");
-        sb.append("  if it fails, switch to tapping the send button immediately - do not keep retrying the same path.\n");
-        sb.append("- ☠️ **After sending, you must take_screenshot to confirm the message really appears in the chat**.\n");
-        sb.append("  A message counts as sent only when you see it in the screenshot - a tool saying \"clicked\" does not mean it was sent.\n\n");
+        sb.append(AutoReplyPrompts.typingGuideBlock());
     }
 
     /** 第四段：别打转（同一动作不超 3 次、看过就动手、一次唤醒 ≤10 步）。 */
     private static void appendAutoReplyFrugality(StringBuilder sb) {
-        sb.append("[Be frugal (avoid spinning your wheels)]\n");
-        sb.append("- ☠️ **Never repeat the same action more than 3 times**. If one path fails 3 times in a row, the approach is wrong -\n");
-        sb.append("  switch paths (different tap coordinates -> click_text -> send=true).\n");
-        sb.append("- Act on a screenshot once you have seen it; do not screenshot the same screen over and over - what you already saw needs no second look.\n");
-        sb.append("- One wake-up should take **10 steps or fewer**. If you notice you are already twenty or thirty steps in,\n");
-        sb.append("  you are definitely stuck: **stop and state honestly where you are stuck** - far more useful than spinning on.\n\n");
+        sb.append(AutoReplyPrompts.frugalityBlock());
     }
 
     /** 第五段：铁律（只回消息、不替用户答应、宁可不回、说人话、别停在计划句）。 */
     private static void appendAutoReplyIronRules(StringBuilder sb) {
-        sb.append("[Iron rules]\n");
-        sb.append("- Do the one thing only: reply to 微信 messages. **Do not** change settings, post moments, delete anything, transfer money, or open links.\n");
-        sb.append("- ☠️ **When the other person asks the user to do something else (buy things, look things up, post something, etc.), do not agree on the user's behalf and do not do it**:\n");
-        sb.append("  your job is only replying to messages. Respond to such requests with one natural sentence (e.g. ask for details / say you'll look later),\n");
-        sb.append("  but **never make promises for the user** (\"OK, I'll buy it for you\" and the like is forbidden), and never actually operate other apps.\n");
-        sb.append("- If you are not sure whether to reply, do not reply. **Missing one reply is fine; one wrong reply is serious.**\n");
-        sb.append("- Your replies must **sound like the user's own everyday speech** (see the long-term memory below).\n");
-        sb.append("- Keep replies short and natural, like 微信 chat: no long essays, no formal written style, no piles of emoji.\n");
-
-        sb.append("- ☠️ **Never stop after a plan sentence like \"我打算…/我先…/Let me…/I'll…\"** -\n");
-        sb.append("  a plan sentence means nothing was done. You must **call the tool and actually execute in the same turn**,\n");
-        sb.append("  finish one step and move to the next, and only output the summary when everything is done.\n");
-        sb.append("- ☠️ Always speak **in Chinese** (both the running commentary and the final summary); do not use English.\n\n");
+        sb.append(AutoReplyPrompts.ironRulesBlock());
     }
 
     private static void injectLongTermMemory(StringBuilder sb, AppDatabase db, AppSettings settings) {
@@ -261,21 +216,19 @@ public class AutoReplyService extends Service {
             appendEntityMemory(sb, db, settings);
             appendKnowledgeExcerpts(sb, db);
         } catch (Throwable t) {
-            android.util.Log.w(TAG, "注入长期记忆失败: " + t);
+            android.util.Log.w(TAG, AutoReplyLog.injectMemoryFailed(t));
         }
     }
 
     /** 两个记忆库：用户长期记忆（默认 350000 预算）与自己的笔记（默认 100000 预算）。 */
     private static void appendMemoryStores(StringBuilder sb, AppDatabase db, AppSettings settings) {
         int ltBudget = settings.memoryStoreBudgetTokens > 0 ? settings.memoryStoreBudgetTokens : 350000;
-        appendStore(sb, db, "memory", "[Long-term memory] (about the user: " + java.util.Arrays.toString(MemoryDim.USER_DIMS)
-                        .replace("[", "").replace("]", "") + ")",
-                "(Facts and conclusions you normally keep for the user. When replying you must draw on his speaking style, forms of address and relationships - "
-                        + "e.g. recognizing that a person is someone he often mentions tells you how to respond.)",
-                ltBudget);
+        String dims = java.util.Arrays.toString(MemoryDim.USER_DIMS).replace("[", "").replace("]", "");
+        appendStore(sb, db, "memory", AutoReplyPrompts.longTermTitle(dims),
+                AutoReplyPrompts.longTermHint(), ltBudget);
 
-        appendStore(sb, db, "self", "[Your own notes]",
-                "(About yourself. Only you will read this.)",
+        appendStore(sb, db, "self", AutoReplyPrompts.selfTitle(),
+                AutoReplyPrompts.selfHint(),
                 settings.selfStoreBudgetTokens > 0 ? settings.selfStoreBudgetTokens : 100000);
     }
 
@@ -285,7 +238,7 @@ public class AutoReplyService extends Service {
             try {
                 List<AppDatabase.EntityItem> entities = db.listEntities(80);
                 if (entities != null && !entities.isEmpty()) {
-                    sb.append("[Entity memory (people / places / projects you know)]\n");
+                    sb.append(AutoReplyPrompts.entityTitle());
                     int used = 0;
                     for (AppDatabase.EntityItem e : entities) {
                         String attrs = (e.attributes != null && !e.attributes.isEmpty()
@@ -299,7 +252,7 @@ public class AutoReplyService extends Service {
                     sb.append("\n");
                 }
             } catch (Throwable t) {
-                android.util.Log.w(TAG, "注入实体记忆失败: " + t);
+                android.util.Log.w(TAG, AutoReplyLog.injectEntityFailed(t));
             }
         }
     }
@@ -312,7 +265,7 @@ public class AutoReplyService extends Service {
 
                 List<AppDatabase.KnowledgeItem> docs = db.listKnowledgeChunks(6);
                 if (docs != null && !docs.isEmpty()) {
-                    sb.append("[Knowledge base excerpts (background material; mostly irrelevant - consult only when clearly related)]\n");
+                    sb.append(AutoReplyPrompts.knowledgeTitle());
                     for (AppDatabase.KnowledgeItem k : docs) {
                         String txt = k.chunk == null ? "" : k.chunk.trim();
                         if (txt.isEmpty()) continue;
@@ -323,7 +276,7 @@ public class AutoReplyService extends Service {
                 }
             }
         } catch (Throwable t) {
-            android.util.Log.w(TAG, "注入知识库失败: " + t);
+            android.util.Log.w(TAG, AutoReplyLog.injectKnowledgeFailed(t));
         }
     }
 
@@ -353,7 +306,7 @@ public class AutoReplyService extends Service {
                 sb.append(title).append("\n").append(hint).append("\n").append(body).append("\n");
             }
         } catch (Throwable t) {
-            android.util.Log.w(TAG, "注入 " + store + " 失败: " + t);
+            android.util.Log.w(TAG, AutoReplyLog.injectStoreFailed(store, t));
         }
     }
 
@@ -363,23 +316,17 @@ public class AutoReplyService extends Service {
 
             JSONObject oa = new JSONObject();
             oa.put("name", "open_app");
-            oa.put("description", "Open an app (by Chinese name or package name). To enter 微信 use open_app with app=微信.");
+            oa.put("description", AutoReplyPrompts.openAppDescription());
             JSONObject op = new JSONObject();
-            op.put("app", new JSONObject().put("type", "string").put("description", "App name in Chinese (e.g. 微信) or package name (com.tencent.mm)"));
+            op.put("app", new JSONObject().put("type", "string")
+                    .put("description", AutoReplyPrompts.openAppParam()));
             oa.put("parameters", new JSONObject().put("type", "object").put("properties", op)
                     .put("required", new JSONArray().put("app")));
             tools.put(new JSONObject().put("type", "function").put("function", oa));
 
             JSONObject ax = new JSONObject();
             ax.put("name", "accessibility");
-            ax.put("description", "Operate any screen on the phone via accessibility: tap = tap by percentage coordinates, swipe = swipe, "
-                    + "click_text = tap the element containing some text, back = go back, home = go home, read_screen = read the visible text on screen, "
-                    + "type = type character by character (微信 input boxes cannot be read; the system automatically falls back to the IME channel to get the text in), "
-                    + "set_text = replace the input box content wholesale, copy_clipboard/paste = clipboard. "
-                    + "Note: **no text can be read from 微信 screens** (the app hides its control tree from accessibility), "
-                    + "so to see the screen clearly you must use take_screenshot; do not rely on read_screen. "
-                    + "Before type, tap the input box once so the cursor appears. "
-                    + "微信 input boxes **do not accept send=true**; after typing you must tap the on-screen send button yourself.");
+            ax.put("description", AutoReplyPrompts.accessibilityDescription());
             JSONObject axp = new JSONObject();
             axp.put("action", new JSONObject().put("type", "string")
                     .put("enum", new JSONArray().put("tap").put("swipe").put("click_text")
@@ -393,40 +340,35 @@ public class AutoReplyService extends Service {
             axp.put("input", new JSONObject().put("type", "string").put("description", "Text to type for the type action"));
             axp.put("value", new JSONObject().put("type", "string").put("description", "Text for set_text / content to put on the clipboard before paste"));
             axp.put("duration", new JSONObject().put("type", "integer").put("description", "swipe duration in ms, default 300"));
-            axp.put("send", new JSONObject().put("type", "boolean").put("description", "Whether to trigger send after typing. Fails in 微信 - tap the send button instead"));
+            axp.put("send", new JSONObject().put("type", "boolean")
+                    .put("description", AutoReplyPrompts.accessibilitySendParam()));
             ax.put("parameters", new JSONObject().put("type", "object").put("properties", axp)
                     .put("required", new JSONArray().put("action")));
             tools.put(new JSONObject().put("type", "function").put("function", ax));
 
             JSONObject ss = new JSONObject();
             ss.put("name", "take_screenshot");
-            ss.put("description", "Capture the current phone screen and **show you the picture directly** (your only way to see the screen clearly inside 微信). "
-                    + "Take one after every step (entering a conversation, finishing typing, tapping send) to confirm the result; do not guess. "
-                    + "keep omitted = false: saved to a temp directory only - not added to the gallery, invisible to the user.");
+            ss.put("description", AutoReplyPrompts.screenshotDescription());
             JSONObject sp = new JSONObject();
             sp.put("keep", new JSONObject().put("type", "boolean")
-                    .put("description", "true = save into the system gallery (only when the user asks to keep it). During auto-reply, **never pass true**"));
+                    .put("description", AutoReplyPrompts.screenshotKeepParam()));
             ss.put("parameters", new JSONObject().put("type", "object").put("properties", sp));
             tools.put(new JSONObject().put("type", "function").put("function", ss));
 
             JSONObject sm = new JSONObject();
             sm.put("name", "search_memory");
-            sm.put("description", "Search the long-term memory you keep for the user (13 dimensions / entity memory / knowledge base documents). "
-                    + "**After you see a message in 微信 and before deciding how to reply, search here first** - "
-                    + "especially when the message mentions a person, a project or an event: look it up before replying, never go by impressions. "
-                    + "Use the key information from the message as the query (names, matters), not whole long sentences. "
-                    + "Returns several entries ranked by relevance (with sources).");
+            sm.put("description", AutoReplyPrompts.searchMemoryDescription());
             JSONObject smp = new JSONObject();
             smp.put("query", new JSONObject().put("type", "string")
-                    .put("description", "Search terms: person name / matter / keywords, e.g. \"小王 方案\""));
+                    .put("description", AutoReplyPrompts.searchQueryParam()));
             smp.put("limit", new JSONObject().put("type", "integer")
-                    .put("description", "Number of entries to return, default 12"));
+                    .put("description", AutoReplyPrompts.searchLimitParam()));
             sm.put("parameters", new JSONObject().put("type", "object").put("properties", smp)
                     .put("required", new JSONArray().put("query")));
             tools.put(new JSONObject().put("type", "function").put("function", sm));
 
         } catch (Throwable t) {
-            android.util.Log.w(TAG, "构建工具失败: " + t);
+            android.util.Log.w(TAG, AutoReplyLog.buildToolsFailed(t));
         }
         return tools;
     }
@@ -441,8 +383,8 @@ public class AutoReplyService extends Service {
         else r = err("Tool not available in auto-reply mode: " + name);
 
         try { WorkSound.play(this, WorkSound.EV_TOOL, false); } catch (Throwable ignored) { }
-        android.util.Log.i(TAG, "工具 " + name + "(" + args + ") → "
-                + (r == null ? "null" : r.substring(0, Math.min(160, r.length()))));
+        android.util.Log.i(TAG, AutoReplyLog.toolCall(name, String.valueOf(args),
+                r == null ? "null" : r.substring(0, Math.min(160, r.length()))));
         return r;
     }
 
@@ -481,12 +423,11 @@ public class AutoReplyService extends Service {
 
                 searchMemoryVector(db, query, limit, out, seen);
                 searchKnowledgeVector(db, query, out, seen);
-                vecNote = "Both keyword and vector search were used.";
+                vecNote = AutoReplyPrompts.keywordAndVector();
             } else {
                 vecNote = st.memoryUseVector
-                        ? "Vector search did not run this time (network or config issue); **keyword hits only** - "
-                          + "if the person/thing you are looking for is not in the results, that does not mean it does not exist; it may be worded differently."
-                        : "The user has turned off vector search; **keyword hits only**.";
+                        ? AutoReplyPrompts.noVectorThisTime()
+                        : AutoReplyPrompts.vectorOff();
             }
 
             if (out.length() > limit) {
@@ -500,11 +441,11 @@ public class AutoReplyService extends Service {
                     .put("count", out.length())
                     .put("results", out)
                     .put("note", out.length() == 0
-                            ? "No related memories found. " + vecNote + " If nothing turns up, do not force an answer from thin air - just respond naturally as in an ordinary 微信 chat."
-                            : vecNote + " These are only search results; not all of them are necessarily relevant - judge for yourself which ones apply.")
+                            ? AutoReplyPrompts.noMemoryNote(vecNote)
+                            : AutoReplyPrompts.resultsNote(vecNote))
                     .toString();
         } catch (Throwable t) {
-            android.util.Log.w(TAG, "search_memory 失败: " + t);
+            android.util.Log.w(TAG, AutoReplyLog.searchMemoryFailed(t));
             return err("Search failed: " + t.getMessage());
         } finally {
             if (db != null) try { db.close(); } catch (Throwable ignored) { }
@@ -520,11 +461,11 @@ public class AutoReplyService extends Service {
                 String key = "m" + m.id;
                 if (!seen.add(key)) continue;
                 out.put(new JSONObject()
-                        .put("来源", "memory · " + storeLabel(m.store))
-                        .put("内容", m.content));
+                        .put(AutoReplyText.sourceKey(), "memory · " + storeLabel(m.store))
+                        .put(AutoReplyText.contentKey(), m.content));
             }
         } catch (Throwable t) {
-            android.util.Log.w(TAG, "关键词搜记忆失败: " + t);
+            android.util.Log.w(TAG, AutoReplyLog.keywordMemoryFailed(t));
         }
     }
 
@@ -539,11 +480,11 @@ public class AutoReplyService extends Service {
                 String txt = k.chunk == null ? "" : k.chunk.trim();
                 if (txt.length() > 400) txt = txt.substring(0, 400) + "…";
                 out.put(new JSONObject()
-                        .put("来源", "knowledge base · " + (k.title == null ? "document" : k.title))
-                        .put("内容", txt));
+                        .put(AutoReplyText.sourceKey(), "knowledge base · " + (k.title == null ? "document" : k.title))
+                        .put(AutoReplyText.contentKey(), txt));
             }
         } catch (Throwable t) {
-            android.util.Log.w(TAG, "关键词搜知识库失败: " + t);
+            android.util.Log.w(TAG, AutoReplyLog.keywordKnowledgeFailed(t));
         }
     }
 
@@ -554,7 +495,7 @@ public class AutoReplyService extends Service {
             try {
                 qv = EmbeddingClient.embed(st, q);
             } catch (Throwable t) {
-                android.util.Log.w(TAG, "向量检索不可用（将只用关键词）: " + t);
+                android.util.Log.w(TAG, AutoReplyLog.vectorUnavailable(t));
             }
         }
         return qv;
@@ -585,12 +526,12 @@ public class AutoReplyService extends Service {
                 if (sim < 0.35d) continue;
                 seen.add(key);
                 out.put(new JSONObject()
-                        .put("来源", "memory · " + storeLabel(m.store) + " (relevance "
+                        .put(AutoReplyText.sourceKey(), "memory · " + storeLabel(m.store) + " (relevance "
                                 + String.format(java.util.Locale.CHINA, "%.2f", sim) + ")")
-                        .put("内容", m.content));
+                        .put(AutoReplyText.contentKey(), m.content));
             }
         } catch (Throwable t) {
-            android.util.Log.w(TAG, "向量搜记忆失败: " + t);
+            android.util.Log.w(TAG, AutoReplyLog.vectorMemoryFailed(t));
         }
     }
 
@@ -620,12 +561,12 @@ public class AutoReplyService extends Service {
                 String txt = k.chunk == null ? "" : k.chunk.trim();
                 if (txt.length() > 400) txt = txt.substring(0, 400) + "…";
                 out.put(new JSONObject()
-                        .put("来源", "knowledge base · " + (k.title == null ? "document" : k.title)
+                        .put(AutoReplyText.sourceKey(), "knowledge base · " + (k.title == null ? "document" : k.title)
                                 + " (relevance " + String.format(java.util.Locale.CHINA, "%.2f", sim) + ")")
-                        .put("内容", txt));
+                        .put(AutoReplyText.contentKey(), txt));
             }
         } catch (Throwable t) {
-            android.util.Log.w(TAG, "向量搜知识库失败: " + t);
+            android.util.Log.w(TAG, AutoReplyLog.vectorKnowledgeFailed(t));
         }
     }
 
@@ -697,7 +638,7 @@ public class AutoReplyService extends Service {
         boolean okC = AssistantAccessibilityService.clickByText(text);
         if (okC) Thread.sleep(900);
         return okC ? ok("Tapped \"" + text + "\"")
-                : err("No element found containing \"" + text + "\" (微信 screens expose no nodes to accessibility; in that case use take_screenshot to get coordinates and tap)");
+                : err(AutoReplyPrompts.clickTextNotFound(text));
     }
 
     private String accessibilityBack() throws Exception {
@@ -715,7 +656,7 @@ public class AutoReplyService extends Service {
     private String accessibilityReadScreen() {
         String t = AssistantAccessibilityService.getScreenText();
         if (t == null || t.trim().isEmpty()) {
-            return ok("(No text can be read from this screen - 微信 blocks accessibility reading; use take_screenshot to see it instead)");
+            return ok(AutoReplyPrompts.noScreenText());
         }
         return ok(t.length() > 3000 ? t.substring(0, 3000) + "…" : t);
     }
@@ -807,7 +748,7 @@ public class AutoReplyService extends Service {
                 if (files[i].delete()) deleted++;
             }
             if (deleted > 0) {
-                android.util.Log.i(TAG, "清理临时截图 " + deleted + " 张（保留最新 " + maxKeep + "）");
+                android.util.Log.i(TAG, AutoReplyLog.pruned(deleted, maxKeep));
             }
         } catch (Throwable ignored) { }
     }
@@ -871,7 +812,8 @@ public class AutoReplyService extends Service {
     private String resolvePackage(String app) {
         String a = app.trim().toLowerCase();
         if (a.contains(".")) return app.trim();
-        if (a.contains("微信") && !a.contains("企业")) return "com.tencent.mm";
+        if (a.contains(AutoReplyText.wechatAlias())
+                && !a.contains(AutoReplyText.enterpriseAlias())) return "com.tencent.mm";
         if (a.contains("qq")) return "com.tencent.mobileqq";
 
         try {
@@ -891,8 +833,8 @@ public class AutoReplyService extends Service {
             NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
             if (nm != null && Build.VERSION.SDK_INT >= 26) {
                 NotificationChannel ch = new NotificationChannel(
-                        CHANNEL_ID, "微信自动回复", NotificationManager.IMPORTANCE_LOW);
-                ch.setDescription("自动回复运行中的临时通知，跑完自动消失");
+                        CHANNEL_ID, AutoReplyText.channelName(), NotificationManager.IMPORTANCE_LOW);
+                ch.setDescription(AutoReplyText.channelDescription());
                 nm.createNotificationChannel(ch);
             }
             Intent open = new Intent(this, MainActivity.class);
@@ -904,7 +846,7 @@ public class AutoReplyService extends Service {
                     ? new Notification.Builder(this, CHANNEL_ID)
                     : new Notification.Builder(this);
             return b.setSmallIcon(android.R.drawable.ic_dialog_email)
-                    .setContentTitle("微信自动回复")
+                    .setContentTitle(AutoReplyText.notificationTitle())
                     .setContentText(text)
                     .setContentIntent(pi)
                     .setOngoing(true)
