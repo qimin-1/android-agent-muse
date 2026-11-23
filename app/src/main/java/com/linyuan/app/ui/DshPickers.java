@@ -75,10 +75,10 @@ public final class DshPickers {
     public void showDshModelPicker() {
         host.dshRpc("models.list", new JSONObject(), (ok, result, error) -> {
             if (!ok || result == null) {
-                host.toast("读取模型失败：" + (error == null ? "电脑端没有响应" : error));
+                host.toast(DshPickerText.modelsFailed(error));
                 return;
             }
-            LinearLayout card = dshPickerCard("选择电脑模型", "点击模型即可切换；带思考档位的会再选强度。");
+            LinearLayout card = dshPickerCard(DshPickerText.modelPickerTitle(), DshPickerText.modelPickerHint());
             NestedLimitScrollView scroll = buildDshScroll(360);
             LinearLayout list = new LinearLayout(host.activity());
             list.setOrientation(LinearLayout.VERTICAL);
@@ -102,7 +102,7 @@ public final class DshPickers {
                 JSONObject group = groups.optJSONObject(i);
                 if (group == null) continue;
                 TextView header = new TextView(host.activity());
-                header.setText(host.jsonText(group, "name") + "（" + host.jsonText(group, "id") + "）");
+                header.setText(DshPickerText.groupHeader(host.jsonText(group, "name"), host.jsonText(group, "id")));
                 header.setTextColor(host.col(R.color.muted));
                 header.setTextSize(11);
                 header.setPadding(host.dp(2), host.dp(10), 0, host.dp(2));
@@ -126,7 +126,7 @@ public final class DshPickers {
         JSONArray efforts = reasoning == null ? null : reasoning.optJSONArray("efforts");
         StringBuilder sub = new StringBuilder(provider);
         if (efforts != null && efforts.length() > 0) {
-            sub.append(" · 思考 ");
+            sub.append(DshPickerText.thinkingMarker());
             for (int k = 0; k < efforts.length(); k++) {
                 JSONObject eff = efforts.optJSONObject(k);
                 if (eff == null) continue;
@@ -163,7 +163,7 @@ public final class DshPickers {
     }
 
     private void showDshEffortPicker(String provider, String modelId, JSONObject reasoning, Runnable onApplied) {
-        LinearLayout card = dshPickerCard("思考强度", modelId + " 支持这些档位；不选则用模型默认。");
+        LinearLayout card = dshPickerCard(DshPickerText.effortPickerTitle(), DshPickerText.effortPickerHint(modelId));
         NestedLimitScrollView scroll = new NestedLimitScrollView(host.activity());
         scroll.setMaxHeightPx(host.dp(320));
         LinearLayout list = new LinearLayout(host.activity());
@@ -183,7 +183,7 @@ public final class DshPickers {
             }
         }
         String def = host.jsonText(reasoning, "defaultEffort");
-        dshPickRow(list, "用模型默认" + (def.isEmpty() ? "" : "（" + def + "）"), "", () -> {
+        dshPickRow(list, DshPickerText.defaultEffortLabel(def), "", () -> {
             if (holder[0] != null) holder[0].dismiss();
             applyDshModel(provider, modelId, null, onApplied);
         });
@@ -207,17 +207,17 @@ public final class DshPickers {
             args.put("model", modelId);
             if (effort != null && !effort.isEmpty()) args.put("reasoningEffort", effort);
         } catch (Throwable ignored) { }
-        host.toast("正在切换电脑模型…");
+        host.toast(DshPickerText.switchingToast());
         host.dshRpc("models.set", args, (ok, result, error) -> {
             if (!ok) {
-                host.toast("切换失败：" + (error == null || error.isEmpty() ? "电脑端没有响应" : error));
+                host.toast(DshPickerText.switchFailed(error));
                 return;
             }
             JSONObject selected = result == null ? null : result.optJSONObject("selected");
             String label = selected == null ? modelId
                     : host.jsonText(selected, "provider") + " / " + host.jsonText(selected, "model");
             String eff = selected == null ? "" : host.jsonText(selected, "reasoningEffort");
-            host.toast("已切到 " + label + (eff.isEmpty() ? "" : " · " + eff));
+            host.toast(DshPickerText.switchedToast(label, eff));
             if (onApplied != null) onApplied.run();
             host.refreshStatus();
         });
@@ -226,11 +226,11 @@ public final class DshPickers {
     public void showDshPresetPicker() {
         host.dshRpc("presets.list", new JSONObject(), (ok, result, error) -> {
             if (!ok || result == null) {
-                host.toast("读取专家角色失败：" + (error == null ? "电脑端没有响应" : error));
+                host.toast(DshPickerText.presetsFailed(error));
                 return;
             }
-            LinearLayout card = dshPickerCard("专家角色",
-                    "选中的角色只对之后新建的电脑会话生效；已经绑定的会话保持原角色。");
+            LinearLayout card = dshPickerCard(DshPickerText.presetPickerTitle(),
+                    DshPickerText.presetPickerHint());
             NestedLimitScrollView scroll = buildDshScroll(360);
             LinearLayout list = new LinearLayout(host.activity());
             list.setOrientation(LinearLayout.VERTICAL);
@@ -243,16 +243,16 @@ public final class DshPickers {
 
     /** 「跟随默认」行：清空 presets.use 的 id，让电脑端回到自己的默认专家角色。 */
     private void addDshDefaultPresetRow(LinearLayout list, final android.app.Dialog[] holder) {
-        dshPickRow(list, "跟随默认", "不指定，使用电脑端的默认专家角色", () -> {
+        dshPickRow(list, DshPickerText.followDefault(), DshPickerText.followDefaultSub(), () -> {
             if (holder[0] != null) holder[0].dismiss();
             JSONObject args = new JSONObject();
             try { args.put("id", ""); } catch (Throwable ignored) { }
             host.dshRpc("presets.use", args, (ok2, result2, error2) -> {
                 if (!ok2) {
-                    host.toast("设置失败：" + (error2 == null || error2.isEmpty() ? "电脑端没有响应" : error2));
+                    host.toast(DshPickerText.presetSetFailed(error2));
                     return;
                 }
-                host.toast("已改为跟随电脑默认角色");
+                host.toast(DshPickerText.followDefaultToast());
                 host.refreshStatus();
             });
         });
@@ -275,7 +275,7 @@ public final class DshPickers {
         String name = host.jsonText(p, "name");
         boolean isDefault = p.optBoolean("isDefault", false);
         StringBuilder sub = new StringBuilder(id);
-        if (isDefault) sub.append(" · 默认");
+        if (isDefault) sub.append(DshPickerText.presetDefaultMarker());
         String desc = host.jsonText(p, "description");
         if (!desc.isEmpty()) sub.append(" · ").append(desc);
         dshPickRow(list, name.isEmpty() ? id : name, sub.toString(), () -> {
@@ -284,10 +284,10 @@ public final class DshPickers {
             try { args.put("id", id); } catch (Throwable ignored) { }
             host.dshRpc("presets.use", args, (ok2, result2, error2) -> {
                 if (!ok2) {
-                    host.toast("设置失败：" + (error2 == null || error2.isEmpty() ? "电脑端没有响应" : error2));
+                    host.toast(DshPickerText.presetSetFailed(error2));
                     return;
                 }
-                host.toast("新电脑会话将使用角色：" + (name.isEmpty() ? id : name));
+                host.toast(DshPickerText.presetAppliedToast(name, id));
                 host.refreshStatus();
             });
         });

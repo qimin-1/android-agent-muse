@@ -43,10 +43,10 @@ public class MainActivityDshModelPickerStructureTest {
     private static final String[] MAIN = {
             "host.dshRpc(\"models.list\", new JSONObject(), (ok, result, error) -> {",
             "if (!ok || result == null) {",
-            "host.toast(\"读取模型失败：\" + (error == null ? \"电脑端没有响应\" : error));",
+            "host.toast(DshPickerText.modelsFailed(error));",
             "return;",
             "}",
-            "LinearLayout card = dshPickerCard(\"选择电脑模型\", \"点击模型即可切换；带思考档位的会再选强度。\");",
+            "LinearLayout card = dshPickerCard(DshPickerText.modelPickerTitle(), DshPickerText.modelPickerHint());",
             "NestedLimitScrollView scroll = buildDshScroll(360);",
             "LinearLayout list = new LinearLayout(host.activity());",
             "list.setOrientation(LinearLayout.VERTICAL);",
@@ -172,7 +172,7 @@ public class MainActivityDshModelPickerStructureTest {
         String b = bodyText(SIG_GROUPS);
         assertTrue(b.contains("if (groups != null) {"));
         assertTrue(b.contains("TextView header = new TextView(host.activity());"));
-        assertTrue(b.contains("host.jsonText(group, \"name\") + \"（\" + host.jsonText(group, \"id\") + \"）\""));
+        assertTrue(b.contains("header.setText(DshPickerText.groupHeader(host.jsonText(group, \"name\"), host.jsonText(group, \"id\")));"));
         assertTrue(b.contains("header.setTextColor(host.col(R.color.muted));"));
         assertTrue(b.contains("header.setTextSize(11);"));
         assertTrue(b.contains("header.setPadding(host.dp(2), host.dp(10), 0, host.dp(2));"));
@@ -187,7 +187,7 @@ public class MainActivityDshModelPickerStructureTest {
         assertTrue(b.contains("String provider = host.jsonText(group, \"id\");"));
         assertTrue(b.contains("String modelId = host.jsonText(m, \"id\");"));
         assertTrue(b.contains("JSONObject reasoning = m.optJSONObject(\"reasoning\");"));
-        assertTrue(b.contains("sub.append(\" · 思考 \");"));
+        assertTrue(b.contains("sub.append(DshPickerText.thinkingMarker());"));
         assertTrue(b.contains("if (k > 0) sub.append(\"/\");"));
         assertTrue(b.contains("if (!desc.isEmpty()) sub.append(\" · \").append(desc);"));
         assertTrue(b.contains("dshPickRow(list, host.jsonText(m, \"name\"), sub.toString(), () -> {"));

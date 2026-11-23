@@ -43,11 +43,11 @@ public class MainActivityDshPresetPickerStructureTest {
     private static final String[] MAIN = {
             "host.dshRpc(\"presets.list\", new JSONObject(), (ok, result, error) -> {",
             "if (!ok || result == null) {",
-            "host.toast(\"读取专家角色失败：\" + (error == null ? \"电脑端没有响应\" : error));",
+            "host.toast(DshPickerText.presetsFailed(error));",
             "return;",
             "}",
-            "LinearLayout card = dshPickerCard(\"专家角色\",",
-            "\"选中的角色只对之后新建的电脑会话生效；已经绑定的会话保持原角色。\");",
+            "LinearLayout card = dshPickerCard(DshPickerText.presetPickerTitle(),",
+            "DshPickerText.presetPickerHint());",
             "NestedLimitScrollView scroll = buildDshScroll(360);",
             "LinearLayout list = new LinearLayout(host.activity());",
             "list.setOrientation(LinearLayout.VERTICAL);",
@@ -172,12 +172,12 @@ public class MainActivityDshPresetPickerStructureTest {
     @Test
     public void defaultRowClearsThePresetAndRefreshes() {
         String b = bodyText(SIG_DEFAULT_ROW);
-        assertTrue(b.contains("dshPickRow(list, \"跟随默认\", \"不指定，使用电脑端的默认专家角色\", () -> {"));
+        assertTrue(b.contains("dshPickRow(list, DshPickerText.followDefault(), DshPickerText.followDefaultSub(), () -> {"));
         assertTrue(b.contains("if (holder[0] != null) holder[0].dismiss();"));
         assertTrue(b.contains("try { args.put(\"id\", \"\"); } catch (Throwable ignored) { }"));
         assertTrue(b.contains("host.dshRpc(\"presets.use\", args, (ok2, result2, error2) -> {"));
-        assertTrue(b.contains("host.toast(\"设置失败：\""));
-        assertTrue(b.contains("host.toast(\"已改为跟随电脑默认角色\");"));
+        assertTrue(b.contains("host.toast(DshPickerText.presetSetFailed(error2));"));
+        assertTrue(b.contains("host.toast(DshPickerText.followDefaultToast());"));
         assertTrue(b.contains("host.refreshStatus();"));
     }
 
@@ -197,11 +197,11 @@ public class MainActivityDshPresetPickerStructureTest {
         assertTrue(b.contains("String name = host.jsonText(p, \"name\");"));
         assertTrue(b.contains("boolean isDefault = p.optBoolean(\"isDefault\", false);"));
         assertTrue(b.contains("StringBuilder sub = new StringBuilder(id);"));
-        assertTrue(b.contains("if (isDefault) sub.append(\" · 默认\");"));
+        assertTrue(b.contains("if (isDefault) sub.append(DshPickerText.presetDefaultMarker());"));
         assertTrue(b.contains("if (!desc.isEmpty()) sub.append(\" · \").append(desc);"));
         assertTrue(b.contains("dshPickRow(list, name.isEmpty() ? id : name, sub.toString(), () -> {"));
         assertTrue(b.contains("try { args.put(\"id\", id); } catch (Throwable ignored) { }"));
-        assertTrue(b.contains("host.toast(\"新电脑会话将使用角色：\" + (name.isEmpty() ? id : name));"));
+        assertTrue(b.contains("host.toast(DshPickerText.presetAppliedToast(name, id));"));
         assertTrue(b.contains("host.refreshStatus();"));
     }
 

@@ -153,8 +153,8 @@ public class DshPickersStructureTest {
     public void modelPickerKeepsRpcAndEffortBranch() {
         String b = body(pickLines(), "    public void showDshModelPicker() {");
         assertTrue(b.contains("host.dshRpc(\"models.list\", new JSONObject(), (ok, result, error) -> {"));
-        assertTrue(b.contains("host.toast(\"读取模型失败：\" + (error == null ? \"电脑端没有响应\" : error));"));
-        assertTrue(b.contains("dshPickerCard(\"选择电脑模型\", \"点击模型即可切换；带思考档位的会再选强度。\")"));
+        assertTrue(b.contains("host.toast(DshPickerText.modelsFailed(error));"));
+        assertTrue(b.contains("dshPickerCard(DshPickerText.modelPickerTitle(), DshPickerText.modelPickerHint())"));
         assertTrue(b.contains("NestedLimitScrollView scroll = buildDshScroll(360);"));
         String row = body(pickLines(), "    private void addDshModelRow(LinearLayout list, JSONObject group, JSONObject m,");
         assertTrue(row.contains("JSONArray efforts = reasoning == null ? null : reasoning.optJSONArray(\"efforts\");"));
@@ -162,7 +162,7 @@ public class DshPickersStructureTest {
         assertTrue(row.contains("applyDshModel(provider, modelId, null, onApplied);"));
         String eff = body(pickLines(), "    private void showDshEffortPicker(String provider, String modelId, JSONObject reasoning, Runnable onApplied) {");
         assertTrue(eff.contains("scroll.setMaxHeightPx(host.dp(320));"));
-        assertTrue(eff.contains("dshPickRow(list, \"用模型默认\" + (def.isEmpty() ? \"\" : \"（\" + def + \"）\")"));
+        assertTrue(eff.contains("dshPickRow(list, DshPickerText.defaultEffortLabel(def), \"\", () -> {"));
         assertTrue(eff.contains("applyDshModel(provider, modelId, id, onApplied);"));
     }
 
@@ -173,10 +173,10 @@ public class DshPickersStructureTest {
         assertTrue(b.contains("args.put(\"provider\", provider);"));
         assertTrue(b.contains("args.put(\"model\", modelId);"));
         assertTrue(b.contains("if (effort != null && !effort.isEmpty()) args.put(\"reasoningEffort\", effort);"));
-        assertTrue(b.contains("host.toast(\"正在切换电脑模型…\");"));
+        assertTrue(b.contains("host.toast(DshPickerText.switchingToast());"));
         assertTrue(b.contains("host.dshRpc(\"models.set\", args, (ok, result, error) -> {"));
-        assertTrue(b.contains("host.toast(\"切换失败：\""));
-        assertTrue(b.contains("host.toast(\"已切到 \" + label + (eff.isEmpty() ? \"\" : \" · \" + eff));"));
+        assertTrue(b.contains("host.toast(DshPickerText.switchFailed(error));"));
+        assertTrue(b.contains("host.toast(DshPickerText.switchedToast(label, eff));"));
         assertTrue(b.contains("host.refreshStatus();"));
     }
 
@@ -188,11 +188,11 @@ public class DshPickersStructureTest {
         assertTrue(b.contains("addDshPresetRows(list, result.optJSONArray(\"presets\"), holder);"));
         String def = body(pickLines(), "    private void addDshDefaultPresetRow(LinearLayout list, final android.app.Dialog[] holder) {");
         assertTrue(def.contains("args.put(\"id\", \"\");"));
-        assertTrue(def.contains("host.toast(\"已改为跟随电脑默认角色\");"));
+        assertTrue(def.contains("host.toast(DshPickerText.followDefaultToast());"));
         String single = body(pickLines(), "    private void addDshPresetRow(LinearLayout list, JSONObject p, final android.app.Dialog[] holder) {");
         assertTrue(single.contains("boolean isDefault = p.optBoolean(\"isDefault\", false);"));
-        assertTrue(single.contains("if (isDefault) sub.append(\" · 默认\");"));
-        assertTrue(single.contains("host.toast(\"新电脑会话将使用角色：\""));
+        assertTrue(single.contains("if (isDefault) sub.append(DshPickerText.presetDefaultMarker());"));
+        assertTrue(single.contains("host.toast(DshPickerText.presetAppliedToast(name, id));"));
     }
 
     @Test
