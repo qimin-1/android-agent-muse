@@ -14,6 +14,8 @@ import org.junit.Test;
 public class AttachPickerTextStructureTest {
 
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    private static final Path POPUP =
+            Path.of("src/main/java/com/linyuan/app/ui/AttachmentPickerPopup.java");
     private static final Path HELPER = Path.of("src/main/java/com/linyuan/app/core/AttachPickerText.java");
 
     private static String read(Path path) throws IOException {
@@ -26,9 +28,10 @@ public class AttachPickerTextStructureTest {
         assertTrue(src.contains("com.linyuan.app.core.AttachPickerText.title(),"));
         assertTrue(src.contains("com.linyuan.app.core.AttachPickerText.labels(),"));
         assertTrue(src.contains("com.linyuan.app.core.AttachPickerText.hints(),"));
-        assertTrue(src.contains("makePickerOption(com.linyuan.app.core.AttachPickerText.camera(), v -> {"));
-        assertTrue(src.contains("makePickerOption(com.linyuan.app.core.AttachPickerText.gallery(), v -> {"));
-        assertTrue(src.contains("makePickerOption(com.linyuan.app.core.AttachPickerText.file(), v -> {"));
+        String popup = read(POPUP);
+        assertTrue(popup.contains("com.linyuan.app.core.AttachPickerText.camera(), v -> {"));
+        assertTrue(popup.contains("com.linyuan.app.core.AttachPickerText.gallery(), v -> {"));
+        assertTrue(popup.contains("com.linyuan.app.core.AttachPickerText.file(), v -> {"));
 
         assertFalse(src.contains("\"添加附件\""));
         assertFalse(src.contains("\"📷 拍照\""));

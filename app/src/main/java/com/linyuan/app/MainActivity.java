@@ -484,8 +484,6 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     private static final int REQ_PICK_IMAGE = 2002;
     private static final int REQ_TAKE_PHOTO = 2003;
     private android.net.Uri pendingCameraUri = null;
-    private View imagePickerPopup = null;
-    private View imagePickerScrim = null;
     private static final int REQ_DOC_SEND = 2005;
 
     private ChatSendPipeline sendPipeline;
@@ -1943,7 +1941,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             }
             @Override public void onPickImage(View anchor, EditText target) {
                 gmAttachTarget = target;
-                showImagePickerPopup();
+                imagePicker.show();
             }
         });
     }
@@ -2375,84 +2373,6 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
     private static String describeAiError(Exception e) {
         return com.linyuan.app.core.AiErrorText.describe(e);
-    }
-
-    private void showImagePickerPopup() {
-        if (imagePickerPopup != null) {
-            imagePickerPopup.setVisibility(View.VISIBLE);
-            if (imagePickerScrim != null) imagePickerScrim.setVisibility(View.VISIBLE);
-            return;
-        }
-        ViewGroup rootContent = (ViewGroup) findViewById(android.R.id.content);
-
-        final View scrim = new View(this);
-        scrim.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        scrim.setBackgroundColor(0x22000000);
-        scrim.setVisibility(View.GONE);
-        scrim.setOnClickListener(v -> hideImagePickerPopup());
-        rootContent.addView(scrim);
-        imagePickerScrim = scrim;
-
-        LinearLayout popup = new LinearLayout(this);
-        popup.setOrientation(LinearLayout.HORIZONTAL);
-        popup.setGravity(Gravity.CENTER);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(col(R.color.surface));
-        bg.setCornerRadius(dp(14));
-        bg.setStroke(dp(1), col(R.color.border));
-        popup.setBackground(bg);
-        popup.setElevation(dp(10));
-        popup.setPadding(dp(10), dp(8), dp(10), dp(8));
-        android.widget.FrameLayout.LayoutParams popupParams = new android.widget.FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        popupParams.gravity = android.view.Gravity.BOTTOM | android.view.Gravity.END;
-
-        popupParams.bottomMargin = dp(120);
-        popupParams.rightMargin = dp(14);
-        popup.setLayoutParams(popupParams);
-        popup.setVisibility(View.GONE);
-        rootContent.addView(popup);
-
-        popup.addView(makePickerOption(com.linyuan.app.core.AttachPickerText.camera(), v -> {
-            hideImagePickerPopup();
-            launchCamera();
-        }));
-        popup.addView(makePickerOption(com.linyuan.app.core.AttachPickerText.gallery(), v -> {
-            hideImagePickerPopup();
-            openGallery();
-        }));
-        popup.addView(makePickerOption(com.linyuan.app.core.AttachPickerText.file(), v -> {
-            hideImagePickerPopup();
-            launchDocSendPicker();
-        }));
-
-        imagePickerPopup = popup;
-        popup.setVisibility(View.VISIBLE);
-        scrim.setVisibility(View.VISIBLE);
-    }
-
-    private Button makePickerOption(String text, View.OnClickListener listener) {
-        Button btn = new Button(this);
-        btn.setText(text);
-        btn.setTextColor(col(R.color.text));
-        btn.setTextSize(13);
-        btn.setAllCaps(false);
-        btn.setBackgroundResource(R.drawable.btn_ghost);
-        btn.setMinHeight(0);
-        btn.setMinimumHeight(0);
-        btn.setPadding(dp(14), dp(8), dp(14), dp(8));
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.setMargins(dp(4), 0, dp(4), 0);
-        btn.setLayoutParams(params);
-        btn.setOnClickListener(listener);
-        return btn;
-    }
-
-    private void hideImagePickerPopup() {
-        if (imagePickerPopup != null) imagePickerPopup.setVisibility(View.GONE);
-        if (imagePickerScrim != null) imagePickerScrim.setVisibility(View.GONE);
     }
 
     private void launchCamera() {
@@ -7087,7 +7007,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             if (tab == 0 && callPanel.getVisibility() == View.VISIBLE) return;
             if (tab == 1 && settingsPanel.getVisibility() == View.VISIBLE) return;
         }
-        currentTab = tab;        hideImagePickerPopup();
+        currentTab = tab;        imagePicker.hide();
         if (groupChat != null && groupChat.isVisible()) groupChat.hide();
         gmAttachTarget = null;
         callPanel.setVisibility(tab == 0 ? View.VISIBLE : View.GONE);
@@ -8596,6 +8516,18 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             return MainActivity.this.typeViaImeChannel(input, speed);
         }
     }
+    private final com.linyuan.app.ui.AttachmentPickerPopup imagePicker =
+            new com.linyuan.app.ui.AttachmentPickerPopup(new AttachmentPickerHost());
+
+    private final class AttachmentPickerHost implements com.linyuan.app.ui.AttachmentPickerPopup.Host {
+        @Override public android.app.Activity activity() { return MainActivity.this; }
+        @Override public int dp(int value) { return MainActivity.this.dp(value); }
+        @Override public int col(int resId) { return MainActivity.this.col(resId); }
+        @Override public void launchCamera() { MainActivity.this.launchCamera(); }
+        @Override public void openGallery() { MainActivity.this.openGallery(); }
+        @Override public void launchDocSendPicker() { MainActivity.this.launchDocSendPicker(); }
+    }
+
 
 
     
