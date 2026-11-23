@@ -43,7 +43,7 @@ public class MemoryPanelTextStructureTest {
     @Test
     public void panelDelegatesEveryMemoryText() {
         String src = read(PANEL);
-        assertEquals(12, count(src, "MemoryPanelText."));
+        assertEquals(46, count(src, "MemoryPanelText."));
         String[] gone = {
             "已归档的记忆（",
             "🤖 助手·",

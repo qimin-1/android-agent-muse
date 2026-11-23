@@ -14,6 +14,7 @@ import android.widget.TextView;
 
 import com.linyuan.app.R;
 import com.linyuan.app.core.CommonLabels;
+import com.linyuan.app.core.MemoryPanelText;
 import com.linyuan.app.data.AppDatabase;
 import com.linyuan.app.data.AssistantMemory;
 import com.linyuan.app.perception.MemoryDim;
@@ -90,8 +91,8 @@ public class MemoryPanel extends ContextWrapper {
             if (items.isEmpty()) {
                 TextView emptyA = new TextView(this);
                 emptyA.setText(AssistantMemory.isAssistantStore(memoryStoreFilter)
-                        ? (AssistantMemory.tag(memoryStoreFilter) + " 还没有东西")
-                        : "助手记忆：还没有东西");
+                        ? MemoryPanelText.assistantStoreEmpty(AssistantMemory.tag(memoryStoreFilter))
+                        : MemoryPanelText.assistantEmpty());
                 emptyA.setTextColor(host.col(R.color.faint));
                 emptyA.setTextSize(13);
                 emptyA.setLineSpacing(host.dp(3), 1f);
@@ -106,9 +107,10 @@ public class MemoryPanel extends ContextWrapper {
         list.removeAllViews();
         if (items.isEmpty()) {
             TextView empty = new TextView(this);
-            empty.setText(memoryStoreFilter == null ? "没有符合条件的记忆"
-                    : (memoryStoreFilter.equals("self") ? "它的记忆：还没有写东西"
-                    : ((MemoryDim.isUserDim(memoryStoreFilter) ? memoryStoreFilter : "长期记忆") + "：没有符合条件的条目")));
+            empty.setText(memoryStoreFilter == null ? MemoryPanelText.userEmpty()
+                    : (memoryStoreFilter.equals("self") ? MemoryPanelText.selfStoreEmpty()
+                    : (MemoryDim.isUserDim(memoryStoreFilter) ? MemoryPanelText.userDimEmpty(memoryStoreFilter)
+                    : MemoryPanelText.longTermEmpty())));
             empty.setTextColor(host.col(R.color.faint));
             empty.setTextSize(13);
             empty.setPadding(host.dp(4), host.dp(8), host.dp(4), host.dp(8));
@@ -133,8 +135,8 @@ public class MemoryPanel extends ContextWrapper {
         final java.util.List<java.util.function.Consumer<Boolean>> checkSetters
                 = new java.util.ArrayList<>();
         final TextView pickCount = new TextView(this);
-        final Button btnRestoreSel = host.smallButton("恢复选中");
-        final Button btnDeleteSel = host.smallButton("删除选中");
+        final Button btnRestoreSel = host.smallButton(MemoryPanelText.restoreSelected());
+        final Button btnDeleteSel = host.smallButton(MemoryPanelText.deleteSelected());
         final Runnable[] syncBar = new Runnable[1];
 
         // 三个批量按钮紧跟标题，不用先读一段说明才够得着。
@@ -200,9 +202,9 @@ public class MemoryPanel extends ContextWrapper {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         pblp.setMargins(0, host.dp(8), 0, 0);
         pickBar.setLayoutParams(pblp);
-        Button btnAll = host.smallButton("全选");
-        Button btnInv = host.smallButton("反选");
-        Button btnNone = host.smallButton("清空");
+        Button btnAll = host.smallButton(MemoryPanelText.selectAll());
+        Button btnInv = host.smallButton(MemoryPanelText.invert());
+        Button btnNone = host.smallButton(MemoryPanelText.clear());
         pickBar.addView(btnAll);
         pickBar.addView(btnInv);
         pickBar.addView(btnNone);
@@ -222,7 +224,7 @@ public class MemoryPanel extends ContextWrapper {
     private void addArchivedOverflowHint(LinearLayout box, int totalArchived, int shown) {
         if (totalArchived > shown) {
             TextView archivedMore = new TextView(this);
-            archivedMore.setText("列表显示最近 " + shown + " 条，共 " + totalArchived + " 条");
+            archivedMore.setText(MemoryPanelText.archivedOverflow(shown, totalArchived));
             archivedMore.setTextColor(host.col(R.color.faint));
             archivedMore.setTextSize(11);
             archivedMore.setPadding(0, host.dp(2), 0, 0);
@@ -252,7 +254,7 @@ public class MemoryPanel extends ContextWrapper {
                                   final Runnable[] syncBar) {
         if (items.isEmpty()) {
             TextView empty = new TextView(this);
-            empty.setText("还没有归档的记忆。");
+            empty.setText(MemoryPanelText.archivedEmpty());
             empty.setTextColor(host.col(R.color.muted));
             empty.setTextSize(13);
             empty.setLineSpacing(host.dp(3), 1f);
@@ -368,21 +370,21 @@ public class MemoryPanel extends ContextWrapper {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         rlp.setMargins(0, host.dp(8), 0, 0);
         row.setLayoutParams(rlp);
-        Button restore = host.smallButton("恢复使用");
+        Button restore = host.smallButton(MemoryPanelText.restoreUse());
         restore.setTextColor(host.col(R.color.accent));
         restore.setOnClickListener(v -> {
             host.db().setMemoryArchived(it.id, false);
             dlg.dismiss();
             showArchived();
             load();
-            host.toast("已恢复到记忆库");
+            host.toast(MemoryPanelText.restored());
         });
         row.addView(restore);
-        Button del = host.smallButton("永久删除");
+        Button del = host.smallButton(MemoryPanelText.deleteForever());
         del.setTextColor(host.col(R.color.danger));
         final String preview = it.content.length() > 60 ? it.content.substring(0, 60) + "…" : it.content;
-        del.setOnClickListener(v -> host.showStyledConfirm("永久删除这条记忆？",
-                preview + "\n\n这是从归档里彻底删除，无法恢复。",
+        del.setOnClickListener(v -> host.showStyledConfirm(MemoryPanelText.deleteForeverTitle(),
+                MemoryPanelText.deleteForeverMessage(preview),
                 CommonLabels.delete(), true, () -> {
                     host.db().deleteMemory(it.id);
                     dlg.dismiss();
@@ -399,7 +401,7 @@ public class MemoryPanel extends ContextWrapper {
                                   final java.util.List<java.util.function.Consumer<Boolean>> checkSetters,
                                   final List<AppDatabase.MemoryItem> items, final android.app.Dialog dlg) {
         syncBar[0] = () -> {
-            pickCount.setText("已选 " + pickedIds.size() + " / 共 " + items.size());
+            pickCount.setText(MemoryPanelText.pickCount(pickedIds.size(), items.size()));
             btnRestoreSel.setEnabled(!pickedIds.isEmpty());
             btnDeleteSel.setEnabled(!pickedIds.isEmpty());
         };
@@ -437,8 +439,8 @@ public class MemoryPanel extends ContextWrapper {
         btnRestoreSel.setOnClickListener(v -> {
             if (pickedIds.isEmpty()) return;
             final int n = pickedIds.size();
-            host.showStyledConfirm("恢复选中的 " + n + " 条记忆？",
-                    "它们会回到记忆库、重新参与对话注入。", "恢复", false, () -> {
+            host.showStyledConfirm(MemoryPanelText.restoreSelectedTitle(n),
+                    MemoryPanelText.restoreSelectedMessage(), MemoryPanelText.restoreConfirm(), false, () -> {
                         for (Long id : new java.util.ArrayList<>(pickedIds)) {
                             host.db().setMemoryArchived(id, false);
                         }
@@ -446,7 +448,7 @@ public class MemoryPanel extends ContextWrapper {
                         dlg.dismiss();
                         showArchived();
                         load();
-                        host.toast("已恢复 " + n + " 条到记忆库");
+                        host.toast(MemoryPanelText.restoredCount(n));
                     });
         });
     }
@@ -459,8 +461,8 @@ public class MemoryPanel extends ContextWrapper {
         btnDeleteSel.setOnClickListener(v -> {
             if (pickedIds.isEmpty()) return;
             final int n = pickedIds.size();
-            host.showStyledConfirm("永久删除选中的 " + n + " 条记忆？",
-                    "这是从归档里彻底删除，无法恢复。", CommonLabels.delete(), true, () -> {
+            host.showStyledConfirm(MemoryPanelText.deleteSelectedTitle(n),
+                    MemoryPanelText.deleteSelectedMessage(), CommonLabels.delete(), true, () -> {
                         for (Long id : new java.util.ArrayList<>(pickedIds)) {
                             host.db().deleteMemory(id);
                         }
@@ -468,7 +470,7 @@ public class MemoryPanel extends ContextWrapper {
                         dlg.dismiss();
                         showArchived();
                         load();
-                        host.toast("已永久删除 " + n + " 条");
+                        host.toast(MemoryPanelText.deletedCount(n));
                     });
         });
     }
@@ -571,7 +573,7 @@ public class MemoryPanel extends ContextWrapper {
         brParams.setMargins(0, host.dp(8), 0, 0);
         btnRow.setLayoutParams(brParams);
 
-        Button pin = host.smallButton(item.pinned ? "取消置顶" : "置顶");
+        Button pin = host.smallButton(item.pinned ? MemoryPanelText.unpin() : MemoryPanelText.pin());
         pin.setOnClickListener(view -> {
             host.db().togglePin(item.id, !item.pinned);
             load();
@@ -584,10 +586,11 @@ public class MemoryPanel extends ContextWrapper {
 
             String preview = item.content == null ? "" : item.content.trim();
             if (preview.length() > 60) preview = preview.substring(0, 60) + "…";
-            host.showStyledConfirm("删除这条记忆？", preview + "\n\n删除后无法恢复。", CommonLabels.delete(), true, () -> {
+            host.showStyledConfirm(MemoryPanelText.deleteTitle(),
+                    MemoryPanelText.deleteMessage(preview), CommonLabels.delete(), true, () -> {
                 host.db().deleteMemory(item.id);
                 load();
-                host.toast("已删除");
+                host.toast(MemoryPanelText.deleted());
             });
         });
         btnRow.addView(delete);
@@ -595,15 +598,7 @@ public class MemoryPanel extends ContextWrapper {
     }
 
     private String memoryFilterLabel() {
-        if (memoryPinnedOnly) return "📌 只看置顶";
-        if ("memory".equals(memoryStoreFilter)) return "🧠 这一侧的";
-        if (memoryStoreFilter != null && MemoryDim.isUserDim(memoryStoreFilter)) return "· " + memoryStoreFilter;
-        if (AssistantMemory.STORE_ORDER.equals(memoryStoreFilter)) return "🗂 序";
-        if (AssistantMemory.STORE_EPISODE.equals(memoryStoreFilter)) return "📋 事";
-        if (AssistantMemory.STORE_JUDGE.equals(memoryStoreFilter)) return "⚖️ 判";
-        if (AssistantMemory.STORE_SELF.equals(memoryStoreFilter)) return "🪞 自述";
-        if ("self".equals(memoryStoreFilter)) return "🪞 自述";
-        return "🧠 这一侧的";
+        return MemoryPanelText.filterLabel(memoryPinnedOnly, memoryStoreFilter);
     }
 
     public void showFilterMenu() {
@@ -692,14 +687,14 @@ public class MemoryPanel extends ContextWrapper {
 
         boolean userView = !memoryAssistantView;
         if (all != null) {
-            all.setText("用户");
+            all.setText(MemoryPanelText.userTab());
             all.setBackgroundResource(userView ? R.drawable.btn_secondary : R.drawable.btn_ghost);
             all.setTextColor(userView ? host.col(R.color.text) : host.col(R.color.muted));
         }
         Button drop = act.findViewById(R.id.memoryFilterDropdownButton);
         if (drop != null) {
 
-            drop.setText(AssistantMemory.isAssistantStore(memoryStoreFilter) ? memoryFilterLabel() : "助手记忆");
+            drop.setText(AssistantMemory.isAssistantStore(memoryStoreFilter) ? memoryFilterLabel() : MemoryPanelText.assistantTab());
             drop.setBackgroundResource(memoryAssistantView ? R.drawable.btn_secondary : R.drawable.btn_ghost);
             drop.setTextColor(memoryAssistantView ? host.col(R.color.text) : host.col(R.color.muted));
         }

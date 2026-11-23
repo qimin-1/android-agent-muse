@@ -36,7 +36,7 @@ public class MemoryPanelArchivedBulkStructureTest {
 
     private static final String[] MAIN = {
             "syncBar[0] = () -> {",
-            "pickCount.setText(\"已选 \" + pickedIds.size() + \" / 共 \" + items.size());",
+            "pickCount.setText(MemoryPanelText.pickCount(pickedIds.size(), items.size()));",
             "btnRestoreSel.setEnabled(!pickedIds.isEmpty());",
             "btnDeleteSel.setEnabled(!pickedIds.isEmpty());",
             "};",
@@ -155,24 +155,24 @@ public class MemoryPanelArchivedBulkStructureTest {
         assertTrue(b.contains("btnRestoreSel.setTextColor(host.col(R.color.accent));"));
         assertTrue(b.contains("btnRestoreSel.setEnabled(false);"));
         assertTrue(b.contains("if (pickedIds.isEmpty()) return;"));
-        assertTrue(b.contains("host.showStyledConfirm(\"恢复选中的 \" + n + \" 条记忆？\","));
-        assertTrue(b.contains("\"它们会回到记忆库、重新参与对话注入。\", \"恢复\", false, () -> {"));
+        assertTrue(b.contains("host.showStyledConfirm(MemoryPanelText.restoreSelectedTitle(n),"));
+        assertTrue(b.contains("MemoryPanelText.restoreSelectedMessage(), MemoryPanelText.restoreConfirm(), false, () -> {"));
         assertTrue(b.contains("host.db().setMemoryArchived(id, false);"));
-        assertTrue(b.contains("host.toast(\"已恢复 \" + n + \" 条到记忆库\");"));
+        assertTrue(b.contains("host.toast(MemoryPanelText.restoredCount(n));"));
     }
 
     @Test
     public void deleteKeepsDangerFlagAndWording() {
         String b = bodyText(SIG_DELETE);
         assertTrue(b.contains("btnDeleteSel.setTextColor(host.col(R.color.danger));"));
-        assertTrue(b.contains("host.showStyledConfirm(\"永久删除选中的 \" + n + \" 条记忆？\","));
-        assertTrue(b.contains("\"这是从归档里彻底删除，无法恢复。\", CommonLabels.delete(), true, () -> {"));
+        assertTrue(b.contains("host.showStyledConfirm(MemoryPanelText.deleteSelectedTitle(n),"));
+        assertTrue(b.contains("MemoryPanelText.deleteSelectedMessage(), CommonLabels.delete(), true, () -> {"));
         assertTrue(b.contains("host.db().deleteMemory(id);"));
         assertTrue(b.contains("pickedIds.clear();"));
         assertTrue(b.contains("dlg.dismiss();"));
         assertTrue(b.contains("showArchived();"));
         assertTrue(b.contains("load();"));
-        assertTrue(b.contains("host.toast(\"已永久删除 \" + n + \" 条\");"));
+        assertTrue(b.contains("host.toast(MemoryPanelText.deletedCount(n));"));
     }
 
     @Test
