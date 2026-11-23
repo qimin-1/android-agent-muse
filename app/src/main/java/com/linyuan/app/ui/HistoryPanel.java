@@ -96,7 +96,7 @@ public class HistoryPanel {
 
         if (convs.isEmpty()) {
             TextView empty = new TextView(act);
-            empty.setText("暂无历史对话");
+            empty.setText(HistoryPanelText.empty());
             empty.setTextColor(host.col(R.color.muted));
             empty.setTextSize(14);
             empty.setPadding(host.dp(4), host.dp(8), host.dp(4), host.dp(16));
@@ -163,7 +163,7 @@ public class HistoryPanel {
         headRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView head = new TextView(act);
 
-        head.setText("对话" + no + (current ? "（当前）" : "") + "  ·  " + sum.count + " 条");
+        head.setText(HistoryPanelText.head(no, current, sum.count));
         head.setTextColor(host.col(R.color.text));
         head.setTextSize(13);
         head.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -195,7 +195,7 @@ public class HistoryPanel {
         boolean latestDone = host.db().isLatestMessageProcessed(cid);
         if (!latestDone && failN > 0) {
             TextView failBadge = new TextView(act);
-            failBadge.setText("失败 " + failN);
+            failBadge.setText(HistoryPanelText.failBadge(failN));
             failBadge.setTextColor(host.col(R.color.danger));
             failBadge.setTextSize(10);
             GradientDrawable fbg = new GradientDrawable();
@@ -210,7 +210,7 @@ public class HistoryPanel {
             body.addView(failBadge);
         } else if (latestDone) {
             TextView memBadge = new TextView(act);
-            memBadge.setText("记忆");
+            memBadge.setText(HistoryPanelText.memoryBadge());
             memBadge.setTextColor(host.col(R.color.accent));
             memBadge.setTextSize(10);
             GradientDrawable mbg = new GradientDrawable();
@@ -247,7 +247,7 @@ public class HistoryPanel {
         card.addView(del);
 
         Button noteBtn = new Button(act);
-        noteBtn.setText("备注");
+        noteBtn.setText(HistoryPanelText.noteButton());
         noteBtn.setTextColor(host.col(R.color.accent));
         noteBtn.setTextSize(12);
         noteBtn.setAllCaps(false);
@@ -273,22 +273,22 @@ public class HistoryPanel {
             if (mi >= 0 && mi < mk) mk = mi;
         }
         preview = preview.substring(0, mk).trim();
-        if (preview.isEmpty()) preview = "（图片/文档消息）";
+        if (preview.isEmpty()) preview = HistoryPanelText.previewFallback();
         if (preview.length() > 40) preview = preview.substring(0, 40) + "…";
         return preview;
     }
 
 
     private void confirmDelete(long cid, int no, LinearLayout list, AlertDialog dialog) {
-        host.showStyledConfirm("删除对话" + no,
-                "将永久删除这段对话的所有消息和语音，无法恢复。",
+        host.showStyledConfirm(HistoryPanelText.deleteTitle(no),
+                HistoryPanelText.deleteBody(),
                 CommonLabels.delete(), true,
                 () -> {
                     deleteAudioCache(cid);
                     host.db().deleteConversation(cid);
                     host.onConversationDeleted(cid);
                     buildList(list, dialog);
-                    host.toast("已删除对话" + no);
+                    host.toast(HistoryPanelText.deletedToast(no));
                 });
     }
 
@@ -314,7 +314,7 @@ public class HistoryPanel {
             String note = noteInput.getText().toString().trim();
             host.db().updateConversationNote(cid, note);
             buildList(list, dialog);
-            host.toast(note.isEmpty() ? "已清除备注" : "备注已保存");
+            host.toast(note.isEmpty() ? HistoryPanelText.noteClearedToast() : HistoryPanelText.noteSavedToast());
             dlg.dismiss();
         });
         dlg.show();
@@ -334,7 +334,7 @@ public class HistoryPanel {
 
     private void addNoteTitle(LinearLayout root) {
         TextView title = new TextView(act);
-        title.setText("✏️ 编辑备注");
+        title.setText(HistoryPanelText.noteTitle());
         title.setTextColor(host.col(R.color.text));
         title.setTextSize(16);
         title.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -343,7 +343,7 @@ public class HistoryPanel {
 
     private void addNoteSubtitle(LinearLayout root, int no) {
         TextView subTitle = new TextView(act);
-        subTitle.setText("给「对话" + no + "」打个标签");
+        subTitle.setText(HistoryPanelText.noteSubtitle(no));
         subTitle.setTextColor(host.col(R.color.muted));
         subTitle.setTextSize(12);
         subTitle.setPadding(0, host.dp(4), 0, 0);
@@ -353,7 +353,7 @@ public class HistoryPanel {
     private EditText addNoteInput(LinearLayout root, String cur) {
         final EditText noteInput = new EditText(act);
         noteInput.setText(cur);
-        noteInput.setHint("如：周末计划 / 软考复习安排");
+        noteInput.setHint(HistoryPanelText.noteHint());
         noteInput.setBackgroundResource(R.drawable.bg_edit);
         noteInput.setPadding(host.dp(12), host.dp(12), host.dp(12), host.dp(12));
         noteInput.setTextColor(host.col(R.color.text));
