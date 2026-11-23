@@ -52,6 +52,11 @@ public class TaskModelPickerTextTest {
     }
 
     @Test
+    public void filledCarriesModelName() {
+        assertEquals("已填入：gpt-x", TaskModelPickerText.filled("gpt-x"));
+    }
+
+    @Test
     public void noProviderTitleIsExact() {
         assertEquals("还没有服务商", TaskModelPickerText.noProviderTitle());
     }

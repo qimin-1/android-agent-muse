@@ -342,7 +342,7 @@ public final class ThinkLevelPicker {
                         : android.graphics.Typeface.NORMAL);
             }
         };
-        String[] names = {"关", "轻度", "中", "高", "极高", "Ultra"};
+        String[] names = com.linyuan.app.ai.ReasoningText.levelNamesSimple();
         for (int i = 0; i < names.length; i++) {
             TextView s = new TextView(act);
             s.setText(names[i]);

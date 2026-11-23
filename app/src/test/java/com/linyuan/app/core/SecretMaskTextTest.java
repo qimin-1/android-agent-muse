@@ -37,4 +37,9 @@ public class SecretMaskTextTest {
         assertFalse(masked.contains(key));
         assertEquals("012345****ghij", masked);
     }
+
+    @Test
+    public void emptyPlaceholderIsExact() {
+        assertEquals("(空)", SecretMaskText.empty());
+    }
 }

@@ -127,4 +127,11 @@ public class AssistantTextTest {
         assertEquals("📊 用量 / 上下文", AssistantText.usageTitle());
         assertEquals("知道了", AssistantText.gotIt());
     }
+
+    @Test
+    public void bubbleSectionTitlesAreExact() {
+        assertEquals("💭 思考过程", AssistantText.thinkingSection());
+        assertEquals("💾 存入记忆（9 字）", AssistantText.memoryStoreSection(9));
+        assertEquals("🧠 用了 3 条记忆", AssistantText.memUsed("3"));
+    }
 }

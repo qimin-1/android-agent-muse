@@ -68,6 +68,14 @@ public class StreamDiagTextTest {
     }
 
     @Test
+    public void iterationStartCarriesModelAndBudget() {
+        assertEquals("===== iter 2 请求开始 model=m1 max_tokens=4096 tools=true =====",
+                StreamDiagText.iterationStart(2, "m1", 4096, true));
+        assertEquals("===== iter 0 请求开始 model=x max_tokens=null tools=false =====",
+                StreamDiagText.iterationStart(0, "x", null, false));
+    }
+
+    @Test
     public void reasoningRetryAndProbe() {
         assertEquals("思考为空且无正文 → 换参数风格重试: low（第 2 种）",
                 StreamDiagText.reasoningRetry("low", 2));

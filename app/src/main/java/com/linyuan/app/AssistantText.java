@@ -117,6 +117,10 @@ public final class AssistantText {
         return "🧠 记忆";
     }
 
+    public static String memoryStoreSection(int chars) {
+        return "💾 存入记忆（" + chars + " 字）";
+    }
+
     public static String memUsed(String count) {
         return "🧠 用了 " + count + " 条记忆";
     }

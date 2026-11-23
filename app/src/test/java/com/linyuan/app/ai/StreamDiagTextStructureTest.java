@@ -42,10 +42,11 @@ public class StreamDiagTextStructureTest {
     @Test
     public void clientDelegatesEveryDiagLine() {
         String src = read("AiClient.java");
-        assertEquals(12, count(src, "StreamDiagText."));
+        assertEquals(13, count(src, "StreamDiagText."));
         String[] gone = {
             "content 首增量 t+",
             "流结束 用时=",
+            "请求开始 model=",
             "正文只收到 ",
             "个增量全挤在 ",
             "上游没有分片下发",
@@ -68,7 +69,7 @@ public class StreamDiagTextStructureTest {
         assertFalse(src.contains("android."));
         assertFalse(src.contains("JSONObject"));
         assertFalse(src.contains("MainActivity"));
-        String[] methods = {"firstContent", "summary", "fewDeltas", "burstDeltas",
+        String[] methods = {"firstContent", "iterationStart", "summary", "fewDeltas", "burstDeltas",
             "pausedKept", "maxTokensCut", "truncated", "streamBroke",
             "reasoningRetry", "reasoningProbe", "groupReasoningRetry", "groupReasoningProbe"};
         for (String name : methods) {

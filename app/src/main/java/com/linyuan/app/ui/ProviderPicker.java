@@ -37,7 +37,7 @@ public final class ProviderPicker {
                     }
                     List<String> models = c.models;
                     int selected = models.indexOf(modelOut[0]);
-                    host.listPicker("选择模型（" + c.name + "）",
+                    host.listPicker(com.linyuan.app.core.TaskModelPickerText.modelPickerTitle(c.name),
                             models.toArray(new String[0]), new String[models.size()],
                             Math.max(0, selected), mi -> {
                                 modelOut[0] = models.get(mi);
@@ -60,9 +60,9 @@ public final class ProviderPicker {
             for (int i = 0; i < choices.size(); i++) {
                 ProviderPickerPlans.Choice c = choices.get(i);
                 names[i] = "🏢 " + c.name;
-                subs[i] = c.baseUrl + " · " + c.models.size() + " 个模型";
+                subs[i] = com.linyuan.app.core.ProviderChoiceText.plainSubtitle(c.baseUrl, c.models.size());
             }
-            host.listPicker("选择服务商", names, subs, -1, which -> {
+            host.listPicker(com.linyuan.app.core.TaskModelPickerText.providerPickerTitle(), names, subs, -1, which -> {
                 ProviderPickerPlans.Choice c = choices.get(which);
                 if (baseEt != null) baseEt.setText(c.baseUrl);
                 if (keyEt != null) keyEt.setText(c.apiKey);
@@ -74,11 +74,11 @@ public final class ProviderPicker {
                     host.toast(emptyModelTip);
                     return;
                 }
-                host.listPicker("选择模型（" + c.name + "）", menu.items, menu.subs, menu.selected,
+                host.listPicker(com.linyuan.app.core.TaskModelPickerText.modelPickerTitle(c.name), menu.items, menu.subs, menu.selected,
                         m -> {
                             if (m == 0) { showProviderStep[0].run(); return; }
                             if (modelEt != null) modelEt.setText(menu.items[m]);
-                            host.toast("已填入：" + menu.items[m]);
+                            host.toast(com.linyuan.app.core.TaskModelPickerText.filled(menu.items[m]));
                         });
             });
         };

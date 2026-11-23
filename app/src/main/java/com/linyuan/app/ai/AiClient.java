@@ -323,7 +323,7 @@ public class AiClient {
     }
 
     public static String maskKey(String k) {
-        if (k == null || k.isEmpty()) return "(空)";
+        if (k == null || k.isEmpty()) return com.linyuan.app.core.SecretMaskText.empty();
         if (k.length() <= 10) return k.charAt(0) + "***";
         return k.substring(0, 6) + "…" + k.substring(k.length() - 4);
     }
@@ -1250,8 +1250,8 @@ public class AiClient {
         final int[] rdCount = st.rdCount;
         StreamUsage usage = new StreamUsage();
 
-        android.util.Log.i("VC_SDIAG", "===== iter " + iter + " 请求开始 model=" + body.optString("model")
-                + " max_tokens=" + body.opt("max_tokens") + " tools=" + sendTools + " =====");
+        android.util.Log.i("VC_SDIAG", StreamDiagText.iterationStart(iter, body.optString("model"),
+                body.opt("max_tokens"), sendTools));
 
         HttpURLConnection connection = (HttpURLConnection) new URL(endpoint).openConnection();
         registerActiveConn(stopFlag, connection);

@@ -9,6 +9,11 @@ public final class StreamDiagText {
         return "content 首增量 t+" + offsetMs + "ms 长度=" + length + " 内容=" + snippet;
     }
 
+    public static String iterationStart(int iter, String model, Object maxTokens, Object tools) {
+        return "===== iter " + iter + " 请求开始 model=" + model
+                + " max_tokens=" + maxTokens + " tools=" + tools + " =====";
+    }
+
     public static String summary(int iter, long durMs, int reasoningCount, int contentCount,
                                  long firstOffsetMs, long lastOffsetMs, long spanMs,
                                  int maxLen, int totalLen) {

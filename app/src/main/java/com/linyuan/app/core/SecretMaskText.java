@@ -20,4 +20,8 @@ public final class SecretMaskText {
         }
         return key.substring(0, 6) + "****" + key.substring(key.length() - 4);
     }
+
+    public static String empty() {
+        return "(空)";
+    }
 }

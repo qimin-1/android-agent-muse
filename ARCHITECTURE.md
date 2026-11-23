@@ -1156,6 +1156,10 @@ MainActivity（应用壳，9,327 行；工具执行已拆到 tools/，提示词�
 
 新建 `tools/WebToolText`（4 个方法：query/url 必填、未知工具、未知日期）、`ai/ReplyNudgeText`（5 个方法：标签兜底、界面「没执行」提示、三类校验日志收参数与截断后片段）、`data/SubAgentStoreText`（6 个方法：档位兜底、配置读写失败、内置失败、提示词同步版本、内置完成收名字）与 `data/MemoryStoreText`（2 个方法：向量清单失败、恢复误归档失败）；扩展 `ai/AiWebSearchText.searchFailed()`。WebToolHandler 只剩两条工具协议 note，ReplyNudge 归零，SubAgentStore 只剩种子数据「屏幕操作员」，MemoryStore 只剩分类键与 SQL；新增四个测试类共 15 例，`SubAgentStoreEnsureBuiltinsStructureTest` 三条断言改委托；公开树 644 类 / 3,995 用例，0 失败；Checkstyle 不升。
 
+### 4.252 第 600 轮：群聊保活通知、系统提示词编辑弹窗、气泡折叠区与选择器文案收口
+
+新建 `GroupDiscussServiceText`（6 个方法：两条启动/前台日志、渠道名与说明、通知标题与正文）、`ui/SystemPromptEditorText`（4 个方法：标题、字数、说明、占位示例）；扩展 `AssistantText.memoryStoreSection(int)`、`TaskModelPickerText.filled()`、`SecretMaskText.empty()`、`StreamDiagText.iterationStart()`。GroupDiscussService、SystemPromptEditorDialog、MessageSectionsView、ProviderPicker、ThinkLevelPicker 全部归零（其中 ThinkLevelPicker 改用 `ReasoningText.levelNamesSimple()`，ProviderPicker 复用 `TaskModelPickerText`/`ProviderChoiceText`，气泡折叠区复用 `AssistantText`），AiClient 只剩提示词/正则/日期表等 20 处；新增两个测试类 7 例，四组既有测试补 4 例，`AiClientStreamTurnPumpStructureTest` 与 `StreamDiagTextStructureTest` 同步委托；公开树 646 类 / 4,006 用例，0 失败；Checkstyle 不升。
+
 ## 5. 不能碰的边界（重构时强制执行）
 
 1. **applicationId / namespace / 数据库 schema / 权限声明 / 现有组件的完整类名**，不改。
@@ -1259,7 +1263,7 @@ com.linyuan.app
 ## 8. 行为基线与测试
 
 - **行为基线**：单测、`docs/REGRESSION.md` 与 git 历史共同约束；内部开发日志 `CHANGELOG_DEV.md` 不随公开树分发。改行为前先查相关测试与历史。
-- **当前全量单测**：644 个测试类 / 3,995 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
+- **当前全量单测**：646 个测试类 / 4,006 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
 - **能脱离 Android 跑的工具逻辑，要直接跑真逻辑而不是只看结构**：`org.json` 是测试依赖、`AssistTimerStore.norm` 这类是纯函数，把私有方法用反射拉出来就能在 JVM 里喂真实输入（第 164 轮 `parseSelfTimes` 的 7 个用例就是反射 + 真 JSON 跑出来的）。
 - 注释密度不均：MainActivity 约 352 行、AppDatabase 210、SubAgentRunner 65、AssistantPanel 61、TaskPanel 1、MemoryPanel 16、SubAgentManagerPanel 14；而 GroupChatManager 只有 1 行、AmapMapPanel 1 行、PhoneAwareness 只在新拆的 promptBlock 分段方法上有 13 行。**不要假设注释覆盖了所有边界。**
 - 每个重构 PR 至少：`./gradlew :app:assembleDebug` 通过 + 受影响路径的真机冒烟；没测到的部分要在 PR 里写明。

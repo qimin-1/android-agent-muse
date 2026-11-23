@@ -35,6 +35,10 @@ public final class TaskModelPickerText {
         return "选择模型（" + providerName + "）";
     }
 
+    public static String filled(String model) {
+        return "已填入：" + model;
+    }
+
     public static String noProviderTitle() {
         return "还没有服务商";
     }

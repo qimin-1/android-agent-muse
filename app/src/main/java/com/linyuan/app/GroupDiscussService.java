@@ -23,7 +23,7 @@ public class GroupDiscussService extends Service {
             else c.startService(i);
         } catch (Exception e) {
 
-            android.util.Log.w("VC_GM", "启动讨论保活服务失败: " + e.getMessage());
+            android.util.Log.w("VC_GM", GroupDiscussServiceText.startFailed(e.getMessage()));
         }
     }
 
@@ -44,7 +44,7 @@ public class GroupDiscussService extends Service {
         try {
             startForeground(NOTIFY_ID, buildNotification());
         } catch (Exception e) {
-            android.util.Log.w("VC_GM", "讨论保活 startForeground 失败: " + e.getMessage());
+            android.util.Log.w("VC_GM", GroupDiscussServiceText.foregroundFailed(e.getMessage()));
             stopSelf();
         }
 
@@ -64,8 +64,8 @@ public class GroupDiscussService extends Service {
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (nm != null && Build.VERSION.SDK_INT >= 26) {
             NotificationChannel ch = new NotificationChannel(
-                    CHANNEL_ID, "群聊讨论进行中", NotificationManager.IMPORTANCE_LOW);
-            ch.setDescription("群聊多角色讨论运行期间的保活通知，讨论结束自动消失");
+                    CHANNEL_ID, GroupDiscussServiceText.channelName(), NotificationManager.IMPORTANCE_LOW);
+            ch.setDescription(GroupDiscussServiceText.channelDescription());
             ch.setShowBadge(false);
             nm.createNotificationChannel(ch);
         }
@@ -77,8 +77,8 @@ public class GroupDiscussService extends Service {
                 ? new Notification.Builder(this, CHANNEL_ID)
                 : new Notification.Builder(this);
         return builder.setSmallIcon(android.R.drawable.ic_menu_recent_history)
-                .setContentTitle("群聊讨论进行中")
-                .setContentText("专家们在后台讨论，可放心锁屏；结束后自动停止")
+                .setContentTitle(GroupDiscussServiceText.notificationTitle())
+                .setContentText(GroupDiscussServiceText.notificationText())
                 .setContentIntent(pi)
                 .setOngoing(true)
                 .build();

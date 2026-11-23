@@ -68,7 +68,7 @@ public final class SystemPromptEditorDialog {
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(android.view.Gravity.CENTER_VERTICAL);
         TextView title = new TextView(act);
-        title.setText("系统提示词");
+        title.setText(SystemPromptEditorText.title());
         title.setTextColor(host.col(R.color.text));
         title.setTextSize(17);
         title.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -77,7 +77,7 @@ public final class SystemPromptEditorDialog {
         final TextView counter = new TextView(act);
         counter.setTextColor(host.col(R.color.muted));
         counter.setTextSize(12);
-        counter.setText(cur.length() + " 字");
+        counter.setText(SystemPromptEditorText.counter(cur.length()));
         head.addView(counter);
         root.addView(head);
         return counter;
@@ -85,7 +85,7 @@ public final class SystemPromptEditorDialog {
 
     private static void addHint(LinearLayout root, Host host, Activity act) {
         TextView hint = new TextView(act);
-        hint.setText("决定 AI 的角色与回答风格。可上下滑动查看和编辑全文。");
+        hint.setText(SystemPromptEditorText.hint());
         hint.setTextColor(host.col(R.color.muted));
         hint.setTextSize(12);
         hint.setPadding(0, host.dp(4), 0, host.dp(10));
@@ -97,7 +97,7 @@ public final class SystemPromptEditorDialog {
         final EditText input = new EditText(act);
         input.setText(cur);
         input.setSelection(cur.length());
-        input.setHint("例如：你是lin渊，回答要简短口语化…");
+        input.setHint(SystemPromptEditorText.placeholder());
         input.setBackgroundResource(R.drawable.bg_edit);
         input.setPadding(host.dp(12), host.dp(12), host.dp(12), host.dp(12));
         input.setTextColor(host.col(R.color.text));
@@ -117,7 +117,7 @@ public final class SystemPromptEditorDialog {
         input.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
-            @Override public void afterTextChanged(android.text.Editable s) { counter.setText(s.length() + " 字"); }
+            @Override public void afterTextChanged(android.text.Editable s) { counter.setText(SystemPromptEditorText.counter(s.length())); }
         });
         return input;
     }

@@ -37,7 +37,7 @@ public final class MessageSectionsView {
 
     public static void addThinking(Host host, LinearLayout bubble, long msgId, String thinkingContent,
                                    View headerInfoCard) {
-        host.addFoldedSection(bubble, "msgThink_" + msgId, "💭 思考过程", thinkingContent,
+        host.addFoldedSection(bubble, "msgThink_" + msgId, com.linyuan.app.AssistantText.thinkingSection(), thinkingContent,
                 host.col(R.color.accentBright), 0x0F2F6BE6, true, false, headerInfoCard);
     }
 
@@ -57,7 +57,7 @@ public final class MessageSectionsView {
 
     public static void addMemoryStore(Host host, LinearLayout bubble, long msgId, String body) {
         host.addFoldedSection(bubble, "msgMemStore_" + msgId,
-                "💾 存入记忆（" + body.length() + " 字）", body,
+                com.linyuan.app.AssistantText.memoryStoreSection(body.length()), body,
                 0xFF2F6BE6, 0x1A2F6BE6, true, false);
     }
 
@@ -83,7 +83,7 @@ public final class MessageSectionsView {
         if (memBody.length() == 0) return false;
 
         host.addFoldedSection(bubble, "msgMem_" + msgId,
-                "🧠 用了 " + countStr + " 条记忆", memBody.toString().trim(),
+                com.linyuan.app.AssistantText.memUsed(countStr), memBody.toString().trim(),
                 host.col(R.color.muted), 0x0F8A8A8A, true, false);
         return true;
     }
