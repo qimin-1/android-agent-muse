@@ -1084,6 +1084,10 @@ MainActivity（应用壳，9,327 行；工具执行已拆到 tools/，提示词�
 
 新建 `dsh/DshApprovalText`（9 个方法：标题、「操作：」行与「未知」兜底、参数区标题、底部说明、超时提示、倒计时行、断连与发送失败两条 Toast）；`DshApprovalActivity` 12 组替换覆盖全部 15 处中文字面量，**本文件中文字面量归零**；其中「✅ 允许一次 / ⛔ 拒绝」复用 `DshNotifierText`（通知栏与页面同一句），「已允许这一次 / 已拒绝」复用 `DshControlText.approvalAnswer`（与站内审批弹窗同一句）；新增 `DshApprovalTextTest` 4 例（11 断言）；公开树 606 类 / 3,850 用例，0 失败；Checkstyle 不升。
 
+### 4.234 第 582 轮：备份摘要与用量行名收口到两个 helper
+
+新建 `core/BackupSummaryText`（7 个方法：八张表显示名、「已备份/已恢复」两段首句与无计数回落句、导出位置提示、跳过/失败尾注）与 `core/TokenUsagePlanText`（9 个方法：四个主项与四个子项行名 + 关键词检索注记）；`BackupSummary` 6 组替换、15 处字面量归零，`LABELS` 仍对外暴露同一份数组；`TokenUsagePlan` 13 处行名全部改调用、字面量归零；新增 `BackupSummaryTextTest` 3 例（10 断言）与 `TokenUsagePlanTextTest` 2 例（9 断言），既有 `BackupSummaryTest`/`TokenUsagePlanTest` 不改一行仍全绿；公开树 608 类 / 3,855 用例，0 失败；Checkstyle 不升。
+
 ## 5. 不能碰的边界（重构时强制执行）
 
 1. **applicationId / namespace / 数据库 schema / 权限声明 / 现有组件的完整类名**，不改。
@@ -1187,7 +1191,7 @@ com.linyuan.app
 ## 8. 行为基线与测试
 
 - **行为基线**：单测、`docs/REGRESSION.md` 与 git 历史共同约束；内部开发日志 `CHANGELOG_DEV.md` 不随公开树分发。改行为前先查相关测试与历史。
-- **当前全量单测**：606 个测试类 / 3,850 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
+- **当前全量单测**：608 个测试类 / 3,855 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
 - **能脱离 Android 跑的工具逻辑，要直接跑真逻辑而不是只看结构**：`org.json` 是测试依赖、`AssistTimerStore.norm` 这类是纯函数，把私有方法用反射拉出来就能在 JVM 里喂真实输入（第 164 轮 `parseSelfTimes` 的 7 个用例就是反射 + 真 JSON 跑出来的）。
 - 注释密度不均：MainActivity 约 352 行、AppDatabase 210、SubAgentRunner 65、AssistantPanel 61、TaskPanel 1、MemoryPanel 16、SubAgentManagerPanel 14；而 GroupChatManager 只有 1 行、AmapMapPanel 1 行、PhoneAwareness 只在新拆的 promptBlock 分段方法上有 13 行。**不要假设注释覆盖了所有边界。**
 - 每个重构 PR 至少：`./gradlew :app:assembleDebug` 通过 + 受影响路径的真机冒烟；没测到的部分要在 PR 里写明。

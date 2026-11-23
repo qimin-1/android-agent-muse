@@ -68,29 +68,29 @@ public final class TokenUsagePlan {
         r.limit = limit;
         r.remaining = Math.max(0, limit - total);
 
-        r.stack.add(new Row("系统提示词", in.sysTokens, SYS, false, false));
-        r.stack.add(new Row("工具定义", in.toolsTokens, TOOLS, false, false));
-        r.stack.add(new Row("对话历史", in.historyTokens, HIST, false, false));
-        r.stack.add(new Row("本条消息", in.userTokens, USER, false, false));
+        r.stack.add(new Row(TokenUsagePlanText.systemPrompt(), in.sysTokens, SYS, false, false));
+        r.stack.add(new Row(TokenUsagePlanText.toolDefs(), in.toolsTokens, TOOLS, false, false));
+        r.stack.add(new Row(TokenUsagePlanText.history(), in.historyTokens, HIST, false, false));
+        r.stack.add(new Row(TokenUsagePlanText.thisMessage(), in.userTokens, USER, false, false));
 
-        r.rows.add(new Row("系统提示词", in.sysTokens, SYS, false, false));
+        r.rows.add(new Row(TokenUsagePlanText.systemPrompt(), in.sysTokens, SYS, false, false));
         if (in.longTermBlock > 0) {
-            r.rows.add(new Row("长期记忆块", in.longTermBlock, SYS, true, false));
+            r.rows.add(new Row(TokenUsagePlanText.longTermBlock(), in.longTermBlock, SYS, true, false));
         }
         if (otherSys > 0) {
-            r.rows.add(new Row("基础提示词 / 知识库 / 规则", otherSys, SYS, true, false));
+            r.rows.add(new Row(TokenUsagePlanText.basePromptBlock(), otherSys, SYS, true, false));
         }
         if (in.awarenessTokens > 0) {
-            r.rows.add(new Row("手机感知", in.awarenessTokens, SYS, true, false));
+            r.rows.add(new Row(TokenUsagePlanText.awareness(), in.awarenessTokens, SYS, true, false));
         }
         if (in.selfBlock > 0) {
-            r.rows.add(new Row("自述块", in.selfBlock, SYS, true, false));
+            r.rows.add(new Row(TokenUsagePlanText.selfBlock(), in.selfBlock, SYS, true, false));
         }
-        r.rows.add(new Row("工具定义", in.toolsTokens, TOOLS, false, false));
-        r.rows.add(new Row("对话历史", in.historyTokens, HIST, false, false));
-        r.rows.add(new Row("本条消息", in.userTokens, USER, false, false));
+        r.rows.add(new Row(TokenUsagePlanText.toolDefs(), in.toolsTokens, TOOLS, false, false));
+        r.rows.add(new Row(TokenUsagePlanText.history(), in.historyTokens, HIST, false, false));
+        r.rows.add(new Row(TokenUsagePlanText.thisMessage(), in.userTokens, USER, false, false));
         if (in.keywordOnlyKnowledge) {
-            r.rows.add(new Row("（本次知识库只做了关键词检索）", 0, SYS, true, true));
+            r.rows.add(new Row(TokenUsagePlanText.keywordOnlyNote(), 0, SYS, true, true));
         }
         return r;
     }
