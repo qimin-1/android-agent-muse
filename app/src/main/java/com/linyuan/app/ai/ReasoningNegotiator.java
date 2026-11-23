@@ -38,12 +38,11 @@ public class ReasoningNegotiator {
     public static final String[] LADDER = {"none", "low", "medium", "high", "xhigh", "max"};
 
     public static String levelName(int lv) {
-        String[] n = new String[]{"关", "轻度", "中", "高", "极高", "Ultra"};
-        return n[clampLevel(lv)];
+        return ReasoningText.levelNamesSimple()[clampLevel(lv)];
     }
 
     public static String[] levelNames() {
-        return new String[]{"关（不思考，最快）", "轻度", "中", "高", "极高", "Ultra（最深入）"};
+        return ReasoningText.levelNamesDetailed();
     }
 
     public static int clampLevel(int lv) {
@@ -122,7 +121,7 @@ public class ReasoningNegotiator {
     }
 
     private static final Style STYLE_ENABLE_THINKING = new Style("enable_thinking",
-            "enable_thinking + thinking_budget（阿里百炼 / 火山方舟）", true) {
+            ReasoningText.STYLE_BAILIAN, true) {
         @Override public void apply(JSONObject body, int level, int valueIndex) throws Exception {
             boolean on = level >= LEVEL_LOW;
             body.put("enable_thinking", on);
@@ -131,7 +130,7 @@ public class ReasoningNegotiator {
     };
 
     private static final Style STYLE_REASONING_EFFORT = new Style("reasoning_effort",
-            "reasoning_effort + reasoning:{enabled}（OpenRouter / OpenAI 标准）", false) {
+            ReasoningText.STYLE_OPENROUTER, false) {
         @Override public void apply(JSONObject body, int level, int valueIndex) throws Exception {
             if (level < LEVEL_LOW) {
                 JSONObject r = new JSONObject();
@@ -150,7 +149,7 @@ public class ReasoningNegotiator {
     };
 
     private static final Style STYLE_THINKING_OBJECT = new Style("thinking_object",
-            "thinking:{type,budget_tokens} + effort（Anthropic 系）", true) {
+            ReasoningText.STYLE_ANTHROPIC, true) {
         @Override public void apply(JSONObject body, int level, int valueIndex) throws Exception {
             JSONObject t = new JSONObject();
             if (level < LEVEL_LOW) {
@@ -168,7 +167,7 @@ public class ReasoningNegotiator {
     };
 
     private static final Style STYLE_THINKING_TYPE = new Style("thinking_type",
-            "thinking:{type} + reasoning_effort（智谱 GLM / 部分中转）", false) {
+            ReasoningText.STYLE_ZHIPU, false) {
         @Override public void apply(JSONObject body, int level, int valueIndex) throws Exception {
             boolean on = level >= LEVEL_LOW;
             JSONObject t = new JSONObject();
@@ -182,7 +181,7 @@ public class ReasoningNegotiator {
     };
 
     private static final Style STYLE_INCLUDE_REASONING = new Style("include_reasoning",
-            "include_reasoning + reasoning_effort（部分中转）", false) {
+            ReasoningText.STYLE_INCLUDE, false) {
         @Override public void apply(JSONObject body, int level, int valueIndex) throws Exception {
             boolean on = level >= LEVEL_LOW;
             body.put("include_reasoning", on);
@@ -194,7 +193,7 @@ public class ReasoningNegotiator {
     };
 
     private static final Style STYLE_REASONING_EFFORT_PLAIN = new Style("reasoning_effort_plain",
-            "reasoning_effort（裸传，部分中转不接受 reasoning 对象）", false) {
+            ReasoningText.STYLE_EFFORT_PLAIN, false) {
         @Override public void apply(JSONObject body, int level, int valueIndex) throws Exception {
             String v = pick(effortChain(level), valueIndex);
             if (v != null) body.put("reasoning_effort", v);
@@ -202,7 +201,7 @@ public class ReasoningNegotiator {
     };
 
     private static final Style STYLE_REASONING_NESTED = new Style("reasoning_nested",
-            "reasoning:{effort}（把档位名嵌在对象里，Groq / Together 系）", false) {
+            ReasoningText.STYLE_NESTED, false) {
         @Override public void apply(JSONObject body, int level, int valueIndex) throws Exception {
             if (level < LEVEL_LOW) return;
             JSONObject r = new JSONObject();
@@ -214,14 +213,14 @@ public class ReasoningNegotiator {
     };
 
     private static final Style STYLE_THINKING_BUDGET_PLAIN = new Style("thinking_budget_plain",
-            "thinking_budget（顶层整数，0 表示关闭）", true) {
+            ReasoningText.STYLE_BUDGET, true) {
         @Override public void apply(JSONObject body, int level, int valueIndex) throws Exception {
             body.put("thinking_budget", level < LEVEL_LOW ? 0 : budgetFor(level));
         }
     };
 
     private static final Style STYLE_CHAT_TEMPLATE = new Style("chat_template_kwargs",
-            "chat_template_kwargs:{enable_thinking,budget}（vLLM / Qwen 自建）", true) {
+            ReasoningText.STYLE_CHAT_TEMPLATE, true) {
         @Override public void apply(JSONObject body, int level, int valueIndex) throws Exception {
             JSONObject k = new JSONObject();
             boolean on = level >= LEVEL_LOW;
@@ -232,7 +231,7 @@ public class ReasoningNegotiator {
     };
 
     private static final Style STYLE_OUTPUT_CONFIG = new Style("output_config_effort",
-            "output_config:{effort}（Anthropic 新版 / 部分中转）", false) {
+            ReasoningText.STYLE_OUTPUT_CONFIG, false) {
         @Override public void apply(JSONObject body, int level, int valueIndex) throws Exception {
             if (level < LEVEL_LOW) return;
             JSONObject o = new JSONObject();
@@ -275,7 +274,7 @@ public class ReasoningNegotiator {
         } else {
 
             forget(baseUrl, model);
-            android.util.Log.i("VC_REASON", "缓存里的思考写法实测拿不到思考，已作废并重新探测");
+            android.util.Log.i("VC_REASON", ReasoningText.cachedStyleInvalid());
         }
 
         if (!probeInFlight.compareAndSet(false, true)) return;
@@ -289,16 +288,16 @@ public class ReasoningNegotiator {
                         if (tried++ >= PROBE_MAX_ATTEMPTS) break;
                         if (tryStyle(baseUrl, apiKey, model, s, level, vi)) {
                             remember(baseUrl, model, s, vi);
-                            android.util.Log.i("VC_REASON", "后台探测成功：" + s.id
-                                    + "（阶梯第 " + (vi + 1) + "/" + depth + " 级，已缓存，下次生效）");
+                            android.util.Log.i("VC_REASON",
+                                    ReasoningText.probeSuccess(s.id, vi + 1, depth));
                             return;
                         }
                     }
                 }
                 rememberFailure(baseUrl, model);
-                android.util.Log.w("VC_REASON", "后台探测：所有思考参数写法都拿不到思考，标记失败缓存");
+                android.util.Log.w("VC_REASON", ReasoningText.probeAllFailed());
             } catch (Exception e) {
-                android.util.Log.w("VC_REASON", "后台探测异常: " + e.getMessage());
+                android.util.Log.w("VC_REASON", ReasoningText.probeError(e.getMessage()));
             } finally {
                 probeInFlight.set(false);
             }
@@ -365,10 +364,9 @@ public class ReasoningNegotiator {
                 if (k != null && k.startsWith(KEY_PREFIX)) ed.remove(k);
             }
             ed.putInt(KEY_VERSION, CACHE_FORMAT_VERSION).apply();
-            android.util.Log.i("VC_REASON",
-                    "思考参数缓存格式从 v" + v + " 升到 v" + CACHE_FORMAT_VERSION + "，旧结论已全部作废");
+            android.util.Log.i("VC_REASON", ReasoningText.cacheMigrated(v, CACHE_FORMAT_VERSION));
         } catch (Exception e) {
-            android.util.Log.w("VC_REASON", "思考参数缓存迁移失败: " + e.getMessage());
+            android.util.Log.w("VC_REASON", ReasoningText.cacheMigrationFailed(e.getMessage()));
         }
     }
 
@@ -398,9 +396,9 @@ public class ReasoningNegotiator {
                         new CacheEntry(s, valueIndex, System.currentTimeMillis()));
                 ++n;
             }
-            android.util.Log.i("VC_REASON", "已从磁盘恢复 " + n + " 条思考参数记忆");
+            android.util.Log.i("VC_REASON", ReasoningText.cacheRestored(n));
         } catch (Exception ex) {
-            android.util.Log.w("VC_REASON", "恢复思考参数记忆失败: " + ex.getMessage());
+            android.util.Log.w("VC_REASON", ReasoningText.cacheRestoreFailed(ex.getMessage()));
         }
     }
 
