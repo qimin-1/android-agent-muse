@@ -35,21 +35,19 @@ public class TapScriptToolHandlerDeleteStructureTest {
 
     private static final String[] MAIN = {
             "if (host.recording()) {",
-            "return err(\"现在正在录制中，删点位会跟屏幕上的录制层打架（确认框会被挡住点不到）。\"",
-            "+ \"请让用户先点「完成录制」或说一声结束录制，然后再删。\");",
+            "return err(TapScriptText.recordingDeleteBlocked());",
             "}",
             "AppDatabase db = host.db();",
             "String flow = args.optString(\"flow\", \"\").trim();",
             "List<AppDatabase.TapScript> targets = new ArrayList<>();",
             "String targetError = collectDeleteTargets(db, args, flow, targets);",
             "if (targetError != null) return err(targetError);",
-            "boolean confirmed = host.confirmDelete(\"删除已保存的点击点位？\", buildDeletePreview(host, flow, targets));",
+            "boolean confirmed = host.confirmDelete(TapScriptText.deleteConfirmTitle(), buildDeletePreview(host, flow, targets));",
             "if (!confirmed) {",
-            "return err(\"用户没有点确认（取消或没回应），**一个点位都没删**。\"",
-            "+ \"不要跟用户说删好了；他要是还想删，你再说一次我来弹框。\");",
+            "return err(TapScriptText.deleteNotConfirmed());",
             "}",
             "int removed = applyDelete(db, flow, targets);",
-            "return ok(\"用户点了确认，已删除 \" + removed + \" 个点位。\");",
+            "return ok(TapScriptText.deletedByUser(removed));",
     };
 
     private static List<String> cache;
@@ -150,25 +148,24 @@ public class TapScriptToolHandlerDeleteStructureTest {
     public void collectKeepsBothModesAndThreeMessages() {
         String b = bodyText(SIG_COLLECT);
         assertTrue(b.contains("targets.addAll(db.listTapScriptsByFlow(flow));"));
-        assertTrue(b.contains("if (targets.isEmpty()) return \"没有叫「\" + flow + \"」的流程\";"));
+        assertTrue(b.contains("if (targets.isEmpty()) return TapScriptText.flowNotFound(flow);"));
         assertTrue(b.contains("LinkedHashSet<Long> want = new LinkedHashSet<>();"));
         assertTrue(b.contains("long v = (long) idsArr.optDouble(i, -1);"));
         assertTrue(b.contains("if (v > 0) want.add(v);"));
-        assertTrue(b.contains("if (want.isEmpty()) return \"要给 id、ids 或 flow\";"));
-        assertTrue(b.contains("if (targets.isEmpty()) return \"这些点位都不存在了（可能之前已经删过）\";"));
+        assertTrue(b.contains("if (want.isEmpty()) return TapScriptText.needIdIdsOrFlow();"));
+        assertTrue(b.contains("if (targets.isEmpty()) return TapScriptText.pointsGone();"));
         assertTrue(b.contains("return null;"));
     }
 
     @Test
     public void previewKeepsTopTenAndIrreversibleNote() {
         String b = bodyText(SIG_PREVIEW);
-        assertTrue(b.contains("StringBuilder sb = new StringBuilder(\"将删除\");"));
-        assertTrue(b.contains("sb.append(flow.isEmpty() ? (targets.size() + \" 个点位\")"));
+        assertTrue(b.contains("StringBuilder sb = new StringBuilder(TapScriptText.previewHead(flow, targets.size()));"));
         assertTrue(b.contains("int showN = Math.min(targets.size(), 10);"));
-        assertTrue(b.contains("sb.append(t.label == null || t.label.isEmpty() ? (\"点位 \" + t.id) : t.label);"));
-        assertTrue(b.contains("sb.append(\"（\").append(host.appLabel(t.packageName)).append(\"）\");"));
-        assertTrue(b.contains("if (targets.size() > showN) sb.append(\"… 等共 \").append(targets.size()).append(\" 个\\n\");"));
-        assertTrue(b.contains("sb.append(\"\\n删除后无法恢复。\");"));
+        assertTrue(b.contains("sb.append(TapScriptText.previewItemLine(t.label, t.id));"));
+        assertTrue(b.contains("sb.append(TapScriptText.previewAppSuffix(host.appLabel(t.packageName)));"));
+        assertTrue(b.contains("if (targets.size() > showN) sb.append(TapScriptText.previewMore(targets.size()));"));
+        assertTrue(b.contains("sb.append(TapScriptText.deleteIrreversible());"));
         assertTrue(b.contains("return sb.toString();"));
     }
 
@@ -179,7 +176,7 @@ public class TapScriptToolHandlerDeleteStructureTest {
         assertTrue(b.contains("removed = targets.size();"));
         assertTrue(b.contains("db.deleteTapScript(t.id);"));
         assertTrue(b.contains("removed++;"));
-        assertTrue(b.contains("android.util.Log.i(\"VC_TAPSCRIPT\", \"用户确认后删除 \" + removed + \" 个点位\""));
+        assertTrue(b.contains("android.util.Log.i(\"VC_TAPSCRIPT\", TapScriptText.deleteLog(removed, flow));"));
     }
 
     @Test
