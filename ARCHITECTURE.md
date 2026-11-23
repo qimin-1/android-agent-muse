@@ -1216,6 +1216,10 @@ MainActivity（应用壳，9,327 行；工具执行已拆到 tools/，提示词�
 
 把 MainActivity 的 `handleDocSendResult`（取 Uri → 持久化授权 → 写入流水线待发 → 刷新发送键 → 读显示名；有群聊目标则清待发 Uri、状态行「正在读取文档」、后台抽文本后回主线程插 `\n📎【名字】\n正文`；否则登记附件；两支出错只提示）搬进 `chat/DocImportFlow`（119 行）：`Host` 暴露 `context()`、`takePersistablePermission()`、`pipeline()`、`updateSendButtonMode()`、`displayName()`、`groupTarget()`、`appendGroupInput()`、`setStatus()`、`toast()`、`runBg()`、`runUi()`、`addAttachment()`；`handle` 只做装配与按目标分派，`intoGroupInput` / `readAndAppend` / `asPendingAttachment` 各自成段。MainActivity 8,732 → 8,710 行（净减 22）。群聊目标在进入时捕获一次（与原 `final EditText target = gmAttachTarget` 一致），流一定 close、`DocImportNote.prepare` 与截断/完整两种提示逐字保留。新增 `DocImportFlowStructureTest`（7 例）；`ImportStatusTextStructureTest` 的七条断言与两条计数改读新文件，`ChatSendPipelineStructureTest` 的「picker 必须喂流水线」改读新文件。公开树 684 类 / 4,122 用例，0 失败；Checkstyle 4,997 → 4,996（新类 0 违规）。
 
+### 4.267 第 615 轮：字面量收敛审计与文案持有类纯度守卫
+
+对公开树 `app/src/main/java` 做了一次全量中文字面量审计：含中文字面量的文件 321 个、共 6,420 条；按持有类后缀（`Text`/`Log`/`Notices`/`Prompts`/`Rules`/`Labels`/`Catalog`/`Library`/`Schema`/`Registry` 等）排除后，只剩 62 个文件 / 439 条，且全部落在提示词持有者（`GmSpeakPrompt`、`GmPhantomClaim`、`GmContextBuilder`、`GmClarifyPrompt`、`MemoryConsolidatePrompt`、`AdminSystemPrompt`、`VisionUserPrompt`、`InterruptedReplyContext`）、通知/回执持有者（`GmToolReplies`、`GmQuestionBoard`、`GmPhaseNotice`、`GmMinorityNotice`、`TapRecordingNotes`、`DocImportNote`、`DocImportSummary`）、映射表（`AppNameResolver`、`MemoryStore` 分类键）与协议标记（`MarkerStripper`、`ChatSendPipeline`、`SettingsValues`）——即收集阶段定义的豁免类别，没有新的业务类文案。据此新增永久守卫 `TextHelperPurityStructureTest`（3 例）：按后缀遍历全树（≥200 个持有类），除三个写明理由的例外（`core/SpeechErrorText` 用 `SpeechRecognizer` 错误码常量、`groupchat/AutoReplyNotice` 本身是通知构建器、`ui/SubAgentLog` 是 SharedPreferences 存储）外，文案持有类不得 `import android.`，保证它们能在 JVM 上直接跑；例外清单固定为 3 条，新增必须改测试并在评审里说明。公开树 685 类 / 4,125 用例，0 失败；Checkstyle 4,996 不变。
+
 ## 5. 不能碰的边界（重构时强制执行）
 
 1. **applicationId / namespace / 数据库 schema / 权限声明 / 现有组件的完整类名**，不改。
@@ -1319,7 +1323,7 @@ com.linyuan.app
 ## 8. 行为基线与测试
 
 - **行为基线**：单测、`docs/REGRESSION.md` 与 git 历史共同约束；内部开发日志 `CHANGELOG_DEV.md` 不随公开树分发。改行为前先查相关测试与历史。
-- **当前全量单测**：684 个测试类 / 4,122 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
+- **当前全量单测**：685 个测试类 / 4,125 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
 - **能脱离 Android 跑的工具逻辑，要直接跑真逻辑而不是只看结构**：`org.json` 是测试依赖、`AssistTimerStore.norm` 这类是纯函数，把私有方法用反射拉出来就能在 JVM 里喂真实输入（第 164 轮 `parseSelfTimes` 的 7 个用例就是反射 + 真 JSON 跑出来的）。
 - 注释密度不均：MainActivity 约 352 行、AppDatabase 210、SubAgentRunner 65、AssistantPanel 61、TaskPanel 1、MemoryPanel 16、SubAgentManagerPanel 14；而 GroupChatManager 只有 1 行、AmapMapPanel 1 行、PhoneAwareness 只在新拆的 promptBlock 分段方法上有 13 行。**不要假设注释覆盖了所有边界。**
 - 每个重构 PR 至少：`./gradlew :app:assembleDebug` 通过 + 受影响路径的真机冒烟；没测到的部分要在 PR 里写明。
