@@ -58,6 +58,28 @@ public class MapTextTest {
     }
 
     @Test
+    public void navAndLocateCopyAreExact() {
+        assertEquals("第 3 条：咖啡馆", MapText.poiStatus(3, "咖啡馆"));
+        assertEquals("（code=1001）", MapText.codeAnnotation(1001));
+        assertEquals("导航视图选项设置失败: ", MapText.navViewOptionsFailPrefix());
+        assertEquals("画路线失败: ", MapText.drawPathFailPrefix());
+        assertEquals("启动导航失败：", MapText.navStartFailPrefix());
+        assertEquals("已到达目的地", MapText.arrived());
+        assertEquals("模拟导航结束", MapText.emulatorEnded());
+        assertEquals("导航中", MapText.navRunning());
+        assertEquals("步行路线", MapText.modeRouteTitle(true));
+        assertEquals("骑行路线", MapText.modeRouteTitle(false));
+        assertEquals("A → B，剩 1.2 公里（3 分钟）", MapText.navRemaining("A", "B", "1.2 公里", 3));
+        assertEquals("还没有定位权限，正在申请…", MapText.locatingPermissionPending());
+        assertEquals("正在定位…", MapText.locating());
+        assertEquals("定位失败：", MapText.locateFailPrefix());
+        assertEquals("定位失败（12：无信号）", MapText.locateFailDetail(12, "无信号"));
+        assertEquals("我的位置", MapText.myLocationTitle());
+        assertEquals("我在这里", MapText.hereTitle());
+        assertEquals("定位超时（15 秒没拿到结果）：可能室内信号弱或系统定位没开。", MapText.locateTimeout());
+    }
+
+    @Test
     public void searchAndWeatherAreExact() {
         assertEquals("附近：咖啡", MapText.nearbyTitle("咖啡"));
         assertEquals("搜索：咖啡", MapText.searchTitle("咖啡"));

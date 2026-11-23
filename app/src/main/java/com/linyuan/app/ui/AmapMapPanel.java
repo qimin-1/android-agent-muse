@@ -787,7 +787,7 @@ public class AmapMapPanel {
     private void selectPoi(int idx, PoiItem it, double la, double lo) {
         if (listScroll != null) listScroll.setVisibility(View.GONE);
         setTitle(it.getTitle());
-        setStatus("第 " + idx + " 条：" + nz(it.getSnippet()));
+        setStatus(MapText.poiStatus(idx, nz(it.getSnippet())));
         lastLat = la; lastLon = lo;
         if (aMap != null) {
             aMap.clear();
@@ -983,7 +983,7 @@ public class AmapMapPanel {
                                 out.put("reportTime", nz(w.getReportTime()));
                             } catch (Throwable ignored) { }
                         } else {
-                            liveErr[0] = MapText.weatherFailPrefix() + amapSearchHint(code) + "（code=" + code + "）";
+                            liveErr[0] = MapText.weatherFailPrefix() + amapSearchHint(code) + MapText.codeAnnotation(code);
                         }
 
                         ui.post(() -> forecast(cityFinal, out, liveErr[0], onResult));
@@ -1285,7 +1285,7 @@ public class AmapMapPanel {
     private void reportBusFailure(java.util.function.Consumer<String> onResult, int code) {
         String msg = MapText.noBusPlan() + amapSearchHint(code);
         setStatus(msg + (code == 1000 ? "" : MapText.errorCode(code)));
-        if (onResult != null) onResult.accept(toolErr(msg + "（code=" + code + "）"));
+        if (onResult != null) onResult.accept(toolErr(msg + MapText.codeAnnotation(code)));
     }
 
     private void appendBusHeader(StringBuilder sb, com.amap.api.services.route.BusPath p) {
@@ -1398,7 +1398,7 @@ public class AmapMapPanel {
                 try { opt.setLaneInfoShow(true); } catch (Throwable ignored) { }
                 try { opt.setCompassEnabled(true); } catch (Throwable ignored) { }
             } catch (Throwable t) {
-                dlog("导航视图选项设置失败: " + t);
+                dlog(MapText.navViewOptionsFailPrefix() + t);
             }
             naviView.setAMapNaviViewListener(naviViewListener);
         }
@@ -1421,7 +1421,7 @@ public class AmapMapPanel {
         ui.post(() -> {
             try { if (navi != null) navi.stopNavi(); } catch (Throwable ignored) { }
             exitNaviView();
-            setTitle("地图");
+            setTitle(MapText.title());
             setStatus(note);
             pushStatus(null);
         });
@@ -1446,7 +1446,7 @@ public class AmapMapPanel {
                     (pts.get(0).longitude + pts.get(pts.size() - 1).longitude) / 2);
             aMap.moveCamera(CameraUpdateFactory.newLatLngZoom(mid, 12f));
         } catch (Throwable t) {
-            dlog("画路线失败: " + t);
+            dlog(MapText.drawPathFailPrefix() + t);
         }
     }
 
@@ -1499,16 +1499,15 @@ public class AmapMapPanel {
         @Override public void onNaviInfoUpdate(NaviInfo info) {
             if (info == null) return;
 
-            pushStatus(String.format(java.util.Locale.CHINA, "%s → %s，剩 %s（%d 分钟）",
-                    nz(info.getCurrentRoadName()), nz(info.getNextRoadName()),
+            pushStatus(MapText.navRemaining(nz(info.getCurrentRoadName()), nz(info.getNextRoadName()),
                     fmtDist(info.getPathRetainDistance()), Math.max(0, info.getPathRetainTime() / 60)));
         }
 
         @Override public void onArriveDestination() {
             ui.post(() -> {
                 exitNaviView();
-                setTitle("地图");
-                setStatus("已到达目的地");
+                setTitle(MapText.title());
+                setStatus(MapText.arrived());
                 pushStatus(null);
             });
         }
@@ -1516,7 +1515,7 @@ public class AmapMapPanel {
         @Override public void onEndEmulatorNavi() {
             ui.post(() -> {
                 exitNaviView();
-                setStatus("模拟导航结束");
+                setStatus(MapText.emulatorEnded());
                 pushStatus(null);
             });
         }
@@ -1534,7 +1533,7 @@ public class AmapMapPanel {
             if (wantNavi && "drive".equals(m)) {
                 enterNaviView();
                 try { navi.startNavi(NaviType.GPS); }
-                catch (Throwable t) { setStatus("启动导航失败：" + t.getMessage()); }
+                catch (Throwable t) { setStatus(MapText.navStartFailPrefix() + t.getMessage()); }
                 if (pendingNaviResult != null) {
                     pendingNaviResult.accept(new JSONObject()
                             .put("ok", true).put("mode", "drive").put("route", summary)
@@ -1542,12 +1541,12 @@ public class AmapMapPanel {
                             .put("note", "Turn-by-turn navigation has started in the built-in map (with voice guidance); the user can see the navigation screen directly.").toString());
                     pendingNaviResult = null;
                 }
-                pushStatus(summary.isEmpty() ? "导航中" : summary);
+                pushStatus(summary.isEmpty() ? MapText.navRunning() : summary);
             } else if (wantNavi) {
 
                 exitNaviView();
                 drawPath(path);
-                setTitle(("walk".equals(m) ? "步行" : "骑行") + "路线");
+                setTitle(MapText.modeRouteTitle("walk".equals(m)));
                 setStatus(summary);
                 if (pendingNaviResult != null) {
                     pendingNaviResult.accept(new JSONObject()
@@ -1571,7 +1570,7 @@ public class AmapMapPanel {
                 }
             }
         } catch (Throwable t) {
-            String msg = "算路结果处理出错：" + t.getMessage();
+            String msg = MapText.routeResultFailPrefix() + t.getMessage();
             setStatus(msg);
             failPending(msg);
         }
@@ -1677,18 +1676,18 @@ public class AmapMapPanel {
             ensurePanel();
             raisePanel();
             if (!hasLocationPermission()) {
-                setStatus("还没有定位权限，正在申请…");
+                setStatus(MapText.locatingPermissionPending());
                 requestLocationPermission();
                 if (onResult != null) onResult.accept(toolErr(
                         "No location permission yet. The request has been shown on screen; once the user taps 允许 (Allow), just ask again."));
                 return;
             }
-            setStatus("正在定位…");
+            setStatus(MapText.locating());
             try {
                 final boolean[] done = startLocationOnce(onResult);
                 scheduleLocationTimeout(done, onResult);
             } catch (Throwable t) {
-                String msg = "定位失败：" + t.getMessage();
+                String msg = MapText.locateFailPrefix() + t.getMessage();
                 setStatus(msg);
                 if (onResult != null) onResult.accept(toolErr(msg));
             }
@@ -1719,7 +1718,7 @@ public class AmapMapPanel {
     private void onLocationFix(com.amap.api.location.AMapLocation loc,
                                final java.util.function.Consumer<String> onResult) {
         if (loc.getErrorCode() != 0) {
-            String msg = "定位失败（" + loc.getErrorCode() + "：" + nz(loc.getErrorInfo()) + "）";
+            String msg = MapText.locateFailDetail(loc.getErrorCode(), nz(loc.getErrorInfo()));
             setStatus(msg);
             if (onResult != null) onResult.accept(toolErr(msg));
             return;
@@ -1727,7 +1726,7 @@ public class AmapMapPanel {
         double lat = loc.getLatitude(), lon = loc.getLongitude();
         lastLat = lat; lastLon = lon;
         markerMyLocation(lat, lon);
-        setTitle("我的位置");
+        setTitle(MapText.myLocationTitle());
 
         String ct = nz(loc.getCity());
         if (!ct.isEmpty()) lastCity = ct;
@@ -1748,7 +1747,7 @@ public class AmapMapPanel {
         if (aMap == null) return;
         LatLng ll = new LatLng(lat, lon);
         aMap.clear();
-        aMap.addMarker(new MarkerOptions().position(ll).title("我在这里")
+        aMap.addMarker(new MarkerOptions().position(ll).title(MapText.hereTitle())
                 .icon(BitmapDescriptorFactory.defaultMarker(
                         BitmapDescriptorFactory.HUE_AZURE)));
         aMap.moveCamera(CameraUpdateFactory.newLatLngZoom(ll, 16f));
@@ -1762,7 +1761,7 @@ public class AmapMapPanel {
             done[0] = true;
 
             stopLocalClient();
-            String msg = "定位超时（15 秒没拿到结果）：可能室内信号弱或系统定位没开。";
+            String msg = MapText.locateTimeout();
             setStatus(msg);
             if (onResult != null) onResult.accept(toolErr(msg));
         }, 15000);

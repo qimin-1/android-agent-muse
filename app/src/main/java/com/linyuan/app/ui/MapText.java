@@ -311,4 +311,77 @@ public final class MapText {
     public static String walkStepLine(String distance) {
         return "步行 " + distance;
     }
+
+    public static String poiStatus(int idx, String snippet) {
+        return "第 " + idx + " 条：" + snippet;
+    }
+
+    public static String codeAnnotation(int code) {
+        return "（code=" + code + "）";
+    }
+
+    public static String navViewOptionsFailPrefix() {
+        return "导航视图选项设置失败: ";
+    }
+
+    public static String drawPathFailPrefix() {
+        return "画路线失败: ";
+    }
+
+    public static String navStartFailPrefix() {
+        return "启动导航失败：";
+    }
+
+    public static String routeResultFailPrefix() {
+        return "算路结果处理出错：";
+    }
+
+    public static String arrived() {
+        return "已到达目的地";
+    }
+
+    public static String emulatorEnded() {
+        return "模拟导航结束";
+    }
+
+    public static String navRunning() {
+        return "导航中";
+    }
+
+    public static String modeRouteTitle(boolean walk) {
+        return (walk ? "步行" : "骑行") + "路线";
+    }
+
+    public static String navRemaining(String currentRoad, String nextRoad, String distance, int minutes) {
+        return String.format(java.util.Locale.CHINA, "%s → %s，剩 %s（%d 分钟）",
+                currentRoad, nextRoad, distance, minutes);
+    }
+
+    public static String locatingPermissionPending() {
+        return "还没有定位权限，正在申请…";
+    }
+
+    public static String locating() {
+        return "正在定位…";
+    }
+
+    public static String locateFailPrefix() {
+        return "定位失败：";
+    }
+
+    public static String locateFailDetail(int code, String info) {
+        return "定位失败（" + code + "：" + info + "）";
+    }
+
+    public static String myLocationTitle() {
+        return "我的位置";
+    }
+
+    public static String hereTitle() {
+        return "我在这里";
+    }
+
+    public static String locateTimeout() {
+        return "定位超时（15 秒没拿到结果）：可能室内信号弱或系统定位没开。";
+    }
 }
