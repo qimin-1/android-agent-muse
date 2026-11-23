@@ -78,10 +78,10 @@ public final class PhoneToolHandler {
                 case "read_calendar": return readCalendar(host);
                 case "add_calendar_event": return addCalendarEvent(host, args);
                 case "get_system_info": return systemInfo();
-                default: return err("未知手机工具");
+                default: return err(PhoneToolText.unknownTool());
             }
         } catch (Exception e) {
-            return err(e.getMessage() == null ? "手机工具失败" : e.getMessage());
+            return err(e.getMessage() == null ? PhoneToolText.toolFailed() : e.getMessage());
         }
     }
 
@@ -89,7 +89,7 @@ public final class PhoneToolHandler {
         int count = Math.min(10, Math.max(1, args.optInt("count", 5)));
         if (!host.hasPermission(Manifest.permission.READ_MEDIA_IMAGES)
                 && !host.hasPermission(Manifest.permission.READ_EXTERNAL_STORAGE)) {
-            return err("读取相册需要照片权限，请先在设置里授予（设置→应用→lin渊→权限→照片）");
+            return err(PhoneToolText.photosPermission());
         }
         JSONArray list = new JSONArray();
         Uri collection = Build.VERSION.SDK_INT >= 29
@@ -107,48 +107,48 @@ public final class PhoneToolHandler {
             while (c.moveToNext() && n < count) {
                 String nm = c.getString(0);
                 long taken = c.getLong(1);
-                JSONObject o = new JSONObject().put("name", nm == null ? "未命名" : nm);
+                JSONObject o = new JSONObject().put("name", nm == null ? PhoneToolText.unnamed() : nm);
                 if (taken > 0) {
-                    o.put("time", new SimpleDateFormat("M月d日 HH:mm", Locale.CHINA).format(new Date(taken)));
+                    o.put("time", new SimpleDateFormat(PhoneToolText.dateShort(), Locale.CHINA).format(new Date(taken)));
                 }
                 list.put(o);
                 n++;
             }
             c.close();
         }
-        return ok(list.length() == 0 ? "相册里没有照片" : "最近照片：\n" + list.toString());
+        return ok(list.length() == 0 ? PhoneToolText.photosEmpty() : PhoneToolText.photosList(list.toString()));
     }
 
     private static String setVolume(Host host, JSONObject args) throws Exception {
         String action = args.optString("action", "");
         AudioManager am = (AudioManager) host.context().getSystemService(Context.AUDIO_SERVICE);
-        if (am == null) return err("无法访问音量");
+        if (am == null) return err(PhoneToolText.volumeUnavailable());
         int stream = AudioManager.STREAM_MUSIC;
         int max = am.getStreamMaxVolume(stream);
         int cur = am.getStreamVolume(stream);
         switch (action) {
             case "up":
                 am.setStreamVolume(stream, Math.min(max, cur + 1), 0);
-                return ok("音量已调大");
+                return ok(PhoneToolText.volumeUp());
             case "down":
                 am.setStreamVolume(stream, Math.max(0, cur - 1), 0);
-                return ok("音量已调小");
+                return ok(PhoneToolText.volumeDown());
             case "max":
                 am.setStreamVolume(stream, max, 0);
-                return ok("音量已调到最大");
+                return ok(PhoneToolText.volumeMax());
             case "mute":
                 am.setStreamVolume(stream, 0, 0);
-                return ok("已静音");
+                return ok(PhoneToolText.muted());
             case "unmute":
                 am.setStreamVolume(stream, Math.max(1, max / 2), 0);
-                return ok("已取消静音");
+                return ok(PhoneToolText.unmuted());
             case "set": {
                 int p = clampPercent(args.optInt("percent", 50));
                 am.setStreamVolume(stream, volumeIndex(max, p), 0);
-                return ok("音量已调到 " + p + "%");
+                return ok(PhoneToolText.volumeSet(p));
             }
             default:
-                return err("未知音量操作");
+                return err(PhoneToolText.volumeUnknown());
         }
     }
 
@@ -156,27 +156,27 @@ public final class PhoneToolHandler {
         int p = clampPercent(args.optInt("percent", 50));
         float brightness = p / 100f;
         host.runOnUi(() -> host.applyAppBrightness(brightness));
-        return ok("屏幕亮度已调到 " + p + "%（仅本应用界面，系统亮度需手动设置）");
+        return ok(PhoneToolText.brightnessSet(p));
     }
 
     private static String setDnd(Host host, JSONObject args) throws Exception {
         boolean on = args.optBoolean("on", false);
         android.app.NotificationManager nm =
                 (android.app.NotificationManager) host.context().getSystemService(Context.NOTIFICATION_SERVICE);
-        if (nm == null) return err("无法访问通知");
+        if (nm == null) return err(PhoneToolText.notificationUnavailable());
         if (!nm.isNotificationPolicyAccessGranted()) {
-            return err("开启勿扰需要「勿扰模式」访问权限，请在 设置→通知→勿扰模式 里授权");
+            return err(PhoneToolText.dndPermission());
         }
         nm.setInterruptionFilter(on
                 ? android.app.NotificationManager.INTERRUPTION_FILTER_PRIORITY
                 : android.app.NotificationManager.INTERRUPTION_FILTER_ALL);
-        return ok(on ? "已开启勿扰模式" : "已关闭勿扰模式");
+        return ok(PhoneToolText.dnd(on));
     }
 
     private static String setAlarm(Host host, JSONObject args) {
         int hour = args.optInt("hour", 7);
         int minute = args.optInt("minute", 0);
-        String label = args.optString("label", "lin渊闹钟");
+        String label = args.optString("label", PhoneToolText.alarmLabel());
         Intent alarm = new Intent(AlarmClock.ACTION_SET_ALARM);
         alarm.putExtra(AlarmClock.EXTRA_HOUR, hour);
         alarm.putExtra(AlarmClock.EXTRA_MINUTES, minute);
@@ -185,9 +185,9 @@ public final class PhoneToolHandler {
         try {
             host.context().startActivity(alarm);
         } catch (Exception e) {
-            return err("无法打开系统闹钟应用");
+            return err(PhoneToolText.alarmUnavailable());
         }
-        return ok("已打开系统闹钟，设置为 " + hour + ":" + String.format(Locale.US, "%02d", minute) + "（请在闹钟界面点保存）");
+        return ok(PhoneToolText.alarmOpened(hour, String.format(Locale.US, "%02d", minute)));
     }
 
     private static String listApps(Host host) throws Exception {
@@ -207,14 +207,12 @@ public final class PhoneToolHandler {
             apps.put(o);
             total++;
         }
-        return ok("已安装应用（共 " + total + " 个，name=显示名 / package=包名，"
-                + "system=true 是系统应用）。要打开哪个就直接用 open_app 传它完整的 name 或 package：\n"
-                + apps.toString());
+        return ok(PhoneToolText.appsHeader(total, apps.toString()));
     }
 
     private static String readSms(Host host, JSONObject args) throws Exception {
         if (!host.hasPermission(Manifest.permission.READ_SMS)) {
-            return err("读取短信需要短信权限，请先在设置里授予（设置→应用→lin渊→权限→短信）");
+            return err(PhoneToolText.smsPermission());
         }
         int count = Math.min(20, Math.max(1, args.optInt("count", 5)));
         JSONArray list = new JSONArray();
@@ -226,23 +224,23 @@ public final class PhoneToolHandler {
                 String addr = c.getString(0);
                 String body = c.getString(1);
                 long date = c.getLong(2);
-                String bodyShort = body == null ? "" : (body.length() > 120 ? body.substring(0, 120) + "…" : body);
+                String bodyShort = body == null ? "" : (body.length() > 120 ? body.substring(0, 120) + PhoneToolText.ellipsis() : body);
                 list.put(new JSONObject()
-                        .put("from", addr == null ? "未知" : addr)
+                        .put("from", addr == null ? PhoneToolText.smsUnknownSender() : addr)
                         .put("content", bodyShort)
                         .put("time", date > 0
-                                ? new SimpleDateFormat("M月d日 HH:mm", Locale.CHINA).format(new Date(date))
+                                ? new SimpleDateFormat(PhoneToolText.dateShort(), Locale.CHINA).format(new Date(date))
                                 : ""));
                 n++;
             }
             c.close();
         }
-        return ok(list.length() == 0 ? "没有短信" : "最近短信：\n" + list.toString());
+        return ok(list.length() == 0 ? PhoneToolText.smsEmpty() : PhoneToolText.smsList(list.toString()));
     }
 
     private static String listContacts(Host host, JSONObject args) throws Exception {
         if (!host.hasPermission(Manifest.permission.READ_CONTACTS)) {
-            return err("读取通讯录需要通讯录权限，请先在设置里授予（设置→应用→lin渊→权限→通讯录）");
+            return err(PhoneToolText.contactsPermission());
         }
         String kw = args.optString("keyword", "").trim();
         JSONArray list = new JSONArray();
@@ -267,12 +265,12 @@ public final class PhoneToolHandler {
                 c.close();
             }
         }
-        return ok(list.length() == 0 ? "没有匹配的联系人" : "通讯录：\n" + list.toString());
+        return ok(list.length() == 0 ? PhoneToolText.contactsEmpty() : PhoneToolText.contactsList(list.toString()));
     }
 
     private static String readCalendar(Host host) throws Exception {
         if (!host.hasPermission(Manifest.permission.READ_CALENDAR)) {
-            return err("读取日历需要日历权限，请先在设置里授予（设置→应用→lin渊→权限→日历）");
+            return err(PhoneToolText.calendarReadPermission());
         }
         JSONArray list = new JSONArray();
         long start = System.currentTimeMillis();
@@ -289,18 +287,18 @@ public final class PhoneToolHandler {
                 String title = c.getString(0);
                 long dt = c.getLong(1);
                 list.put(new JSONObject()
-                        .put("title", title == null ? "日程" : title)
-                        .put("time", new SimpleDateFormat("M月d日 HH:mm", Locale.CHINA).format(new Date(dt))));
+                        .put("title", title == null ? PhoneToolText.eventFallback() : title)
+                        .put("time", new SimpleDateFormat(PhoneToolText.dateShort(), Locale.CHINA).format(new Date(dt))));
                 n++;
             }
             c.close();
         }
-        return ok(list.length() == 0 ? "未来 7 天没有日程" : "近期日程：\n" + list.toString());
+        return ok(list.length() == 0 ? PhoneToolText.calendarEmpty() : PhoneToolText.calendarList(list.toString()));
     }
 
     private static String addCalendarEvent(Host host, JSONObject args) throws Exception {
         if (!host.hasPermission(Manifest.permission.WRITE_CALENDAR)) {
-            return err("写入日历需要日历权限，请先在系统设置里授予本应用的日历权限");
+            return err(PhoneToolText.calendarWritePermission());
         }
         String title = args.optString("title", "").trim();
         int year = args.optInt("year", 0);
@@ -312,15 +310,15 @@ public final class PhoneToolHandler {
         String location = args.optString("location", "").trim();
         int remindBefore = args.optInt("remind_minutes", 15);
         if (title.isEmpty() || year <= 0 || month <= 0 || day <= 0 || hour < 0) {
-            return err("缺少必填参数（title/year/month/day/hour/minute）");
+            return err(PhoneToolText.calendarMissingParams());
         }
         java.util.Calendar begin = java.util.Calendar.getInstance();
         begin.set(year, month - 1, day, hour, minute, 0);
         begin.set(java.util.Calendar.MILLISECOND, 0);
         long startMs = begin.getTimeInMillis();
         if (startMs < System.currentTimeMillis() - 60_000L) {
-            return err("这个时间已经过去了（" + new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.CHINA)
-                    .format(new Date(startMs)) + "），请确认日期");
+            return err(PhoneToolText.calendarTimePassed(
+                    new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.CHINA).format(new Date(startMs))));
         }
         long endMs = startMs + Math.max(5, duration) * 60_000L;
         try {
@@ -331,7 +329,7 @@ public final class PhoneToolHandler {
             if (!location.isEmpty()) v.put(CalendarContract.Events.EVENT_LOCATION, location);
             v.put(CalendarContract.Events.CALENDAR_ID, host.defaultCalendarId());
             Uri uri = resolver(host).insert(CalendarContract.Events.CONTENT_URI, v);
-            if (uri == null) return err("写入日历失败（返回空）");
+            if (uri == null) return err(PhoneToolText.calendarWriteEmpty());
             long eventId = Long.parseLong(uri.getLastPathSegment());
 
             if (remindBefore > 0) {
@@ -343,13 +341,13 @@ public final class PhoneToolHandler {
                     resolver(host).insert(CalendarContract.Reminders.CONTENT_URI, rv);
                 } catch (Exception ignored) { }
             }
-            String when = new SimpleDateFormat("M月d日 HH:mm", Locale.CHINA).format(new Date(startMs));
+            String when = new SimpleDateFormat(PhoneToolText.dateShort(), Locale.CHINA).format(new Date(startMs));
             return new JSONObject().put("ok", true)
-                    .put("message", "已写入日历：" + title + " · " + when
-                            + (remindBefore > 0 ? "（提前 " + remindBefore + " 分钟提醒）" : ""))
+                    .put("message", PhoneToolText.calendarWritten(title, when, remindBefore))
                     .toString();
         } catch (Exception e) {
-            return err("写入日历失败：" + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()));
+            return err(PhoneToolText.calendarWriteFailed(
+                    e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()));
         }
     }
 
