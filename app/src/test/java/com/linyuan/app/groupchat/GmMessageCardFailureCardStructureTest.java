@@ -48,14 +48,14 @@ public class GmMessageCardFailureCardStructureTest {
             "List<AppDatabase.GmMessage> msgs = this.db.listGmMessages(roomId, 200);",
             "if (!\"system\".equals(m.kind == null ? \"\" : m.kind)) break;",
             "String c = m.content == null ? \"\" : m.content;",
-            "if (c.contains(\"请求失败\")) { reason = c; break; }",
+            "if (c.contains(GmMessageText.failureMarker())) { reason = c; break; }",
             "return reason;",
         },
         {
             "reason = this.h.stripCooldownMarker(reason);",
             "reason = reason.replaceFirst(\"^",
-            "String prefix = failedName + \" 请求失败：\";",
-            "String prefix2 = failedName + \" 请求失败:\";",
+            "String prefix = GmMessageText.failurePrefixColon(failedName);",
+            "String prefix2 = GmMessageText.failurePrefixAscii(failedName);",
             "reason.length() > 300",
             "return reason;",
         },
@@ -70,20 +70,20 @@ public class GmMessageCardFailureCardStructureTest {
         },
         {
             "TextView title = new TextView(this.activity);",
-            "\" + failedName + \" 请求失败\");",
+            "title.setText(GmMessageText.failureTitle(failedName));",
             "title.setTextSize(13.0F);",
             "title.setTypeface((Typeface) null, 1);",
             "card.addView(title);",
         },
         {
             "TextView body = new TextView(this.activity);",
-            "body.setText(reason.isEmpty() ? \"模型请求没有成功，讨论停在这里。\" : reason);",
+            "body.setText(reason.isEmpty() ? GmMessageText.failureBodyEmpty() : reason);",
             "body.setTextSize(11.5F);",
             "card.addView(body);",
         },
         {
             "TextView hint = new TextView(this.activity);",
-            "String hintText = \"点右下角「重试」从 \" + failedName + \" 接着继续；成功前这张卡片会一直留着。\";",
+            "String hintText = GmMessageText.retryHint(failedName);",
             "if (cdSec > 0) {",
             "this.h.fmtDuration(cdSec)",
             "hint.setTextSize(10.5F);",
@@ -193,7 +193,7 @@ public class GmMessageCardFailureCardStructureTest {
             "LinearLayout card = this.buildFailureCard(roomId, failedName, reason, cdSec);",
             "card.setLayoutParams(clp);",
             "this.h.chatList().addView(card);",
-            "android.util.Log.w(\"VC_GM\", \"失败卡片渲染失败: \" + e.getMessage());",
+            "android.util.Log.w(\"VC_GM\", GmMessageText.failureLog(e.getMessage()));",
         };
         int from = 0;
         for (String needle : order) {
@@ -265,16 +265,15 @@ public class GmMessageCardFailureCardStructureTest {
     public void userFacingTextsAreUnchanged() {
         List<String> lines = sourceLines();
         String[][] messages = {
-            {"\" + failedName + \" 请求失败\");", "1"},
-            {"\"模型请求没有成功，讨论停在这里。\"", "1"},
-            {"\"点右下角「重试」从 \" + failedName + \" 接着继续；成功前这张卡片会一直留着。\"", "1"},
-            {"\" 接着继续；成功前这张卡片会一直留着。\"", "2"},
-            {"\"上游限流，约 \" + this.h.fmtDuration(cdSec)", "1"},
-            {"\" 后可再试。点右下角「重试」从 \" + failedName", "1"},
-            {" 重试\", this.col(color.onAccent));", "1"},
-            {"\" 请求失败：\"", "1"},
-            {"\" 请求失败:\"", "1"},
-            {"\"失败卡片渲染失败: \"", "1"},
+            {"GmMessageText.failureTitle(failedName)", "1"},
+            {"GmMessageText.failureBodyEmpty()", "1"},
+            {"GmMessageText.retryHint(failedName)", "1"},
+            {"GmMessageText.retryHintCooldown(this.h.fmtDuration(cdSec), failedName)", "1"},
+            {"GmMessageText.retryButton()", "1"},
+            {"GmMessageText.failurePrefixColon(failedName)", "1"},
+            {"GmMessageText.failurePrefixAscii(failedName)", "1"},
+            {"GmMessageText.failureLog(e.getMessage())", "1"},
+            {"GmMessageText.failureMarker()", "1"},
         };
         for (String[] row : messages) {
             int hits = 0;

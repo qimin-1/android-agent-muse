@@ -139,7 +139,7 @@ final class GmMessageCard {
          head.addView(seqTag, seqLp);
       }
       TextView name = new TextView(this.activity);
-      name.setText((m.avatar == null ? "\ud83e\udd16" : m.avatar) + " " + (m.speaker == null ? "成员" : m.speaker));
+      name.setText(GmMessageText.speakerName(m.avatar, m.speaker));
       name.setTextColor(isUserMsg ? this.col(color.userBubbleText) : this.col(color.text));
       name.setTextSize(13.0F);
       name.setTypeface((Typeface)null, 1);
@@ -147,7 +147,7 @@ final class GmMessageCard {
 
       if (m.isThought) {
          TextView tag = new TextView(this.activity);
-         tag.setText("  \ud83d\udcad 思考");
+         tag.setText(GmMessageText.thoughtTag());
          tag.setTextColor(this.col(color.muted));
          tag.setTextSize(11.0F);
          head.addView(tag);
@@ -166,7 +166,7 @@ final class GmMessageCard {
 
    private void addMessageSections(LinearLayout card, AppDatabase.GmMessage m, boolean isUserMsg, String thinking, String toolLog, String speechText, List<LinearLayout> bodies) {
       if (!thinking.isEmpty()) {
-         bodies.add(this.addGmSection(card, "\ud83d\udcad 思考过程", thinking, this.col(color.accentBright), 254766054, true, false, m.id, "thought"));
+         bodies.add(this.addGmSection(card, GmMessageText.thoughtSection(), thinking, this.col(color.accentBright), 254766054, true, false, m.id, "thought"));
       }
 
       if (!toolLog.isEmpty()) {
@@ -174,7 +174,9 @@ final class GmMessageCard {
          bodies.add(this.addToolSection(card, toolLog, m.id));
       }
 
-      LinearLayout replyBody = this.addGmSection(card, "\ud83d\udcac 回复", speechText.isEmpty() ? "（本轮没有发言）" : speechText, this.col(color.accent), isUserMsg ? this.col(color.surface) : 0, true, false, m.id, "reply");
+      LinearLayout replyBody = this.addGmSection(card, GmMessageText.replySection(),
+              speechText.isEmpty() ? GmMessageText.replyEmpty() : speechText,
+              this.col(color.accent), isUserMsg ? this.col(color.surface) : 0, true, false, m.id, "reply");
       bodies.add(replyBody);
    }
 
@@ -189,11 +191,10 @@ final class GmMessageCard {
                if (!bc.isEmpty()) bi.append("：").append(bc);
                bi.append("\n");
             }
-            bi.append("\n（这些是本群管理员从「基础信息」库里挑出来注入的，"
-                    + "已作为系统公告常驻在每位专家的上下文里，他们不会再为这些提问。）");
+            bi.append(GmMessageText.injectedNote());
 
-            LinearLayout biBody = this.addGmSection(card, "\ud83d\udccc 基础信息（"
-                    + injectedList.size() + " 条）", bi.toString().trim(),
+            LinearLayout biBody = this.addGmSection(card, GmMessageText.injectedTitle(injectedList.size()),
+                    bi.toString().trim(),
                     this.col(color.accent), this.col(color.surface), true, false, m.id, "basicinfo");
             bodies.add(biBody);
          }
@@ -318,7 +319,7 @@ final class GmMessageCard {
             }
             if (mem != null && mem.model != null && !mem.model.trim().isEmpty()) modelName = mem.model.trim();
          } catch (Exception ignored) { }
-         if (modelName == null) modelName = "未知模型";
+         if (modelName == null) modelName = GmMessageText.unknownModel();
       return modelName;
    }
 
@@ -340,7 +341,7 @@ final class GmMessageCard {
    /** 联网查证标签（橙底）。 */
    private void addWebTag(LinearLayout rowA) {
       TextView webTag = new TextView(this.activity);
-      webTag.setText("\ud83c\udf10 联网查证");
+      webTag.setText(GmMessageText.webTag());
       webTag.setTextColor(this.col(color.searchAccent));
       webTag.setTextSize(10.0F);
       webTag.setTypeface((Typeface)null, 1);
@@ -377,7 +378,7 @@ final class GmMessageCard {
    /** 调用工具标签（橙底）。 */
    private void addToolTag(LinearLayout rowA) {
       TextView toolTag = new TextView(this.activity);
-      toolTag.setText("\ud83d\udd27 调用工具");
+      toolTag.setText(GmMessageText.toolTag());
       toolTag.setTextColor(this.col(color.searchAccent));
       toolTag.setTextSize(10.0F);
       toolTag.setTypeface((Typeface)null, 1);
@@ -399,7 +400,7 @@ final class GmMessageCard {
             rowSilent.setOrientation(0);
             rowSilent.setGravity(8388611);
             TextView silentTag = new TextView(this.activity);
-            silentTag.setText("（未发言）");
+            silentTag.setText(GmMessageText.silentTag());
             silentTag.setTextColor(this.col(color.muted));
             silentTag.setTextSize(10.0F);
             GradientDrawable stbg = new GradientDrawable();
@@ -586,10 +587,10 @@ final class GmMessageCard {
       int searchCount = AiClient.countToolCalls(toolLog, "web_search");
       int fetchCount = AiClient.countToolCalls(toolLog, "fetch_url");
 
-      StringBuilder titleSb = new StringBuilder("\ud83d\udd27 工具调用");
-      if (searchCount > 0) titleSb.append(" · \ud83d\udd0d 搜索 ").append(searchCount).append(" 次");
-      if (fetchCount > 0) titleSb.append(" · \ud83d\udcc4 抓取 ").append(fetchCount).append(" 次");
-      if (fallbackCount > 0) titleSb.append("（").append(fallbackCount).append("/").append(totalCount).append(" 条降级）");
+      StringBuilder titleSb = new StringBuilder(GmMessageText.toolTitleBase());
+      if (searchCount > 0) titleSb.append(GmMessageText.searchPart(searchCount));
+      if (fetchCount > 0) titleSb.append(GmMessageText.fetchPart(fetchCount));
+      if (fallbackCount > 0) titleSb.append(GmMessageText.fallbackPart(fallbackCount, totalCount));
       final String toolTitle = titleSb.toString();
       return new ToolTitle(toolTitle, fallbackCount);
    }
@@ -636,7 +637,7 @@ final class GmMessageCard {
 
          String show = ln.replaceFirst("^\\[FB\\]\\s*", "").replaceFirst("^\\[TQ\\]\\s*", "")
                  .replaceFirst("^\\[API\\]\\s*", "");
-         if (isFallback) show = "⚠ 降级 · " + show;
+         if (isFallback) show = GmMessageText.fallbackPrefix() + show;
          tv.setText(show);
          tv.setTextColor(this.col(isFallback ? color.accentBright : color.text2));
          tv.setTextSize(11.0F);
@@ -698,7 +699,7 @@ final class GmMessageCard {
          LinearLayout card = buildInquiryCard(q, progress[0], progress[1], inquiryAskers(q));
          this.h.chatList().addView(card);
       } catch (Exception e) {
-         android.util.Log.w("VC_GM", "问答卡片渲染失败: " + e.getMessage());
+         android.util.Log.w("VC_GM", GmMessageText.inquiryLog(e.getMessage()));
       }
    }
 
@@ -739,16 +740,14 @@ final class GmMessageCard {
          card.setPadding(this.dp(14), this.dp(12), this.dp(14), this.dp(8));
 
          TextView title = new TextView(this.activity);
-         title.setText("\ud83d\udcdd 等你回复 · " + (q.title == null ? GmDiscussionText.inquiryFallbackTitle() : q.title));
+         title.setText(GmMessageText.inquiryTitle(q.title));
          title.setTextColor(this.col(color.accent));
          title.setTextSize(13.0F);
          title.setTypeface((Typeface) null, 1);
          card.addView(title);
 
          TextView body = new TextView(this.activity);
-         body.setText("共 " + total + " 个问题"
-                     + (filled > 0 ? "（已填 " + filled + " 个）" : "")
-                     + (who.isEmpty() ? "" : "\n提问者：" + who));
+         body.setText(GmMessageText.inquiryBody(total, filled, who));
          body.setTextColor(this.col(color.text2));
          body.setTextSize(11.5F);
          body.setLineSpacing((float) this.dp(2), 1.0F);
@@ -763,7 +762,7 @@ final class GmMessageCard {
 
       /** 「问答」按钮行：点开草稿窗。 */
       private LinearLayout buildInquiryButtonRow(AppDatabase.GmInquiry q) {
-         Button ask = this.primaryButton("\ud83d\udcdd 问答", this.col(color.onAccent));
+         Button ask = this.primaryButton(GmMessageText.inquiryButton(), this.col(color.onAccent));
          ask.setTextSize(12.0F);
          ask.setPadding(this.dp(14), 0, this.dp(14), 0);
          ask.setMinWidth(0);
@@ -801,21 +800,21 @@ final class GmMessageCard {
          card.setPadding(this.dp(14), this.dp(12), this.dp(14), this.dp(8));
 
          TextView title = new TextView(this.activity);
-         title.setText("\ud83d\udcf7 有 " + imgCount + " 张图片没识别成功");
+         title.setText(GmMessageText.visionTitle(imgCount));
          title.setTextColor(0xFFFF9800);
          title.setTextSize(13.0F);
          title.setTypeface((Typeface) null, 1);
          card.addView(title);
 
          TextView body = new TextView(this.activity);
-          body.setText("图片内容还没能交给群里的专家（识别模型这次请求失败了）。");
+          body.setText(GmMessageText.visionBody());
          body.setTextColor(this.col(color.text2));
          body.setTextSize(11.5F);
          body.setLineSpacing((float) this.dp(2), 1.0F);
          body.setPadding(0, this.dp(6), 0, 0);
          card.addView(body);
 
-         Button retry = this.primaryButton("\ud83d\udd04 重新识别", this.col(color.onAccent));
+         Button retry = this.primaryButton(GmMessageText.visionRetry(), this.col(color.onAccent));
          retry.setTextSize(12.0F);
          retry.setPadding(this.dp(14), 0, this.dp(14), 0);
          retry.setMinWidth(0);
@@ -853,7 +852,7 @@ final class GmMessageCard {
          card.setLayoutParams(clp);
          this.h.chatList().addView(card);
       } catch (Exception e) {
-         android.util.Log.w("VC_GM", "失败卡片渲染失败: " + e.getMessage());
+         android.util.Log.w("VC_GM", GmMessageText.failureLog(e.getMessage()));
       }
    }
 
@@ -865,7 +864,7 @@ final class GmMessageCard {
                AppDatabase.GmMessage m = msgs.get(i);
                if (!"system".equals(m.kind == null ? "" : m.kind)) break;
                String c = m.content == null ? "" : m.content;
-               if (c.contains("请求失败")) { reason = c; break; }
+               if (c.contains(GmMessageText.failureMarker())) { reason = c; break; }
             }
          } catch (Exception ignored) { }
          return reason;
@@ -874,11 +873,11 @@ final class GmMessageCard {
       private String cleanFailureReason(String reason, String failedName) {
          reason = this.h.stripCooldownMarker(reason);
          reason = reason.replaceFirst("^\\s*(?:\u26a0\ufe0f|\u26a0|\\s)+", "").trim();
-         String prefix = failedName + " 请求失败：";
+         String prefix = GmMessageText.failurePrefixColon(failedName);
          if (reason.startsWith(prefix)) reason = reason.substring(prefix.length()).trim();
-         String prefix2 = failedName + " 请求失败:";
+         String prefix2 = GmMessageText.failurePrefixAscii(failedName);
          if (reason.startsWith(prefix2)) reason = reason.substring(prefix2.length()).trim();
-         if (reason.length() > 300) reason = reason.substring(0, 300) + "…";
+         if (reason.length() > 300) reason = reason.substring(0, 300) + GmMessageText.ellipsis();
          return reason;
    }
 
@@ -901,7 +900,7 @@ final class GmMessageCard {
 
       private void addFailureTitle(LinearLayout card, String failedName) {
          TextView title = new TextView(this.activity);
-         title.setText("\u26a0\ufe0f " + failedName + " 请求失败");
+         title.setText(GmMessageText.failureTitle(failedName));
          title.setTextColor(this.col(color.danger));
          title.setTextSize(13.0F);
          title.setTypeface((Typeface) null, 1);
@@ -910,7 +909,7 @@ final class GmMessageCard {
 
       private void addFailureBody(LinearLayout card, String reason) {
          TextView body = new TextView(this.activity);
-         body.setText(reason.isEmpty() ? "模型请求没有成功，讨论停在这里。" : reason);
+         body.setText(reason.isEmpty() ? GmMessageText.failureBodyEmpty() : reason);
          body.setTextColor(this.col(color.text2));
          body.setTextSize(11.5F);
          body.setLineSpacing((float) this.dp(2), 1.0F);
@@ -921,10 +920,9 @@ final class GmMessageCard {
       private void addFailureHint(LinearLayout card, String failedName, int cdSec) {
          TextView hint = new TextView(this.activity);
 
-         String hintText = "点右下角「重试」从 " + failedName + " 接着继续；成功前这张卡片会一直留着。";
+         String hintText = GmMessageText.retryHint(failedName);
          if (cdSec > 0) {
-            hintText = "上游限流，约 " + this.h.fmtDuration(cdSec)
-                    + " 后可再试。点右下角「重试」从 " + failedName + " 接着继续；成功前这张卡片会一直留着。";
+            hintText = GmMessageText.retryHintCooldown(this.h.fmtDuration(cdSec), failedName);
          }
          hint.setText(hintText);
          hint.setTextColor(this.col(color.muted));
@@ -934,7 +932,7 @@ final class GmMessageCard {
    }
 
       private void addFailureRetry(LinearLayout card, long roomId) {
-         Button retry = this.primaryButton("\ud83d\udd04 重试", this.col(color.onAccent));
+         Button retry = this.primaryButton(GmMessageText.retryButton(), this.col(color.onAccent));
          retry.setTextSize(12.0F);
          retry.setPadding(this.dp(14), 0, this.dp(14), 0);
          retry.setMinWidth(0);
