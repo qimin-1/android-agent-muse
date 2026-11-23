@@ -25,6 +25,28 @@ public class MapTextTest {
     }
 
     @Test
+    public void routeAndWeatherCopyAreExact() {
+        assertEquals("🚦 路况", MapText.trafficBtnLabel());
+        assertEquals("🛰 卫星", MapText.satelliteBtnLabel());
+        assertEquals("◎ 我的位置", MapText.locateBtnLabel());
+        assertEquals("地图初始化失败：", MapText.mapInitFailPrefix());
+        assertEquals("没查到天气数据（可能是城市名不对）", MapText.weatherNoData());
+        assertEquals("路线规划", MapText.routeTitle());
+        assertEquals("正在算路…", MapText.routeCalculating());
+        assertEquals("导航", MapText.navTitle());
+        assertEquals("公交路线", MapText.busTitle());
+        assertEquals("正在查公交…", MapText.busQuerying());
+        assertEquals("没查到公交方案", MapText.noBusPlan());
+        assertEquals("起点", MapText.startPoint());
+        assertEquals("终点", MapText.endPoint());
+        assertEquals("步行", MapText.modeWalk());
+        assertEquals("骑行", MapText.modeRide());
+        assertEquals("驾车", MapText.modeDrive());
+        assertEquals("导航引擎就绪", MapText.engineReady());
+        assertEquals("算路失败", MapText.routeFail());
+    }
+
+    @Test
     public void searchAndWeatherAreExact() {
         assertEquals("附近：咖啡", MapText.nearbyTitle("咖啡"));
         assertEquals("搜索：咖啡", MapText.searchTitle("咖啡"));

@@ -253,9 +253,9 @@ public class AmapMapPanel {
         toolBar = new LinearLayout(activity);
         toolBar.setOrientation(LinearLayout.HORIZONTAL);
         toolBar.setGravity(Gravity.CENTER_VERTICAL);
-        trafficBtn = mkToolBtn("🚦 路况", v -> toggleTraffic());
-        satelliteBtn = mkToolBtn("🛰 卫星", v -> toggleSatellite());
-        locateBtn = mkToolBtn("◎ 我的位置", v -> locateMe(null));
+        trafficBtn = mkToolBtn(MapText.trafficBtnLabel(), v -> toggleTraffic());
+        satelliteBtn = mkToolBtn(MapText.satelliteBtnLabel(), v -> toggleSatellite());
+        locateBtn = mkToolBtn(MapText.locateBtnLabel(), v -> locateMe(null));
         toolBar.addView(trafficBtn);
         toolBar.addView(satelliteBtn);
         toolBar.addView(locateBtn);
@@ -294,8 +294,8 @@ public class AmapMapPanel {
 
             if (!visible) stopLocationLayer();
         } catch (Throwable t) {
-            dlog("地图初始化失败: " + t);
-            setStatus("地图初始化失败：" + t.getMessage());
+            dlog(MapText.mapInitFailLogPrefix() + t);
+            setStatus(MapText.mapInitFailPrefix() + t.getMessage());
         }
     }
 
@@ -993,7 +993,7 @@ public class AmapMapPanel {
                 });
                 liveSearch.searchWeatherAsyn();
             } catch (Throwable t) {
-                String msg = "天气查询失败：" + t.getMessage();
+                String msg = MapText.weatherQueryFailPrefix() + t.getMessage();
                 setStatus(msg);
                 if (onResult != null) onResult.accept(toolErr(msg));
             }
@@ -1016,7 +1016,7 @@ public class AmapMapPanel {
             });
             fs.searchWeatherAsyn();
         } catch (Throwable t) {
-            String msg = "天气预报查询失败：" + t.getMessage();
+            String msg = MapText.weatherForecastFailPrefix() + t.getMessage();
             setStatus(msg);
             if (onResult != null) onResult.accept(toolErr(msg));
         }
@@ -1055,7 +1055,7 @@ public class AmapMapPanel {
 
         boolean hasLive = out.has("weather");
         if (!hasLive && days.length() == 0) {
-            String msg = liveErr != null ? liveErr : "没查到天气数据（可能是城市名不对）";
+            String msg = liveErr != null ? liveErr : MapText.weatherNoData();
             setStatus(msg);
             if (onResult != null) onResult.accept(toolErr(msg));
             return;
@@ -1077,12 +1077,12 @@ public class AmapMapPanel {
             sb.append(out.optString("weather")).append(" ")
               .append(out.optString("temperature")).append("  ")
               .append(out.optString("windDirection")).append(out.optString("windPower"))
-              .append("  湿度 ").append(out.optString("humidity"));
+              .append(MapText.humidityPrefix()).append(out.optString("humidity"));
         }
         if (days.length() > 0) {
             JSONObject d0 = days.optJSONObject(0);
             if (d0 != null) {
-                sb.append(days.length() > 1 ? "  |  明天 " : "  |  ")
+                sb.append(days.length() > 1 ? MapText.tomorrowDivider() : MapText.dayDivider())
                   .append(d0.optString("dayWeather")).append(" ")
                   .append(d0.optString("nightTemp")).append("~")
                   .append(d0.optString("dayTemp"));
@@ -1109,7 +1109,7 @@ public class AmapMapPanel {
             if (pendingAction == r) {
 
                 pendingAction = null;
-                String msg = "导航引擎还没准备好（可能是网络或 Key 配置问题），请稍后再试。";
+                String msg = MapText.navNotReady();
                 if (pendingNaviResult != null) { pendingNaviResult.accept(toolErr(msg)); pendingNaviResult = null; }
                 if (pendingRouteResult != null) { pendingRouteResult.accept(toolErr(msg)); pendingRouteResult = null; }
                 setStatus(msg);
@@ -1128,8 +1128,8 @@ public class AmapMapPanel {
         ui.post(() -> {
             ensurePanel();
             raisePanel();
-            setTitle("路线规划");
-            setStatus("正在算路…");
+            setTitle(MapText.routeTitle());
+            setStatus(MapText.routeCalculating());
             try {
                 ensureNavi();
                 pendingMode = mode == null ? "drive" : mode.toLowerCase();
@@ -1137,7 +1137,7 @@ public class AmapMapPanel {
                 pendingNaviResult = null;
                 runWhenReady(() -> calcRoute(fromLat, fromLon, toLat, toLon));
             } catch (Throwable t) {
-                String msg = "算路失败：" + t.getMessage();
+                String msg = MapText.routeFailPrefix() + t.getMessage();
                 setStatus(msg);
                 if (onResult != null) onResult.accept(toolErr(msg));
             }
@@ -1150,8 +1150,8 @@ public class AmapMapPanel {
         ui.post(() -> {
             ensurePanel();
             raisePanel();
-            setTitle("导航");
-            setStatus("正在规划路线…");
+            setTitle(MapText.navTitle());
+            setStatus(MapText.navPlanning());
             try {
                 ensureNavi();
                 pendingMode = mode == null ? "drive" : mode.toLowerCase();
@@ -1159,7 +1159,7 @@ public class AmapMapPanel {
                 pendingRouteResult = null;
                 runWhenReady(() -> calcRoute(fromLat, fromLon, toLat, toLon));
             } catch (Throwable t) {
-                String msg = "导航失败：" + t.getMessage();
+                String msg = MapText.navFailPrefix() + t.getMessage();
                 setStatus(msg);
                 if (onResult != null) onResult.accept(toolErr(msg));
             }
@@ -1186,12 +1186,12 @@ public class AmapMapPanel {
                 ok = navi.calculateDriveRoute(from, to, null, 0 );
             }
             if (!ok) {
-                String msg = "算路请求没发出去（起点/终点或网络有问题）";
+                String msg = MapText.routeNotSent();
                 setStatus(msg);
                 failPending(msg);
             }
         } catch (Throwable t) {
-            String msg = "算路失败：" + t.getMessage();
+            String msg = MapText.routeFailPrefix() + t.getMessage();
             setStatus(msg);
             failPending(msg);
         }
@@ -1208,8 +1208,8 @@ public class AmapMapPanel {
         ui.post(() -> {
             ensurePanel();
             raisePanel();
-            setTitle("公交路线");
-            setStatus("正在查公交…");
+            setTitle(MapText.busTitle());
+            setStatus(MapText.busQuerying());
             try {
                 AmapHolder.init(activity, apiKey);
                 com.amap.api.services.route.RouteSearch rs =
@@ -1236,7 +1236,7 @@ public class AmapMapPanel {
                 });
                 rs.calculateBusRouteAsyn(q);
             } catch (Throwable t) {
-                String msg = "公交查询失败：" + t.getMessage();
+                String msg = MapText.busFailPrefix() + t.getMessage();
                 setStatus(msg);
                 if (onResult != null) onResult.accept(toolErr(msg));
             }
@@ -1276,14 +1276,14 @@ public class AmapMapPanel {
 
             if (onResult != null) onResult.accept(buildBusPayload(fs, lineCount, segs));
         } catch (Throwable t) {
-            String msg = "公交结果解析失败：" + t.getMessage();
+            String msg = MapText.busParseFailPrefix() + t.getMessage();
             setStatus(msg);
             if (onResult != null) onResult.accept(toolErr(msg));
         }
     }
 
     private void reportBusFailure(java.util.function.Consumer<String> onResult, int code) {
-        String msg = "没查到公交方案" + amapSearchHint(code);
+        String msg = MapText.noBusPlan() + amapSearchHint(code);
         setStatus(msg + (code == 1000 ? "" : MapText.errorCode(code)));
         if (onResult != null) onResult.accept(toolErr(msg + "（code=" + code + "）"));
     }
@@ -1343,8 +1343,8 @@ public class AmapMapPanel {
                 aMap.addPolyline(new PolylineOptions().addAll(poly)
                         .width(14f).color(0xFF2F6BE6));
 
-                aMap.addMarker(new MarkerOptions().position(poly.get(0)).title("起点"));
-                aMap.addMarker(new MarkerOptions().position(poly.get(poly.size() - 1)).title("终点"));
+                aMap.addMarker(new MarkerOptions().position(poly.get(0)).title(MapText.startPoint()));
+                aMap.addMarker(new MarkerOptions().position(poly.get(poly.size() - 1)).title(MapText.endPoint()));
 
                 com.amap.api.maps.model.LatLngBounds.Builder bb =
                         new com.amap.api.maps.model.LatLngBounds.Builder();
@@ -1438,7 +1438,7 @@ public class AmapMapPanel {
             aMap.addPolyline(new PolylineOptions().addAll(pts).width(14f).color(0xFF2F6BE6));
             NaviLatLng s = path.getStartPoint(), e = path.getEndPoint();
             if (s != null) aMap.addMarker(new MarkerOptions()
-                    .position(new LatLng(s.getLatitude(), s.getLongitude())).title("起点"));
+                    .position(new LatLng(s.getLatitude(), s.getLongitude())).title(MapText.startPoint()));
             if (e != null) aMap.addMarker(new MarkerOptions()
                     .position(new LatLng(e.getLatitude(), e.getLongitude())).title("终点")
                     .icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_AZURE)));
@@ -1458,9 +1458,9 @@ public class AmapMapPanel {
     private String pathSummary(AMapNaviPath path) {
         if (path == null) return "";
         String modeCn;
-        if ("walk".equals(pendingMode)) modeCn = "步行";
-        else if ("ride".equals(pendingMode)) modeCn = "骑行";
-        else modeCn = "驾车";
+        if ("walk".equals(pendingMode)) modeCn = MapText.modeWalk();
+        else if ("ride".equals(pendingMode)) modeCn = MapText.modeRide();
+        else modeCn = MapText.modeDrive();
         return String.format(java.util.Locale.CHINA, "%s全程 %s，约 %d 分钟",
                 modeCn, fmtDist(path.getAllLength()), Math.max(1, path.getAllTime() / 60));
     }
@@ -1468,7 +1468,7 @@ public class AmapMapPanel {
     private final SimpleNaviListener naviListener = new SimpleNaviListener() {
         @Override public void onInitNaviSuccess() {
             naviReady = true;
-            dlog("导航引擎就绪");
+            dlog(MapText.engineReady());
             Runnable r = pendingAction;
             pendingAction = null;
             if (r != null) ui.post(r);
@@ -1476,8 +1476,8 @@ public class AmapMapPanel {
 
         @Override public void onInitNaviFailure() {
             naviReady = false;
-            dlog("导航引擎初始化失败");
-            String msg = "导航引擎初始化失败（检查高德 Key 是否 Android 平台 Key、包名/SHA1 是否匹配）";
+            dlog(MapText.engineInitFail());
+            String msg = MapText.engineInitFailDetail();
             setStatus(msg);
             failPending(msg);
         }
@@ -1489,7 +1489,7 @@ public class AmapMapPanel {
         @Override public void onCalculateRouteFailure(AMapCalcRouteResult result) {
             ui.post(() -> {
                 int code = result == null ? 0 : result.getErrorCode();
-                String msg = "算路失败"
+                String msg = MapText.routeFail()
                         + (result == null ? "" : "（code=" + code
                         + " " + nz(result.getErrorDescription()) + "）")
                         + amapRouteHint(code);

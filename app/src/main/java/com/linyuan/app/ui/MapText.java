@@ -151,4 +151,136 @@ public final class MapText {
     public static String levelSuffix() {
         return "级";
     }
+
+    public static String trafficBtnLabel() {
+        return "🚦 路况";
+    }
+
+    public static String satelliteBtnLabel() {
+        return "🛰 卫星";
+    }
+
+    public static String locateBtnLabel() {
+        return "◎ 我的位置";
+    }
+
+    public static String mapInitFailLogPrefix() {
+        return "地图初始化失败: ";
+    }
+
+    public static String mapInitFailPrefix() {
+        return "地图初始化失败：";
+    }
+
+    public static String weatherQueryFailPrefix() {
+        return "天气查询失败：";
+    }
+
+    public static String weatherForecastFailPrefix() {
+        return "天气预报查询失败：";
+    }
+
+    public static String weatherNoData() {
+        return "没查到天气数据（可能是城市名不对）";
+    }
+
+    public static String humidityPrefix() {
+        return "  湿度 ";
+    }
+
+    public static String tomorrowDivider() {
+        return "  |  明天 ";
+    }
+
+    public static String dayDivider() {
+        return "  |  ";
+    }
+
+    public static String navNotReady() {
+        return "导航引擎还没准备好（可能是网络或 Key 配置问题），请稍后再试。";
+    }
+
+    public static String routeTitle() {
+        return "路线规划";
+    }
+
+    public static String routeCalculating() {
+        return "正在算路…";
+    }
+
+    public static String routeFailPrefix() {
+        return "算路失败：";
+    }
+
+    public static String navTitle() {
+        return "导航";
+    }
+
+    public static String navPlanning() {
+        return "正在规划路线…";
+    }
+
+    public static String navFailPrefix() {
+        return "导航失败：";
+    }
+
+    public static String routeNotSent() {
+        return "算路请求没发出去（起点/终点或网络有问题）";
+    }
+
+    public static String busTitle() {
+        return "公交路线";
+    }
+
+    public static String busQuerying() {
+        return "正在查公交…";
+    }
+
+    public static String busFailPrefix() {
+        return "公交查询失败：";
+    }
+
+    public static String busParseFailPrefix() {
+        return "公交结果解析失败：";
+    }
+
+    public static String noBusPlan() {
+        return "没查到公交方案";
+    }
+
+    public static String startPoint() {
+        return "起点";
+    }
+
+    public static String endPoint() {
+        return "终点";
+    }
+
+    public static String modeWalk() {
+        return "步行";
+    }
+
+    public static String modeRide() {
+        return "骑行";
+    }
+
+    public static String modeDrive() {
+        return "驾车";
+    }
+
+    public static String engineReady() {
+        return "导航引擎就绪";
+    }
+
+    public static String engineInitFail() {
+        return "导航引擎初始化失败";
+    }
+
+    public static String engineInitFailDetail() {
+        return "导航引擎初始化失败（检查高德 Key 是否 Android 平台 Key、包名/SHA1 是否匹配）";
+    }
+
+    public static String routeFail() {
+        return "算路失败";
+    }
 }
