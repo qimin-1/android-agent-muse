@@ -51,7 +51,7 @@ final class GmQaStore {
                     new String[]{String.valueOf(roomId)}, null, null, "id ASC");
             while (c.moveToNext()) out.add(cursorToInquiry(c));
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "listGmInquiries 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmQaStoreText.failed("listGmInquiries", e.getMessage()));
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
         }
@@ -144,7 +144,7 @@ final class GmQaStore {
                 out.add(b);
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "listGmBasicInfo 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmQaStoreText.failed("listGmBasicInfo", e.getMessage()));
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
         }
@@ -161,7 +161,7 @@ final class GmQaStore {
             v.put("updated_at", System.currentTimeMillis());
             return db.getWritableDatabase().insert("gm_basic_info", null, v);
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "insertGmBasicInfo 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmQaStoreText.failed("insertGmBasicInfo", e.getMessage()));
             return -1L;
         }
     }
@@ -175,7 +175,7 @@ final class GmQaStore {
             v.put("updated_at", System.currentTimeMillis());
             db.getWritableDatabase().update("gm_basic_info", v, "id=?", new String[]{String.valueOf(id)});
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "updateGmBasicInfo 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmQaStoreText.failed("updateGmBasicInfo", e.getMessage()));
         }
     }
 
@@ -202,7 +202,7 @@ final class GmQaStore {
                 }
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "getInjectedBasicInfoIds 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmQaStoreText.failed("getInjectedBasicInfoIds", e.getMessage()));
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
         }
@@ -223,7 +223,7 @@ final class GmQaStore {
             v.put("injected_basic_info", sb.length() == 0 ? null : sb.toString());
             db.getWritableDatabase().update("gm_rooms", v, "id=?", new String[]{String.valueOf(roomId)});
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "setInjectedBasicInfoIds 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmQaStoreText.failed("setInjectedBasicInfoIds", e.getMessage()));
         }
     }
 
@@ -264,7 +264,7 @@ final class GmQaStore {
             v.put("answered_at", hasAns ? System.currentTimeMillis() : 0L);
             return db.getWritableDatabase().insert("gm_qa_archive", null, v);
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "insertGmQaArchive 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmQaStoreText.failed("insertGmQaArchive", e.getMessage()));
             return -1L;
         }
     }
@@ -296,7 +296,7 @@ final class GmQaStore {
                     "room_id=? AND question=?",
                     new String[]{String.valueOf(roomId), question.trim()});
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "updateGmQaArchiveAnswer 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmQaStoreText.failed("updateGmQaArchiveAnswer", e.getMessage()));
         }
     }
 
@@ -332,7 +332,7 @@ final class GmQaStore {
                 out.add(p);
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "queryGmQaArchive 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmQaStoreText.failed("queryGmQaArchive", e.getMessage()));
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
         }
@@ -386,7 +386,7 @@ final class GmQaStore {
                 out.add(b);
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "searchGmQaRooms 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmQaStoreText.failed("searchGmQaRooms", e.getMessage()));
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
         }
@@ -426,7 +426,7 @@ final class GmQaStore {
                 out.add(p);
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "fetchGmQaPairs 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmQaStoreText.failed("fetchGmQaPairs", e.getMessage()));
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
         }
@@ -473,8 +473,8 @@ final class GmQaStore {
                 String s = c.getString(0);
                 if (s != null) {
                     s = s.trim();
-                    if (s.startsWith("需求：")) s = s.substring(3).trim();
-                    else if (s.startsWith("需求:")) s = s.substring(3).trim();
+                    if (s.startsWith(GmQaStoreText.requirementPrefixFull())) s = s.substring(3).trim();
+                    else if (s.startsWith(GmQaStoreText.requirementPrefixAscii())) s = s.substring(3).trim();
                     return s;
                 }
             }
@@ -521,12 +521,12 @@ final class GmQaStore {
                 }
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "补档用户信息库失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmQaStoreText.backfillFailed(e.getMessage()));
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
         }
         if (inserted > 0) {
-            android.util.Log.i("VC_DB", "补档用户信息库：新增 " + inserted + " 组历史问答");
+            android.util.Log.i("VC_DB", GmQaStoreText.backfillAdded(inserted));
         }
         return inserted;
     }
@@ -556,7 +556,7 @@ final class GmQaStore {
                 db.getWritableDatabase().insert("gm_citations", null, v);
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "insertGmCitation 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmQaStoreText.failed("insertGmCitation", e.getMessage()));
         }
     }
 
@@ -593,7 +593,7 @@ final class GmQaStore {
                 out.add(x);
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "listGmCitations 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmQaStoreText.failed("listGmCitations", e.getMessage()));
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
         }
@@ -613,6 +613,6 @@ final class GmQaStore {
             db.getWritableDatabase().update("gm_citations", v, "room_id=?",
                     new String[]{String.valueOf(roomId)});
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "markGmCitationsRead 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmQaStoreText.failed("markGmCitationsRead", e.getMessage()));
         }
     }}
