@@ -58,11 +58,11 @@ public final class MemoryToolHandler {
                     .put("usage", used + "/" + plan.budget).toString();
         }
         if ("add".equals(action)) {
-            if (content.isEmpty()) return err("content 不能为空");
+            if (content.isEmpty()) return err(MemoryToolText.contentRequired());
             int used = 0;
             for (AppDatabase.MemoryItem it : cur) {
                 used += tokens(it.content);
-                if (it.content.trim().equals(content)) return ok("已存在，未重复添加");
+                if (it.content.trim().equals(content)) return ok(MemoryToolText.alreadyExists());
             }
             if (used + tokens(content) > plan.budget) {
                 JSONArray entries = new JSONArray();
@@ -76,23 +76,23 @@ public final class MemoryToolHandler {
             return ok(plan.addOk);
         }
         if ("replace".equals(action)) {
-            if (oldText.isEmpty() || content.isEmpty()) return err("replace 需要 old_text 与 content");
+            if (oldText.isEmpty() || content.isEmpty()) return err(MemoryToolText.replaceNeedsFields());
             List<Long> ids = db.findMemoryIdsBySubstring(plan.store, oldText);
-            if (ids.isEmpty()) return err("没有匹配 old_text 的条目");
-            if (ids.size() > 1) return err("old_text 匹配到多条，请更具体");
+            if (ids.isEmpty()) return err(MemoryToolText.noOldTextMatch());
+            if (ids.size() > 1) return err(MemoryToolText.oldTextAmbiguous());
             db.updateMemoryContent(ids.get(0), content);
             host.onMemoryChanged();
-            return ok("已更新");
+            return ok(MemoryToolText.updated());
         }
         if ("remove".equals(action)) {
-            if (oldText.isEmpty()) return err("remove 需要 old_text");
+            if (oldText.isEmpty()) return err(MemoryToolText.removeNeedsOldText());
             List<Long> ids = db.findMemoryIdsBySubstring(plan.store, oldText);
-            if (ids.isEmpty()) return err("没有匹配 old_text 的条目");
+            if (ids.isEmpty()) return err(MemoryToolText.noOldTextMatch());
             for (Long id : ids) db.deleteMemory(id);
             host.onMemoryChanged();
-            return ok("已删除 " + ids.size() + " 条");
+            return ok(MemoryToolText.removed(ids.size()));
         }
-        return err("未知 action");
+        return err(MemoryToolText.unknownAction());
     }
 
     public static String readLibrary(Host host, JSONObject args) throws Exception {
@@ -105,14 +105,14 @@ public final class MemoryToolHandler {
                 arr.put(new JSONObject()
                         .put("content", it.content == null ? "" : it.content)
                         .put("category", it.category == null ? "" : it.category)
-                        .put("who", "self".equals(it.store) ? "主对话自己的笔记" : "用户")
+                        .put("who", "self".equals(it.store) ? MemoryToolText.whoSelf() : MemoryToolText.whoUser())
                         .put("pinned", it.pinned));
             }
         } catch (Exception e) {
-            return err("读取记忆库失败：" + e.getMessage());
+            return err(MemoryToolText.readFailed(e.getMessage()));
         }
         return new JSONObject().put("success", true).put("entries", arr)
-                .put("note", "这是记忆库（关于用户 + 主对话自己的笔记），只读。你自己那三本在 manage_memory，私人笔记在 self_note。")
+                .put("note", MemoryToolText.libraryNote())
                 .toString();
     }
 
