@@ -47,6 +47,17 @@ public class MapTextTest {
     }
 
     @Test
+    public void formattingIsExact() {
+        assertEquals("500 米", MapText.formatDistance(500));
+        assertEquals("1.5 公里", MapText.formatDistance(1500));
+        assertEquals("步行全程 1.5 公里，约 5 分钟", MapText.routeSummary("步行", 1500, 300));
+        assertEquals("公交全程 1.0 公里，约 8 分钟", MapText.busSummaryHead("1.0 公里", 8));
+        assertEquals("，票价约 2 元", MapText.busCostTail(2));
+        assertEquals("。", MapText.sentenceEnd());
+        assertEquals("步行 120 米", MapText.walkStepLine("120 米"));
+    }
+
+    @Test
     public void searchAndWeatherAreExact() {
         assertEquals("附近：咖啡", MapText.nearbyTitle("咖啡"));
         assertEquals("搜索：咖啡", MapText.searchTitle("咖啡"));

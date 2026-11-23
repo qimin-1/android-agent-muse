@@ -283,4 +283,32 @@ public final class MapText {
     public static String routeFail() {
         return "算路失败";
     }
+
+    public static String formatDistance(int meters) {
+        if (meters < 1000) {
+            return meters + " 米";
+        }
+        return String.format(java.util.Locale.CHINA, "%.1f 公里", meters / 1000.0);
+    }
+
+    public static String routeSummary(String modeCn, int meters, int seconds) {
+        return String.format(java.util.Locale.CHINA, "%s全程 %s，约 %d 分钟",
+                modeCn, formatDistance(meters), Math.max(1, seconds / 60));
+    }
+
+    public static String busSummaryHead(String distance, int minutes) {
+        return "公交全程 " + distance + "，约 " + minutes + " 分钟";
+    }
+
+    public static String busCostTail(int cost) {
+        return "，票价约 " + cost + " 元";
+    }
+
+    public static String sentenceEnd() {
+        return "。";
+    }
+
+    public static String walkStepLine(String distance) {
+        return "步行 " + distance;
+    }
 }

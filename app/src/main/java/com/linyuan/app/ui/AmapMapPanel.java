@@ -1289,17 +1289,17 @@ public class AmapMapPanel {
     }
 
     private void appendBusHeader(StringBuilder sb, com.amap.api.services.route.BusPath p) {
-        sb.append("公交全程 ").append(fmtDist(Math.round(p.getDistance())))
-          .append("，约 ").append(Math.max(1, p.getDuration() / 60)).append(" 分钟");
-        if (p.getCost() > 0) sb.append("，票价约 ").append((int) p.getCost()).append(" 元");
-        sb.append("。");
+        sb.append(MapText.busSummaryHead(fmtDist(Math.round(p.getDistance())),
+                (int) Math.max(1, p.getDuration() / 60)));
+        if (p.getCost() > 0) sb.append(MapText.busCostTail((int) p.getCost()));
+        sb.append(MapText.sentenceEnd());
     }
 
     private int appendBusStep(StringBuilder sb, JSONArray segs, List<LatLng> poly,
                               com.amap.api.services.route.BusStep st) {
         com.amap.api.services.route.RouteBusWalkItem walk = st.getWalk();
         if (walk != null && walk.getDistance() > 1) {
-            String line = "步行 " + fmtDist(Math.round(walk.getDistance()));
+            String line = MapText.walkStepLine(fmtDist(Math.round(walk.getDistance())));
             sb.append(" ").append(line).append("→");
             collectPoly(walk.getPolyline(), poly);
             try { segs.put(new JSONObject().put("type", "walk")
@@ -1451,8 +1451,7 @@ public class AmapMapPanel {
     }
 
     private static String fmtDist(int meters) {
-        if (meters < 1000) return meters + " 米";
-        return String.format(java.util.Locale.CHINA, "%.1f 公里", meters / 1000.0);
+        return MapText.formatDistance(meters);
     }
 
     private String pathSummary(AMapNaviPath path) {
@@ -1461,8 +1460,7 @@ public class AmapMapPanel {
         if ("walk".equals(pendingMode)) modeCn = MapText.modeWalk();
         else if ("ride".equals(pendingMode)) modeCn = MapText.modeRide();
         else modeCn = MapText.modeDrive();
-        return String.format(java.util.Locale.CHINA, "%s全程 %s，约 %d 分钟",
-                modeCn, fmtDist(path.getAllLength()), Math.max(1, path.getAllTime() / 60));
+        return MapText.routeSummary(modeCn, path.getAllLength(), path.getAllTime());
     }
 
     private final SimpleNaviListener naviListener = new SimpleNaviListener() {

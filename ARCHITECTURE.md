@@ -744,6 +744,10 @@ MainActivity（应用壳，9,327 行；工具执行已拆到 tools/，提示词�
 
 `ui/MapText` 新增 33 个方法（工具条三项、地图初始化失败前后缀、天气查询/预报失败与无数据、湿度与明日分隔、导航未就绪、路线与导航标题/状态/失败前缀、算路请求未发出、公交标题/查询中/失败/解析失败/无方案、起点终点标记、步行骑行驾车、导航引擎就绪与初始化失败、短「算路失败」）；`AmapMapPanel` 34 处调用改为 `MapText` 委托；`MapTextTest` +1 例；私有树的 `AmapMapPanelForecastStructureTest` 与 `AmapMapPanelBusResultStructureTest` 断言同步；公开树 522 类 / 3,416 用例，0 失败；Checkstyle 保持 5,072（0 新增）。
 
+### 4.149 第 497 轮：地图距离/路线摘要/公交头格式化收口到 `MapText`
+
+`ui/MapText` 新增 6 个格式化方法：`formatDistance`（米/公里）、`routeSummary`（模式+距离+分钟）、`busSummaryHead`、`busCostTail`、`sentenceEnd`、`walkStepLine`；`AmapMapPanel` 的 `fmtDist` 与 `pathSummary` 改为一行委托，`appendBusHeader` 三条拼接与 `appendBusStep` 的步行行改走 helper；`MapTextTest` +1 例（7 个断言），私有树 `AmapMapPanelBusResultStructureTest` 的 HEADER/STEP 断言同步；公开树 522 类 / 3,417 用例，0 失败；Checkstyle 5,072 → 5,071（0 新增）。
+
 ## 5. 不能碰的边界（重构时强制执行）
 
 1. **applicationId / namespace / 数据库 schema / 权限声明 / 现有组件的完整类名**，不改。
@@ -847,7 +851,7 @@ com.linyuan.app
 ## 8. 行为基线与测试
 
 - **行为基线**：单测、`docs/REGRESSION.md` 与 git 历史共同约束；内部开发日志 `CHANGELOG_DEV.md` 不随公开树分发。改行为前先查相关测试与历史。
-- **当前全量单测**：522 个测试类 / 3,416 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
+- **当前全量单测**：522 个测试类 / 3,417 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
 - **能脱离 Android 跑的工具逻辑，要直接跑真逻辑而不是只看结构**：`org.json` 是测试依赖、`AssistTimerStore.norm` 这类是纯函数，把私有方法用反射拉出来就能在 JVM 里喂真实输入（第 164 轮 `parseSelfTimes` 的 7 个用例就是反射 + 真 JSON 跑出来的）。
 - 注释密度不均：MainActivity 约 352 行、AppDatabase 210、SubAgentRunner 65、AssistantPanel 61、TaskPanel 1、MemoryPanel 16、SubAgentManagerPanel 14；而 GroupChatManager 只有 1 行、AmapMapPanel 1 行、PhoneAwareness 只在新拆的 promptBlock 分段方法上有 13 行。**不要假设注释覆盖了所有边界。**
 - 每个重构 PR 至少：`./gradlew :app:assembleDebug` 通过 + 受影响路径的真机冒烟；没测到的部分要在 PR 里写明。
