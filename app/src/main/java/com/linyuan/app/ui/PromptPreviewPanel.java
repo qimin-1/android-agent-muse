@@ -63,7 +63,7 @@ public final class PromptPreviewPanel {
 
         final TextView body = buildBodyView(ctx, host);
         addBodyScroll(root, host, body);
-        body.setText("（正在生成预览…）");
+        body.setText(PromptPreviewText.generating());
 
         final String[] built = new String[]{""};
         Button[] buttons = addButtonRow(root, host, built);
@@ -85,7 +85,7 @@ public final class PromptPreviewPanel {
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
         TextView title = new TextView(ctx);
-        title.setText("最终发给 AI 的提示词");
+        title.setText(PromptPreviewText.title());
         title.setTextColor(host.color(R.color.text));
         title.setTextSize(17);
         title.setTypeface(null, Typeface.BOLD);
@@ -95,12 +95,12 @@ public final class PromptPreviewPanel {
 
     private static TextView buildNoteView(Context ctx, Host host, String lastUser) {
         StringBuilder note = new StringBuilder();
-        note.append("下面是这条 system 消息的完整内容（AI 每次回复都会收到它）。\n");
-        note.append("· 精确：时间 / 语言要求 / 你的提示词 / 长期记忆（13 个维度）/ 工具规则\n");
-        note.append("· 近似：知识库检索结果取决于你当时问的那句，这里用最近一条消息试检索");
-        if (lastUser.isEmpty()) note.append("（还没有历史消息，所以看不到）");
+        note.append(PromptPreviewText.noteHead());
+        note.append(PromptPreviewText.noteExact());
+        note.append(PromptPreviewText.noteApprox());
+        if (lastUser.isEmpty()) note.append(PromptPreviewText.noteNoHistory());
         note.append("\n");
-        note.append("· 本页只是预览，不影响任何已保存的数据");
+        note.append(PromptPreviewText.noteFooter());
 
         TextView hint = new TextView(ctx);
         hint.setText(note.toString());
@@ -144,7 +144,7 @@ public final class PromptPreviewPanel {
         btnRow.setGravity(Gravity.END);
 
         Button copyBtn = new Button(ctx);
-        copyBtn.setText("复制全文");
+        copyBtn.setText(PromptPreviewText.copyButton());
         copyBtn.setTextColor(host.color(R.color.text));
         copyBtn.setTextSize(14);
         copyBtn.setAllCaps(false);
@@ -171,11 +171,11 @@ public final class PromptPreviewPanel {
         root.addView(btnRow);
 
         copyBtn.setOnClickListener(v -> {
-            if (built[0].isEmpty()) { host.toast("还在生成，稍等一下"); return; }
+            if (built[0].isEmpty()) { host.toast(PromptPreviewText.generatingToast()); return; }
             ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm != null) {
                 cm.setPrimaryClip(ClipData.newPlainText("system prompt", built[0]));
-                host.toast("已复制（" + built[0].length() + " 字）");
+                host.toast(PromptPreviewText.copiedToast(built[0].length()));
             }
         });
         return new Button[]{copyBtn, closeBtn};
@@ -192,11 +192,7 @@ public final class PromptPreviewPanel {
             final boolean kw = keywordOnly[0];
             final int chars = out.length();
             final int approxTokens = host.estimateTokens(out);
-            final String shown = out
-                    + "\n\n————————————\n"
-                    + "（共 " + chars + " 字，约 " + approxTokens + " token"
-                    + (kw ? "；知识库这一项本次只做了关键词检索（预览不发网络请求）" : "")
-                    + "。以上为纯文本预览。）";
+            final String shown = out + PromptPreviewText.footer(chars, approxTokens, kw);
             built[0] = out;
             host.runUi(() -> body.setText(shown));
         });
