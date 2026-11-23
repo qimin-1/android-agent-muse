@@ -76,7 +76,7 @@ public class ImageGen {
             }
             if (!key.isEmpty()) pool.add(new PoolKey(base, key));
         }
-        android.util.Log.i("VC_IMGGEN", "生图密钥池已加载 " + pool.size() + " 个密钥");
+        android.util.Log.i("VC_IMGGEN", ImageGenText.poolLoaded(pool.size()));
     }
 
     public static int poolSize() { return pool.size(); }
@@ -121,12 +121,12 @@ public class ImageGen {
         long t0 = System.currentTimeMillis();
 
         if (prompt == null || prompt.trim().isEmpty()) {
-            r.error = "提示词为空";
+            r.error = ImageGenText.promptEmpty();
             return r;
         }
         PoolKey pk = nextKey();
         if (pk == null) {
-            r.error = "生图密钥池为空（内置池没加载？）";
+            r.error = ImageGenText.poolEmpty();
             return r;
         }
 
@@ -149,7 +149,7 @@ public class ImageGen {
             }
         } catch (Exception e) {
             r.costMs = System.currentTimeMillis() - t0;
-            r.error = "请求异常：" + e.getMessage();
+            r.error = ImageGenText.requestFailed(e.getMessage());
             return r;
         }
     }
@@ -182,13 +182,13 @@ public class ImageGen {
     /** 解响应：HTTP 错 / 没图 / 没 url / 直链 / base64 五条路都写回同一个 GenResult。 */
     private static GenResult parseImageResponse(Context ctx, GenResult r, int code, String text) throws Exception {
         if (code < 200 || code >= 300) {
-            r.error = "HTTP " + code + "：" + shortErr(text);
+            r.error = ImageGenText.httpError(code, shortErr(text));
             return r;
         }
         JSONObject j = new JSONObject(text);
         JSONArray data = j.optJSONArray("data");
         if (data == null || data.length() == 0) {
-            r.error = "返回里没有图片：" + shortErr(text);
+            r.error = ImageGenText.noImage(shortErr(text));
             return r;
         }
         JSONObject first = data.optJSONObject(0);
@@ -200,10 +200,10 @@ public class ImageGen {
                 r.imageUrl = "";
                 r.localPath = saveBase64(ctx, b64, r.model);
                 r.ok = r.localPath != null;
-                if (!r.ok) r.error = "base64 图片落盘失败";
+                if (!r.ok) r.error = ImageGenText.base64SaveFailed();
                 return r;
             }
-            r.error = "返回里没有 url：" + shortErr(text);
+            r.error = ImageGenText.noUrl(shortErr(text));
             return r;
         }
         r.imageUrl = url;
@@ -237,7 +237,7 @@ public class ImageGen {
                 conn.disconnect();
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_IMGGEN", "下载失败: " + e.getMessage());
+            android.util.Log.w("VC_IMGGEN", ImageGenText.downloadFailed(e.getMessage()));
             return null;
         }
     }
@@ -249,7 +249,7 @@ public class ImageGen {
         String p = download(ctx, r.imageUrl, prompt, r.model, r.size);
         if (p == null) {
             r.ok = false;
-            r.error = "图片下到本地失败（URL 到手了但下载不成功）";
+            r.error = ImageGenText.localSaveFailed();
             return r;
         }
         r.localPath = p;
@@ -275,7 +275,7 @@ public class ImageGen {
     }
 
     private static String shortErr(String text) {
-        if (text == null) return "(空响应)";
+        if (text == null) return ImageGenText.emptyResponse();
         try {
             JSONObject j = new JSONObject(text);
             JSONObject err = j.optJSONObject("error");
@@ -327,7 +327,7 @@ public class ImageGen {
             writeMeta(f, "", model, "", "");
             return f.getAbsolutePath();
         } catch (Exception e) {
-            android.util.Log.w("VC_IMGGEN", "base64 落盘失败: " + e.getMessage());
+            android.util.Log.w("VC_IMGGEN", ImageGenText.base64SaveLog(e.getMessage()));
             return null;
         }
     }

@@ -1,6 +1,7 @@
 package com.linyuan.app;
 
 import com.linyuan.app.dsh.DshClient;
+import com.linyuan.app.dsh.DshCompanionText;
 import com.linyuan.app.dsh.DshStore;
 import com.linyuan.app.dsh.DshNotifier;
 import android.app.Service;
@@ -47,9 +48,9 @@ public class DshCompanionService extends Service implements DshClient.Listener {
         DshNotifier.ensureChannels(this);
         try {
             startForeground(DshNotifier.ID_SERVICE,
-                    DshNotifier.buildServiceNotification(this, "lin渊 · 电脑连接", "准备连接…"));
+                    DshNotifier.buildServiceNotification(this, DshCompanionText.channelTitle(), DshCompanionText.preparing()));
         } catch (Throwable t) {
-            android.util.Log.w("VC_DSH", "startForeground 失败: " + t.getMessage());
+            android.util.Log.w("VC_DSH", DshCompanionText.foregroundFailed(t.getMessage()));
         }
         client = DshClient.get(this);
         client.addListener(this);
@@ -63,13 +64,13 @@ public class DshCompanionService extends Service implements DshClient.Listener {
             String decision = intent.getStringExtra("decision");
             boolean ok = client != null && client.answerApproval(id, decision);
             DshNotifier.cancelApproval(this, id);
-            if (!ok) Toast.makeText(this, "审批没发出去：电脑连接已断开", Toast.LENGTH_SHORT).show();
+            if (!ok) Toast.makeText(this, DshCompanionText.approvalNotSent(), Toast.LENGTH_SHORT).show();
             return START_STICKY;
         }
         if (ACTION_CANCEL_TASK.equals(action)) {
             String requestId = intent.getStringExtra("requestId");
             boolean ok = client != null && client.cancelTask(requestId);
-            if (!ok) Toast.makeText(this, "取消失败：任务还没到电脑端或连接已断开", Toast.LENGTH_SHORT).show();
+            if (!ok) Toast.makeText(this, DshCompanionText.cancelFailed(), Toast.LENGTH_SHORT).show();
             return START_STICKY;
         }
         if (ACTION_RECONNECT.equals(action)) {
@@ -91,25 +92,25 @@ public class DshCompanionService extends Service implements DshClient.Listener {
         String title;
         switch (state) {
             case "connected":
-                title = "lin渊 · 电脑已连接";
+                title = DshCompanionText.titleConnected();
                 break;
             case "connecting":
-                title = "lin渊 · 正在连接电脑";
+                title = DshCompanionText.titleConnecting();
                 break;
             case "disconnected":
-                title = "lin渊 · 电脑已断开，重连中";
+                title = DshCompanionText.titleReconnecting();
                 break;
             case "revoked":
-                title = "lin渊 · 配对已失效";
+                title = DshCompanionText.titleRevoked();
                 break;
             case "unpaired":
-                title = "lin渊 · 还没有配对电脑";
+                title = DshCompanionText.titleNoPair();
                 break;
             case "disabled":
-                title = "lin渊 · 电脑连接已关闭";
+                title = DshCompanionText.titleClosed();
                 break;
             default:
-                title = "lin渊 · 电脑连接";
+                title = DshCompanionText.titleDefault();
                 break;
         }
         DshNotifier.updateService(this, title, detail == null ? "" : detail);
