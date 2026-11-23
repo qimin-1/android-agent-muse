@@ -154,7 +154,7 @@ public class GmMemberPanelActionsStructureTest {
     public void toggleKeepsPersistAndPaint() {
         String b = bodyText(SIG_TOGGLE);
         assertTrue(b.contains("boolean[] isActive = new boolean[]{m.active};"));
-        assertTrue(b.contains("Button toggle = this.ghostButton(isActive[0] ? \"暂停讨论\" : \"参与讨论\");"));
+        assertTrue(b.contains("? GmMemberText.pauseDiscussion() : GmMemberText.joinDiscussion());"));
         assertTrue(b.contains("paintToggle[0] = () -> {"));
         assertTrue(b.contains("toggle.setBackgroundResource(drawable.btn_primary);"));
         assertTrue(b.contains("toggle.setTextColor(this.col(color.onAccent));"));
@@ -167,7 +167,7 @@ public class GmMemberPanelActionsStructureTest {
     @Test
     public void thinkButtonKeepsPicker() {
         String b = bodyText(SIG_THINK);
-        assertTrue(b.contains("Button thinkBtn = this.ghostButton(\"\\ud83e\\udde0 \" + ReasoningNegotiator.levelName(m.thinkLevel));"));
+        assertTrue(b.contains("Button thinkBtn = this.ghostButton(GmMemberText.thinkButton(ReasoningNegotiator.levelName(m.thinkLevel)));"));
         assertTrue(b.contains("this.showStyledThinkPicker(thinkBtn, m.thinkLevel, (chosen) -> {"));
         assertTrue(b.contains("this.db.updateGmMember(m);"));
         assertTrue(b.contains("tklp.setMarginStart(this.dp(8));"));
@@ -178,7 +178,7 @@ public class GmMemberPanelActionsStructureTest {
     public void tailKeepsBuiltinAndDelete() {
         String b = bodyText(SIG_TAIL);
         assertTrue(b.contains("if (m.isDefault) {"));
-        assertTrue(b.contains("builtin.setText(\"内置\");"));
+        assertTrue(b.contains("builtin.setText(GmMemberText.builtinLabel());"));
         assertTrue(b.contains("builtin.setPadding(this.dp(10), this.dp(6), this.dp(6), this.dp(6));"));
         assertTrue(b.contains("Button del = this.ghostButton(GmShellText.deleteLabel());"));
         assertTrue(b.contains("del.setOnClickListener((v) -> this.confirmDeleteMember(m));"));

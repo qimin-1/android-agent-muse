@@ -804,6 +804,10 @@ MainActivity（应用壳，9,327 行；工具执行已拆到 tools/，提示词�
 
 新建 `groupchat/GmBatchText`（40 个方法：服务商多选窗的标题/卡片名与两种元信息写法/下一步/勾选守卫/无共同模型与无模型提示、共同模型与单服务商两种标题、分摊回执、批量面板标题与三个全选工具、成员卡的名字状态与当前模型（含未保存标记）、两枚半宽按钮、选服务商/选模型的两级挑选项与四条守卫/回执、保存与参与状态三枚按钮、四条批量动作回执与底部统计行）；`groupchat/GmBatchPanel` 43 处调用改为委托，代码中的中文字符串字面量归零；`GmBatchPanelProviderCardsStructureTest`/`GmBatchPanelMemberCardStructureTest` 的正文断言同步；新增 `GmBatchTextTest` 6 例（约 55 个断言）；公开树 532 类 / 3,477 用例，0 失败；Checkstyle 保持 5,062（0 新增）。
 
+### 4.164 第 512 轮：群成员页与角色编辑弹窗文案收口到 `GmMemberText`
+
+新建 `groupchat/GmMemberText`（44 个方法：列表头与三枚工具按钮、成员卡的名字/阶段标签/思考短名/副标题/配额/两种上下文用量行/参与状态与内置标记与空态、编辑器标题与八个字段的标签+提示+默认值、服务商与模型两个下拉、思考档位行、联网开关、校验、删除确认）；`groupchat/GmMemberPanel` 39 处调用改为委托，代码中的中文字符串字面量归零；`GmMemberPanelActionsStructureTest` 的正文断言同步；新增 `GmMemberTextTest` 7 例（约 70 个断言）；公开树 533 类 / 3,484 用例，0 失败；Checkstyle 保持 5,062（0 新增）。
+
 ## 5. 不能碰的边界（重构时强制执行）
 
 1. **applicationId / namespace / 数据库 schema / 权限声明 / 现有组件的完整类名**，不改。
@@ -907,7 +911,7 @@ com.linyuan.app
 ## 8. 行为基线与测试
 
 - **行为基线**：单测、`docs/REGRESSION.md` 与 git 历史共同约束；内部开发日志 `CHANGELOG_DEV.md` 不随公开树分发。改行为前先查相关测试与历史。
-- **当前全量单测**：532 个测试类 / 3,477 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
+- **当前全量单测**：533 个测试类 / 3,484 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
 - **能脱离 Android 跑的工具逻辑，要直接跑真逻辑而不是只看结构**：`org.json` 是测试依赖、`AssistTimerStore.norm` 这类是纯函数，把私有方法用反射拉出来就能在 JVM 里喂真实输入（第 164 轮 `parseSelfTimes` 的 7 个用例就是反射 + 真 JSON 跑出来的）。
 - 注释密度不均：MainActivity 约 352 行、AppDatabase 210、SubAgentRunner 65、AssistantPanel 61、TaskPanel 1、MemoryPanel 16、SubAgentManagerPanel 14；而 GroupChatManager 只有 1 行、AmapMapPanel 1 行、PhoneAwareness 只在新拆的 promptBlock 分段方法上有 13 行。**不要假设注释覆盖了所有边界。**
 - 每个重构 PR 至少：`./gradlew :app:assembleDebug` 通过 + 受影响路径的真机冒烟；没测到的部分要在 PR 里写明。

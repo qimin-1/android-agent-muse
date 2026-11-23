@@ -111,12 +111,12 @@ final class GmMemberPanel {
          trLp.setMargins(0, 0, 0, this.dp(8));
          titleRow.setLayoutParams(trLp);
          TextView mTitle = new TextView(this.activity);
-         mTitle.setText("\ud83d\udc65 群成员");
+         mTitle.setText(GmMemberText.title());
          mTitle.setTextColor(this.col(color.text));
          mTitle.setTextSize(16.0F);
          mTitle.setTypeface((Typeface)null, 1);
          titleRow.addView(mTitle, new LinearLayout.LayoutParams(0, -2, 1.0F));
-         Button saveTpl = this.primaryButton("\ud83d\udcbe 存为模板", this.col(color.onAccent));
+         Button saveTpl = this.primaryButton(GmMemberText.saveTemplate(), this.col(color.onAccent));
          saveTpl.setOnClickListener((v) -> this.h.saveRoomAsTemplate());
          titleRow.addView(saveTpl);
          root.addView(titleRow);
@@ -126,16 +126,16 @@ final class GmMemberPanel {
          LinearLayout barRow = new LinearLayout(this.activity);
          barRow.setOrientation(0);
          barRow.setGravity(16);
-         Button lib = this.primaryButton("添加角色", this.col(color.onAccent));
+         Button lib = this.primaryButton(GmMemberText.addRole(), this.col(color.onAccent));
          lib.setOnClickListener((v) -> this.h.showRoleLibraryPicker());
          barRow.addView(lib, new LinearLayout.LayoutParams(0, -2, 1.0F));
-         Button batch = this.ghostButton("批量勾选");
+         Button batch = this.ghostButton(GmMemberText.batchButton());
          batch.setTextColor(this.col(color.accent));
          LinearLayout.LayoutParams blp2 = new LinearLayout.LayoutParams(0, -2, 1.0F);
          blp2.setMarginStart(this.dp(8));
          batch.setOnClickListener((v) -> this.h.showBatchPanel());
          barRow.addView(batch, blp2);
-         Button add = this.ghostButton("自定义");
+         Button add = this.ghostButton(GmMemberText.customButton());
          LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(0, -2, 1.0F);
          alp.setMarginStart(this.dp(8));
          add.setOnClickListener((v) -> this.showMemberEditor((AppDatabase.GmMember)null));
@@ -181,7 +181,7 @@ final class GmMemberPanel {
 
    private void addMemberName(LinearLayout card, AppDatabase.GmMember m) {
             TextView n = new TextView(this.activity);
-            n.setText((m.avatar == null ? "\ud83e\udd16" : m.avatar) + " " + m.name);
+            n.setText(GmMemberText.memberName(m.avatar, m.name));
             n.setTextColor(this.col(color.text));
             n.setTextSize(15.0F);
             n.setTypeface((Typeface)null, 1);
@@ -190,12 +190,10 @@ final class GmMemberPanel {
 
    private void addMemberMeta(LinearLayout card, AppDatabase.GmMember m) {
             TextView d = new TextView(this.activity);
-            String phTag = m.phase == 1 ? " · \ud83d\udccc中期进场" : (m.phase == 2 ? " · \ud83d\udccc收尾进场" : "");
+            String phTag = GmMemberText.phaseTag(m.phase);
 
-            String[] tnShow = new String[]{"思考关", "思考轻度", "思考中", "思考高", "思考极高", "思考Ultra"};
-            d.setText((m.roleDesc == null ? "" : m.roleDesc) + phTag + "\n模型：" + (m.model == null ? "-" : m.model)
-                    + (m.canSearch ? " · \ud83d\udd0d可联网" : "")
-                    + " · \ud83e\udde0" + tnShow[ReasoningNegotiator.clampLevel(m.thinkLevel)]);
+            d.setText(GmMemberText.memberMeta(m.roleDesc, phTag, m.model, m.canSearch,
+                    GmMemberText.thinkShort(ReasoningNegotiator.clampLevel(m.thinkLevel))));
             d.setTextColor(this.col(color.muted));
             d.setTextSize(11.0F);
             d.setLineSpacing((float)this.dp(2), 1.0F);
@@ -207,22 +205,19 @@ final class GmMemberPanel {
                                java.util.HashMap<Long, Integer> ctxOf,
                                java.util.HashMap<Long, Long> ownTokOf) {
             int spokenCnt = this.db.countGmMemberSpeeches(this.h.currentRoomId(), m.id);
-            String quota = m.maxMsgs > 0
-                    ? spokenCnt + "/" + m.maxMsgs + " 条（正式发言；共激活 " + m.usedMsgs + " 次）"
-                    : spokenCnt + " 条（不限；共激活 " + m.usedMsgs + " 次）";
+            String quota = GmMemberText.quota(spokenCnt, m.maxMsgs, m.usedMsgs);
 
             long ownTok = ownTokOf.getOrDefault(m.id, 0L);
 
             Integer ctxNow = ctxOf.get(m.id);
             TextView u = new TextView(this.activity);
             if (ctxNow != null && ctxNow > 0) {
-               u.setText("\ud83d\udcca 已发言 " + quota + " · 本人累计 " + this.fmtTokens(ownTok) + " tok\n"
-                       + "\ud83e\udde0 上次读入上下文 " + this.fmtTokens(ctxNow) + " / " + this.fmtTokens(ctxLimit) + " tok"
-                       + "（剩余 " + this.fmtTokens(Math.max(0L, (long) ctxLimit - (long) ctxNow)) + "）");
+               u.setText(GmMemberText.usageWithCtx(quota, this.fmtTokens(ownTok),
+                       this.fmtTokens(ctxNow), this.fmtTokens(ctxLimit),
+                       this.fmtTokens(Math.max(0L, (long) ctxLimit - (long) ctxNow))));
             } else {
 
-               u.setText("\ud83d\udcca 已发言 " + quota + " · 本人累计 " + this.fmtTokens(ownTok) + " tok\n"
-                       + "\ud83e\udde0 本轮尚未调用（还没有读到任何上下文）");
+               u.setText(GmMemberText.usageNoCtx(quota, this.fmtTokens(ownTok)));
             }
             u.setTextColor(this.col(color.muted));
             u.setTextSize(11.0F);
@@ -251,7 +246,8 @@ final class GmMemberPanel {
 
    private void addActiveToggle(LinearLayout row, AppDatabase.GmMember m) {
       boolean[] isActive = new boolean[]{m.active};
-      Button toggle = this.ghostButton(isActive[0] ? "暂停讨论" : "参与讨论");
+      Button toggle = this.ghostButton(isActive[0]
+              ? GmMemberText.pauseDiscussion() : GmMemberText.joinDiscussion());
 
       final Runnable[] paintToggle = new Runnable[1];
       paintToggle[0] = () -> {
@@ -268,20 +264,20 @@ final class GmMemberPanel {
          isActive[0] = !isActive[0];
          this.db.setGmMemberActive(m.id, isActive[0]);
          m.active = isActive[0];
-         toggle.setText(isActive[0] ? "暂停讨论" : "参与讨论");
+         toggle.setText(isActive[0] ? GmMemberText.pauseDiscussion() : GmMemberText.joinDiscussion());
          paintToggle[0].run();
       });
       row.addView(toggle);
    }
 
    private void addThinkButton(LinearLayout row, AppDatabase.GmMember m) {
-      Button thinkBtn = this.ghostButton("\ud83e\udde0 " + ReasoningNegotiator.levelName(m.thinkLevel));
+      Button thinkBtn = this.ghostButton(GmMemberText.thinkButton(ReasoningNegotiator.levelName(m.thinkLevel)));
       thinkBtn.setTextColor(this.col(color.accent));
       thinkBtn.setOnClickListener((v) -> {
          this.showStyledThinkPicker(thinkBtn, m.thinkLevel, (chosen) -> {
             m.thinkLevel = chosen;
             this.db.updateGmMember(m);
-            thinkBtn.setText("\ud83e\udde0 " + ReasoningNegotiator.levelName(chosen));
+            thinkBtn.setText(GmMemberText.thinkButton(ReasoningNegotiator.levelName(chosen)));
          });
       });
       LinearLayout.LayoutParams tklp = new LinearLayout.LayoutParams(-2, -2);
@@ -292,7 +288,7 @@ final class GmMemberPanel {
    private void addMemberTailActions(LinearLayout row, AppDatabase.GmMember m) {
       if (m.isDefault) {
          TextView builtin = new TextView(this.activity);
-         builtin.setText("内置");
+         builtin.setText(GmMemberText.builtinLabel());
          builtin.setTextColor(this.col(color.muted));
          builtin.setTextSize(11.0F);
          builtin.setPadding(this.dp(10), this.dp(6), this.dp(6), this.dp(6));
@@ -316,7 +312,7 @@ final class GmMemberPanel {
    private void addMemberEmptyState(LinearLayout list, List<AppDatabase.GmMember> members) {
          if (members.isEmpty()) {
             TextView empty = new TextView(this.activity);
-            empty.setText("还没有成员。");
+            empty.setText(GmMemberText.emptyList());
             empty.setTextColor(this.col(color.muted));
             empty.setTextSize(13.0F);
             list.addView(empty);
@@ -382,7 +378,7 @@ final class GmMemberPanel {
       box.setBackground(bg);
       box.setPadding(this.dp(18), this.dp(18), this.dp(18), this.dp(14));
       TextView h = new TextView(this.activity);
-      h.setText(isNew ? "添加角色" : "编辑角色");
+      h.setText(GmMemberText.editorTitle(isNew));
       h.setTextColor(this.col(color.text));
       h.setTextSize(16.0F);
       h.setTypeface((Typeface)null, 1);
@@ -396,16 +392,21 @@ final class GmMemberPanel {
 
    private MemberEditorFields addMemberEditorFields(LinearLayout form, AppDatabase.GmMember existing,
                                                     boolean isNew) {
-      EditText nameEt = this.field(form, "角色名", isNew ? "" : existing.name, "如：资料员、战略专家");
-      EditText avatarEt = this.field(form, "头像 emoji", isNew ? "\ud83e\udd16" : existing.avatar, "如：\ud83d\udd0d \ud83e\udde0 \ud83d\udd34 ✍️");
-      EditText descEt = this.field(form, "身份定位", isNew ? "" : existing.roleDesc, "一句话说明这个角色负责什么");
-      EditText promptEt = this.field(form, "角色提示词", isNew ? "" : existing.prompt, "详细说明它的思考方式和发言风格");
-      EditText baseEt = this.field(form, "请求地址（点下面「切换服务商」自动填）", isNew ? this.h.settings().chatBaseUrl : existing.baseUrl, "OpenAI 兼容地址");
-      EditText keyEt = this.field(form, "API Key（点下面「切换服务商」自动填）", isNew ? this.h.settings().chatApiKey : existing.apiKey, "留空用默认");
+      EditText nameEt = this.field(form, GmMemberText.nameLabel(), isNew ? "" : existing.name, GmMemberText.nameHint());
+      EditText avatarEt = this.field(form, GmMemberText.avatarLabel(),
+            isNew ? GmMemberText.defaultAvatar() : existing.avatar, GmMemberText.avatarHint());
+      EditText descEt = this.field(form, GmMemberText.descLabel(), isNew ? "" : existing.roleDesc, GmMemberText.descHint());
+      EditText promptEt = this.field(form, GmMemberText.promptLabel(), isNew ? "" : existing.prompt, GmMemberText.promptHint());
+      EditText baseEt = this.field(form, GmMemberText.baseLabel(),
+            isNew ? this.h.settings().chatBaseUrl : existing.baseUrl, GmMemberText.baseHint());
+      EditText keyEt = this.field(form, GmMemberText.keyLabel(),
+            isNew ? this.h.settings().chatApiKey : existing.apiKey, GmMemberText.keyHint());
 
       this.attachPasswordToggleGM(keyEt);
-      EditText modelEt = this.field(form, "模型（可点下拉选择）", isNew ? this.h.settings().chatModel : existing.model, "如 deepseek-v4-flash-0731");
-      EditText quotaEt = this.field(form, "发言上限（条，按正式发言计；沉默轮不吃配额）", isNew ? "0" : String.valueOf(existing.maxMsgs), "0 = 不限");
+      EditText modelEt = this.field(form, GmMemberText.modelLabel(),
+            isNew ? this.h.settings().chatModel : existing.model, GmMemberText.modelHint());
+      EditText quotaEt = this.field(form, GmMemberText.quotaLabel(),
+            isNew ? GmMemberText.quotaDefault() : String.valueOf(existing.maxMsgs), GmMemberText.quotaHint());
       addMemberPickRow(form, baseEt, keyEt, modelEt);
       int[] thinkLevel = addMemberThinkRow(form, existing, isNew);
       Switch searchSw = addMemberSearchSwitch(form, existing, isNew);
@@ -420,12 +421,12 @@ final class GmMemberPanel {
       LinearLayout.LayoutParams prlp = new LinearLayout.LayoutParams(-1, -2);
       prlp.setMargins(0, this.dp(12), 0, 0);
       pickRow.setLayoutParams(prlp);
-      Button provDrop = this.primaryButton("\ud83c\udfe2 切换服务商  ▾", this.col(color.onAccent));
+      Button provDrop = this.primaryButton(GmMemberText.providerDrop(), this.col(color.onAccent));
       provDrop.setBackgroundResource(drawable.btn_secondary);
       provDrop.setTextColor(this.col(color.accent));
       provDrop.setOnClickListener((v) -> this.h.pickProviderForRole(baseEt, keyEt, modelEt));
       pickRow.addView(provDrop, new LinearLayout.LayoutParams(0, -2, 1.0F));
-      Button modelDrop = this.primaryButton("\ud83e\udd16 选择模型  ▾", this.col(color.onAccent));
+      Button modelDrop = this.primaryButton(GmMemberText.modelDrop(), this.col(color.onAccent));
       modelDrop.setBackgroundResource(drawable.btn_secondary);
       modelDrop.setTextColor(this.col(color.accent));
       LinearLayout.LayoutParams mdlp = new LinearLayout.LayoutParams(0, -2, 1.0F);
@@ -444,7 +445,7 @@ final class GmMemberPanel {
          if (matched == null) {
             List<AppDatabase.GmProvider> all = this.db.listGmProviders();
             if (all.isEmpty()) {
-               this.showToast("还没有服务商，先去「\ud83c\udfe2 服务商」添加");
+               this.showToast(GmMemberText.noProviders());
                return;
             }
 
@@ -464,7 +465,7 @@ final class GmMemberPanel {
       TextView thinkBtn = new TextView(this.activity);
       Runnable updateThinkLabel = () -> {
          String[] names = ReasoningNegotiator.levelNames();
-         thinkBtn.setText("\ud83e\udde0 思考档位：" + names[ReasoningNegotiator.clampLevel(thinkLevel[0])] + "  ▾");
+         thinkBtn.setText(GmMemberText.thinkRow(names[ReasoningNegotiator.clampLevel(thinkLevel[0])]));
       };
       updateThinkLabel.run();
       thinkBtn.setTextColor(this.col(color.text));
@@ -483,7 +484,7 @@ final class GmMemberPanel {
 
    private Switch addMemberSearchSwitch(LinearLayout form, AppDatabase.GmMember existing, boolean isNew) {
       Switch searchSw = new Switch(this.activity);
-      searchSw.setText("允许联网搜索");
+      searchSw.setText(GmMemberText.searchLabel());
       searchSw.setTextColor(this.col(color.text));
       searchSw.setTextSize(13.0F);
       searchSw.setChecked(!isNew && existing.canSearch);
@@ -532,7 +533,7 @@ final class GmMemberPanel {
       ok.setOnClickListener((v) -> {
          String nm = nameEt.getText().toString().trim();
          if (nm.isEmpty()) {
-            this.showToast("请填角色名");
+            this.showToast(GmMemberText.needName());
          } else {
             int quota;
             try {
@@ -571,7 +572,7 @@ final class GmMemberPanel {
    }
 
    private void confirmDeleteMember(AppDatabase.GmMember m) {
-      LinearLayout box = this.dialogBox("删除角色", "将删除「" + (m.name == null ? "该角色" : m.name) + "」。\n\n它的历史发言会保留在群聊记录里，但之后不再参与讨论。");
+      LinearLayout box = this.dialogBox(GmMemberText.deleteTitle(), GmMemberText.deleteMessage(m.name));
       LinearLayout row = new LinearLayout(this.activity);
       row.setGravity(8388613);
       LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
