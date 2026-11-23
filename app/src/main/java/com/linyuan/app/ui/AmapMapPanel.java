@@ -243,7 +243,7 @@ public class AmapMapPanel {
         rowBar.setOrientation(LinearLayout.HORIZONTAL);
         rowBar.setGravity(Gravity.CENTER_VERTICAL);
 
-        Button backBtn = mkSmallBtn("‹");
+        Button backBtn = mkSmallBtn(MapText.backGlyph());
         backBtn.setTextSize(20f);
         backBtn.setOnClickListener(v -> goBackOrClose());
         LinearLayout.LayoutParams bklp = new LinearLayout.LayoutParams(dp(42), dp(42));
@@ -317,7 +317,7 @@ public class AmapMapPanel {
             locSource = new com.amap.api.maps.LocationSource() {
                 @Override public void activate(com.amap.api.maps.LocationSource.OnLocationChangedListener listener) {
 
-                    if (!visible) { dlog("activate 被调用但面板不可见 → 不启动定位"); return; }
+                    if (!visible) { dlog(MapText.inactiveLog()); return; }
                     locListener = listener;
                     try {
                         if (continuousClient == null) {
@@ -1036,9 +1036,9 @@ public class AmapMapPanel {
                     o.put("week", nz(d.getWeek()));
                     o.put("dayWeather", nz(d.getDayWeather()));
                     o.put("nightWeather", nz(d.getNightWeather()));
-                    o.put("dayTemp", nz(d.getDayTemp()) + "°C");
-                    o.put("nightTemp", nz(d.getNightTemp()) + "°C");
-                    o.put("dayWind", nz(d.getDayWindDirection()) + nz(d.getDayWindPower()) + "级");
+                    o.put("dayTemp", MapText.celsius(nz(d.getDayTemp())));
+                    o.put("nightTemp", MapText.celsius(nz(d.getNightTemp())));
+                    o.put("dayWind", nz(d.getDayWindDirection()) + nz(d.getDayWindPower()) + MapText.levelSuffix());
                     days.put(o);
                 } catch (Throwable ignored) { }
             }
@@ -1269,7 +1269,7 @@ public class AmapMapPanel {
                 }
             }
             String summary = sb.toString();
-            if (summary.endsWith("→")) summary = summary.substring(0, summary.length() - 1);
+            if (summary.endsWith(MapText.arrow())) summary = summary.substring(0, summary.length() - 1);
 
             final String fs = summary;
             drawBusRoute(poly, fs);
@@ -1300,7 +1300,7 @@ public class AmapMapPanel {
         com.amap.api.services.route.RouteBusWalkItem walk = st.getWalk();
         if (walk != null && walk.getDistance() > 1) {
             String line = MapText.walkStepLine(fmtDist(Math.round(walk.getDistance())));
-            sb.append(" ").append(line).append("→");
+            sb.append(" ").append(line).append(MapText.arrow());
             collectPoly(walk.getPolyline(), poly);
             try { segs.put(new JSONObject().put("type", "walk")
                     .put("distance", fmtDist(Math.round(walk.getDistance())))); } catch (Throwable ignored) { }
@@ -1321,9 +1321,7 @@ public class AmapMapPanel {
                 : nz(ln.getDepartureBusStation().getBusStationName());
         String arr = ln.getArrivalBusStation() == null ? ""
                 : nz(ln.getArrivalBusStation().getBusStationName());
-        sb.append("乘 ").append(name)
-          .append("（").append(dep).append(" → ").append(arr)
-          .append("，").append(ln.getPassStationNum()).append(" 站）→");
+        sb.append(MapText.busStepLine(name, dep, arr, ln.getPassStationNum()));
         collectPoly(ln.getPolyline(), poly);
         try {
             JSONObject o = new JSONObject();
@@ -1440,7 +1438,7 @@ public class AmapMapPanel {
             if (s != null) aMap.addMarker(new MarkerOptions()
                     .position(new LatLng(s.getLatitude(), s.getLongitude())).title(MapText.startPoint()));
             if (e != null) aMap.addMarker(new MarkerOptions()
-                    .position(new LatLng(e.getLatitude(), e.getLongitude())).title("终点")
+                    .position(new LatLng(e.getLatitude(), e.getLongitude())).title(MapText.endPoint())
                     .icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_AZURE)));
             LatLng mid = new LatLng((pts.get(0).latitude + pts.get(pts.size() - 1).latitude) / 2,
                     (pts.get(0).longitude + pts.get(pts.size() - 1).longitude) / 2);
@@ -1488,8 +1486,8 @@ public class AmapMapPanel {
             ui.post(() -> {
                 int code = result == null ? 0 : result.getErrorCode();
                 String msg = MapText.routeFail()
-                        + (result == null ? "" : "（code=" + code
-                        + " " + nz(result.getErrorDescription()) + "）")
+                        + (result == null ? "" : MapText.codeWithDescription(code,
+                        nz(result.getErrorDescription())))
                         + amapRouteHint(code);
                 setStatus(msg);
                 failPending(msg);
@@ -1679,7 +1677,7 @@ public class AmapMapPanel {
                 setStatus(MapText.locatingPermissionPending());
                 requestLocationPermission();
                 if (onResult != null) onResult.accept(toolErr(
-                        "No location permission yet. The request has been shown on screen; once the user taps 允许 (Allow), just ask again."));
+                        MapText.permissionHintForAgent()));
                 return;
             }
             setStatus(MapText.locating());

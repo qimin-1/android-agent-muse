@@ -1,6 +1,7 @@
 package com.linyuan.app.ui;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
@@ -55,6 +56,19 @@ public class MapTextTest {
         assertEquals("，票价约 2 元", MapText.busCostTail(2));
         assertEquals("。", MapText.sentenceEnd());
         assertEquals("步行 120 米", MapText.walkStepLine("120 米"));
+    }
+
+    @Test
+    public void busStepAndSymbolsAreExact() {
+        assertEquals("乘 300路（西站 → 东站，5 站）→",
+                MapText.busStepLine("300路", "西站", "东站", 5));
+        assertEquals("activate 被调用但面板不可见 → 不启动定位", MapText.inactiveLog());
+        assertTrue(MapText.permissionHintForAgent().startsWith("No location permission yet."));
+        assertTrue(MapText.permissionHintForAgent().contains("允许 (Allow)"));
+        assertEquals("‹", MapText.backGlyph());
+        assertEquals("26°C", MapText.celsius("26"));
+        assertEquals("→", MapText.arrow());
+        assertEquals("（code=1000 成功）", MapText.codeWithDescription(1000, "成功"));
     }
 
     @Test

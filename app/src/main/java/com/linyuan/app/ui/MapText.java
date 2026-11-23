@@ -384,4 +384,33 @@ public final class MapText {
     public static String locateTimeout() {
         return "定位超时（15 秒没拿到结果）：可能室内信号弱或系统定位没开。";
     }
+
+    public static String busStepLine(String line, String from, String to, int stops) {
+        return String.format(java.util.Locale.CHINA, "乘 %s（%s → %s，%d 站）→", line, from, to, stops);
+    }
+
+    public static String inactiveLog() {
+        return "activate 被调用但面板不可见 → 不启动定位";
+    }
+
+    public static String permissionHintForAgent() {
+        return "No location permission yet. The request has been shown on screen; "
+                + "once the user taps 允许 (Allow), just ask again.";
+    }
+
+    public static String backGlyph() {
+        return "‹";
+    }
+
+    public static String celsius(String temp) {
+        return temp + "°C";
+    }
+
+    public static String arrow() {
+        return "→";
+    }
+
+    public static String codeWithDescription(int code, String description) {
+        return "（code=" + code + " " + description + "）";
+    }
 }
