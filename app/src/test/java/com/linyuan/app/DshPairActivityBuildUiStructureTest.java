@@ -151,10 +151,10 @@ public class DshPairActivityBuildUiStructureTest {
         assertTrue(b.contains("top.setPadding(dp(12), dp(34), dp(12), dp(8));"));
         assertTrue(b.contains("back.setText(\"←\");"));
         assertTrue(b.contains("back.setOnClickListener(v -> finish());"));
-        assertTrue(b.contains("title.setText(\"扫码连接电脑\");"));
+        assertTrue(b.contains("title.setText(DshPairUiText.titleScan());"));
         assertTrue(b.contains("title.setTypeface(null, android.graphics.Typeface.BOLD);"));
         assertTrue(b.contains("ViewGroup.LayoutParams.WRAP_CONTENT, 1f));"));
-        assertTrue(b.contains("manual.setText(\"手动输入\");"));
+        assertTrue(b.contains("manual.setText(DshPairUiText.manualInput());"));
         assertTrue(b.contains("manual.setTextColor(Color.parseColor(\"#6AA4FF\"));"));
         assertTrue(b.contains("manual.setOnClickListener(v -> showManualInput());"));
         assertTrue(b.contains("return top;"));
@@ -165,10 +165,10 @@ public class DshPairActivityBuildUiStructureTest {
         String b = bodyText(SIG_BOTTOM);
         assertTrue(b.contains("bottom.setPadding(dp(24), dp(12), dp(24), dp(40));"));
         assertTrue(b.contains("statusView = new TextView(this);"));
-        assertTrue(b.contains("statusView.setText(\"对准电脑上的配对二维码\");"));
+        assertTrue(b.contains("statusView.setText(DshPairUiText.statusAlignQr());"));
         assertTrue(b.contains("statusView.setTextSize(14);"));
         assertTrue(b.contains("bottom.addView(statusView);"));
-        assertTrue(b.contains("hint.setText(\"电脑上打开 dsh 设置 →「手机配对」→「显示配对二维码」\\n扫码后在电脑上点「允许」；二维码 5 分钟内有效\");"));
+        assertTrue(b.contains("hint.setText(DshPairUiText.hintScan());"));
         assertTrue(b.contains("hint.setTextColor(Color.parseColor(\"#B9C3D4\"));"));
         assertTrue(b.contains("hint.setTextSize(11.5f);"));
         assertTrue(b.contains("hint.setLineSpacing(dp(3), 1f);"));

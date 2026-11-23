@@ -3,6 +3,7 @@ package com.linyuan.app;
 import com.linyuan.app.core.CommonLabels;
 import com.linyuan.app.dsh.DshClient;
 import com.linyuan.app.dsh.DshPairing;
+import com.linyuan.app.dsh.DshPairUiText;
 import com.linyuan.app.dsh.DshStore;
 import android.Manifest;
 import android.app.Activity;
@@ -162,14 +163,14 @@ public class DshPairActivity extends Activity {
         back.setOnClickListener(v -> finish());
         top.addView(back);
         TextView title = new TextView(this);
-        title.setText("扫码连接电脑");
+        title.setText(DshPairUiText.titleScan());
         title.setTextColor(Color.WHITE);
         title.setTextSize(17);
         title.setTypeface(null, android.graphics.Typeface.BOLD);
         top.addView(title, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView manual = new TextView(this);
-        manual.setText("手动输入");
+        manual.setText(DshPairUiText.manualInput());
         manual.setTextColor(Color.parseColor("#6AA4FF"));
         manual.setTextSize(13);
         manual.setPadding(dp(12), dp(8), dp(6), dp(8));
@@ -185,13 +186,13 @@ public class DshPairActivity extends Activity {
         bottom.setGravity(Gravity.CENTER_HORIZONTAL);
         bottom.setPadding(dp(24), dp(12), dp(24), dp(40));
         statusView = new TextView(this);
-        statusView.setText("对准电脑上的配对二维码");
+        statusView.setText(DshPairUiText.statusAlignQr());
         statusView.setTextColor(Color.WHITE);
         statusView.setTextSize(14);
         statusView.setGravity(Gravity.CENTER);
         bottom.addView(statusView);
         TextView hint = new TextView(this);
-        hint.setText("电脑上打开 dsh 设置 →「手机配对」→「显示配对二维码」\n扫码后在电脑上点「允许」；二维码 5 分钟内有效");
+        hint.setText(DshPairUiText.hintScan());
         hint.setTextColor(Color.parseColor("#B9C3D4"));
         hint.setTextSize(11.5f);
         hint.setGravity(Gravity.CENTER);
@@ -216,7 +217,7 @@ public class DshPairActivity extends Activity {
     private void openCamera() {
         try {
             cameraManager = (CameraManager) getSystemService(CAMERA_SERVICE);
-            if (cameraManager == null) { fail("相机不可用"); return; }
+            if (cameraManager == null) { fail(DshPairUiText.cameraUnavailable()); return; }
             for (String id : cameraManager.getCameraIdList()) {
                 CameraCharacteristics ch = cameraManager.getCameraCharacteristics(id);
                 Integer facing = ch.get(CameraCharacteristics.LENS_FACING);
@@ -232,7 +233,7 @@ public class DshPairActivity extends Activity {
                     break;
                 }
             }
-            if (cameraId == null) { fail("没找到后置摄像头"); return; }
+            if (cameraId == null) { fail(DshPairUiText.noBackCamera()); return; }
             if (previewSize == null) previewSize = new Size(1280, 720);
             if (analyzeSize == null) analyzeSize = new Size(640, 480);
             bgThread = new HandlerThread("dsh-qr-camera");
@@ -250,13 +251,13 @@ public class DshPairActivity extends Activity {
                 @Override public void onError(CameraDevice c, int error) {
                     c.close();
                     camera = null;
-                    runOnUiThread(() -> fail("相机打开失败（" + error + "），可用手动输入"));
+                    runOnUiThread(() -> fail(DshPairUiText.cameraOpenFailed(error)));
                 }
             }, bgHandler);
         } catch (SecurityException se) {
-            fail("没有相机权限，可用手动输入");
+            fail(DshPairUiText.noCameraPermission());
         } catch (Throwable t) {
-            fail("相机初始化失败：" + t.getMessage());
+            fail(DshPairUiText.cameraInitFailed(t.getMessage()));
         }
     }
 
@@ -310,15 +311,15 @@ public class DshPairActivity extends Activity {
                         s.setRepeatingRequest(b.build(), null, bgHandler);
                         runOnUiThread(DshPairActivity.this::configureTransform);
                     } catch (Throwable t) {
-                        runOnUiThread(() -> fail("预览启动失败：" + t.getMessage()));
+                        runOnUiThread(() -> fail(DshPairUiText.previewStartFailed(t.getMessage())));
                     }
                 }
                 @Override public void onConfigureFailed(CameraCaptureSession s) {
-                    runOnUiThread(() -> fail("相机配置失败，可用手动输入"));
+                    runOnUiThread(() -> fail(DshPairUiText.cameraConfigFailed()));
                 }
             }, bgHandler);
         } catch (Throwable t) {
-            fail("预览启动失败：" + t.getMessage());
+            fail(DshPairUiText.previewStartFailed(t.getMessage()));
         }
     }
 
@@ -415,7 +416,7 @@ public class DshPairActivity extends Activity {
     private void decodeImageFile(String path) {
         try {
             Bitmap bmp = BitmapFactory.decodeFile(path);
-            if (bmp == null) { fail("测试图片读不出来"); return; }
+            if (bmp == null) { fail(DshPairUiText.testImageUnreadable()); return; }
             int w = bmp.getWidth();
             int h = bmp.getHeight();
             int[] pixels = new int[w * h];
@@ -425,7 +426,7 @@ public class DshPairActivity extends Activity {
             zxing.reset();
             onQrText(r.getText());
         } catch (Throwable t) {
-            fail("测试图片解码失败：" + t.getMessage());
+            fail(DshPairUiText.testImageDecodeFailed(t.getMessage()));
         }
     }
 
@@ -441,25 +442,23 @@ public class DshPairActivity extends Activity {
         if (DshPairing.isCaDownloadUrl(raw)) {
             scanning = false;
             lastFailedPayload = raw;
-            setStatus("这是证书下载码，要用浏览器打开");
+            setStatus(DshPairUiText.certDownloadStatus());
             new AlertDialog.Builder(this)
-                    .setTitle("这个码要用浏览器打开")
-                    .setMessage("这是「CA 证书」的下载地址，不是配对码。\n\n"
-                            + "点下面的按钮用浏览器打开它，下载并安装证书；"
-                            + "装完把本 App 完全退掉（后台划掉）再打开，然后扫「局域网直连」那个码。")
-                    .setPositiveButton("用浏览器打开", (d, w) -> {
+                    .setTitle(DshPairUiText.certDownloadTitle())
+                    .setMessage(DshPairUiText.certDownloadMessage())
+                    .setPositiveButton(DshPairUiText.openInBrowser(), (d, w) -> {
                         try {
                             startActivity(new android.content.Intent(
                                     android.content.Intent.ACTION_VIEW, android.net.Uri.parse(raw)));
                         } catch (Throwable t) {
-                            toast("这台手机没有能打开网址的应用");
+                            toast(DshPairUiText.noBrowserApp());
                         }
                         scanning = true;
                     })
-                    .setNegativeButton("继续扫", (d, w) -> {
+                    .setNegativeButton(DshPairUiText.continueScan(), (d, w) -> {
                         lastFailedPayload = "";
                         scanning = true;
-                        setStatus("对准电脑上的配对二维码");
+                        setStatus(DshPairUiText.statusAlignQr());
                     })
                     .setCancelable(true)
                     .setOnDismissListener(d -> { scanning = true; })
@@ -472,7 +471,7 @@ public class DshPairActivity extends Activity {
             long now = System.currentTimeMillis();
             if (now - lastBadToastAt > 2000) {
                 lastBadToastAt = now;
-                toast("这不是 lin渊 的配对二维码，或地址不是 HTTPS");
+                toast(DshPairUiText.notPairingQr());
             }
             return;
         }
@@ -484,7 +483,7 @@ public class DshPairActivity extends Activity {
         claiming = true;
         pendingPayload = p;
         scanning = false;
-        setStatus("等待电脑上点「允许」…");
+        setStatus(DshPairUiText.waitingAllow());
         try {
             Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE);
             if (v != null) v.vibrate(40);
@@ -497,17 +496,17 @@ public class DshPairActivity extends Activity {
                 claiming = false;
                 scanning = false;
                 lastFailedPayload = pendingText;
-                setStatus("配对失败");
+                setStatus(DshPairUiText.pairFailedStatus());
                 new AlertDialog.Builder(this)
-                        .setTitle("配对没有完成")
-                        .setMessage(error == null ? "未知错误" : error)
-                        .setPositiveButton("重试", (d, w) -> {
+                        .setTitle(DshPairUiText.pairFailedTitle())
+                        .setMessage(error == null ? DshPairUiText.unknownError() : error)
+                        .setPositiveButton(DshPairUiText.retry(), (d, w) -> {
                             lastFailedPayload = "";
                             claiming = false;
                             scanning = true;
-                            setStatus("对准电脑上的配对二维码");
+                            setStatus(DshPairUiText.statusAlignQr());
                         })
-                        .setNegativeButton("手动输入", (d, w) -> showManualInput())
+                        .setNegativeButton(DshPairUiText.manualInput(), (d, w) -> showManualInput())
                         .setCancelable(true)
                         .setOnDismissListener(d -> { claiming = false; scanning = true; })
                         .show();
@@ -541,7 +540,7 @@ public class DshPairActivity extends Activity {
         DshClient c = DshClient.peek();
         if (c != null) c.reconnectNow();
         DshCompanionService.start(this);
-        toast("已连接" + (serverName.isEmpty() ? "电脑" : "：" + serverName));
+        toast(DshPairUiText.connected(serverName));
         setResult(RESULT_OK);
         finish();
     }
@@ -551,7 +550,7 @@ public class DshPairActivity extends Activity {
         super.onRequestPermissionsResult(requestCode, permissions, results);
         if (requestCode == REQ_CAMERA) {
             if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) startCamera();
-            else fail("没有相机权限，可用右上角「手动输入」");
+            else fail(DshPairUiText.noCameraPermissionManual());
             return;
         }
         if (requestCode == REQ_NOTIFY) {
@@ -563,18 +562,18 @@ public class DshPairActivity extends Activity {
 
     private void showManualInput() {
         EditText et = new EditText(this);
-        et.setHint("粘贴 dsh1://… 链接，或直接填配对码");
+        et.setHint(DshPairUiText.manualHint());
         et.setTextSize(13);
         et.setSingleLine(false);
         et.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         et.setPadding(dp(18), dp(12), dp(18), dp(12));
         new AlertDialog.Builder(this)
-                .setTitle("手动输入配对信息")
+                .setTitle(DshPairUiText.manualTitle())
                 .setView(et)
-                .setPositiveButton("连接", (d, w) -> {
+                .setPositiveButton(DshPairUiText.connectAction(), (d, w) -> {
                     DshPairing.Payload p = DshPairing.parse(et.getText().toString());
                     if (p == null) {
-                        toast("格式不对：需要 dsh1:// 链接或至少 16 位的配对码");
+                        toast(DshPairUiText.badManualFormat());
                         return;
                     }
                     startClaim(p);
@@ -670,7 +669,7 @@ public class DshPairActivity extends Activity {
             c.drawLine(box.right, box.bottom, box.right - len, box.bottom, line);
             c.drawLine(box.right, box.bottom, box.right, box.bottom - len, line);
 
-            String tip = "把电脑屏幕上的二维码放进框内";
+            String tip = DshPairUiText.scanTip();
             float tw = text.measureText(tip);
             c.drawText(tip, (w - tw) / 2f, box.top - dp((Activity) getContext(), 18), text);
         }
