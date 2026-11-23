@@ -2,6 +2,7 @@ package com.linyuan.app.ui;
 
 import com.linyuan.app.core.Fmt;
 import com.linyuan.app.core.StyledDialog;
+import com.linyuan.app.core.TokenUsagePlanText;
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.Context;
@@ -239,7 +240,7 @@ public final class TokenUsagePanel {
         titleWrap.addView(ico, lp(dp(den, 22), dp(den, 22)));
 
         TextView title = new TextView(act);
-        title.setText("上下文用量");
+        title.setText(PlusSheetText.tokenUsage());
         title.setTextColor(pal.fg);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         LinearLayout.LayoutParams tlp = lp(-2, -2);
@@ -248,7 +249,7 @@ public final class TokenUsagePanel {
         row.addView(titleWrap, lp(-2, -2));
 
         TextView pill = new TextView(act);
-        pill.setText(d.loading ? "计算中" : oneDecimal(d.total * 100f / Math.max(1, d.limit)) + "%");
+        pill.setText(d.loading ? TokenUsagePlanText.calculating() : oneDecimal(d.total * 100f / Math.max(1, d.limit)) + "%");
         pill.setTextColor(pal.dark ? 0xFFD8E6FF : pal.accent);
         pill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         GradientDrawable pbg = round(pal.pillBg, dp(den, 999));
@@ -300,7 +301,7 @@ public final class TokenUsagePanel {
         topRow.setGravity(Gravity.BOTTOM);
 
         TextView label = new TextView(act);
-        label.setText("一次请求合计");
+        label.setText(TokenUsagePlanText.requestTotal());
         label.setTextColor(pal.dim);
         label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(0, -2, 1f);
@@ -319,14 +320,14 @@ public final class TokenUsagePanel {
         LinearLayout foot = new LinearLayout(act);
         foot.setOrientation(LinearLayout.HORIZONTAL);
         TextView cap = new TextView(act);
-        cap.setText(figure("上限 ", Fmt.num(d.limit), "", 11f, 11f,
+        cap.setText(figure(TokenUsagePlanText.limitPrefix(), Fmt.num(d.limit), "", 11f, 11f,
                 pal.dark ? 0xFFCFE0FF : pal.fg, pal.dim));
         LinearLayout.LayoutParams clp = lp(-2, -2);
         clp.weight = 1f;
         foot.addView(cap, clp);
 
         TextView remain = new TextView(act);
-        remain.setText(figure("剩余 ", Fmt.num(d.remaining), " tok", 11f, 11f,
+        remain.setText(figure(TokenUsagePlanText.remainingPrefix(), Fmt.num(d.remaining), " tok", 11f, 11f,
                 pal.dark ? 0xFFCFE0FF : pal.fg, pal.dim));
         foot.addView(remain, lp(-2, -2));
         return foot;
@@ -500,7 +501,7 @@ public final class TokenUsagePanel {
         line.setPadding(0, dp(den, 10), 0, 0);
 
         TextView label = new TextView(act);
-        label.setText("上次请求模型实报");
+        label.setText(TokenUsagePlanText.lastActual());
         label.setTextColor(pal.dim);
         label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         line.addView(label, lp(-2, -2));
@@ -510,7 +511,7 @@ public final class TokenUsagePanel {
             val.setText(figure(" ", Fmt.num(d.reported), " tok", 11f, 11f,
                     pal.dark ? 0xFFBCD2F5 : pal.accent, pal.dim));
         } else {
-            val.setText(" 暂无（还没发过请求）");
+            val.setText(TokenUsagePlanText.noneYet());
             val.setTextColor(pal.dim);
             val.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         }
@@ -525,7 +526,7 @@ public final class TokenUsagePanel {
             line.addView(sp, slp);
 
             TextView tag = new TextView(act);
-            tag.setText("校准估算");
+            tag.setText(TokenUsagePlanText.calibrateHint());
             tag.setTextColor(pal.tagFg);
             tag.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
             GradientDrawable tbg = round(pal.tagBg, dp(den, 6));

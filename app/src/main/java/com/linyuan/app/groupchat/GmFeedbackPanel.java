@@ -92,8 +92,7 @@ final class GmFeedbackPanel {
       List<AppDatabase.GmFeedback> items = this.db.listGmFeedback(roomId);
       int unread = 0;
       for (AppDatabase.GmFeedback f : items) if ("unread".equals(f.status)) unread++;
-      title.setText("\ud83d\udcac 角色反馈 · " + (room == null || room.title == null ? "群聊" : room.title)
-              + (unread > 0 ? "（" + unread + " 条未读）" : ""));
+      title.setText(GmFeedbackPanelText.title(room == null ? null : room.title, unread));
       title.setTextColor(this.col(color.text));
       title.setTextSize(15.0F);
       title.setTypeface((Typeface) null, 1);
@@ -125,7 +124,7 @@ final class GmFeedbackPanel {
    private void addFeedbackEmptyState(LinearLayout list, List<AppDatabase.GmFeedback> items) {
       if (items.isEmpty()) {
          TextView empty = new TextView(this.activity);
-         empty.setText("还没有反馈。");
+         empty.setText(GmFeedbackPanelText.empty());
          empty.setTextColor(this.col(color.muted));
          empty.setTextSize(13.0F);
          empty.setLineSpacing((float) this.dp(3), 1.0F);
@@ -183,7 +182,7 @@ final class GmFeedbackPanel {
          tag.setPadding(this.dp(6), this.dp(2), this.dp(6), this.dp(2));
          head.addView(tag);
          TextView who = new TextView(this.activity);
-         who.setText((f.avatar == null ? "" : f.avatar) + (f.author == null ? "成员" : f.author)
+         who.setText((f.avatar == null ? "" : f.avatar) + (f.author == null ? GmFeedbackPanelText.memberFallback() : f.author)
                  + " · " + this.hhmm(f.createdAt)
                  + (f.context != null && !f.context.isEmpty() ? " · " + f.context : ""));
          who.setTextColor(this.col(color.muted));
@@ -221,15 +220,15 @@ final class GmFeedbackPanel {
          LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
          rlp.setMargins(0, this.dp(10), 0, 0);
          row.setLayoutParams(rlp);
-         Button copy = this.smallCardButton("复制", drawable.btn_ghost, color.accent);
+         Button copy = this.smallCardButton(GmFeedbackPanelText.copyButton(), drawable.btn_ghost, color.accent);
          copy.setOnClickListener((v) -> {
             android.content.ClipboardManager cm = (android.content.ClipboardManager)
                     this.activity.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
             if (cm != null) {
-               String txt = "[" + (f.author == null ? "成员" : f.author) + " · " + catText[1] + "]\n"
+               String txt = "[" + (f.author == null ? GmFeedbackPanelText.memberFallback() : f.author) + " · " + catText[1] + "]\n"
                        + (f.title == null ? "" : f.title) + "\n\n" + (f.detail == null ? "" : f.detail);
                cm.setPrimaryClip(android.content.ClipData.newPlainText("feedback", txt));
-               this.showToast("已复制");
+               this.showToast(GmFeedbackPanelText.copied());
             }
          });
          row.addView(copy, new LinearLayout.LayoutParams(this.dp(64), this.dp(30)));

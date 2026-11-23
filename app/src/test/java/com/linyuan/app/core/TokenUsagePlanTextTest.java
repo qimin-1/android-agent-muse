@@ -23,4 +23,15 @@ public class TokenUsagePlanTextTest {
         assertEquals("自述块", TokenUsagePlanText.selfBlock());
         assertEquals("（本次知识库只做了关键词检索）", TokenUsagePlanText.keywordOnlyNote());
     }
+
+    @Test
+    public void panelChromeTexts() {
+        assertEquals("计算中", TokenUsagePlanText.calculating());
+        assertEquals("一次请求合计", TokenUsagePlanText.requestTotal());
+        assertEquals("上限 ", TokenUsagePlanText.limitPrefix());
+        assertEquals("剩余 ", TokenUsagePlanText.remainingPrefix());
+        assertEquals("上次请求模型实报", TokenUsagePlanText.lastActual());
+        assertEquals(" 暂无（还没发过请求）", TokenUsagePlanText.noneYet());
+        assertEquals("校准估算", TokenUsagePlanText.calibrateHint());
+    }
 }

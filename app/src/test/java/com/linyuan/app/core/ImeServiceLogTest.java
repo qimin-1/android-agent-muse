@@ -65,4 +65,16 @@ public class ImeServiceLogTest {
                 ImeServiceLog.switchBackFailed(new IllegalStateException("x")));
         assertEquals("列出已启用输入法失败: denied", ImeServiceLog.listImeFailed("denied"));
     }
+
+    @Test
+    public void switcherLogsAreExact() {
+        assertEquals("本输入法尚未在系统里启用，无法切换", ImeServiceLog.switchNotEnabled());
+        assertEquals("静默切换到 lin渊输入法: true", ImeServiceLog.switchedToOurs(true));
+        assertEquals("静默切换失败: boom", ImeServiceLog.switchToOursFailed() + "boom");
+        assertEquals("已切回用户输入法 com.a/.B: false",
+                ImeServiceLog.restoredToUser("com.a/.B", false));
+        assertEquals("切回失败: boom", ImeServiceLog.restoreFailed() + "boom");
+        assertEquals("弹输入法选择器失败: boom", ImeServiceLog.pickerFailed() + "boom");
+        assertEquals("打开输入法设置失败: boom", ImeServiceLog.settingsOpenFailed() + "boom");
+    }
 }

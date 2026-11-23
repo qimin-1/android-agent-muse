@@ -45,4 +45,32 @@ public final class TokenUsagePlanText {
     public static String keywordOnlyNote() {
         return "（本次知识库只做了关键词检索）";
     }
+
+    public static String calculating() {
+        return "计算中";
+    }
+
+    public static String requestTotal() {
+        return "一次请求合计";
+    }
+
+    public static String limitPrefix() {
+        return "上限 ";
+    }
+
+    public static String remainingPrefix() {
+        return "剩余 ";
+    }
+
+    public static String lastActual() {
+        return "上次请求模型实报";
+    }
+
+    public static String noneYet() {
+        return " 暂无（还没发过请求）";
+    }
+
+    public static String calibrateHint() {
+        return "校准估算";
+    }
 }

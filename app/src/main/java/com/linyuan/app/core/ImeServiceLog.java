@@ -101,4 +101,32 @@ public final class ImeServiceLog {
     public static String listImeFailed(String reason) {
         return "列出已启用输入法失败: " + reason;
     }
+
+    public static String switchNotEnabled() {
+        return "本输入法尚未在系统里启用，无法切换";
+    }
+
+    public static String switchedToOurs(boolean ok) {
+        return "静默切换到 lin渊输入法: " + ok;
+    }
+
+    public static String switchToOursFailed() {
+        return "静默切换失败: ";
+    }
+
+    public static String restoredToUser(String imeId, boolean ok) {
+        return "已切回用户输入法 " + imeId + ": " + ok;
+    }
+
+    public static String restoreFailed() {
+        return "切回失败: ";
+    }
+
+    public static String pickerFailed() {
+        return "弹输入法选择器失败: ";
+    }
+
+    public static String settingsOpenFailed() {
+        return "打开输入法设置失败: ";
+    }
 }

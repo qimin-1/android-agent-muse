@@ -154,7 +154,7 @@ public class TokenUsagePanelHeroStructureTest {
     public void topRowKeepsLabelAndBigNumber() {
         String b = bodyText(SIG_TOP);
         assertTrue(b.contains("topRow.setGravity(Gravity.BOTTOM);"));
-        assertTrue(b.contains("label.setText(\"一次请求合计\");"));
+        assertTrue(b.contains("label.setText(TokenUsagePlanText.requestTotal());"));
         assertTrue(b.contains("label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);"));
         assertTrue(b.contains("new LinearLayout.LayoutParams(0, -2, 1f);"));
         assertTrue(b.contains("llp.bottomMargin = dp(den, 3);"));
@@ -165,9 +165,9 @@ public class TokenUsagePanelHeroStructureTest {
     @Test
     public void footKeepsLimitAndRemaining() {
         String b = bodyText(SIG_FOOT);
-        assertTrue(b.contains("figure(\"上限 \", Fmt.num(d.limit), \"\", 11f, 11f,"));
+        assertTrue(b.contains("figure(TokenUsagePlanText.limitPrefix(), Fmt.num(d.limit), \"\", 11f, 11f,"));
         assertTrue(b.contains("clp.weight = 1f;"));
-        assertTrue(b.contains("figure(\"剩余 \", Fmt.num(d.remaining), \" tok\", 11f, 11f,"));
+        assertTrue(b.contains("figure(TokenUsagePlanText.remainingPrefix(), Fmt.num(d.remaining), \" tok\", 11f, 11f,"));
         assertTrue(b.contains("pal.dark ? 0xFFCFE0FF : pal.fg, pal.dim));"));
         assertTrue(b.contains("return foot;"));
     }

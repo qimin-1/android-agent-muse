@@ -32,14 +32,14 @@ public final class ImeSwitcher {
         if (cur == null || cur.startsWith(ctx.getPackageName())) return;
         AppSettings.setSavedUserIme(ctx, cur);
         LinYuanImeService.rememberUserIme(cur);
-        Log.i(TAG, "已记住用户输入法: " + cur);
+        Log.i(TAG, ImeServiceLog.rememberedIme(cur));
     }
 
     public static boolean switchToOurs(Context ctx) {
         if (!canSwitchSilently(ctx)) return false;
         String ours = LinYuanImeService.componentName(ctx);
         if (!LinYuanImeService.isEnabledInSystem(ctx)) {
-            Log.w(TAG, "本输入法尚未在系统里启用，无法切换");
+            Log.w(TAG, ImeServiceLog.switchNotEnabled());
             return false;
         }
         if (ours.equals(currentImeId(ctx))) return true;
@@ -48,11 +48,11 @@ public final class ImeSwitcher {
             Settings.Secure.putString(ctx.getContentResolver(),
                     Settings.Secure.DEFAULT_INPUT_METHOD, ours);
             boolean ok = ours.equals(currentImeId(ctx));
-            Log.i(TAG, "静默切换到 lin渊输入法: " + ok);
+            Log.i(TAG, ImeServiceLog.switchedToOurs(ok));
             if (ok) LinYuanImeService.noteAiSwitch();
             return ok;
         } catch (Throwable t) {
-            Log.w(TAG, "静默切换失败: " + t.getMessage());
+            Log.w(TAG, ImeServiceLog.switchToOursFailed() + t.getMessage());
             return false;
         }
     }
@@ -66,10 +66,10 @@ public final class ImeSwitcher {
             Settings.Secure.putString(ctx.getContentResolver(),
                     Settings.Secure.DEFAULT_INPUT_METHOD, saved);
             boolean ok = saved.equals(currentImeId(ctx));
-            Log.i(TAG, "已切回用户输入法 " + saved + ": " + ok);
+            Log.i(TAG, ImeServiceLog.restoredToUser(saved, ok));
             return ok;
         } catch (Throwable t) {
-            Log.w(TAG, "切回失败: " + t.getMessage());
+            Log.w(TAG, ImeServiceLog.restoreFailed() + t.getMessage());
             return false;
         }
     }
@@ -80,7 +80,7 @@ public final class ImeSwitcher {
                     ctx.getSystemService(Context.INPUT_METHOD_SERVICE);
             if (imm != null) imm.showInputMethodPicker();
         } catch (Throwable t) {
-            Log.w(TAG, "弹输入法选择器失败: " + t.getMessage());
+            Log.w(TAG, ImeServiceLog.pickerFailed() + t.getMessage());
         }
     }
 
@@ -89,7 +89,7 @@ public final class ImeSwitcher {
             ctx.startActivity(new android.content.Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)
                     .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (Throwable t) {
-            Log.w(TAG, "打开输入法设置失败: " + t.getMessage());
+            Log.w(TAG, ImeServiceLog.settingsOpenFailed() + t.getMessage());
         }
     }
 }
