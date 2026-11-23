@@ -1523,7 +1523,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             overlayPermissionButton.setOnClickListener(v -> {
 
                 boolean overlayOk = android.provider.Settings.canDrawOverlays(this);
-                boolean batteryOk = isIgnoringBatteryOptimizations(this);
+                boolean batteryOk = com.linyuan.app.ui.ImeChannelDialog.isIgnoringBatteryOptimizations(this);
                 if (overlayOk && batteryOk) {
                     FloatBallService.start(this);
                     toast(com.linyuan.app.core.SystemPanelText.backgroundReady());
@@ -1541,13 +1541,13 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                     return;
                 }
 
-                requestIgnoreBatteryOptimizations(this);
+                com.linyuan.app.ui.ImeChannelDialog.requestIgnoreBatteryOptimizations(this);
             });
         }
 
         Button imeChannelButton = findViewById(R.id.imeChannelButton);
         if (imeChannelButton != null) {
-            imeChannelButton.setOnClickListener(v -> showImeChannelDialog());
+            imeChannelButton.setOnClickListener(v -> imeChannelDialog.show());
         }
     }
 
@@ -8578,6 +8578,25 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     private void applySettingsLayoutForOrientation() {
         tabletSettings.applyForOrientation();
     }
+    private final com.linyuan.app.ui.ImeChannelDialog imeChannelDialog =
+            new com.linyuan.app.ui.ImeChannelDialog(new ImeChannelHost());
+
+    private final class ImeChannelHost implements com.linyuan.app.ui.ImeChannelDialog.Host {
+        @Override public android.app.Activity activity() { return MainActivity.this; }
+        @Override public int dp(int value) { return MainActivity.this.dp(value); }
+        @Override public boolean isRestoreAfterTyping() { return settings.imeRestoreAfterTyping; }
+        @Override public void setRestoreAfterTyping(boolean value) {
+            settings.imeRestoreAfterTyping = value;
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                    .putBoolean("imeRestoreAfterTyping", value).apply();
+        }
+        @Override public void toast(String message) { MainActivity.this.toast(message); }
+        @Override public void bgExecute(Runnable task) { MainActivity.this.bgExecute(task); }
+        @Override public String typeViaImeChannel(String input, int speed) {
+            return MainActivity.this.typeViaImeChannel(input, speed);
+        }
+    }
+
 
     
     
@@ -8689,161 +8708,6 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             root.animate().alpha(0f).setDuration(180).withEndAction(this::recreate).start();
         } else {
             recreate();
-        }
-    }
-
-    private static boolean isIgnoringBatteryOptimizations(android.content.Context ctx) {
-        try {
-            android.os.PowerManager pm = (android.os.PowerManager) ctx.getSystemService(POWER_SERVICE);
-            if (pm == null) return false;
-            return pm.isIgnoringBatteryOptimizations(ctx.getPackageName());
-        } catch (Exception e) {
-            return false;
-        }
-    }
-
-    private void showImeChannelDialog() {
-        boolean enabled = LinYuanImeService.isEnabledInSystem(this);
-        boolean canSilent = ImeSwitcher.canSwitchSilently(this);
-        boolean isCurrent = LinYuanImeService.isCurrentInSystem(this);
-
-        String summary = buildImeChannelSummary(enabled, canSilent, isCurrent);
-
-        final java.util.List<String> actions = new java.util.ArrayList<>();
-        final java.util.List<Runnable> runnables = new java.util.ArrayList<>();
-        buildImeChannelActions(enabled, canSilent, actions, runnables);
-
-        LinearLayout box = StyledDialog.card(this);
-        box.addView(StyledDialog.title(this, com.linyuan.app.core.ImeChannelText.panelTitle()));
-        box.addView(StyledDialog.body(this, summary));
-        final android.app.Dialog[] holder = new android.app.Dialog[1];
-        addImeChannelActionButtons(box, actions, runnables, holder);
-        addImeChannelCloseButton(box, holder);
-        holder[0] = StyledDialog.show(this, box);
-    }
-
-    private String buildImeChannelSummary(boolean enabled, boolean canSilent, boolean isCurrent) {
-        return com.linyuan.app.core.ImeChannelText.summary(
-                enabled, canSilent, isCurrent, settings.imeRestoreAfterTyping);
-    }
-
-    private void buildImeChannelActions(boolean enabled, boolean canSilent,
-                                        java.util.List<String> actions, java.util.List<Runnable> runnables) {
-        actions.addAll(com.linyuan.app.core.ImeChannelText.actions(
-                enabled, canSilent, settings.imeRestoreAfterTyping));
-        if (!enabled) {
-            runnables.add(() -> ImeSwitcher.openImeSettings(this));
-        }
-        if (!canSilent) {
-            runnables.add(this::retryImeGrant);
-        }
-        runnables.add(this::toggleImeRestore);
-        runnables.add(this::switchImeBackNow);
-        runnables.add(this::testImeChannel);
-    }
-
-    private void addImeChannelActionButtons(LinearLayout box, java.util.List<String> actions,
-                                            java.util.List<Runnable> runnables, final android.app.Dialog[] holder) {
-        for (int i = 0; i < actions.size(); i++) {
-            final Runnable r = runnables.get(i);
-            Button b = StyledDialog.ghostBtn(this, actions.get(i));
-            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            blp.topMargin = dp(8);
-            b.setLayoutParams(blp);
-            b.setOnClickListener(v -> {
-                if (holder[0] != null) holder[0].dismiss();
-                if (r != null) r.run();
-            });
-            box.addView(b);
-        }
-    }
-
-    private void addImeChannelCloseButton(LinearLayout box, final android.app.Dialog[] holder) {
-        Button imeClose = StyledDialog.ghostBtn(this, com.linyuan.app.core.ImeChannelText.closeButton());
-        LinearLayout.LayoutParams imeCloseLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        imeCloseLp.topMargin = dp(12);
-        imeClose.setLayoutParams(imeCloseLp);
-        imeClose.setOnClickListener(v -> {
-            if (holder[0] != null) holder[0].dismiss();
-        });
-        box.addView(imeClose);
-    }
-
-    private void retryImeGrant() {
-        if (ImeSwitcher.canSwitchSilently(this)) {
-            toast(com.linyuan.app.core.ImeChannelText.grantedRetry());
-            showImeChannelDialog();
-            return;
-        }
-        String cmd = "adb shell pm grant " + getPackageName()
-                + " android.permission.WRITE_SECURE_SETTINGS";
-        StyledDialog.confirm(this, com.linyuan.app.core.ImeChannelText.grantDialogTitle(),
-                com.linyuan.app.core.ImeChannelText.grantDialogBody(cmd),
-                com.linyuan.app.core.ImeChannelText.copyButton(), false, () -> {
-                    AssistantAccessibilityService.copyToClipboard(cmd);
-                    toast(com.linyuan.app.core.ImeChannelText.copiedCommand());
-                });
-    }
-
-    private void toggleImeRestore() {
-        settings.imeRestoreAfterTyping = !settings.imeRestoreAfterTyping;
-        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
-                .putBoolean("imeRestoreAfterTyping", settings.imeRestoreAfterTyping).apply();
-
-        if (settings.imeRestoreAfterTyping) {
-            toast(com.linyuan.app.core.ImeChannelText.restoreOn());
-        } else {
-            toast(com.linyuan.app.core.ImeChannelText.restoreOff());
-        }
-        showImeChannelDialog();
-    }
-
-    private void switchImeBackNow() {
-
-        LinYuanImeService svc = LinYuanImeService.instance();
-        if (svc != null && svc.switchToUserImeNow()) {
-            String saved = AppSettings.getSavedUserIme(this);
-            toast(com.linyuan.app.core.ImeChannelText.switchedBack(saved));
-            return;
-        }
-        String saved = AppSettings.getSavedUserIme(this);
-        if (saved == null || saved.isEmpty()) {
-            toast(com.linyuan.app.core.ImeChannelText.noSavedIme());
-        } else {
-            toast(com.linyuan.app.core.ImeChannelText.switchBackFailed());
-        }
-    }
-
-    private void testImeChannel() {
-        if (!LinYuanImeService.isEnabledInSystem(this)) {
-            toast(com.linyuan.app.core.ImeChannelText.notEnabled());
-            return;
-        }
-        toast(com.linyuan.app.core.ImeChannelText.testHint());
-        new android.os.Handler(getMainLooper()).postDelayed(() -> bgExecute(() -> {
-            String r = typeViaImeChannel(com.linyuan.app.core.ImeChannelText.selfTestText(), 40);
-            runOnUiThread(() -> toast(com.linyuan.app.core.ImeChannelText.testResult(r)));
-        }), 3000);
-    }
-
-    private static void requestIgnoreBatteryOptimizations(android.app.Activity act) {
-        try {
-            Intent intent = new Intent(
-                    android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-                    android.net.Uri.parse("package:" + act.getPackageName()));
-            act.startActivity(intent);
-        } catch (Exception e) {
-
-            try {
-                act.startActivity(new Intent(
-                        android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
-            } catch (Exception e2) {
-                android.widget.Toast.makeText(act,
-                        com.linyuan.app.core.GuideText.batteryOptimizationHint(),
-                        android.widget.Toast.LENGTH_LONG).show();
-            }
         }
     }
 

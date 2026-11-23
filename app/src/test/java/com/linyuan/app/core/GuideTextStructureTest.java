@@ -15,6 +15,8 @@ import org.junit.Test;
 public class GuideTextStructureTest {
 
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    private static final Path IME_DIALOG =
+            Path.of("src/main/java/com/linyuan/app/ui/ImeChannelDialog.java");
     private static final Path HELPER = Path.of("src/main/java/com/linyuan/app/core/GuideText.java");
 
     private static String read(Path path) throws IOException {
@@ -34,7 +36,7 @@ public class GuideTextStructureTest {
                 "return com.linyuan.app.core.GuideText.subagentMissingErrorJson();"));
         assertEquals(1, count(src,
                 "return com.linyuan.app.core.GuideText.statsFailed(t.getMessage());"));
-        assertEquals(1, count(src,
+        assertEquals(1, count(read(IME_DIALOG),
                 "com.linyuan.app.core.GuideText.batteryOptimizationHint(),"));
 
         assertFalse(src.contains("\"（读取失败，可在电脑上执行 apksigner verify --print-certs 查看）\""));

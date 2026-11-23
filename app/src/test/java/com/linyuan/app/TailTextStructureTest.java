@@ -81,9 +81,6 @@ public class TailTextStructureTest {
             "TapRecordingText.pointLabel(index)",
             "TapRecordingText.pointLabelForApp(",
             "TapRecordingText.clearConfirmReason()",
-            "ImeChannelText.panelTitle()",
-            "ImeChannelText.closeButton()",
-            "ImeChannelText.selfTestText()",
             "SettingsFeedbackText.searchProbeKeyword()",
             "SettingsFeedbackText.searchPoolActive(",
             "SettingsFeedbackText.searchPoolInactive()",
@@ -91,6 +88,15 @@ public class TailTextStructureTest {
         };
         for (String text : delegations) {
             assertTrue("missing delegation: " + text, src.contains(text));
+        }
+        String ime = read("src/main/java/com/linyuan/app/ui/ImeChannelDialog.java");
+        String[] imeDelegations = {
+            "ImeChannelText.panelTitle()",
+            "ImeChannelText.closeButton()",
+            "ImeChannelText.selfTestText()",
+        };
+        for (String text : imeDelegations) {
+            assertTrue("missing IME delegation: " + text, ime.contains(text));
         }
     }
 

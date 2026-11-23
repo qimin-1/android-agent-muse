@@ -13,7 +13,8 @@ import org.junit.Test;
 /** 锁住 r405：打字通道授权/切回/测试反馈改走 ImeChannelText。 */
 public class ImeChannelTextFeedbackStructureTest {
 
-    private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    private static final Path ACTIVITY =
+            Path.of("src/main/java/com/linyuan/app/ui/ImeChannelDialog.java");
     private static final Path HELPER = Path.of("src/main/java/com/linyuan/app/core/ImeChannelText.java");
 
     private static String read(Path path) throws IOException {

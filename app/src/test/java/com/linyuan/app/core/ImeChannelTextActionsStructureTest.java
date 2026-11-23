@@ -10,11 +10,11 @@ import java.nio.file.Path;
 
 import org.junit.Test;
 
-/** 锁住 r385：打字通道动作文案改走 ImeChannelText.actions。 */
+/** 锁住 r385/r608：打字通道动作文案与顺序留在 ImeChannelText + ui/ImeChannelDialog。 */
 public class ImeChannelTextActionsStructureTest {
 
-    private static final Path ACTIVITY =
-            Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    private static final Path DIALOG =
+            Path.of("src/main/java/com/linyuan/app/ui/ImeChannelDialog.java");
     private static final Path HELPER =
             Path.of("src/main/java/com/linyuan/app/core/ImeChannelText.java");
 
@@ -24,13 +24,13 @@ public class ImeChannelTextActionsStructureTest {
 
     @Test
     public void activityDelegatesLabelsAndKeepsRunnableOrder() throws IOException {
-        String src = read(ACTIVITY);
+        String src = read(DIALOG);
         assertTrue(src.contains("ImeChannelText.actions("));
-        assertTrue(src.contains("runnables.add(() -> ImeSwitcher.openImeSettings(this));"));
-        assertTrue(src.contains("runnables.add(this::retryImeGrant);"));
-        assertTrue(src.contains("runnables.add(this::toggleImeRestore);"));
-        assertTrue(src.contains("runnables.add(this::switchImeBackNow);"));
-        assertTrue(src.contains("runnables.add(this::testImeChannel);"));
+        assertTrue(src.contains("runnables.add(() -> ImeSwitcher.openImeSettings(host.activity()));"));
+        assertTrue(src.contains("runnables.add(this::retryGrant);"));
+        assertTrue(src.contains("runnables.add(this::toggleRestore);"));
+        assertTrue(src.contains("runnables.add(this::switchBackNow);"));
+        assertTrue(src.contains("runnables.add(this::testChannel);"));
         assertFalse(src.contains("actions.add(\"去开启打字通道\")"));
         assertFalse(src.contains("actions.add(\"立即切回我的输入法\")"));
         assertFalse(src.contains("改成：打完不切回"));

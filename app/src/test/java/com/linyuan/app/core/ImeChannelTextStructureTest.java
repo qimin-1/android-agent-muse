@@ -17,7 +17,7 @@ import org.junit.Test;
 public class ImeChannelTextStructureTest {
 
     private static final Path ACTIVITY =
-            Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+            Path.of("src/main/java/com/linyuan/app/ui/ImeChannelDialog.java");
     private static final Path TEXT =
             Path.of("src/main/java/com/linyuan/app/core/ImeChannelText.java");
 
@@ -28,9 +28,9 @@ public class ImeChannelTextStructureTest {
     @Test
     public void activityDelegatesWithTheSettingsFlag() throws IOException {
         String src = read(ACTIVITY);
-        assertTrue(src.contains("private String buildImeChannelSummary(boolean enabled, boolean canSilent, boolean isCurrent) {"));
+        assertTrue(src.contains("private String buildSummary(boolean enabled, boolean canSilent, boolean isCurrent) {"));
         assertTrue(src.contains("ImeChannelText.summary("));
-        assertTrue(src.contains("settings.imeRestoreAfterTyping"));
+        assertTrue(src.contains("host.isRestoreAfterTyping()"));
         assertFalse(src.contains("系统里已启用："));
         assertFalse(src.contains("能全自动切换输入法："));
         assertFalse(src.contains("一切就绪"));
