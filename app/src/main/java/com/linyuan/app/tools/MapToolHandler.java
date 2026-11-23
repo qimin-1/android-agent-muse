@@ -38,7 +38,7 @@ public final class MapToolHandler {
         if ("map_weather".equals(name)) return weather(host, args);
         if ("map_stop".equals(name)) return stop(host);
         if ("map_close".equals(name)) return close(host);
-        return err("未知地图工具");
+        return err(MapToolText.unknownTool());
     }
 
     private static String open(Host host, JSONObject args) throws Exception {
@@ -48,60 +48,59 @@ public final class MapToolHandler {
             final String[] holder = new String[1];
             host.panel().locateMe(r -> holder[0] = r);
             String lr = host.waitHolder(holder, LOCATE_TIMEOUT_MS);
-            return lr != null ? lr : AmapMapPanel.toolErr("定位超时（20 秒没结果）");
+            return lr != null ? lr : AmapMapPanel.toolErr(MapToolText.locateTimeout());
         }
 
         double[] ll = parseLatLon(center);
         if (ll != null) {
-            String r = host.panel().showPointBlocking(ll[0], ll[1], center, "纬度,经度", zoom, 15000);
+            String r = host.panel().showPointBlocking(ll[0], ll[1], center, MapToolText.pointLabel(), zoom, 15000);
             if (r != null) return r;
-            return ok("已在内置地图上标出 " + center);
+            return ok(MapToolText.markedCenter(center));
         }
 
         PlaceResult pr = resolveWithPanel(host, center);
         if (pr.error != null) return pr.error;
-        if (pr.coord == null) return AmapMapPanel.toolErr("找「" + center + "」超时了");
+        if (pr.coord == null) return AmapMapPanel.toolErr(MapToolText.placeTimeout(center));
         double[] coord = pr.coord;
-        String shown = host.panel().showPointBlocking(coord[0], coord[1], center, "地图已显示给用户", zoom, 15000);
+        String shown = host.panel().showPointBlocking(coord[0], coord[1], center, MapToolText.shownToUser(), zoom, 15000);
         if (shown != null) return shown;
         return new JSONObject().put("ok", true).put("center", center)
                 .put("lat", coord[0]).put("lon", coord[1])
-                .put("note", "已在内置地图上显示这个位置，用户能直接看到。").toString();
+                .put("note", MapToolText.openNote()).toString();
     }
 
     private static String search(Host host, JSONObject args) throws Exception {
         String q = args.optString("query", "").trim();
-        if (q.isEmpty()) return err("query 不能为空");
+        if (q.isEmpty()) return err(MapToolText.queryRequired());
         String city = args.optString("city", "").trim();
         boolean nearby = args.optBoolean("nearby", false);
         Double nLat = null, nLon = null;
         if (nearby) {
             if (!host.panel().hasLocationPermission()) {
                 host.panel().requestLocationPermission();
-                return AmapMapPanel.toolErr("搜附近需要定位权限，还没有。"
-                        + "已在屏幕上发起申请，用户点「允许」后再试。");
+                return AmapMapPanel.toolErr(MapToolText.nearbyNeedsPermission());
             }
             String located = locateRaw(host);
-            if (located == null) return AmapMapPanel.toolErr("定位超时，没法确定「附近」的中心点");
+            if (located == null) return AmapMapPanel.toolErr(MapToolText.nearbyLocateTimeout());
             try {
                 JSONObject o = new JSONObject(located);
                 if (!o.optBoolean("ok")) return located;
                 nLat = o.optDouble("lat");
                 nLon = o.optDouble("lon");
             } catch (Throwable t) {
-                return AmapMapPanel.toolErr("定位结果解析失败：" + t);
+                return AmapMapPanel.toolErr(MapToolText.locateParseFailed(t));
             }
         }
         final String[] holder = new String[1];
         host.panel().search(q, city, nLat, nLon, r -> holder[0] = r);
         String r = host.waitHolder(holder, LOCATE_TIMEOUT_MS);
-        return r != null ? r : AmapMapPanel.toolErr("搜索超时（20 秒没结果）");
+        return r != null ? r : AmapMapPanel.toolErr(MapToolText.searchTimeout());
     }
 
     private static String layer(Host host, JSONObject args) throws Exception {
         String layer = args.optString("layer", "").trim();
         if (!"traffic".equals(layer) && !"satellite".equals(layer)) {
-            return err("layer 只能是 traffic（路况）或 satellite（卫星图）");
+            return err(MapToolText.layerInvalid());
         }
         boolean hasOn = args.has("on");
         boolean on = hasOn && args.optBoolean("on", false);
@@ -113,8 +112,8 @@ public final class MapToolHandler {
                     .put("layer", "traffic")
                     .put("state", now ? "on" : "off")
                     .put("note", now
-                            ? "已在地图上打开实时路况（红线=堵、黄=缓行、绿=畅通）。"
-                            : "已关闭实时路况。").toString();
+                            ? MapToolText.trafficOnNote()
+                            : MapToolText.trafficOffNote()).toString();
         }
         if (!hasOn) host.panel().toggleSatellite();
         else if (on != host.panel().isSatelliteOn()) host.panel().toggleSatellite();
@@ -122,14 +121,14 @@ public final class MapToolHandler {
         return new JSONObject().put("ok", true)
                 .put("layer", "satellite")
                 .put("state", now ? "on" : "off")
-                .put("note", now ? "已切换到卫星影像图。" : "已切回普通地图。").toString();
+                .put("note", now ? MapToolText.satelliteOnNote() : MapToolText.satelliteOffNote()).toString();
     }
 
     private static String locate(Host host) {
         final String[] holder = new String[1];
         host.panel().locateMe(r -> holder[0] = r);
         String r = host.waitHolder(holder, LOCATE_TIMEOUT_MS);
-        return r != null ? r : AmapMapPanel.toolErr("定位超时（20 秒没结果）");
+        return r != null ? r : AmapMapPanel.toolErr(MapToolText.locateTimeout());
     }
 
     private static String route(Host host, String name, JSONObject args) throws Exception {
@@ -137,33 +136,32 @@ public final class MapToolHandler {
         String to = args.optString("to", "").trim();
         String from = args.optString("from", "").trim();
         String mode = args.optString("mode", "drive").trim();
-        if (to.isEmpty()) return err("to 不能为空（目的地）");
+        if (to.isEmpty()) return err(MapToolText.destinationRequired());
 
         double[] fromLL;
         if (!from.isEmpty()) {
             fromLL = host.resolvePlace(from);
-            if (fromLL == null) return AmapMapPanel.toolErr("找不到起点「" + from + "」");
+            if (fromLL == null) return AmapMapPanel.toolErr(MapToolText.fromNotFound(from));
         } else {
             if (!host.panel().hasLocationPermission()) {
                 host.panel().requestLocationPermission();
-                return AmapMapPanel.toolErr("还没有定位权限，没法确定出发点。"
-                        + "已在屏幕上发起申请，用户点「允许」后再试；或者让用户直接说从哪儿出发。");
+                return AmapMapPanel.toolErr(MapToolText.routeNeedsPermission());
             }
             String located = locateRaw(host);
-            if (located == null) return AmapMapPanel.toolErr("定位出发位置超时，没法开始规划");
+            if (located == null) return AmapMapPanel.toolErr(MapToolText.routeLocateTimeout());
             try {
                 JSONObject o = new JSONObject(located);
                 if (!o.optBoolean("ok")) return located;
                 fromLL = new double[]{o.optDouble("lat"), o.optDouble("lon")};
             } catch (Throwable t) {
-                return AmapMapPanel.toolErr("定位结果解析失败：" + t);
+                return AmapMapPanel.toolErr(MapToolText.locateParseFailed(t));
             }
         }
 
         double[] toLL = parseLatLon(to);
         if (toLL == null) {
             toLL = host.resolvePlace(to);
-            if (toLL == null) return AmapMapPanel.toolErr("找不到目的地「" + to + "」");
+            if (toLL == null) return AmapMapPanel.toolErr(MapToolText.toNotFound(to));
         }
 
         final String[] holder = new String[1];
@@ -173,7 +171,7 @@ public final class MapToolHandler {
             host.panel().route(fromLL[0], fromLL[1], toLL[0], toLL[1], mode, r -> holder[0] = r);
         }
         String r = host.waitHolder(holder, ROUTE_TIMEOUT_MS);
-        return r != null ? r : AmapMapPanel.toolErr("算路超时（30 秒没结果）");
+        return r != null ? r : AmapMapPanel.toolErr(MapToolText.routeTimeout());
     }
 
     private static String weather(Host host, JSONObject args) {
@@ -181,20 +179,20 @@ public final class MapToolHandler {
         final String[] holder = new String[1];
         host.panel().weather(city, r -> holder[0] = r);
         String r = host.waitHolder(holder, WEATHER_TIMEOUT_MS);
-        return r != null ? r : AmapMapPanel.toolErr("天气查询超时（25 秒没结果）");
+        return r != null ? r : AmapMapPanel.toolErr(MapToolText.weatherTimeout());
     }
 
     private static String stop(Host host) throws Exception {
         AmapMapPanel panel = host.existingPanel();
-        if (panel == null || !panel.isNaviMode()) return ok("当前没有在内置地图里导航");
-        panel.stopNavi("已结束导航");
-        return ok("已结束内置地图的导航（地图面板还开着）");
+        if (panel == null || !panel.isNaviMode()) return ok(MapToolText.notNavigating());
+        panel.stopNavi(MapToolText.stopNaviLabel());
+        return ok(MapToolText.naviStopped());
     }
 
     private static String close(Host host) throws Exception {
         AmapMapPanel panel = host.existingPanel();
         if (panel != null) panel.hidePanel();
-        return ok("已关闭内置地图");
+        return ok(MapToolText.mapClosed());
     }
 
     /** 调面板定位并等结果；超时返回 null。 */
