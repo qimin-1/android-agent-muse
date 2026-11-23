@@ -112,16 +112,11 @@ public final class DshPairing {
                     || name.contains("SSL")
                     || name.contains("Certificate");
             if (cert) {
-                return "电脑用的是自签证书，这台手机还没信任它。\n\n"
-                        + "注意：光把证书文件下载下来不算装好，还要走一遍系统安装——\n"
-                        + "设置 → 密码与安全 → 系统安全 → 凭据存储 → 从存储设备安装证书 → 选「CA 证书」"
-                        + "（不是「VPN 和应用用户证书」，也不是「WLAN 证书」）→ 仍然安装 → 从「下载」里挑那个 .crt。\n\n"
-                        + "装完把本 App 完全退掉（后台划掉）再打开，然后重新扫配对码。\n\n"
-                        + "想确认装没装上：凭据存储 → 信任的证书 → 「用户」标签页，能看到 DSH Companion LAN CA 就是装好了。";
+                return DshPairingText.caTrustGuide();
             }
         }
         String m = t.getMessage();
-        return "连不上电脑：" + (m == null ? t.getClass().getSimpleName() : m);
+        return DshPairingText.connectFailed(m, t);
     }
 
     public static void claim(Context ctx, Payload p, Callback cb) {
@@ -162,7 +157,7 @@ public final class DshPairing {
             String claimId = obj.optString("claimId", "");
             String claimSecret = obj.optString("claimSecret", "");
             if (!obj.optBoolean("pending", false) || claimId.isEmpty() || claimSecret.isEmpty()) {
-                return errorOutcome("电脑返回的配对信息不完整");
+                return errorOutcome(DshPairingText.payloadIncomplete());
             }
             return awaitApproval(p.baseUrl, claimId, claimSecret);
         }
@@ -195,33 +190,33 @@ public final class DshPairing {
                         if ("approved".equals(status)) {
                             if (obj.optString("deviceId", "").isEmpty()
                                     || obj.optString("deviceToken", "").isEmpty()) {
-                                return errorOutcome("电脑返回的配对信息不完整");
+                                return errorOutcome(DshPairingText.payloadIncomplete());
                             }
                             Outcome out = new Outcome();
                             out.result = obj;
                             return out;
                         }
-                        return errorOutcome("电脑返回了未知的配对状态");
+                        return errorOutcome(DshPairingText.unknownStatus());
                     }
                     String code = obj.optString("error", "");
-                    if ("rejected".equals(code)) return errorOutcome("电脑端拒绝了这次配对。");
-                    if ("revoked".equals(code)) return errorOutcome("这次配对已被电脑取消。");
+                    if ("rejected".equals(code)) return errorOutcome(DshPairingText.rejected());
+                    if ("revoked".equals(code)) return errorOutcome(DshPairingText.revoked());
                     if ("expired".equals(code)) {
-                        return errorOutcome("电脑端没有在 3 分钟内确认，配对已失效，请重新生成二维码。");
+                        return errorOutcome(DshPairingText.approvalExpired());
                     }
-                    if ("invalid".equals(code)) return errorOutcome("配对凭据无效，请重新扫码。");
-                    if (resp.code() == 429) return errorOutcome("等待电脑确认时请求太频繁，请稍后重试。");
+                    if ("invalid".equals(code)) return errorOutcome(DshPairingText.invalidCredential());
+                    if (resp.code() == 429) return errorOutcome(DshPairingText.approvalPollTooFast());
                     if (resp.code() < 500) {
                         return errorOutcome(friendlyError(resp.code(), code));
                     }
                     lastError = friendlyError(resp.code(), code);
                 }
             } catch (Throwable t) {
-                lastError = "等待电脑确认时连接中断，仍在重试…";
+                lastError = DshPairingText.approvalReconnect();
             }
         }
-        if (lastError != null) return errorOutcome("电脑端没有确认配对，请重试。");
-        return errorOutcome("电脑端没有确认配对，已超时，请重新生成二维码。");
+        if (lastError != null) return errorOutcome(DshPairingText.approvalNotConfirmed());
+        return errorOutcome(DshPairingText.approvalTimeout());
     }
 
     private static JSONObject parseBody(Response resp) throws Exception {
@@ -241,19 +236,19 @@ public final class DshPairing {
 
     private static String friendlyError(int http, String code) {
         if ("invalid_or_expired".equals(code)) {
-            return "二维码已过期或已被使用。请在电脑的设置页重新点「显示配对二维码」。";
+            return DshPairingText.qrExpiredUsed();
         }
         if ("rate_limited".equals(code) || http == 429) {
-            return "尝试得太频繁了，等一分钟再扫。";
+            return DshPairingText.scanRateLimited();
         }
         if ("too_many_pending".equals(code) || http == 409) {
-            return "电脑上还有没确认的配对请求，请先在电脑上允许或拒绝。";
+            return DshPairingText.pendingRequests();
         }
-        if ("rejected".equals(code)) return "电脑端拒绝了这次配对。";
-        if ("revoked".equals(code)) return "这次配对已被电脑取消。";
-        if (http == 403) return "电脑端的配对入口拒绝了这次请求。";
-        if (http == 404) return "电脑端没有配对接口，确认 dsh 插件已启动。";
-        if (http >= 500) return "电脑端出错了（HTTP " + http + "）。";
-        return "配对失败（HTTP " + http + (code.isEmpty() ? "" : " · " + code) + "）";
+        if ("rejected".equals(code)) return DshPairingText.rejected();
+        if ("revoked".equals(code)) return DshPairingText.revoked();
+        if (http == 403) return DshPairingText.entryForbidden();
+        if (http == 404) return DshPairingText.noEndpoint();
+        if (http >= 500) return DshPairingText.serverError(http);
+        return DshPairingText.failed(http, code);
     }
 }
