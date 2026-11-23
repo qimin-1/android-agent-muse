@@ -251,7 +251,7 @@ public class SubAgentRunner {
         public final long startedAt = System.currentTimeMillis();
         final java.util.concurrent.atomic.AtomicBoolean stop =
                 new java.util.concurrent.atomic.AtomicBoolean(false);
-        public volatile String state = "运行中";
+        public volatile String state = SubAgentJobText.running();
         volatile String result = "";
         /** 延迟派发：到点才开始（0 = 立刻）。等待期间状态是「等时间到」。 */
         public volatile long dueAt = 0L;
@@ -272,20 +272,18 @@ public class SubAgentRunner {
     /** 给主助手看的"现在有哪些活儿在跑"。 */
     public static String jobsText() {
         List<Job> list = jobs();
-        if (list.isEmpty()) return "现在没有子智能体在跑。";
-        StringBuilder sb = new StringBuilder("正在跑的活儿：\n");
+        if (list.isEmpty()) return SubAgentJobText.jobsNone();
+        StringBuilder sb = new StringBuilder(SubAgentJobText.jobsHeader());
         for (Job j : list) {
             long sec = (System.currentTimeMillis() - j.startedAt) / 1000;
-            sb.append("· ").append(j.sub == null ? "?" : j.sub.name)
-                    .append("（job ").append(j.id);
+            sb.append(SubAgentJobText.jobHead(j.sub == null ? "?" : j.sub.name, j.id));
             if (j.dueAt > 0) {
                 long leftMin = Math.max(0, (j.dueAt - System.currentTimeMillis() + 59_999L) / 60_000L);
-                sb.append("，还没开始，约 ").append(leftMin).append(" 分钟后开始，")
-                        .append(j.state);
+                sb.append(SubAgentJobText.jobDue(leftMin, j.state));
             } else {
-                sb.append("，已跑 ").append(sec).append(" 秒，").append(j.state);
+                sb.append(SubAgentJobText.jobElapsed(sec, j.state));
             }
-            sb.append("）\n  任务：").append(brief(j.task, 80)).append("\n");
+            sb.append(SubAgentJobText.jobTaskTail(brief(j.task, 80)));
         }
         return sb.toString();
     }
@@ -345,7 +343,7 @@ public class SubAgentRunner {
             Job job = new Job("job" + System.currentTimeMillis(), sub, caller, t);
             if (delayMs > 0) {
                 job.dueAt = System.currentTimeMillis() + delayMs;
-                job.state = "等时间到";
+                job.state = SubAgentJobText.waiting();
             }
             JOBS.put(job.id, job);
             return new DispatchClaim(job, null);
@@ -373,8 +371,9 @@ public class SubAgentRunner {
             String res = run(act, sub, t, caller, job.stop);
             recordJobOutcome(job, res);
         } catch (Throwable e) {
-            job.result = "执行出错：" + (e.getMessage() == null ? e.toString() : e.getMessage());
-            job.state = "失败";
+            job.result = SubAgentJobText.error(
+                    e.getMessage() == null ? e.toString() : e.getMessage());
+            job.state = SubAgentJobText.failed();
         } finally {
             try { AiClient.clearGenerationToken(); } catch (Throwable ignored) { }
             synchronized (JOBS) { JOBS.remove(job.id); }
@@ -382,7 +381,7 @@ public class SubAgentRunner {
         try {
             afterJob(ctx, sub, job);
         } catch (Throwable t2) {
-            android.util.Log.w("VC_SUBAGENT", "回报后续处理失败: " + t2.getMessage());
+            android.util.Log.w("VC_SUBAGENT", SubAgentJobText.afterJobFailed(t2.getMessage()));
         }
     }
 
@@ -395,8 +394,8 @@ public class SubAgentRunner {
             try { Thread.sleep(step); } catch (InterruptedException ie) { return false; }
             left = job.dueAt - System.currentTimeMillis();
         }
-        if (job.stop.get()) { job.state = "已叫停"; return false; }
-        job.state = "运行中";
+        if (job.stop.get()) { job.state = SubAgentJobText.stopped(); return false; }
+        job.state = SubAgentJobText.running();
         return true;
     }
 
@@ -406,13 +405,13 @@ public class SubAgentRunner {
             JSONObject o = new JSONObject(res);
             job.result = o.optString("content", o.optString("error", res));
             if (!o.optBoolean("success", false)) {
-                job.state = job.stop.get() ? "已叫停" : "失败";
+                job.state = job.stop.get() ? SubAgentJobText.stopped() : SubAgentJobText.failed();
             } else {
-                job.state = job.stop.get() ? "已叫停" : "跑完了";
+                job.state = job.stop.get() ? SubAgentJobText.stopped() : SubAgentJobText.done();
             }
         } catch (Exception e) {
             job.result = res == null ? "" : res;
-            job.state = "跑完了";
+            job.state = SubAgentJobText.done();
         }
     }
 
@@ -424,13 +423,9 @@ public class SubAgentRunner {
                     .put("agent", sub.name)
                     .put("job", job.id);
             if (delayMs > 0) {
-                ok.put("note", "已经排好了，它会在约 " + delayMinutes + " 分钟后**自己开始**，"
-                        + "现在不会碰手机（不用等它、也别替它写结果）。"
-                        + "把这一步告诉用户：到点谁去做什么；它跑完会自己带着结果回来叫醒你。");
+                ok.put("note", SubAgentJobText.dispatchDueNote(delayMinutes));
             } else {
-                ok.put("note", "已经派出去了，它在后台跑（不用等它、也别替它写结果）。"
-                        + "把这一步告诉用户：派给了谁、让它做什么，然后正常收尾；"
-                        + "它跑完会自己带着结果回来叫醒你，那时你再决定汇报还是接着派。");
+                ok.put("note", SubAgentJobText.dispatchNowNote());
             }
             return ok.toString();
         } catch (Exception e) {
@@ -447,9 +442,9 @@ public class SubAgentRunner {
             if (!w.isEmpty() && !w.equals(j.sub.name) && !w.equals(j.sub.id)) continue;
             if (screenOnly && !usesScreenTools(j.sub)) continue;
             j.stop.set(true);
-            j.state = "已叫停";
+            j.state = SubAgentJobText.stopped();
             try { AiClient.abortGeneration(j.stop); } catch (Throwable ignored) { }
-            android.util.Log.i("VC_SUBAGENT", "叫停 " + j.id + "（" + j.sub.name + "）");
+            android.util.Log.i("VC_SUBAGENT", SubAgentJobText.stopLog(j.id, j.sub.name));
             ++n;
         }
         return n;
@@ -459,10 +454,9 @@ public class SubAgentRunner {
     private static void afterJob(android.content.Context ctx, SubAgentStore.Sub sub, Job job) {
         String name = sub == null ? "" : sub.name;
         String body = job.result == null || job.result.trim().isEmpty()
-                ? "（它没交出内容，状态：" + job.state + "）" : job.result.trim();
+                ? SubAgentJobText.emptyResult(job.state) : job.result.trim();
         long cost = (System.currentTimeMillis() - job.startedAt) / 1000;
-        String note = "🧩 【子智能体回报】" + name + "：\n" + body
-                + "\n\n（job " + job.id + "，用时 " + cost + " 秒，状态 " + job.state + "）";
+        String note = SubAgentJobText.reportNote(name, body, job.id, cost, job.state);
         AppDatabase db = new AppDatabase(ctx);
         try {
             android.content.SharedPreferences pp =
@@ -471,8 +465,8 @@ public class SubAgentRunner {
             if (convId > 0) db.insertMessage("assistant", note, null, null, 0, convId, true);
             // 被叫停的活儿不再唤醒主助手（2026-10-17）：用户/主助手已经决定不要这个结果了，
             // 再跑一轮等于"停了又自己动起来"，正是用户反馈的那个现象。
-            if (job.stop.get() || "已叫停".equals(job.state)) {
-                android.util.Log.i("VC_SUBAGENT", "活儿 " + job.id + " 是叫停的，不唤醒主助手");
+            if (job.stop.get() || SubAgentJobText.stopped().equals(job.state)) {
+                android.util.Log.i("VC_SUBAGENT", SubAgentJobText.stoppedNoWake(job.id));
                 return;
             }
             String model = pp.getString("model", "");
@@ -486,10 +480,10 @@ public class SubAgentRunner {
             SubAgentHost act = SubAgentHosts.current();
             if (act == null) act = SubAgentHosts.wake(ctx);
             if (act == null) {
-                android.util.Log.w("VC_SUBAGENT", "回报已写进会话，但主助手起不来，没跑后续那一轮");
+                android.util.Log.w("VC_SUBAGENT", SubAgentJobText.hostUnavailable());
                 return;
             }
-            String sys = act.buildAssistantPrompt("[子智能体回报]", rolePrompt)
+            String sys = act.buildAssistantPrompt(SubAgentJobText.promptTag(), rolePrompt)
                     + act.buildAssistantSubAgentBlock("main") + reportFraming();
             AiClient.ChatResult r = AsstTurn.run(ctx, model, baseUrl, apiKey, lv, sys, hist, note,
                     maxIters(ctx));
@@ -497,9 +491,9 @@ public class SubAgentRunner {
             if (!out.isEmpty() && convId > 0) {
                 db.insertMessage("assistant", out, null, null, 0, convId, true);
             }
-            android.util.Log.i("VC_SUBAGENT", "回报后主助手又跑了一轮：" + out.length() + " 字");
+            android.util.Log.i("VC_SUBAGENT", SubAgentJobText.followupTurn(out.length()));
         } catch (Throwable t) {
-            android.util.Log.w("VC_SUBAGENT", "回报后续处理失败: " + t.getMessage());
+            android.util.Log.w("VC_SUBAGENT", SubAgentJobText.afterJobFailed(t.getMessage()));
         } finally {
             try { db.close(); } catch (Exception ignored) { }
         }
@@ -609,10 +603,10 @@ public class SubAgentRunner {
         }
         sb.append("[How to report back]\n");
         sb.append("Your final result must be a report in these four parts, keep the labels:\n");
-        sb.append("1) 做了什么: one line on what you did.\n");
-        sb.append("2) 结果: the result itself - the answer / the data / the concrete outcome.\n");
-        sb.append("3) 证据: what you actually saw or called that backs it up (screen text, tool output, order number...).\n");
-        sb.append("4) 没做到: which step failed and why; write 无 when every step worked.\n");
+        sb.append(SubAgentPromptText.reportLine1());
+        sb.append(SubAgentPromptText.reportLine2());
+        sb.append(SubAgentPromptText.reportLine3());
+        sb.append(SubAgentPromptText.reportLine4());
         sb.append("Never hand back your own process narration (\"I'll start by ...\", \"Let me ...\") as the result - \n");
         sb.append("narration is not a report; the assistant that dispatched you cannot tell what you actually achieved.\n");
         sb.append("[Output requirements]\n");
@@ -825,7 +819,7 @@ public class SubAgentRunner {
             // 用户反馈的"旧任务又被拉起来"真相就是：助手没有派发记录，看到 job 空跑就重派一遍。
             // 有了这一段，它每次开口前就知道自己手里还有谁在跑。
             String live = jobsText();
-            if (!live.startsWith("现在没有子智能体")) {
+            if (!live.startsWith(SubAgentJobText.jobsNone())) {
                 sb.append("**Jobs you have already dispatched (still not reported back)**:\n").append(live)
                         .append("Do NOT dispatch the same work again while it is listed here - it will report back on its own.\n\n");
             }
@@ -835,9 +829,9 @@ public class SubAgentRunner {
             sb.append("**Do not create a new agent when an existing one already covers the role**: if someone above already handles this kind of work, "
                     + "use that one instead of building another that does the same thing - two agents on the same capability "
                     + "fight over the same tools and the same screen, and each keeps its own duplicate log. "
-                    + "For example, if 屏幕操作员 (the built-in screen operator) already controls the phone screen, do not create a second screen-controlling agent; "
+                    + SubAgentPromptText.screenOperatorExample()
                     + "if a dedicated researcher already exists, do not create another one. "
-                    + "Note: the ones marked built-in (e.g. 屏幕操作员) you cannot even modify - "
+                    + SubAgentPromptText.builtinCannotModify()
                     + "you may only assign work within their fixed role; to add requirements for them, the user must write the extra requirements themselves under Sub-agents.\n");
         }
         sb.append("Use manage_subagent to create, modify, or remove agents: "
@@ -876,7 +870,7 @@ public class SubAgentRunner {
                     + "you can also change its role, prompt, context, thinking level and tool permissions at any time, or delete it. "
                     + "After creating one, tell the user in the same reply what you created and which tools you enabled for it.\n"
                     + "**Check the existing agents before creating one**: if an existing sub-agent already covers this kind of work "
-                    + "(e.g. 屏幕操作员 handles the screen, a dedicated one handles research), do not build a duplicate - "
+                    + SubAgentPromptText.existingScreenOperator()
                     + "two agents on the same job fight over tools and the screen, and their logs split in two. "
                     + "To make an existing one work more to your liking: ones you created can be changed with action=update, "
                     + "but built-in (fixed) ones cannot be changed by you - only the user can write extra requirements for them. "
@@ -885,7 +879,7 @@ public class SubAgentRunner {
                     + "action=delete removes one (agent required); "
                     + "action=jobs lists what is running right now (use it when the user asks what is going on); "
                     + "action=stop stops a running job (agent required - that sub-agent's current job is dropped). "
-                    + "Note: sub-agents the user has fixed in place (e.g. the built-in 屏幕操作员) "
+                    + SubAgentPromptText.fixedBuiltinNote()
                     + "can be neither modified nor deleted by you - only assigned work within their fixed role; "
                     + "to adjust their rules, the user must change them under Sub-agents themselves.");
 

@@ -258,7 +258,7 @@ public class SubAgentRunnerDispatchStructureTest {
         assertInOrder(b,
                 "if (delayMs > 0) {",
                 "job.dueAt = System.currentTimeMillis() + delayMs;",
-                "job.state = \"等时间到\";");
+                "job.state = SubAgentJobText.waiting();");
     }
 
     @Test
@@ -284,8 +284,8 @@ public class SubAgentRunnerDispatchStructureTest {
                 "long left = job.dueAt - System.currentTimeMillis();",
                 "while (left > 0 && !job.stop.get()) {",
                 "try { Thread.sleep(step); } catch (InterruptedException ie) { return false; }",
-                "if (job.stop.get()) { job.state = \"已叫停\"; return false; }",
-                "job.state = \"运行中\";",
+                "if (job.stop.get()) { job.state = SubAgentJobText.stopped(); return false; }",
+                "job.state = SubAgentJobText.running();",
                 "return true;");
     }
 
@@ -297,11 +297,11 @@ public class SubAgentRunnerDispatchStructureTest {
                 "JSONObject o = new JSONObject(res);",
                 "job.result = o.optString(\"content\", o.optString(\"error\", res));",
                 "if (!o.optBoolean(\"success\", false)) {",
-                "job.state = job.stop.get() ? \"已叫停\" : \"失败\";",
+                "job.state = job.stop.get() ? SubAgentJobText.stopped() : SubAgentJobText.failed();",
                 "} else {",
-                "job.state = job.stop.get() ? \"已叫停\" : \"跑完了\";",
+                "job.state = job.stop.get() ? SubAgentJobText.stopped() : SubAgentJobText.done();",
                 "job.result = res == null ? \"\" : res;",
-                "job.state = \"跑完了\";");
+                "job.state = SubAgentJobText.done();");
     }
 
     @Test
@@ -314,9 +314,9 @@ public class SubAgentRunnerDispatchStructureTest {
                 ".put(\"agent\", sub.name)",
                 ".put(\"job\", job.id);",
                 "if (delayMs > 0) {",
-                "ok.put(\"note\", \"已经排好了",
+                "ok.put(\"note\", SubAgentJobText.dispatchDueNote(delayMinutes));",
                 "} else {",
-                "ok.put(\"note\", \"已经派出去了",
+                "ok.put(\"note\", SubAgentJobText.dispatchNowNote());",
                 "return ok.toString();",
                 "return \"{\\\"success\\\":true,\\\"status\\\":\\\"dispatched\\\"}\";");
     }
