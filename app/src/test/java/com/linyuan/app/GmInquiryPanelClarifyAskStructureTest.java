@@ -36,7 +36,7 @@ public class GmInquiryPanelClarifyAskStructureTest {
     private static final String SIG_SEND = "   private void wireClarifySend(final ClarifyAsk clarify, AppDatabase.GmInquiry q,";
 
     private static final String[] MAIN = {
-            "Button clarifyBtn = this.ghostButton(\"\\u2753 \\u770b\\u4e0d\\u61c2 / \\u53cd\\u95ee\");",
+            "Button clarifyBtn = this.ghostButton(GmInquiryText.clarifyButton());",
             "clarifyBtn.setTextColor(this.col(color.accent));",
             "clarifyBtn.setTextSize(11.0F);",
             "LinearLayout.LayoutParams cblp2 = new LinearLayout.LayoutParams(-2, -2);",
@@ -144,7 +144,7 @@ public class GmInquiryPanelClarifyAskStructureTest {
     public void panelKeepsHiddenDefaults() {
         String b = bodyText(SIG_BUILD);
         assertTrue(b.contains("askPanel.setVisibility(8);"));
-        assertTrue(b.contains("askInput.setHint(\"写下你看不懂的地方 / 你的反问…\");"));
+        assertTrue(b.contains("askInput.setHint(GmInquiryText.clarifyHint());"));
         assertTrue(b.contains("askInput.setMinLines(2);"));
         assertTrue(b.contains("askInput.setGravity(android.view.Gravity.TOP);"));
         assertTrue(b.contains("askStatus.setVisibility(8);"));
@@ -166,12 +166,12 @@ public class GmInquiryPanelClarifyAskStructureTest {
     public void sendKeepsGuardAndCallbacks() {
         String b = bodyText(SIG_SEND);
         assertTrue(b.contains("final String ask = clarify.input.getText().toString().trim();"));
-        assertTrue(b.contains("if (ask.isEmpty()) { this.showToast(\"先写点什么再发\"); return; }"));
+        assertTrue(b.contains("if (ask.isEmpty()) { this.showToast(GmInquiryText.emptyAskToast()); return; }"));
         assertTrue(b.contains("clarify.send.setEnabled(false);"));
         assertTrue(b.contains("clarify.input.setEnabled(false);"));
-        assertTrue(b.contains("clarify.status.setText(\"\\u23f3 \\u6b63\\u5728\\u8bf7 \" + (askerName == null ? \"\\u5bf9\\u65b9\" : askerName) + \" \\u89e3\\u91ca\\u2026\");"));
+        assertTrue(b.contains("clarify.status.setText(GmInquiryText.clarifyPending(askerName));"));
         assertTrue(b.contains("this.h.runClarification(q.roomId, askerName, questionText, prior, ask, (reply, err) -> {"));
-        assertTrue(b.contains("itemRef.clarifyLog = (itemRef.clarifyLog == null ? \"\" : itemRef.clarifyLog)"));
+        assertTrue(b.contains("itemRef.clarifyLog = GmInquiryText.appendClarifyExchange(itemRef.clarifyLog, ask, reply);"));
         assertTrue(b.contains("this.db.updateGmInquiryAnswers(q.id, items, st);"));
         assertTrue(b.contains("historyView.setText(this.formatClarifyLog(itemRef.clarifyLog, askerName));"));
         assertTrue(b.contains("historyView.setVisibility(0);"));

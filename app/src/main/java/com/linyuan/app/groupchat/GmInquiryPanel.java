@@ -113,7 +113,7 @@ final class GmInquiryPanel {
       title.setTypeface((Typeface)null, 1);
       root.addView(title);
       TextView hint = new TextView(this.activity);
-      hint.setText("请在每条问题下方填写你的回答，填完点右下角「\u2713 保存并继续」。");
+      hint.setText(GmInquiryText.draftHint());
       hint.setTextColor(this.col(color.muted));
       hint.setTextSize(11.0F);
       hint.setPadding(0, this.dp(6), 0, this.dp(10));
@@ -139,8 +139,8 @@ final class GmInquiryPanel {
       String prevAsker = i > 0 ? items.get(i - 1).asker : null;
       boolean sameAsker = prevAsker != null && prevAsker.equals(it.asker);
       who.setText(sameAsker
-              ? ("Q" + (i + 1))
-              : ("Q" + (i + 1) + " · " + (it.asker == null ? "成员" : it.asker)));
+              ? GmInquiryText.questionTag(i)
+              : GmInquiryText.questionTagWithAsker(i, it.asker));
       who.setTextColor(this.col(color.accent));
       who.setTextSize(12.0F);
       who.setTypeface((Typeface)null, 1);
@@ -181,9 +181,7 @@ final class GmInquiryPanel {
    /** 选项提示：「可多选」/「单选」。 */
    private TextView buildOptionHint(AppDatabase.GmInquiryItem it) {
       TextView optHint = new TextView(this.activity);
-      optHint.setText(it.multi
-              ? "可多选"
-              : "单选");
+      optHint.setText(GmInquiryText.optionHint(it.multi));
       optHint.setTextColor(this.col(color.muted));
       optHint.setTextSize(10.0F);
       optHint.setPadding(0, 0, 0, this.dp(4));
@@ -195,7 +193,7 @@ final class GmInquiryPanel {
       final java.util.LinkedHashSet<String> picked = new java.util.LinkedHashSet<>();
 
       if (it.answer != null && !it.answer.trim().isEmpty()) {
-         for (String seg : it.answer.split("；|;")) {
+         for (String seg : it.answer.split(GmInquiryText.answerSplitRegex())) {
             String s = seg == null ? "" : seg.trim();
             if (!s.isEmpty() && it.options.contains(s)) picked.add(s);
          }
@@ -206,7 +204,7 @@ final class GmInquiryPanel {
    /** 单个选项 chip：字母序号 + 文案 + 选中态配色。 */
    private TextView buildOptionChip(String optText, int oi, boolean preOn) {
       final TextView chip = new TextView(this.activity);
-      chip.setText((char)('A' + oi) + "、" + optText);
+      chip.setText(GmInquiryText.optionChip(oi, optText));
       chip.setTextColor(this.col(color.text));
       chip.setTextSize(12.0F);
       chip.setClickable(true);
@@ -244,14 +242,12 @@ final class GmInquiryPanel {
          cv.setTextColor(on ? this.col(color.onAccent) : this.col(color.text));
       }
 
-      ans.setText(String.join("；", picked));
+      ans.setText(String.join(GmInquiryText.joinDelimiter(), picked));
       ans.setSelection(ans.getText().length());
    }
 
    private void addInquiryAnswerField(LinearLayout box, AppDatabase.GmInquiryItem it, int i, android.widget.EditText ans, java.util.List<android.widget.EditText> answerInputs) {
-      ans.setHint(it.hasOptions()
-              ? "不选上面的也行，直接在这里写你的答案…"
-              : ("在这里回答 Q" + (i + 1) + " 的问题…"));
+      ans.setHint(GmInquiryText.answerHint(it.hasOptions(), i));
       ans.setText(it.answer == null ? "" : it.answer);
       ans.setTextColor(this.col(color.text));
       ans.setHintTextColor(this.col(color.muted));
@@ -302,7 +298,7 @@ final class GmInquiryPanel {
    }
 
    private void addInquiryClarifyAsk(LinearLayout box, AppDatabase.GmInquiry q, java.util.List<AppDatabase.GmInquiryItem> items, AppDatabase.GmInquiryItem itemRef, String askerName, String questionText, TextView historyView) {
-      Button clarifyBtn = this.ghostButton("\u2753 \u770b\u4e0d\u61c2 / \u53cd\u95ee");
+      Button clarifyBtn = this.ghostButton(GmInquiryText.clarifyButton());
       clarifyBtn.setTextColor(this.col(color.accent));
       clarifyBtn.setTextSize(11.0F);
       LinearLayout.LayoutParams cblp2 = new LinearLayout.LayoutParams(-2, -2);
@@ -337,7 +333,7 @@ final class GmInquiryPanel {
       askPanel.setOrientation(1);
       askPanel.setVisibility(8);
       final EditText askInput = new EditText(this.activity);
-      askInput.setHint("写下你看不懂的地方 / 你的反问…");
+      askInput.setHint(GmInquiryText.clarifyHint());
       askInput.setTextColor(this.col(color.text));
       askInput.setHintTextColor(this.col(color.muted));
       askInput.setTextSize(13.0F);
@@ -352,7 +348,7 @@ final class GmInquiryPanel {
       askStatus.setPadding(0, this.dp(6), 0, 0);
       askStatus.setVisibility(8);
       askPanel.addView(askStatus, new LinearLayout.LayoutParams(-1, -2));
-      final Button sendAsk = this.primaryButton("\u27a4 \u53d1\u9001\u53cd\u95ee", this.col(color.onAccent));
+      final Button sendAsk = this.primaryButton(GmInquiryText.clarifySend(), this.col(color.onAccent));
       sendAsk.setTextSize(12.0F);
       LinearLayout.LayoutParams salp = new LinearLayout.LayoutParams(-2, -2);
       salp.topMargin = this.dp(8);
@@ -380,24 +376,23 @@ final class GmInquiryPanel {
                                 String questionText, TextView historyView) {
       clarify.send.setOnClickListener((v) -> {
          final String ask = clarify.input.getText().toString().trim();
-         if (ask.isEmpty()) { this.showToast("先写点什么再发"); return; }
+         if (ask.isEmpty()) { this.showToast(GmInquiryText.emptyAskToast()); return; }
          clarify.send.setEnabled(false);
          clarify.input.setEnabled(false);
-         clarify.status.setText("\u23f3 \u6b63\u5728\u8bf7 " + (askerName == null ? "\u5bf9\u65b9" : askerName) + " \u89e3\u91ca\u2026");
+         clarify.status.setText(GmInquiryText.clarifyPending(askerName));
          clarify.status.setVisibility(0);
          final String prior = itemRef.clarifyLog == null ? "" : itemRef.clarifyLog;
          this.h.runClarification(q.roomId, askerName, questionText, prior, ask, (reply, err) -> {
             clarify.send.setEnabled(true);
             clarify.input.setEnabled(true);
             if (err != null) {
-               clarify.status.setText("\u274c \u53cd\u95ee\u5931\u8d25\uff1a" + err);
+               clarify.status.setText(GmInquiryText.clarifyFailed(err));
                return;
             }
             clarify.status.setVisibility(8);
             clarify.input.setText("");
 
-            itemRef.clarifyLog = (itemRef.clarifyLog == null ? "" : itemRef.clarifyLog)
-                    + "[反问]" + ask + "\n[回应]" + reply + "\n\n";
+            itemRef.clarifyLog = GmInquiryText.appendClarifyExchange(itemRef.clarifyLog, ask, reply);
             try {
                AppDatabase.GmInquiry now = this.db.getGmInquiry(q.id);
                String st = (now != null && now.status != null) ? now.status : "pending";
@@ -425,7 +420,7 @@ final class GmInquiryPanel {
    }
 
    private void addInquiryLaterButton(LinearLayout btnRow, android.app.Dialog dlg, AppDatabase.GmInquiry q, java.util.List<AppDatabase.GmInquiryItem> items, java.util.List<android.widget.EditText> answerInputs) {
-      Button later = this.ghostButton("稍后再说");
+      Button later = this.ghostButton(GmInquiryText.laterButton());
       later.setOnClickListener((v) -> {
 
          List<AppDatabase.GmInquiryItem> save = new java.util.ArrayList<>();
@@ -441,7 +436,7 @@ final class GmInquiryPanel {
    }
 
    private void addInquirySaveButton(LinearLayout btnRow, android.app.Dialog dlg, AppDatabase.GmInquiry q, java.util.List<AppDatabase.GmInquiryItem> items, java.util.List<android.widget.EditText> answerInputs) {
-      Button saveGo = this.primaryButton("\u2713 保存并继续", this.col(color.onAccent));
+      Button saveGo = this.primaryButton(GmInquiryText.saveButton(), this.col(color.onAccent));
       LinearLayout.LayoutParams sglp = new LinearLayout.LayoutParams(-2, -2);
       sglp.setMarginStart(this.dp(8));
       saveGo.setOnClickListener((v) -> {
@@ -449,7 +444,7 @@ final class GmInquiryPanel {
          int answered = collectAnswers(items, answerInputs, save);
          if (answered == 0) {
             this.db.updateGmInquiryAnswers(q.id, save, "pending");
-            this.showToast("还没有填写任何回答");
+            this.showToast(GmInquiryText.noAnswerToast());
             return;
          }
          this.db.updateGmInquiryAnswers(q.id, save, "answered");
@@ -461,10 +456,8 @@ final class GmInquiryPanel {
 
          int[] skipped = new int[1];
          String transcript = buildReplyTranscript(save, skipped);
-         this.db.insertGmMessage(q.roomId, 0L, "我", "\ud83d\ude4b", transcript, false, "chat", 0);
-         this.showToast(skipped[0] > 0
-                 ? ("已提交 " + answered + " 条回答，" + skipped[0] + " 条跳过，讨论继续")
-                 : ("已提交 " + answered + " 条回答，讨论继续"));
+         this.db.insertGmMessage(q.roomId, 0L, GmInquiryText.selfLabel(), GmInquiryText.selfAvatar(), transcript, false, "chat", 0);
+         this.showToast(GmInquiryText.submitToast(answered, skipped[0]));
          this.h.resumeAfterInquiry(q.roomId);
       });
       btnRow.addView(saveGo, sglp);
@@ -501,25 +494,22 @@ final class GmInquiryPanel {
                        x.question.trim(), x.options, x.answer, System.currentTimeMillis());
             }
          } catch (Exception e) {
-            android.util.Log.w("VC_GM", "归档用户信息库失败: " + e.getMessage());
+            android.util.Log.w("VC_GM", GmInquiryText.archiveFailed(e.getMessage()));
          }
    }
 
    /** 拼提交回执：逐题列出问答，跳过的题写明原因；skipped[0] 带回跳过数。 */
    private String buildReplyTranscript(List<AppDatabase.GmInquiryItem> save, int[] skipped) {
-      StringBuilder sb = new StringBuilder("【我对提问的回复】");
+      StringBuilder sb = new StringBuilder(GmInquiryText.replyTitle());
       int skippedCount = 0;
       for (int i = 0; i < save.size(); i++) {
          AppDatabase.GmInquiryItem x = save.get(i);
          if (x.answer == null || x.answer.isEmpty()) {
             ++skippedCount;
-            sb.append("\n\nQ").append(i + 1).append("（").append(x.asker).append("提问：")
-              .append(x.question).append("）\n")
-              .append("（这题我暂时跳过，没有回答。如果它很关键，可以在后面的讨论里再提一次。）");
+            sb.append(GmInquiryText.skippedReply(i, x.asker, x.question));
             continue;
          }
-         sb.append("\n\nQ").append(i + 1).append("（").append(x.asker).append("提问：")
-           .append(x.question).append("）\n我的回答：").append(x.answer);
+         sb.append(GmInquiryText.answeredReply(i, x.asker, x.question, x.answer));
       }
       return sb.toString();
    }
@@ -546,10 +536,6 @@ final class GmInquiryPanel {
    private final java.util.HashMap<Long, Integer> inquiryScrollY = new java.util.HashMap<>();
 
    private String formatClarifyLog(String log, String asker) {
-      if (log == null || log.trim().isEmpty()) return "";
-      String t = log.trim();
-      t = t.replace("[反问]", "\ud83d\ude4b 你的反问：");
-      t = t.replace("[回应]", "\n\ud83d\udcac " + (asker == null ? "成员" : asker) + " 的回应：");
-      return t;
+      return GmInquiryText.formatClarifyLog(log, asker);
    }
 }

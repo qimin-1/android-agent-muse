@@ -156,13 +156,12 @@ public class GmInquiryPanelOptionChipsStructureTest {
     @Test
     public void hintAndPreselectKeepRules() {
         String hint = bodyText(SIG_HINT);
-        assertTrue(hint.contains("? \"可多选\""));
-        assertTrue(hint.contains(": \"单选\");"));
+        assertTrue(hint.contains("optHint.setText(GmInquiryText.optionHint(it.multi));"));
         assertTrue(hint.contains("optHint.setTextSize(10.0F);"));
         assertTrue(hint.contains("optHint.setPadding(0, 0, 0, this.dp(4));"));
         String pre = bodyText(SIG_PRE);
         assertTrue(pre.contains("if (it.answer != null && !it.answer.trim().isEmpty()) {"));
-        assertTrue(pre.contains("for (String seg : it.answer.split(\"；|;\")) {"));
+        assertTrue(pre.contains("for (String seg : it.answer.split(GmInquiryText.answerSplitRegex())) {"));
         assertTrue(pre.contains("if (!s.isEmpty() && it.options.contains(s)) picked.add(s);"));
         assertTrue(pre.contains("return picked;"));
     }
@@ -170,7 +169,7 @@ public class GmInquiryPanelOptionChipsStructureTest {
     @Test
     public void chipKeepsLetterAndStates() {
         String b = bodyText(SIG_CHIP);
-        assertTrue(b.contains("chip.setText((char)('A' + oi) + \"、\" + optText);"));
+        assertTrue(b.contains("chip.setText(GmInquiryText.optionChip(oi, optText));"));
         assertTrue(b.contains("obg.setColor(this.col(preOn ? color.accent : color.surface));"));
         assertTrue(b.contains("obg.setCornerRadius((float)this.dp(10));"));
         assertTrue(b.contains("obg.setStroke(this.dp(1), this.col(preOn ? color.accent : color.border));"));
@@ -189,7 +188,7 @@ public class GmInquiryPanelOptionChipsStructureTest {
         assertTrue(r.contains("boolean on = picked.contains(it.options.get(k));"));
         assertTrue(r.contains("g.setStroke(this.dp(1), on ? this.col(color.accent) : this.col(color.border));"));
         assertTrue(r.contains("cv.setTextColor(on ? this.col(color.onAccent) : this.col(color.text));"));
-        assertTrue(r.contains("ans.setText(String.join(\"；\", picked));"));
+        assertTrue(r.contains("ans.setText(String.join(GmInquiryText.joinDelimiter(), picked));"));
         assertTrue(r.contains("ans.setSelection(ans.getText().length());"));
     }
 

@@ -35,7 +35,7 @@ public class GmInquiryPanelSaveButtonStructureTest {
     private static final String SIG_TRANSCRIPT = "   private String buildReplyTranscript(List<AppDatabase.GmInquiryItem> save, int[] skipped) {";
 
     private static final String[] MAIN = {
-            "Button saveGo = this.primaryButton(\"\\u2713 保存并继续\", this.col(color.onAccent));",
+            "Button saveGo = this.primaryButton(GmInquiryText.saveButton(), this.col(color.onAccent));",
             "LinearLayout.LayoutParams sglp = new LinearLayout.LayoutParams(-2, -2);",
             "sglp.setMarginStart(this.dp(8));",
             "saveGo.setOnClickListener((v) -> {",
@@ -43,7 +43,7 @@ public class GmInquiryPanelSaveButtonStructureTest {
             "int answered = collectAnswers(items, answerInputs, save);",
             "if (answered == 0) {",
             "this.db.updateGmInquiryAnswers(q.id, save, \"pending\");",
-            "this.showToast(\"还没有填写任何回答\");",
+            "this.showToast(GmInquiryText.noAnswerToast());",
             "return;",
             "}",
             "this.db.updateGmInquiryAnswers(q.id, save, \"answered\");",
@@ -52,10 +52,8 @@ public class GmInquiryPanelSaveButtonStructureTest {
             "dlg.dismiss();",
             "int[] skipped = new int[1];",
             "String transcript = buildReplyTranscript(save, skipped);",
-            "this.db.insertGmMessage(q.roomId, 0L, \"我\", \"\\ud83d\\ude4b\", transcript, false, \"chat\", 0);",
-            "this.showToast(skipped[0] > 0",
-            "? (\"已提交 \" + answered + \" 条回答，\" + skipped[0] + \" 条跳过，讨论继续\")",
-            ": (\"已提交 \" + answered + \" 条回答，讨论继续\"));",
+            "this.db.insertGmMessage(q.roomId, 0L, GmInquiryText.selfLabel(), GmInquiryText.selfAvatar(), transcript, false, \"chat\", 0);",
+            "this.showToast(GmInquiryText.submitToast(answered, skipped[0]));",
             "this.h.resumeAfterInquiry(q.roomId);",
             "});",
             "btnRow.addView(saveGo, sglp);",
@@ -170,16 +168,16 @@ public class GmInquiryPanelSaveButtonStructureTest {
         assertTrue(b.contains("AppDatabase.GmRoom r0 = this.db.getGmRoom(q.roomId);"));
         assertTrue(b.contains("roomGoal = this.db.demandTextOfRoom(q.roomId);"));
         assertTrue(b.contains("this.db.insertGmQaArchive(q.roomId, roomTitle, roomGoal, x.asker,"));
-        assertTrue(b.contains("android.util.Log.w(\"VC_GM\", \"归档用户信息库失败: \" + e.getMessage());"));
+        assertTrue(b.contains("android.util.Log.w(\"VC_GM\", GmInquiryText.archiveFailed(e.getMessage()));"));
     }
 
     @Test
     public void transcriptKeepsSkipNotice() {
         String b = bodyText(SIG_TRANSCRIPT);
-        assertTrue(b.contains("StringBuilder sb = new StringBuilder(\"【我对提问的回复】\");"));
+        assertTrue(b.contains("StringBuilder sb = new StringBuilder(GmInquiryText.replyTitle());"));
         assertTrue(b.contains("++skippedCount;"));
-        assertTrue(b.contains("（这题我暂时跳过，没有回答。如果它很关键，可以在后面的讨论里再提一次。）"));
-        assertTrue(b.contains("）\\n我的回答：\").append(x.answer);"));
+        assertTrue(b.contains("sb.append(GmInquiryText.skippedReply(i, x.asker, x.question));"));
+        assertTrue(b.contains("sb.append(GmInquiryText.answeredReply(i, x.asker, x.question, x.answer));"));
         assertTrue(b.contains("return sb.toString();"));
     }
 
