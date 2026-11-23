@@ -181,9 +181,9 @@ public class DocsPanelShowDocContentStructureTest {
         String b = bodyText(SIG_ROW);
         assertTrue(b.contains("row.setGravity(android.view.Gravity.END);"));
         assertTrue(b.contains("rlp.setMargins(0, host.dp(10), 0, 0);"));
-        assertTrue(b.contains("Button copy = ghostBtn(\"复制全文\");"));
+        assertTrue(b.contains("Button copy = ghostBtn(DocsText.copyAll());"));
         assertTrue(b.contains("cm.setPrimaryClip(android.content.ClipData.newPlainText(\"doc\","));
-        assertTrue(b.contains("host.toast(\"已复制全文\");"));
+        assertTrue(b.contains("host.toast(DocsText.copiedAll());"));
         assertTrue(b.contains("row.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));"));
         assertTrue(b.contains("Button close = ghostBtn(CommonLabels.close());"));
         assertTrue(b.contains("close.setOnClickListener(v -> d.dismiss());"));

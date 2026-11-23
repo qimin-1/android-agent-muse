@@ -162,13 +162,13 @@ public class DocsPanelDiaryCardStructureTest {
     @Test
     public void titleAndMetaKeepCopy() {
         String title = bodyText(SIG_TITLE);
-        assertTrue(title.contains("titleView.setText(\"📖 \" + e.title);"));
+        assertTrue(title.contains("titleView.setText(DocsText.diaryTitle(e.title));"));
         assertTrue(title.contains("titleView.setTextSize(14.0F);"));
         assertTrue(title.contains("titleView.setTypeface(null, android.graphics.Typeface.BOLD);"));
 
         String meta = bodyText(SIG_META);
         assertTrue(meta.contains("new SimpleDateFormat(\"yyyy-MM-dd HH:mm\", java.util.Locale.CHINA)"));
-        assertTrue(meta.contains("meta.setText(when + \" · \" + e.chars + \" 字\");"));
+        assertTrue(meta.contains("meta.setText(DocsText.charsMeta(when, e.chars));"));
         assertTrue(meta.contains("meta.setTextSize(11.0F);"));
         assertTrue(meta.contains("meta.setPadding(0, host.dp(4), 0, 0);"));
     }
@@ -196,24 +196,24 @@ public class DocsPanelDiaryCardStructureTest {
         String b = bodyText(SIG_DEL);
         assertTrue(b.contains("Button del = ghostBtn(CommonLabels.delete());"));
         assertTrue(b.contains("del.setTextColor(host.col(R.color.danger));"));
-        assertTrue(b.contains("host.showStyledConfirm(\"删除这篇日记？\","));
-        assertTrue(b.contains("e.title + \"\\n共 \" + e.chars + \" 字\\n\\n删除后无法恢复。\","));
+        assertTrue(b.contains("host.showStyledConfirm(DocsText.deleteDiaryTitle(),"));
+        assertTrue(b.contains("DocsText.deleteDiaryMessage(e.title, e.chars),"));
         assertTrue(b.contains("host.db().deleteDiaryEntry(e.id);"));
         assertTrue(b.contains("renderDocsUi();"));
-        assertTrue(b.contains("host.toast(\"已删除日记：\" + e.title);"));
+        assertTrue(b.contains("host.toast(DocsText.deletedDiary(e.title));"));
         assertTrue(b.contains("row.addView(del);"));
     }
 
     @Test
     public void peekAndExportKeepTargets() {
         String peek = bodyText(SIG_PEEK_BTN);
-        assertTrue(peek.contains("Button peekBtn = ghostBtn(\"查看全文\");"));
-        assertTrue(peek.contains("showDocContent(\"📖\", e.title, host.db().getDiaryContent(e.id))"));
+        assertTrue(peek.contains("Button peekBtn = ghostBtn(DocsText.peekFull());"));
+        assertTrue(peek.contains("showDocContent(DocsText.diaryIcon(), e.title, host.db().getDiaryContent(e.id))"));
         assertTrue(peek.contains("p0.setMarginStart(host.dp(6));"));
         assertTrue(peek.contains("row.addView(peekBtn, p0);"));
 
         String export = bodyText(SIG_EXPORT);
-        assertTrue(export.contains("Button export = primaryBtn(\"导出文档\", host.col(R.color.onAccent));"));
+        assertTrue(export.contains("Button export = primaryBtn(DocsText.export(), host.col(R.color.onAccent));"));
         assertTrue(export.contains("export.setOnClickListener(v -> saveDiaryToDownloads(e));"));
         assertTrue(export.contains("row.addView(export, p1);"));
     }

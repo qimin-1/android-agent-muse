@@ -110,7 +110,7 @@ public class DocsPanel extends ContextWrapper {
         }
         if (docs.isEmpty()) {
             TextView empty = new TextView(this);
-            empty.setText("还没有文档。");
+            empty.setText(DocsText.emptyDocs());
             empty.setTextColor(host.col(R.color.muted));
             empty.setTextSize(12.5F);
             empty.setLineSpacing(host.dp(3), 1.0F);
@@ -145,7 +145,7 @@ public class DocsPanel extends ContextWrapper {
         }
         if (titleChunks.isEmpty()) {
             TextView empty = new TextView(this);
-            empty.setText("还没有文档。");
+            empty.setText(DocsText.emptyDocs());
             empty.setTextColor(host.col(R.color.muted));
             empty.setTextSize(12.5F);
             empty.setLineSpacing(host.dp(3), 1.0F);
@@ -154,8 +154,7 @@ public class DocsPanel extends ContextWrapper {
             return;
         }
         TextView sum = new TextView(this);
-        sum.setText("共 " + titleChunks.size() + " 份文档。这些是你发给我看的原文，"
-                + "提问时会按你问的话自动检索相关段落。");
+        sum.setText(DocsText.docsSummary(titleChunks.size()));
         sum.setTextColor(host.col(R.color.muted));
         sum.setTextSize(11.5F);
         sum.setPadding(host.dp(4), host.dp(2), host.dp(4), host.dp(10));
@@ -190,7 +189,7 @@ public class DocsPanel extends ContextWrapper {
 
     private TextView buildDocTitleView(final String title) {
         TextView titleView = new TextView(this);
-        titleView.setText("📄 " + title);
+        titleView.setText(DocsText.docTitle(title));
         titleView.setTextColor(host.col(R.color.text));
         titleView.setTextSize(14.0F);
         titleView.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -201,7 +200,7 @@ public class DocsPanel extends ContextWrapper {
         TextView meta = new TextView(this);
         String when = new SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.CHINA)
                 .format(new java.util.Date(createdAt));
-        meta.setText(when + " · 分成 " + chunkCount + " 块供检索");
+        meta.setText(DocsText.knowledgeMeta(when, chunkCount));
         meta.setTextColor(host.col(R.color.muted));
         meta.setTextSize(11.0F);
         meta.setPadding(0, host.dp(4), 0, 0);
@@ -223,21 +222,20 @@ public class DocsPanel extends ContextWrapper {
         del.setTextColor(host.col(R.color.danger));
         shrinkDocBtn(del);
         del.setOnClickListener(v -> {
-            host.showStyledConfirm("删除这份文档？",
-                    title + "\n共 " + chunkCount + " 块内容\n\n"
-                            + "删除后我提问时将不再参考它（聊天记录里那条消息还在），且无法恢复。",
+            host.showStyledConfirm(DocsText.deleteDocTitle(),
+                    DocsText.deleteDocMessage(title, chunkCount),
                     CommonLabels.delete(), true, () -> {
                         host.db().deleteKnowledgeByTitle(title);
                         renderDocsUi();
                         host.reloadKnowledgeUi();
-                        host.toast("已删除文档：" + title);
+                        host.toast(DocsText.deletedDoc(title));
                     });
         });
         row.addView(del);
     }
 
     private void addPeekDocButton(LinearLayout row, final String title) {
-        Button peek = ghostBtn("查看内容");
+        Button peek = ghostBtn(DocsText.peek());
         peek.setTextColor(host.col(R.color.accent));
         shrinkDocBtn(peek);
         peek.setOnClickListener(v -> showKnowledgeContent(title));
@@ -248,7 +246,7 @@ public class DocsPanel extends ContextWrapper {
     }
 
     private void addSaveDocButton(LinearLayout row, final String title, final long createdAt) {
-        Button save = primaryBtn("导出文档", host.col(R.color.onAccent));
+        Button save = primaryBtn(DocsText.export(), host.col(R.color.onAccent));
         shrinkDocBtn(save);
         LinearLayout.LayoutParams p1 = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -258,7 +256,7 @@ public class DocsPanel extends ContextWrapper {
     }
 
     private void addShareDocButton(LinearLayout row, final String title, final long createdAt) {
-        Button share = primaryBtn("发送文件", host.col(R.color.onAccent));
+        Button share = primaryBtn(DocsText.share(), host.col(R.color.onAccent));
         share.setBackgroundResource(R.drawable.btn_secondary);
         share.setTextColor(host.col(R.color.accent));
         shrinkDocBtn(share);
@@ -291,7 +289,7 @@ public class DocsPanel extends ContextWrapper {
     }
 
     private void showDocContent(final String title, final String text) {
-        showDocContent("📄", title, text);
+        showDocContent(DocsText.docIcon(), title, text);
     }
 
     /** icon 由调用方给（知识库文档=📄，日记=📖），标题行不再写死。 */
@@ -359,7 +357,7 @@ public class DocsPanel extends ContextWrapper {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         rlp.setMargins(0, host.dp(10), 0, 0);
         row.setLayoutParams(rlp);
-        Button copy = ghostBtn("复制全文");
+        Button copy = ghostBtn(DocsText.copyAll());
         copy.setTextColor(host.col(R.color.accent));
         shrinkDocBtn(copy);
         copy.setOnClickListener(v -> {
@@ -368,7 +366,7 @@ public class DocsPanel extends ContextWrapper {
             if (cm != null) {
                 cm.setPrimaryClip(android.content.ClipData.newPlainText("doc",
                         text == null ? "" : text));
-                host.toast("已复制全文");
+                host.toast(DocsText.copiedAll());
             }
         });
         row.addView(copy);
@@ -402,7 +400,7 @@ public class DocsPanel extends ContextWrapper {
     }
 
     private void saveKnowledgeDocToDownloads(final String title, final long createdAt) {
-        host.toast("正在生成「" + title + "」文档…");
+        host.toast(DocsText.generatingDoc(title));
         new Thread(() -> {
             try {
                 String content = knowledgeFullText(title);
@@ -414,14 +412,14 @@ public class DocsPanel extends ContextWrapper {
                 act.runOnUiThread(() -> {
                     if (act.isFinishing() || act.isDestroyed()) return;
                     if (out == null) {
-                        host.toast("保存失败，请检查存储权限");
+                        host.toast(DocsText.saveFailedStorage());
                     } else {
-                        host.toast("已保存到 手机存储/Download/" + fileName + "（" + content.length() + " 字）");
+                        host.toast(DocsText.savedTo(fileName, content.length()));
                     }
                 });
             } catch (Exception e) {
                 final String msg = e.getMessage();
-                act.runOnUiThread(() -> host.toast("保存失败：" + msg));
+                act.runOnUiThread(() -> host.toast(DocsText.saveFailed(msg)));
             }
         }).start();
     }
@@ -450,14 +448,14 @@ public class DocsPanel extends ContextWrapper {
                     it.putExtra(android.content.Intent.EXTRA_SUBJECT, title);
                     it.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
                     try {
-                        act.startActivity(android.content.Intent.createChooser(it, "发送「" + title + "」"));
+                        act.startActivity(android.content.Intent.createChooser(it, DocsText.sendTitle(title)));
                     } catch (Exception e) {
-                        host.toast("没有可用的发送应用");
+                        host.toast(DocsText.noSendApp());
                     }
                 });
             } catch (Exception e) {
                 final String msg = e.getMessage();
-                act.runOnUiThread(() -> host.toast("发送失败：" + msg));
+                act.runOnUiThread(() -> host.toast(DocsText.sendFailed(msg)));
             }
         }).start();
     }
@@ -472,7 +470,7 @@ public class DocsPanel extends ContextWrapper {
         }
         if (list.isEmpty()) {
             TextView empty = new TextView(this);
-            empty.setText("还没有日记。");
+            empty.setText(DocsText.emptyDiary());
             empty.setTextColor(host.col(R.color.muted));
             empty.setTextSize(12.5F);
             empty.setLineSpacing(host.dp(3), 1.0F);
@@ -481,7 +479,7 @@ public class DocsPanel extends ContextWrapper {
             return;
         }
         TextView sum = new TextView(this);
-        sum.setText("共 " + list.size() + " 篇。你在对话里讲自己的经历、让我整理保存的，都在这儿。");
+        sum.setText(DocsText.diarySummary(list.size()));
         sum.setTextColor(host.col(R.color.muted));
         sum.setTextSize(11.5F);
         sum.setPadding(host.dp(4), host.dp(2), host.dp(4), host.dp(10));
@@ -523,7 +521,7 @@ public class DocsPanel extends ContextWrapper {
     @SuppressWarnings("SetTextI18n")
     private TextView buildDiaryTitle(AppDatabase.DiaryEntry e) {
         TextView titleView = new TextView(this);
-        titleView.setText("📖 " + e.title);
+        titleView.setText(DocsText.diaryTitle(e.title));
         titleView.setTextColor(host.col(R.color.text));
         titleView.setTextSize(14.0F);
         titleView.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -536,7 +534,7 @@ public class DocsPanel extends ContextWrapper {
         TextView meta = new TextView(this);
         String when = new SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.CHINA)
                 .format(new java.util.Date(e.createdAt));
-        meta.setText(when + " · " + e.chars + " 字");
+        meta.setText(DocsText.charsMeta(when, e.chars));
         meta.setTextColor(host.col(R.color.muted));
         meta.setTextSize(11.0F);
         meta.setPadding(0, host.dp(4), 0, 0);
@@ -574,22 +572,22 @@ public class DocsPanel extends ContextWrapper {
         Button del = ghostBtn(CommonLabels.delete());
         del.setTextColor(host.col(R.color.danger));
         shrinkDocBtn(del);
-        del.setOnClickListener(v -> host.showStyledConfirm("删除这篇日记？",
-                e.title + "\n共 " + e.chars + " 字\n\n删除后无法恢复。",
+        del.setOnClickListener(v -> host.showStyledConfirm(DocsText.deleteDiaryTitle(),
+                DocsText.deleteDiaryMessage(e.title, e.chars),
                 CommonLabels.delete(), true, () -> {
                     host.db().deleteDiaryEntry(e.id);
                     renderDocsUi();
-                    host.toast("已删除日记：" + e.title);
+                    host.toast(DocsText.deletedDiary(e.title));
                 }));
         row.addView(del);
     }
 
     /** 「查看全文」：按 id 取正文后走文档弹窗。 */
     private void addPeekDiaryButton(LinearLayout row, final AppDatabase.DiaryEntry e) {
-        Button peekBtn = ghostBtn("查看全文");
+        Button peekBtn = ghostBtn(DocsText.peekFull());
         peekBtn.setTextColor(host.col(R.color.accent));
         shrinkDocBtn(peekBtn);
-        peekBtn.setOnClickListener(v -> showDocContent("📖", e.title, host.db().getDiaryContent(e.id)));
+        peekBtn.setOnClickListener(v -> showDocContent(DocsText.diaryIcon(), e.title, host.db().getDiaryContent(e.id)));
         LinearLayout.LayoutParams p0 = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         p0.setMarginStart(host.dp(6));
@@ -598,7 +596,7 @@ public class DocsPanel extends ContextWrapper {
 
     /** 「导出文档」：写 Download 目录。 */
     private void addExportDiaryButton(LinearLayout row, final AppDatabase.DiaryEntry e) {
-        Button export = primaryBtn("导出文档", host.col(R.color.onAccent));
+        Button export = primaryBtn(DocsText.export(), host.col(R.color.onAccent));
         shrinkDocBtn(export);
         LinearLayout.LayoutParams p1 = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -608,7 +606,7 @@ public class DocsPanel extends ContextWrapper {
     }
 
     private void saveDiaryToDownloads(final AppDatabase.DiaryEntry e) {
-        host.toast("正在生成「" + e.title + "」…");
+        host.toast(DocsText.generating(e.title));
         new Thread(() -> {
             try {
                 String body = host.db().getDiaryContent(e.id);
@@ -624,14 +622,14 @@ public class DocsPanel extends ContextWrapper {
                 act.runOnUiThread(() -> {
                     if (act.isFinishing() || act.isDestroyed()) return;
                     if (out == null) {
-                        host.toast("保存失败，请检查存储权限");
+                        host.toast(DocsText.saveFailedStorage());
                     } else {
-                        host.toast("已保存到 手机存储/Download/" + fileName + "（" + content.length() + " 字）");
+                        host.toast(DocsText.savedTo(fileName, content.length()));
                     }
                 });
             } catch (Exception ex) {
                 final String msg = ex.getMessage();
-                act.runOnUiThread(() -> host.toast("保存失败：" + msg));
+                act.runOnUiThread(() -> host.toast(DocsText.saveFailed(msg)));
             }
         }).start();
     }
@@ -646,7 +644,7 @@ public class DocsPanel extends ContextWrapper {
         }
         if (groups.isEmpty()) {
             TextView empty = new TextView(this);
-            empty.setText("还没有群聊文档。");
+            empty.setText(DocsText.emptyGroupDocs());
             empty.setTextColor(host.col(R.color.muted));
             empty.setTextSize(12.5F);
             empty.setLineSpacing(host.dp(3), 1.0F);
@@ -657,7 +655,7 @@ public class DocsPanel extends ContextWrapper {
         int total = 0;
         for (AppDatabase.GmDocGroup g : groups) total += g.docs.size();
         TextView sum = new TextView(this);
-        sum.setText("共 " + total + " 份方案，分在 " + groups.size() + " 个群里。");
+        sum.setText(DocsText.groupDocsSummary(total, groups.size()));
         sum.setTextColor(host.col(R.color.muted));
         sum.setTextSize(11.5F);
         sum.setPadding(host.dp(4), host.dp(2), host.dp(4), host.dp(10));
@@ -703,13 +701,13 @@ public class DocsPanel extends ContextWrapper {
         });
 
         TextView arrow = new TextView(this);
-        arrow.setText(expanded ? "▾" : "▸");
+        arrow.setText(expanded ? DocsText.collapseGlyph() : DocsText.expandGlyph());
         arrow.setTextColor(host.col(R.color.accent));
         arrow.setTextSize(14.0F);
         head.addView(arrow);
 
         TextView name = new TextView(this);
-        name.setText("👥 " + (isBlank(g.roomTitle) ? "未命名群聊" : g.roomTitle));
+        name.setText(DocsText.groupTitle(isBlank(g.roomTitle) ? DocsText.unnamedRoom() : g.roomTitle));
         name.setTextColor(host.col(R.color.text));
         name.setTextSize(14.0F);
         name.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -721,7 +719,7 @@ public class DocsPanel extends ContextWrapper {
         head.addView(name, nlp);
 
         TextView count = new TextView(this);
-        count.setText(g.docs.size() + " 份");
+        count.setText(DocsText.groupCount(g.docs.size()));
         count.setTextColor(host.col(R.color.accent));
         count.setTextSize(12.0F);
         head.addView(count);
@@ -766,7 +764,7 @@ public class DocsPanel extends ContextWrapper {
     /** 标题：📄 + 方案名（空名回落「未命名方案」），加粗 14sp。 */
     private TextView buildGmDocTitle(AppDatabase.GmDoc d) {
         TextView title = new TextView(this);
-        title.setText("📄 " + (isBlank(d.title) ? "未命名方案" : d.title));
+        title.setText(DocsText.docTitle(isBlank(d.title) ? DocsText.unnamedPlan() : d.title));
         title.setTextColor(host.col(R.color.text));
         title.setTextSize(14.0F);
         title.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -778,8 +776,7 @@ public class DocsPanel extends ContextWrapper {
         TextView meta = new TextView(this);
         String when = new SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.CHINA)
                 .format(new java.util.Date(d.createdAt));
-        StringBuilder mb = new StringBuilder(when)
-                .append(" · ").append(d.contentLength).append(" 字");
+        StringBuilder mb = new StringBuilder(DocsText.charsMeta(when, d.contentLength));
         if (!isBlank(d.modelName)) mb.append(" · ").append(d.modelName);
         meta.setText(mb.toString());
         meta.setTextColor(host.col(R.color.muted));
@@ -810,7 +807,7 @@ public class DocsPanel extends ContextWrapper {
 
     /** 「查看内容」：按 id 重新取全文，空则给空串。 */
     private void addPeekGmDocButton(LinearLayout row, final AppDatabase.GmDoc d) {
-        Button peek = ghostBtn("查看内容");
+        Button peek = ghostBtn(DocsText.peek());
         peek.setTextColor(host.col(R.color.accent));
         shrinkDocBtn(peek);
         peek.setOnClickListener(v -> {
@@ -825,7 +822,7 @@ public class DocsPanel extends ContextWrapper {
 
     /** 「导出文档」：写 Download 目录。 */
     private void addSaveGmDocButton(LinearLayout row, final AppDatabase.GmDoc d) {
-        Button save = primaryBtn("导出文档", host.col(R.color.onAccent));
+        Button save = primaryBtn(DocsText.export(), host.col(R.color.onAccent));
         shrinkDocBtn(save);
         LinearLayout.LayoutParams p1 = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -836,7 +833,7 @@ public class DocsPanel extends ContextWrapper {
 
     /** 「发送文件」：次要底 + 强调字，走 FileProvider 分享。 */
     private void addShareGmDocButton(LinearLayout row, final AppDatabase.GmDoc d) {
-        Button share = primaryBtn("发送文件", host.col(R.color.onAccent));
+        Button share = primaryBtn(DocsText.share(), host.col(R.color.onAccent));
         share.setBackgroundResource(R.drawable.btn_secondary);
         share.setTextColor(host.col(R.color.accent));
         shrinkDocBtn(share);
@@ -848,20 +845,20 @@ public class DocsPanel extends ContextWrapper {
     }
 
     private void confirmDeleteGmDoc(final AppDatabase.GmDoc d) {
-        String name = isBlank(d.title) ? "未命名方案" : d.title;
-        host.showStyledConfirm("删除这份方案？",
-                name + "\n删掉之后群里就看不到它了，也**无法恢复**（已导出到 Download 的 TXT 不受影响）。",
+        String name = isBlank(d.title) ? DocsText.unnamedPlan() : d.title;
+        host.showStyledConfirm(DocsText.deletePlanTitle(),
+                DocsText.deletePlanMessage(name),
                 CommonLabels.delete(), true,
                 () -> {
                     host.db().deleteGmDoc(d.id);
                     renderDocsUi();
-                    host.toast("已删除");
+                    host.toast(DocsText.deleted());
                 });
     }
 
     private void saveGmDocToDownloads(final AppDatabase.GmDoc d) {
-        final String title = isBlank(d.title) ? "未命名方案" : d.title;
-        host.toast("正在生成「" + title + "」…");
+        final String title = isBlank(d.title) ? DocsText.unnamedPlan() : d.title;
+        host.toast(DocsText.generating(title));
         new Thread(() -> {
             try {
                 String content = host.db().getGmDocContent(d.id);
@@ -872,18 +869,18 @@ public class DocsPanel extends ContextWrapper {
                 File out = host.saveTextToDownloads(fileName, content);
                 act.runOnUiThread(() -> {
                     if (act.isFinishing() || act.isDestroyed()) return;
-                    if (out == null) host.toast("保存失败，请检查存储权限");
-                    else host.toast("已保存到 手机存储/Download/" + fileName + "（" + content.length() + " 字）");
+                    if (out == null) host.toast(DocsText.saveFailedStorage());
+                    else host.toast(DocsText.savedTo(fileName, content.length()));
                 });
             } catch (Exception e) {
                 final String msg = e.getMessage();
-                act.runOnUiThread(() -> host.toast("保存失败：" + msg));
+                act.runOnUiThread(() -> host.toast(DocsText.saveFailed(msg)));
             }
         }).start();
     }
 
     private void shareGmDocFile(final AppDatabase.GmDoc d) {
-        final String title = isBlank(d.title) ? "未命名方案" : d.title;
+        final String title = isBlank(d.title) ? DocsText.unnamedPlan() : d.title;
         new Thread(() -> {
             try {
                 String content = host.db().getGmDocContent(d.id);
@@ -907,14 +904,14 @@ public class DocsPanel extends ContextWrapper {
                     it.putExtra(android.content.Intent.EXTRA_SUBJECT, title);
                     it.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
                     try {
-                        act.startActivity(android.content.Intent.createChooser(it, "发送「" + title + "」"));
+                        act.startActivity(android.content.Intent.createChooser(it, DocsText.sendTitle(title)));
                     } catch (Exception e) {
-                        host.toast("没有可用的发送应用");
+                        host.toast(DocsText.noSendApp());
                     }
                 });
             } catch (Exception e) {
                 final String msg = e.getMessage();
-                act.runOnUiThread(() -> host.toast("发送失败：" + msg));
+                act.runOnUiThread(() -> host.toast(DocsText.sendFailed(msg)));
             }
         }).start();
     }
@@ -935,7 +932,7 @@ public class DocsPanel extends ContextWrapper {
 
     private void addDocTitle(LinearLayout card, AppDatabase.UserDoc d) {
         TextView title = new TextView(this);
-        title.setText("📄 " + (isBlank(d.title) ? "未命名文档" : d.title));
+        title.setText(DocsText.docTitle(isBlank(d.title) ? DocsText.unnamedDoc() : d.title));
         title.setTextColor(host.col(R.color.text));
         title.setTextSize(14.0F);
         title.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -946,7 +943,7 @@ public class DocsPanel extends ContextWrapper {
         TextView meta = new TextView(this);
         String when = new SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.CHINA)
                 .format(new java.util.Date(d.createdAt));
-        meta.setText(when + " · " + d.contentLength + " 字");
+        meta.setText(DocsText.charsMeta(when, d.contentLength));
         meta.setTextColor(host.col(R.color.muted));
         meta.setTextSize(11.0F);
         meta.setPadding(0, host.dp(4), 0, 0);
@@ -999,7 +996,7 @@ public class DocsPanel extends ContextWrapper {
     }
 
     private Button docPeekButton(final AppDatabase.UserDoc d) {
-        Button peek = ghostBtn("查看内容");
+        Button peek = ghostBtn(DocsText.peek());
         peek.setTextColor(host.col(R.color.accent));
         shrinkDocBtn(peek);
         peek.setOnClickListener(v -> {
@@ -1010,7 +1007,7 @@ public class DocsPanel extends ContextWrapper {
     }
 
     private Button docSaveButton(final AppDatabase.UserDoc d) {
-        Button save = primaryBtn("导出文档", host.col(R.color.onAccent));
+        Button save = primaryBtn(DocsText.export(), host.col(R.color.onAccent));
         shrinkDocBtn(save);
         LinearLayout.LayoutParams p1 = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -1020,7 +1017,7 @@ public class DocsPanel extends ContextWrapper {
     }
 
     private Button docShareButton(final AppDatabase.UserDoc d) {
-        Button share = primaryBtn("发送文件", host.col(R.color.onAccent));
+        Button share = primaryBtn(DocsText.share(), host.col(R.color.onAccent));
         share.setBackgroundResource(R.drawable.btn_secondary);
         share.setTextColor(host.col(R.color.accent));
         shrinkDocBtn(share);
@@ -1032,20 +1029,20 @@ public class DocsPanel extends ContextWrapper {
     }
 
     private void confirmDeleteUserDoc(final AppDatabase.UserDoc d) {
-        String name = isBlank(d.title) ? "未命名文档" : d.title;
-        host.showStyledConfirm("删除这份文档？",
-                name + "\n删除后无法恢复（已经导出到手机 Download 的 TXT 文件不受影响）。",
+        String name = isBlank(d.title) ? DocsText.unnamedDoc() : d.title;
+        host.showStyledConfirm(DocsText.deleteDocTitle(),
+                DocsText.deleteUserDocMessage(name),
                 CommonLabels.delete(), true,
                 () -> {
                     host.db().deleteUserDoc(d.id);
                     renderDocsUi();
-                    host.toast("已删除");
+                    host.toast(DocsText.deleted());
                 });
     }
 
     private void saveUserDocToDownloads(final AppDatabase.UserDoc d) {
-        final String title = isBlank(d.title) ? "未命名文档" : d.title;
-        host.toast("正在生成「" + title + "」文档…");
+        final String title = isBlank(d.title) ? DocsText.unnamedDoc() : d.title;
+        host.toast(DocsText.generatingDoc(title));
         new Thread(() -> {
             try {
                 String content = host.db().getUserDocContent(d.id);
@@ -1057,20 +1054,20 @@ public class DocsPanel extends ContextWrapper {
                 act.runOnUiThread(() -> {
                     if (act.isFinishing() || act.isDestroyed()) return;
                     if (out == null) {
-                        host.toast("保存失败，请检查存储权限");
+                        host.toast(DocsText.saveFailedStorage());
                     } else {
-                        host.toast("已保存到 手机存储/Download/" + fileName + "（" + content.length() + " 字）");
+                        host.toast(DocsText.savedTo(fileName, content.length()));
                     }
                 });
             } catch (Exception e) {
                 final String msg = e.getMessage();
-                act.runOnUiThread(() -> host.toast("保存失败：" + msg));
+                act.runOnUiThread(() -> host.toast(DocsText.saveFailed(msg)));
             }
         }).start();
     }
 
     private void shareUserDocFile(final AppDatabase.UserDoc d) {
-        final String title = isBlank(d.title) ? "未命名文档" : d.title;
+        final String title = isBlank(d.title) ? DocsText.unnamedDoc() : d.title;
         new Thread(() -> {
             try {
                 String content = host.db().getUserDocContent(d.id);
@@ -1094,14 +1091,14 @@ public class DocsPanel extends ContextWrapper {
                     it.putExtra(Intent.EXTRA_SUBJECT, fileName);
                     it.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                     try {
-                        act.startActivity(Intent.createChooser(it, "发送文件到（微信/QQ/邮箱等）"));
+                        act.startActivity(Intent.createChooser(it, DocsText.sendFileTo()));
                     } catch (Exception e2) {
-                        host.toast("分享失败：" + e2.getMessage());
+                        host.toast(DocsText.shareFailed(e2.getMessage()));
                     }
                 });
             } catch (Exception e) {
                 final String msg = e.getMessage();
-                act.runOnUiThread(() -> host.toast("分享失败：" + msg));
+                act.runOnUiThread(() -> host.toast(DocsText.shareFailed(msg)));
             }
         }).start();
     }

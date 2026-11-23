@@ -61,7 +61,7 @@ public class DocsPanelKnowledgeDocCardStructureTest {
     private static final String[][] REQUIRED = {
         {
             "TextView titleView = new TextView(this);",
-            "titleView.setText(\"📄 \" + title);",
+            "titleView.setText(DocsText.docTitle(title));",
             "titleView.setTextColor(host.col(R.color.text));",
             "titleView.setTextSize(14.0F);",
             "titleView.setTypeface(null, android.graphics.Typeface.BOLD);",
@@ -71,7 +71,7 @@ public class DocsPanelKnowledgeDocCardStructureTest {
             "TextView meta = new TextView(this);",
             "String when = new SimpleDateFormat(\"yyyy-MM-dd HH:mm\", java.util.Locale.CHINA)",
             ".format(new java.util.Date(createdAt));",
-            "meta.setText(when + \" · 分成 \" + chunkCount + \" 块供检索\");",
+            "meta.setText(DocsText.knowledgeMeta(when, chunkCount));",
             "meta.setTextColor(host.col(R.color.muted));",
             "meta.setTextSize(11.0F);",
             "meta.setPadding(0, host.dp(4), 0, 0);",
@@ -91,19 +91,18 @@ public class DocsPanelKnowledgeDocCardStructureTest {
             "del.setTextColor(host.col(R.color.danger));",
             "shrinkDocBtn(del);",
             "del.setOnClickListener(v -> {",
-            "host.showStyledConfirm(\"删除这份文档？\",",
-            "title + \"\\n共 \" + chunkCount + \" 块内容\\n\\n\"",
-            "+ \"删除后我提问时将不再参考它（聊天记录里那条消息还在），且无法恢复。\",",
+            "host.showStyledConfirm(DocsText.deleteDocTitle(),",
+            "DocsText.deleteDocMessage(title, chunkCount),",
             "CommonLabels.delete(), true, () -> {",
             "host.db().deleteKnowledgeByTitle(title);",
             "renderDocsUi();",
             "host.reloadKnowledgeUi();",
-            "host.toast(\"已删除文档：\" + title);",
+            "host.toast(DocsText.deletedDoc(title));",
             "});",
             "row.addView(del);",
         },
         {
-            "Button peek = ghostBtn(\"查看内容\");",
+            "Button peek = ghostBtn(DocsText.peek());",
             "peek.setTextColor(host.col(R.color.accent));",
             "shrinkDocBtn(peek);",
             "peek.setOnClickListener(v -> showKnowledgeContent(title));",
@@ -112,7 +111,7 @@ public class DocsPanelKnowledgeDocCardStructureTest {
             "row.addView(peek, p0);",
         },
         {
-            "Button save = primaryBtn(\"导出文档\", host.col(R.color.onAccent));",
+            "Button save = primaryBtn(DocsText.export(), host.col(R.color.onAccent));",
             "shrinkDocBtn(save);",
             "LinearLayout.LayoutParams p1 = new LinearLayout.LayoutParams(",
             "p1.setMarginStart(host.dp(6));",
@@ -120,7 +119,7 @@ public class DocsPanelKnowledgeDocCardStructureTest {
             "row.addView(save, p1);",
         },
         {
-            "Button share = primaryBtn(\"发送文件\", host.col(R.color.onAccent));",
+            "Button share = primaryBtn(DocsText.share(), host.col(R.color.onAccent));",
             "share.setBackgroundResource(R.drawable.btn_secondary);",
             "share.setTextColor(host.col(R.color.accent));",
             "shrinkDocBtn(share);",
@@ -132,7 +131,7 @@ public class DocsPanelKnowledgeDocCardStructureTest {
     };
 
     // 非空行数（含 return / 收尾的 });）
-    private static final int[] COUNTS = {6, 8, 7, 15, 8, 7, 9};
+    private static final int[] COUNTS = {6, 8, 7, 14, 8, 7, 9};
 
     private static List<String> cache;
 
@@ -285,7 +284,7 @@ public class DocsPanelKnowledgeDocCardStructureTest {
     @Test
     public void titleLooksLikeADraggableDocument() {
         List<String> b = bodyOf(sourceLines(), HELPER_SIGS[0]);
-        int icon = indexOfFrom(b, "titleView.setText(\"📄 \" + title);", 0);
+        int icon = indexOfFrom(b, "titleView.setText(DocsText.docTitle(title));", 0);
         int color = indexOfFrom(b, "titleView.setTextColor(host.col(R.color.text));", 0);
         int size = indexOfFrom(b, "titleView.setTextSize(14.0F);", 0);
         int bold = indexOfFrom(b, "titleView.setTypeface(null, android.graphics.Typeface.BOLD);", 0);
@@ -300,7 +299,7 @@ public class DocsPanelKnowledgeDocCardStructureTest {
         List<String> b = bodyOf(sourceLines(), HELPER_SIGS[1]);
         int fmt = indexOfFrom(b, "new SimpleDateFormat(\"yyyy-MM-dd HH:mm\"", 0);
         int apply = indexOfFrom(b, ".format(new java.util.Date(createdAt));", 0);
-        int text = indexOfFrom(b, "meta.setText(when + \" · 分成 \" + chunkCount + \" 块供检索\");", 0);
+        int text = indexOfFrom(b, "meta.setText(DocsText.knowledgeMeta(when, chunkCount));", 0);
         int color = indexOfFrom(b, "meta.setTextColor(host.col(R.color.muted));", 0);
         assertTrue("先格式化时间", fmt >= 0 && apply > fmt);
         assertTrue("文案要同时给出块数", text > apply);
@@ -323,12 +322,12 @@ public class DocsPanelKnowledgeDocCardStructureTest {
     @Test
     public void deleteAsksBeforeRemovingAnything() {
         List<String> b = bodyOf(sourceLines(), HELPER_SIGS[3]);
-        int confirm = indexOfFrom(b, "host.showStyledConfirm(\"删除这份文档？\",", 0);
-        int warn = indexOfFrom(b, "+ \"删除后我提问时将不再参考它", 0);
+        int confirm = indexOfFrom(b, "host.showStyledConfirm(DocsText.deleteDocTitle(),", 0);
+        int warn = indexOfFrom(b, "DocsText.deleteDocMessage(title, chunkCount),", 0);
         int wipe = indexOfFrom(b, "host.db().deleteKnowledgeByTitle(title);", 0);
         int render = indexOfFrom(b, "renderDocsUi();", 0);
         int reload = indexOfFrom(b, "host.reloadKnowledgeUi();", 0);
-        int toast = indexOfFrom(b, "host.toast(\"已删除文档：\" + title);", 0);
+        int toast = indexOfFrom(b, "host.toast(DocsText.deletedDoc(title));", 0);
         int attach = indexOfFrom(b, "row.addView(del);", 0);
         assertTrue("删除必须先弹确认", confirm >= 0);
         assertTrue("确认文案要讲清不可恢复", warn > confirm);
@@ -353,7 +352,7 @@ public class DocsPanelKnowledgeDocCardStructureTest {
     @Test
     public void saveExportsTheDocument() {
         List<String> b = bodyOf(sourceLines(), HELPER_SIGS[5]);
-        int label = indexOfFrom(b, "primaryBtn(\"导出文档\", host.col(R.color.onAccent));", 0);
+        int label = indexOfFrom(b, "primaryBtn(DocsText.export(), host.col(R.color.onAccent));", 0);
         int click = indexOfFrom(b, "save.setOnClickListener(v -> saveKnowledgeDocToDownloads(title, createdAt));", 0);
         int margin = indexOfFrom(b, "p1.setMarginStart(host.dp(6));", 0);
         int attach = indexOfFrom(b, "row.addView(save, p1);", 0);
@@ -366,7 +365,7 @@ public class DocsPanelKnowledgeDocCardStructureTest {
     @Test
     public void shareKeepsSecondaryStyle() {
         List<String> b = bodyOf(sourceLines(), HELPER_SIGS[6]);
-        int label = indexOfFrom(b, "primaryBtn(\"发送文件\", host.col(R.color.onAccent));", 0);
+        int label = indexOfFrom(b, "primaryBtn(DocsText.share(), host.col(R.color.onAccent));", 0);
         int bg = indexOfFrom(b, "share.setBackgroundResource(R.drawable.btn_secondary);", 0);
         int color = indexOfFrom(b, "share.setTextColor(host.col(R.color.accent));", 0);
         int click = indexOfFrom(b, "share.setOnClickListener(v -> shareKnowledgeDocFile(title, createdAt));", 0);

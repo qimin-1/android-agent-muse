@@ -162,13 +162,13 @@ public class DocsPanelGmDocCardStructureTest {
     @Test
     public void titleAndMetaKeepCopy() {
         String title = bodyText(SIG_TITLE);
-        assertTrue(title.contains("title.setText(\"📄 \" + (isBlank(d.title) ? \"未命名方案\" : d.title));"));
+        assertTrue(title.contains("title.setText(DocsText.docTitle(isBlank(d.title) ? DocsText.unnamedPlan() : d.title));"));
         assertTrue(title.contains("title.setTextSize(14.0F);"));
         assertTrue(title.contains("title.setTypeface(null, android.graphics.Typeface.BOLD);"));
 
         String meta = bodyText(SIG_META);
         assertTrue(meta.contains("new SimpleDateFormat(\"yyyy-MM-dd HH:mm\", java.util.Locale.CHINA)"));
-        assertTrue(meta.contains(".append(\" · \").append(d.contentLength).append(\" 字\");"));
+        assertTrue(meta.contains("new StringBuilder(DocsText.charsMeta(when, d.contentLength));"));
         assertTrue(meta.contains("if (!isBlank(d.modelName)) mb.append(\" · \").append(d.modelName);"));
         assertTrue(meta.contains("meta.setTextSize(11.0F);"));
         assertTrue(meta.contains("meta.setPadding(0, host.dp(4), 0, 0);"));
@@ -191,7 +191,7 @@ public class DocsPanelGmDocCardStructureTest {
         assertTrue(del.contains("row.addView(del);"));
 
         String peek = bodyText(SIG_PEEK);
-        assertTrue(peek.contains("Button peek = ghostBtn(\"查看内容\");"));
+        assertTrue(peek.contains("Button peek = ghostBtn(DocsText.peek());"));
         assertTrue(peek.contains("AppDatabase.GmDoc full = host.db().getGmDoc(d.id);"));
         assertTrue(peek.contains("showDocContent(d.title, full == null ? \"\" : full.content);"));
         assertTrue(peek.contains("p0.setMarginStart(host.dp(6));"));
@@ -201,13 +201,13 @@ public class DocsPanelGmDocCardStructureTest {
     @Test
     public void saveAndShareKeepTargets() {
         String save = bodyText(SIG_SAVE);
-        assertTrue(save.contains("Button save = primaryBtn(\"导出文档\", host.col(R.color.onAccent));"));
+        assertTrue(save.contains("Button save = primaryBtn(DocsText.export(), host.col(R.color.onAccent));"));
         assertTrue(save.contains("save.setOnClickListener(v -> saveGmDocToDownloads(d));"));
         assertTrue(save.contains("p1.setMarginStart(host.dp(6));"));
         assertTrue(save.contains("row.addView(save, p1);"));
 
         String share = bodyText(SIG_SHARE);
-        assertTrue(share.contains("Button share = primaryBtn(\"发送文件\", host.col(R.color.onAccent));"));
+        assertTrue(share.contains("Button share = primaryBtn(DocsText.share(), host.col(R.color.onAccent));"));
         assertTrue(share.contains("share.setBackgroundResource(R.drawable.btn_secondary);"));
         assertTrue(share.contains("share.setTextColor(host.col(R.color.accent));"));
         assertTrue(share.contains("share.setOnClickListener(v -> shareGmDocFile(d));"));

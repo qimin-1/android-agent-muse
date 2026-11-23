@@ -148,10 +148,10 @@ public class DocsPanelGmDocGroupStructureTest {
         assertTrue(b.contains("if (docsExpandedRooms.contains(g.roomId)) docsExpandedRooms.remove(g.roomId);"));
         assertTrue(b.contains("else docsExpandedRooms.add(g.roomId);"));
         assertTrue(b.contains("renderDocsUi();"));
-        assertTrue(b.contains("arrow.setText(expanded ? \"▾\" : \"▸\");"));
-        assertTrue(b.contains("name.setText(\"👥 \" + (isBlank(g.roomTitle) ? \"未命名群聊\" : g.roomTitle));"));
+        assertTrue(b.contains("arrow.setText(expanded ? DocsText.collapseGlyph() : DocsText.expandGlyph());"));
+        assertTrue(b.contains("name.setText(DocsText.groupTitle(isBlank(g.roomTitle) ? DocsText.unnamedRoom() : g.roomTitle));"));
         assertTrue(b.contains("nlp.setMargins(host.dp(8), 0, host.dp(8), 0);"));
-        assertTrue(b.contains("count.setText(g.docs.size() + \" 份\");"));
+        assertTrue(b.contains("count.setText(DocsText.groupCount(g.docs.size()));"));
         assertTrue(b.contains("return head;"));
     }
 
