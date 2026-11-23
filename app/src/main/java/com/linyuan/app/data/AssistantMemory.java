@@ -32,22 +32,22 @@ public final class AssistantMemory {
     }
 
     public static String label(String store) {
-        if (STORE_ORDER.equals(store)) return "助手·序";
-        if (STORE_EPISODE.equals(store)) return "助手·事";
-        if (STORE_JUDGE.equals(store)) return "助手·判";
-        if (STORE_SELF.equals(store)) return "助手·自述";
-        if (STORE_PROFILE.equals(store)) return "助手·画像";
-        if (STORE_NOTES.equals(store)) return "助手·笔记";
-        return "助手记忆";
+        if (STORE_ORDER.equals(store)) return AssistantMemoryText.labelOrder();
+        if (STORE_EPISODE.equals(store)) return AssistantMemoryText.labelEpisode();
+        if (STORE_JUDGE.equals(store)) return AssistantMemoryText.labelJudge();
+        if (STORE_SELF.equals(store)) return AssistantMemoryText.labelSelf();
+        if (STORE_PROFILE.equals(store)) return AssistantMemoryText.labelProfile();
+        if (STORE_NOTES.equals(store)) return AssistantMemoryText.labelNotes();
+        return AssistantMemoryText.labelFallback();
     }
 
     public static String tag(String store) {
-        if (STORE_ORDER.equals(store)) return "🗂 序";
-        if (STORE_EPISODE.equals(store)) return "📋 事";
-        if (STORE_JUDGE.equals(store)) return "⚖️ 判";
-        if (STORE_SELF.equals(store)) return "🪞 自述";
-        if (STORE_PROFILE.equals(store)) return "👤 画像";
-        if (STORE_NOTES.equals(store)) return "📒 笔记";
+        if (STORE_ORDER.equals(store)) return AssistantMemoryText.tagOrder();
+        if (STORE_EPISODE.equals(store)) return AssistantMemoryText.tagEpisode();
+        if (STORE_JUDGE.equals(store)) return AssistantMemoryText.tagJudge();
+        if (STORE_SELF.equals(store)) return AssistantMemoryText.tagSelf();
+        if (STORE_PROFILE.equals(store)) return AssistantMemoryText.tagProfile();
+        if (STORE_NOTES.equals(store)) return AssistantMemoryText.tagNotes();
         return "";
     }
 
@@ -57,14 +57,14 @@ public final class AssistantMemory {
                     c.getSharedPreferences(SubAgentStore.PREFS, Context.MODE_PRIVATE);
             if (sp.getBoolean(MIGRATED_KEY, false)) return;
             int moved = 0;
-            moved += move(db, STORE_PROFILE, STORE_ORDER, "偏好");
-            moved += move(db, STORE_NOTES, STORE_ORDER, "经验");
+            moved += move(db, STORE_PROFILE, STORE_ORDER, AssistantMemoryText.categoryPreference());
+            moved += move(db, STORE_NOTES, STORE_ORDER, AssistantMemoryText.categoryExperience());
             sp.edit().putBoolean(MIGRATED_KEY, true).apply();
             if (moved > 0) {
-                android.util.Log.i("VC_MEM", "记忆分区迁移：画像/笔记 → 序，共 " + moved + " 条");
+                android.util.Log.i("VC_MEM", AssistantMemoryText.migrated(moved));
             }
         } catch (Throwable t) {
-            android.util.Log.w("VC_MEM", "记忆分区迁移失败: " + t.getMessage());
+            android.util.Log.w("VC_MEM", AssistantMemoryText.migrateFailed(t.getMessage()));
         }
     }
 
@@ -78,7 +78,7 @@ public final class AssistantMemory {
             }
             return n;
         } catch (Throwable t) {
-            android.util.Log.w("VC_MEM", "迁移 " + from + " → " + to + " 失败: " + t.getMessage());
+            android.util.Log.w("VC_MEM", AssistantMemoryText.moveFailed(from, to, t.getMessage()));
             return 0;
         }
     }
