@@ -35,43 +35,45 @@ public final class ToolSummary {
          JSONObject obj = new JSONObject(resultJson);
          if ("search_sessions".equals(name)) {
             JSONArray arr = obj.optJSONArray("results");
-            return "检索到 " + (arr == null ? 0 : arr.length()) + " 条历史";
+            return ToolSummaryText.searchSessions(arr == null ? 0 : arr.length());
          }
          if ("web_search".equals(name)) {
             JSONArray arr = obj.optJSONArray("results");
-            return "搜到 " + (arr == null ? 0 : arr.length()) + " 条网页结果";
+            return ToolSummaryText.webSearch(arr == null ? 0 : arr.length());
          }
          if ("fetch_url".equals(name)) {
             String t = obj.optString("text", "");
-            return "抓取 " + t.length() + " 字";
+            return ToolSummaryText.fetchUrl(t.length());
          }
 
          if ("search_user_archive".equals(name)) {
             String list = obj.optString("list", "");
             int n = 0;
             for (int i = 0; i < list.length(); i++) if (list.charAt(i) == '\n') ++n;
-            return "查到 " + Math.max(0, n - 2) + " 行需求清单";
+            return ToolSummaryText.searchArchive(Math.max(0, n - 2));
          }
          if ("fetch_user_archive".equals(name)) {
             String c = obj.optString("content", "");
-            return "取回 " + c.length() + " 字历史问答";
+            return ToolSummaryText.fetchArchive(c.length());
          }
 
          if ("confirm_convergence".equals(name)) {
-            return obj.optBoolean("success", false) ? "已确认收敛" : ("确认被拒：" + obj.optString("error", ""));
+            return obj.optBoolean("success", false) ? ToolSummaryText.convergenceConfirmed()
+                    : ToolSummaryText.convergenceRejected(obj.optString("error", ""));
          }
          if ("pass_round".equals(name)) {
 
-            return obj.optBoolean("success", true) ? "本轮不发言" : ("未记为沉默：" + obj.optString("error", ""));
+            return obj.optBoolean("success", true) ? ToolSummaryText.passRound()
+                    : ToolSummaryText.passRoundRejected(obj.optString("error", ""));
          }
          if (obj.has("success")) {
-            return obj.optBoolean("success", false) ? obj.optString("message", "成功")
-                    : "失败：" + obj.optString("error", "");
+            return obj.optBoolean("success", false) ? obj.optString("message", ToolSummaryText.success())
+                    : ToolSummaryText.failurePrefix(obj.optString("error", ""));
          }
 
          if (obj.has("ok") && !obj.optBoolean("ok", true)) {
             String err = obj.optString("error", "");
-            return err.isEmpty() ? "失败" : "失败：" + err;
+            return ToolSummaryText.failureOrPlain(err);
          }
          String s = resultJson.length() > 80 ? resultJson.substring(0, 80) : resultJson;
          return s;

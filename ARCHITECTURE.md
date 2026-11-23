@@ -1044,6 +1044,10 @@ MainActivity（应用壳，9,327 行；工具执行已拆到 tools/，提示词�
 
 新建 `ui/HistoryPanelText`（14 个方法：空态、条目头（含「（当前）」与条数）、失败/记忆徽章、备注按钮、图片文档兜底、删除确认标题与正文、删除回执、备注清除/保存回执、备注弹窗标题/副标题/输入提示）；`HistoryPanel` 13 组替换覆盖全部 17 处中文字面量，**本文件中文字面量归零**；新增 `HistoryPanelTextTest` 4 例（15 断言）；公开树 596 类 / 3,815 用例，0 失败；Checkstyle 不升。
 
+### 4.224 第 572 轮：工具摘要文案收口到 `ToolSummaryText`
+
+新建 `ai/ToolSummaryText`（12 个方法：历史检索/网页搜索/抓取/需求清单/历史问答五种计数行，收敛确认与拒绝、弃权与拒绝、成功兜底、带冒号与纯「失败」两种失败写法）；`ToolSummary` 9 组替换覆盖全部 17 处中文字面量，**本文件中文字面量归零**；既有 `ToolSummaryTest` 的逐字断言全部保持原样并通过；新增 `ToolSummaryTextTest` 4 例（13 断言）；公开树 597 类 / 3,819 用例，0 失败；Checkstyle 不升。
+
 ## 5. 不能碰的边界（重构时强制执行）
 
 1. **applicationId / namespace / 数据库 schema / 权限声明 / 现有组件的完整类名**，不改。
@@ -1147,7 +1151,7 @@ com.linyuan.app
 ## 8. 行为基线与测试
 
 - **行为基线**：单测、`docs/REGRESSION.md` 与 git 历史共同约束；内部开发日志 `CHANGELOG_DEV.md` 不随公开树分发。改行为前先查相关测试与历史。
-- **当前全量单测**：596 个测试类 / 3,815 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
+- **当前全量单测**：597 个测试类 / 3,819 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
 - **能脱离 Android 跑的工具逻辑，要直接跑真逻辑而不是只看结构**：`org.json` 是测试依赖、`AssistTimerStore.norm` 这类是纯函数，把私有方法用反射拉出来就能在 JVM 里喂真实输入（第 164 轮 `parseSelfTimes` 的 7 个用例就是反射 + 真 JSON 跑出来的）。
 - 注释密度不均：MainActivity 约 352 行、AppDatabase 210、SubAgentRunner 65、AssistantPanel 61、TaskPanel 1、MemoryPanel 16、SubAgentManagerPanel 14；而 GroupChatManager 只有 1 行、AmapMapPanel 1 行、PhoneAwareness 只在新拆的 promptBlock 分段方法上有 13 行。**不要假设注释覆盖了所有边界。**
 - 每个重构 PR 至少：`./gradlew :app:assembleDebug` 通过 + 受影响路径的真机冒烟；没测到的部分要在 PR 里写明。
