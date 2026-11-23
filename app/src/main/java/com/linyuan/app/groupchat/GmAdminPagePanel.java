@@ -87,7 +87,7 @@ final class GmAdminPagePanel {
    private void showToast(String s) { kit.showToast(s); }
 
    void showAdminPage() {
-      try { PhoneAwareness.noteInAppStep(this.activity, "群聊 · 管理员页"); } catch (Throwable ignored) { }
+      try { PhoneAwareness.noteInAppStep(this.activity, GmAdminPageText.pageStep()); } catch (Throwable ignored) { }
       final long roomId = this.h.currentRoomId();
       if (roomId <= 0L) return;
 
@@ -194,21 +194,20 @@ final class GmAdminPagePanel {
       bar.setGravity(16);
       bar.setPadding(this.dp(14), this.dp(10), this.dp(14), this.dp(4));
       TextView title = new TextView(this.activity);
-      title.setText("\ud83e\uddd1\u200d\u2708\ufe0f 群管理员 · "
-              + (room == null || room.title == null ? "群聊" : room.title));
+      title.setText(GmAdminPageText.pageTitle(room == null ? null : room.title));
       title.setTextColor(this.col(color.text));
       title.setTextSize(15.0F);
       title.setTypeface((Typeface) null, 1);
       bar.addView(title, new LinearLayout.LayoutParams(0, -2, 1.0F));
-      Button clear = this.ghostButton("\ud83d\uddd1 清空对话");
+      Button clear = this.ghostButton(GmAdminPageText.clearButton());
       clear.setTextSize(11.0F);
-      clear.setOnClickListener((v) -> this.h.confirmDanger("清空管理员对话",
-              "只清空你和管理员之间的对话记录，不影响群聊讨论内容。确定吗？", () -> {
+      clear.setOnClickListener((v) -> this.h.confirmDanger(GmAdminPageText.clearConfirmTitle(),
+              GmAdminPageText.clearConfirmBody(), () -> {
                  this.db.clearGmAdminMessages(roomId);
                  this.showAdminPage();
               }));
       bar.addView(clear);
-      Button cfg = this.ghostButton("\u2699 管理员设置");
+      Button cfg = this.ghostButton(GmAdminPageText.settingsButton());
       cfg.setTextSize(11.0F);
       LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-2, -2);
       clp.setMarginStart(this.dp(6));
@@ -300,7 +299,7 @@ final class GmAdminPagePanel {
 
    private String applyAddMemberProposal(AppDatabase.GmAdminProposal p) throws Exception {
       org.json.JSONArray arr = new org.json.JSONArray(p.payload == null ? "[]" : p.payload);
-      if (arr.length() == 0) return "提案内容为空";
+      if (arr.length() == 0) return GmAdminPageText.emptyProposal();
       java.util.Set<String> existingNames = this.collectExistingMemberNames(p.roomId);
       int skippedDup = 0;
       int addedCount = 0;
@@ -313,8 +312,8 @@ final class GmAdminPagePanel {
       }
       if (addedCount == 0) {
          return skippedDup > 0
-                 ? ("这些角色已经在本群里了（跳过 " + skippedDup + " 位），没有新增。")
-                 : "没有可添加的角色（提案里的名字都是空的）";
+                 ? GmAdminPageText.allDuplicates(skippedDup)
+                 : GmAdminPageText.noAddableMembers();
       }
       this.h.postRenderChat();
       return null;
@@ -372,7 +371,7 @@ final class GmAdminPagePanel {
 
       if (prompt == null || prompt.trim().isEmpty()) {
          prompt = desc == null ? "" : desc.trim();
-         android.util.Log.w("VC_GM", "角色「" + nm + "」提示词为空（assets 读不到），已回落身份定位");
+         android.util.Log.w("VC_GM", GmAdminPageText.promptFallbackLog(nm));
       }
       return prompt;
    }
@@ -432,7 +431,7 @@ final class GmAdminPagePanel {
          this.h.db().deleteGmMember(mid);
          ++delCount;
       }
-      if (delCount == 0) return "没有可移除的角色（内置角色不可删除）";
+      if (delCount == 0) return GmAdminPageText.noRemovableMembers();
 
       this.h.postRenderChat();
       return null;
@@ -447,7 +446,7 @@ final class GmAdminPagePanel {
             if (m.name != null && m.name.equals(name)) { ordered.add(m.id); break; }
          }
       }
-      if (ordered.isEmpty()) return "没有匹配到任何专家名字";
+      if (ordered.isEmpty()) return GmAdminPageText.noMatchingExperts();
       this.h.db().setGmMemberSortOrder(p.roomId, ordered);
 
       this.h.postRenderChat();
@@ -497,7 +496,7 @@ final class GmAdminPagePanel {
                break;
          }
       }
-      if (applied == 0) return "没有可应用的改动";
+      if (applied == 0) return GmAdminPageText.noApplicableChanges();
 
       this.h.postRenderChat();
       return null;
@@ -517,8 +516,7 @@ final class GmAdminPagePanel {
       for (AppDatabase.GmAdminProposal p : pend) {
          ++seq;
          TextView pd = new TextView(this.activity);
-         pd.setText(seq + ". 【" + GroupChatRules.kindNameOf(p.kind) + "】" + (p.summary == null ? "" : p.summary)
-                 + "\n  " + GmText.describeProposal(p));
+         pd.setText(GmAdminPageText.pendingEntry(seq, GroupChatRules.kindNameOf(p.kind), p.summary, GmText.describeProposal(p)));
          pd.setTextColor(this.col(color.text2));
          pd.setTextSize(11.0F);
          pd.setLineSpacing((float) this.dp(2), 1.0F);
@@ -550,7 +548,7 @@ final class GmAdminPagePanel {
       pendScroll.setMaxHeightPx((int) ((float) this.activity.getResources()
               .getDisplayMetrics().heightPixels * 0.42F));
       TextView pt = new TextView(this.activity);
-      pt.setText("\u26a0\ufe0f 有 " + pend.size() + " 项改动等你确认");
+      pt.setText(GmAdminPageText.pendingBanner(pend.size()));
       pt.setTextColor(this.col(color.danger));
       pt.setTextSize(13.0F);
       pt.setTypeface((Typeface) null, 1);
@@ -558,7 +556,7 @@ final class GmAdminPagePanel {
       pendBox.addView(pt);
 
       if (pend.size() > 1) {
-         Button all = this.primaryButton("\u2714 全部按此顺序确认（" + pend.size() + " 项）",
+         Button all = this.primaryButton(GmAdminPageText.applyAllButton(pend.size()),
                  this.col(color.onAccent));
          all.setTextSize(12.0F);
          LinearLayout.LayoutParams allp = new LinearLayout.LayoutParams(-1, -2);
@@ -579,7 +577,7 @@ final class GmAdminPagePanel {
          LinearLayout.LayoutParams prlp = new LinearLayout.LayoutParams(-1, -2);
          prlp.setMargins(0, this.dp(6), 0, 0);
          prow.setLayoutParams(prlp);
-         Button reject = this.ghostButton("拒绝");
+         Button reject = this.ghostButton(GmAdminPageText.rejectButton());
          reject.setTextColor(this.col(color.muted));
          reject.setOnClickListener((v) -> {
             this.db.setGmAdminProposalStatus(p.id, "rejected");
@@ -587,16 +585,16 @@ final class GmAdminPagePanel {
             this.h.refreshAdminButtonBadge();
          });
          prow.addView(reject, new LinearLayout.LayoutParams(this.dp(70), this.dp(32)));
-         Button allow = this.primaryButton("\u2714 允许", this.col(color.onAccent));
+         Button allow = this.primaryButton(GmAdminPageText.allowButton(), this.col(color.onAccent));
          LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(this.dp(80), this.dp(32));
          alp.setMarginStart(this.dp(8));
          allow.setOnClickListener((v) -> {
             String err = this.applyAdminProposal(p);
             if (err == null) {
                this.db.setGmAdminProposalStatus(p.id, "applied");
-               this.showToast("已应用");
+               this.showToast(GmAdminPageText.appliedToast());
             } else {
-               this.showToast("应用失败：" + err);
+               this.showToast(GmAdminPageText.applyFailedToast(err));
             }
             this.showAdminPage();
             this.h.refreshAdminButtonBadge();
@@ -626,7 +624,7 @@ final class GmAdminPagePanel {
               && this.h.liveAdminCard() == null;
       if (trulyEmpty) {
          TextView empty = new TextView(this.activity);
-         empty.setText("还没有对话。");
+         empty.setText(GmAdminPageText.emptyChat());
          empty.setTextColor(this.col(color.muted));
          empty.setTextSize(12.0F);
          empty.setLineSpacing((float) this.dp(3), 1.0F);
@@ -640,7 +638,7 @@ final class GmAdminPagePanel {
          wrap.setGravity(isUser ? 8388613 : 8388611);
 
          if (!isUser && m.reasoning != null && !m.reasoning.trim().isEmpty()) {
-            this.h.addGmSection(list, "\ud83d\udcad 思考过程", m.reasoning.trim(),
+            this.h.addGmSection(list, GmMessageText.thoughtSection(), m.reasoning.trim(),
                     this.col(color.accentBright), 254766054, true, false,
                     SECTION_BASE + m.id, "thought");
          }
@@ -713,7 +711,7 @@ final class GmAdminPagePanel {
       inputRow.setGravity(16);
       inputRow.setPadding(this.dp(14), this.dp(6), this.dp(14), this.dp(12));
       final EditText et = new EditText(this.activity);
-      et.setHint("跟管理员说点什么…");
+      et.setHint(GmAdminPageText.inputHint());
 
       this.h.bindDraft(et, "admin_" + roomId);
       et.setTextColor(this.col(color.text));
@@ -723,7 +721,7 @@ final class GmAdminPagePanel {
       et.setPadding(this.dp(12), this.dp(9), this.dp(12), this.dp(9));
       et.setMaxLines(4);
       inputRow.addView(et, new LinearLayout.LayoutParams(0, -2, 1.0F));
-      final Button send = this.primaryButton("发送", this.col(color.onAccent));
+      final Button send = this.primaryButton(GmAdminPageText.sendButton(), this.col(color.onAccent));
       LinearLayout.LayoutParams slp3 = new LinearLayout.LayoutParams(-2, -2);
       slp3.setMarginStart(this.dp(8));
       inputRow.addView(send, slp3);
@@ -731,13 +729,13 @@ final class GmAdminPagePanel {
 
       if (isAdminBusy(roomId)) {
          send.setText("\u23f8");
-         send.setContentDescription("暂停生成");
+         send.setContentDescription(GmAdminPageText.pauseDescription());
       }
       send.setOnClickListener((v) -> {
          if (isAdminBusy(roomId)) {
             this.h.adminGeneratingStop().set(true);
-            this.showToast("已暂停生成（已生成的部分会保留）");
-            send.setText("暂停中…");
+            this.showToast(GmAdminPageText.pausedToast());
+            send.setText(GmAdminPageText.pausingLabel());
             return;
          }
          String text = et.getText() == null ? "" : et.getText().toString().trim();

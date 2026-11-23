@@ -43,7 +43,7 @@ public class GmAdminPagePanelAddMemberProposalStructureTest {
 
     private static final String[] ALLOWED = {
         "org.json.JSONArray arr = new org.json.JSONArray(p.payload == null ? \"[]\" : p.payload);",
-        "if (arr.length() == 0) return \"提案内容为空\";",
+        "if (arr.length() == 0) return GmAdminPageText.emptyProposal();",
         "java.util.Set<String> existingNames = this.collectExistingMemberNames(p.roomId);",
         "int skippedDup = 0;",
         "int addedCount = 0;",
@@ -56,8 +56,8 @@ public class GmAdminPagePanelAddMemberProposalStructureTest {
         "}",
         "if (addedCount == 0) {",
         "return skippedDup > 0",
-        "? (\"这些角色已经在本群里了（跳过 \" + skippedDup + \" 位），没有新增。\")",
-        ": \"没有可添加的角色（提案里的名字都是空的）\";",
+        "? GmAdminPageText.allDuplicates(skippedDup)",
+        ": GmAdminPageText.noAddableMembers();",
         "this.h.postRenderChat();",
         "return null;",
         "}",
