@@ -92,13 +92,13 @@ public class SubAgentManagerPanelEditorStructureTest {
                     "if (onSaved != null) onSaved.run();",
             },
             {
-                    "if (nm.isEmpty()) return \"先给它起个名字\";",
+                    "if (nm.isEmpty()) return SubAgentManagerText.nameRequired();",
                     "SubAgentStore.Sub other = SubAgentStore.byName(act, agentId, nm);",
                     "if (other != null && !other.id.equals(cur.id)) {",
-                    "return \"已经有一个叫「\" + nm + \"」的了，换个名字\";",
+                    "return SubAgentManagerText.nameDuplicate(nm);",
                     "}",
                     "if (notBlank(in.model[0]) && !notBlank(in.baseUrl[0])) {",
-                    "return \"这个模型没带服务商地址，重新选一次\";",
+                    "return SubAgentManagerText.modelNeedsBaseUrl();",
                     "}",
                     "return null;",
             },
@@ -133,10 +133,7 @@ public class SubAgentManagerPanelEditorStructureTest {
                     "}",
             },
             {
-                    "return notBlank(cur.model)",
-                    "? (locked ? (\"已保存「\" + cur.name + \"」（提示词正文没动）\")",
-                    ": (\"已保存：\" + cur.name))",
-                    ": (\"已保存 \" + cur.name + \"（还没选模型，它暂时不能干活）\");",
+                    "return SubAgentManagerText.saveToast(cur.name, notBlank(cur.model), locked);",
             },
             {
                     "final EditText name;",
@@ -398,7 +395,7 @@ public class SubAgentManagerPanelEditorStructureTest {
         List<String> b = statements(bodyOf(sourceLines(), new String[]{
             "    private String subAgentSaveError(String agentId, SubAgentStore.Sub cur, String nm, EditorInputs in) {"}));
         assertInOrder(b,
-                "if (nm.isEmpty()) return \"先给它起个名字\";",
+                "if (nm.isEmpty()) return SubAgentManagerText.nameRequired();",
                 "SubAgentStore.Sub other = SubAgentStore.byName(act, agentId, nm);",
                 "if (other != null && !other.id.equals(cur.id)) {",
                 "if (notBlank(in.model[0]) && !notBlank(in.baseUrl[0])) {",
@@ -443,10 +440,7 @@ public class SubAgentManagerPanelEditorStructureTest {
         List<String> b = bodyOf(sourceLines(), new String[]{
             "    private String subAgentSaveToast(SubAgentStore.Sub cur, boolean locked) {"});
         assertInOrder(b,
-                "return notBlank(cur.model)",
-                "? (locked ? (\"已保存「\" + cur.name + \"」（提示词正文没动）\")",
-                ": (\"已保存：\" + cur.name))",
-                ": (\"已保存 \" + cur.name + \"（还没选模型，它暂时不能干活）\");");
+                "return SubAgentManagerText.saveToast(cur.name, notBlank(cur.model), locked);");
     }
 
     @Test

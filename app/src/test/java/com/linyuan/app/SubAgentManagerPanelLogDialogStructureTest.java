@@ -155,13 +155,13 @@ public class SubAgentManagerPanelLogDialogStructureTest {
     public void headKeepsIconAndClearConfirm() {
         String b = bodyText(SIG_HEAD);
         assertTrue(b.contains("head.setGravity(Gravity.CENTER_VERTICAL);"));
-        assertTrue(b.contains("t.setText(\"📒 \" + s.name);"));
+        assertTrue(b.contains("t.setText(SubAgentManagerText.logTitle(s.name));"));
         assertTrue(b.contains("t.setTextSize(15);"));
         assertTrue(b.contains("t.setEllipsize(android.text.TextUtils.TruncateAt.END);"));
         assertTrue(b.contains("head.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));"));
-        assertTrue(b.contains("TextView clear = mkSheetBtn(\"清空\");"));
-        assertTrue(b.contains("host.showStyledConfirm(\"清空记录\","));
-        assertTrue(b.contains("\"「\" + s.name + \"」的全部任务记录会被删掉，不可恢复。\""));
+        assertTrue(b.contains("TextView clear = mkSheetBtn(SubAgentManagerText.clearButton());"));
+        assertTrue(b.contains("host.showStyledConfirm(SubAgentManagerText.clearTitle(),"));
+        assertTrue(b.contains("SubAgentManagerText.clearMessage(s.name)"));
         assertTrue(b.contains("SubAgentLog.clear(act, s.id);"));
         assertTrue(b.contains("showSubAgentLog(agentId, s);"));
         assertTrue(b.contains("head.addView(clear);"));

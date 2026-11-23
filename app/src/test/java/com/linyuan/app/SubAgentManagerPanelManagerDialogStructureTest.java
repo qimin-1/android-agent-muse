@@ -160,10 +160,10 @@ public class SubAgentManagerPanelManagerDialogStructureTest {
     @Test
     public void headKeepsNewButtonAndCallback() {
         String b = bodyText(SIG_HEAD);
-        assertTrue(b.contains("t.setText(\"🧩 子智能体\");"));
+        assertTrue(b.contains("t.setText(SubAgentManagerText.title());"));
         assertTrue(b.contains("t.setTextSize(15);"));
         assertTrue(b.contains("head.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));"));
-        assertTrue(b.contains("TextView add = mkSheetBtn(\"＋ 新建\");"));
+        assertTrue(b.contains("TextView add = mkSheetBtn(SubAgentManagerText.newButton());"));
         assertTrue(b.contains("add.setOnClickListener(v -> showSubAgentEditor(agentId, null, () -> {"));
         assertTrue(b.contains("if (refresh[0] != null) refresh[0].run();"));
         assertTrue(b.contains("if (onChanged != null) onChanged.run();"));

@@ -77,7 +77,7 @@ public class SubAgentManagerPanel {
     private static String briefText(String s, int max) {
         if (s == null) return "";
         String t = s.replace('\n', ' ').trim();
-        return t.length() <= max ? t : t.substring(0, max) + "…";
+        return t.length() <= max ? t : t.substring(0, max) + SubAgentManagerText.ellipsis();
     }
 
     static String toolNamesShort(List<String> names, Host host) {
@@ -85,8 +85,8 @@ public class SubAgentManagerPanel {
         StringBuilder sb = new StringBuilder();
         int n = 0;
         for (String name : names) {
-            if (n >= 3) { sb.append(" 等"); break; }
-            if (sb.length() > 0) sb.append("、");
+            if (n >= 3) { sb.append(SubAgentManagerText.andMore()); break; }
+            if (sb.length() > 0) sb.append(SubAgentManagerText.listSep());
             sb.append(host.toolLabel(name));
             n++;
         }
@@ -137,7 +137,7 @@ public class SubAgentManagerPanel {
 
     private TextView logLine(String label, String body) {
         TextView v = new TextView(act);
-        v.setText(label + "：" + (body == null ? "" : body));
+        v.setText(SubAgentManagerText.logLine(label, body));
         v.setTextColor(host.col(R.color.muted));
         v.setTextSize(11);
         v.setPadding(host.dp(14), host.dp(3), 0, 0);
@@ -164,12 +164,12 @@ public class SubAgentManagerPanel {
         LinearLayout head = new LinearLayout(act);
         head.setGravity(Gravity.CENTER_VERTICAL);
         TextView t = new TextView(act);
-        t.setText("🧩 子智能体");
+        t.setText(SubAgentManagerText.title());
         t.setTextColor(host.col(R.color.text));
         t.setTextSize(15);
         t.setTypeface(null, Typeface.BOLD);
         head.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView add = mkSheetBtn("＋ 新建");
+        TextView add = mkSheetBtn(SubAgentManagerText.newButton());
         add.setOnClickListener(v -> showSubAgentEditor(agentId, null, () -> {
             if (refresh[0] != null) refresh[0].run();
             if (onChanged != null) onChanged.run();
@@ -230,7 +230,7 @@ public class SubAgentManagerPanel {
 
     private void addEmptySubList(LinearLayout list) {
         TextView empty = new TextView(act);
-        empty.setText("还没有");
+        empty.setText(SubAgentManagerText.empty());
         empty.setTextColor(host.col(R.color.faint));
         empty.setTextSize(12);
         empty.setPadding(host.dp(4), host.dp(6), host.dp(4), host.dp(10));
@@ -271,7 +271,7 @@ public class SubAgentManagerPanel {
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView name = new TextView(act);
-        name.setText("🤖 " + s.name + (s.usable() ? "" : "（还没配好）"));
+        name.setText(SubAgentManagerText.cardName(s.name, s.usable()));
         name.setTextColor(s.usable() ? host.col(R.color.text) : host.col(R.color.danger));
         name.setTextSize(13);
         name.setTypeface(null, Typeface.BOLD);
@@ -282,7 +282,7 @@ public class SubAgentManagerPanel {
     }
 
     private void addSubLogButton(LinearLayout card, final String agentId, SubAgentStore.Sub s) {
-        Button log = mkRowBtn("记录", host.col(R.color.searchAccent));
+        Button log = mkRowBtn(SubAgentManagerText.logButton(), host.col(R.color.searchAccent));
         log.setOnClickListener(v -> showSubAgentLog(agentId, s));
         LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -307,11 +307,11 @@ public class SubAgentManagerPanel {
         if (s.fixed) {
             del.setVisibility(View.GONE);
         } else {
-            del.setOnClickListener(v -> host.showStyledConfirm("删除子智能体",
-                    "「" + s.name + "」会从「" + host.agentName(agentId) + "」手下移除，不可恢复。",
+            del.setOnClickListener(v -> host.showStyledConfirm(SubAgentManagerText.deleteTitle(),
+                    SubAgentManagerText.deleteMessage(s.name, host.agentName(agentId)),
                     CommonLabels.delete(), true, () -> {
                         SubAgentStore.delete(act, agentId, s.id);
-                        host.toast("已删除");
+                        host.toast(SubAgentManagerText.deletedToast());
                         refresh.run();
                         if (onChanged != null) onChanged.run();
                     }));
@@ -385,13 +385,13 @@ public class SubAgentManagerPanel {
 
     /** 三道校验：名字不能空、不能重名、选了模型就得有服务商地址。返回要拦下的提示语，通过就返回 null。 */
     private String subAgentSaveError(String agentId, SubAgentStore.Sub cur, String nm, EditorInputs in) {
-        if (nm.isEmpty()) return "先给它起个名字";
+        if (nm.isEmpty()) return SubAgentManagerText.nameRequired();
         SubAgentStore.Sub other = SubAgentStore.byName(act, agentId, nm);
         if (other != null && !other.id.equals(cur.id)) {
-            return "已经有一个叫「" + nm + "」的了，换个名字";
+            return SubAgentManagerText.nameDuplicate(nm);
         }
         if (notBlank(in.model[0]) && !notBlank(in.baseUrl[0])) {
-            return "这个模型没带服务商地址，重新选一次";
+            return SubAgentManagerText.modelNeedsBaseUrl();
         }
         return null;
     }
@@ -432,10 +432,7 @@ public class SubAgentManagerPanel {
 
     /** 存完的提示语：有没有选模型、是不是锁定态，说法不一样。 */
     private String subAgentSaveToast(SubAgentStore.Sub cur, boolean locked) {
-        return notBlank(cur.model)
-                ? (locked ? ("已保存「" + cur.name + "」（提示词正文没动）")
-                        : ("已保存：" + cur.name))
-                : ("已保存 " + cur.name + "（还没选模型，它暂时不能干活）");
+        return SubAgentManagerText.saveToast(cur.name, notBlank(cur.model), locked);
     }
 
     /** 编辑器表单里的输入项：保存流程要用的都在这儿，免得传一长串参数。 */
@@ -469,8 +466,8 @@ public class SubAgentManagerPanel {
     private void addEditorTitle(LinearLayout root, SubAgentStore.Sub existing,
                                 SubAgentStore.Sub cur, boolean locked) {
         TextView t = new TextView(act);
-        t.setText(existing == null ? "新建子智能体"
-                : (locked ? ("编辑：" + cur.name + "（提示词正文只读）") : ("编辑：" + cur.name)));
+        t.setText(existing == null ? SubAgentManagerText.editorTitleNew()
+                : SubAgentManagerText.editorTitleEdit(cur.name, locked));
         t.setTextColor(host.col(R.color.text));
         t.setTextSize(15);
         t.setTypeface(null, Typeface.BOLD);
@@ -478,27 +475,27 @@ public class SubAgentManagerPanel {
     }
 
     private EditText addNameField(LinearLayout root, SubAgentStore.Sub cur) {
-        root.addView(mkFieldLabel("名字"));
-        final EditText nameEd = mkEditor(cur.name, "比如：新闻搜索员", 1, false);
+        root.addView(mkFieldLabel(SubAgentManagerText.nameLabel()));
+        final EditText nameEd = mkEditor(cur.name, SubAgentManagerText.nameHint(), 1, false);
         root.addView(nameEd);
         return nameEd;
     }
 
     private EditText addPurposeField(LinearLayout root, SubAgentStore.Sub cur) {
-        root.addView(mkFieldLabel("用途"));
+        root.addView(mkFieldLabel(SubAgentManagerText.purposeLabel()));
         final EditText purposeEd = mkEditor(cur.purpose,
-                "比如：查最新的科技/财经新闻，只要最近三天的", 1, false);
+                SubAgentManagerText.purposeHint(), 1, false);
         root.addView(purposeEd);
         return purposeEd;
     }
 
     private void addModelRow(LinearLayout root, final String[] mo, final String[] bo, final String[] ko) {
-        root.addView(mkFieldLabel("服务商 / 模型"));
+        root.addView(mkFieldLabel(SubAgentManagerText.modelLabel()));
         final TextView modelBtn = mkSheetWideBtn("");
         modelBtn.setBackgroundResource(R.drawable.bg_edit);
         modelBtn.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         final Runnable refreshModel = () -> modelBtn.setText(
-                notBlank(mo[0]) ? (mo[0] + "  ▾") : "选服务商和模型  ▾");
+                notBlank(mo[0]) ? SubAgentManagerText.modelValue(mo[0]) : SubAgentManagerText.modelPlaceholder());
         refreshModel.run();
         modelBtn.setOnClickListener(v -> host.showAsstProviderModelPicker(mo, bo, ko, () -> {
             refreshModel.run();
@@ -510,29 +507,28 @@ public class SubAgentManagerPanel {
     }
 
     private void addThinkRow(LinearLayout root, final int[] lv) {
-        root.addView(mkFieldLabel("思考档位"));
+        root.addView(mkFieldLabel(SubAgentManagerText.thinkLabel()));
         final TextView thinkPick = mkSheetWideBtn("");
         thinkPick.setBackgroundResource(R.drawable.bg_edit);
         thinkPick.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         final Runnable refreshThink = () -> {
             String cur0 = lv[0] >= 0
                     ? ReasoningNegotiator.levelName(lv[0])
-                    : "跟服务商默认";
-            thinkPick.setText(cur0 + "  ▾");
+                    : SubAgentManagerText.providerDefault();
+            thinkPick.setText(SubAgentManagerText.thinkValue(cur0));
         };
         refreshThink.run();
         thinkPick.setOnClickListener(v -> {
             String[] names = ReasoningNegotiator.levelNames();
             String[] items = new String[names.length + 1];
             String[] subs2 = new String[names.length + 1];
-            items[0] = "跟服务商默认";
-            subs2[0] = "不指定，由服务商决定怎么思考";
+            items[0] = SubAgentManagerText.providerDefault();
+            subs2[0] = SubAgentManagerText.providerDefaultSub();
             for (int i = 0; i < names.length; i++) {
                 items[i + 1] = names[i];
-                subs2[i + 1] = i == ReasoningNegotiator.LEVEL_OFF ? "不思考，最快最省"
-                        : (i == ReasoningNegotiator.LEVEL_MAX ? "Ultra：最深，最慢但最稳" : "越深越慢");
+                subs2[i + 1] = SubAgentManagerText.thinkLevelSub(i);
             }
-            host.showStyledListPicker(thinkPick, "子智能体的思考档位", items, subs2,
+            host.showStyledListPicker(thinkPick, SubAgentManagerText.thinkPickerTitle(), items, subs2,
                     lv[0] < 0 ? 0 : lv[0] + 1, which -> {
                         lv[0] = which == 0 ? -1 : which - 1;
                         refreshThink.run();
@@ -545,7 +541,7 @@ public class SubAgentManagerPanel {
     }
 
     private EditText addCtxField(LinearLayout root, SubAgentStore.Sub cur) {
-        root.addView(mkFieldLabel("上下文（token）"));
+        root.addView(mkFieldLabel(SubAgentManagerText.ctxLabel()));
         final EditText ctxEd = new EditText(act);
         ctxEd.setText(String.valueOf(cur.ctxTokens > 0 ? cur.ctxTokens : host.defaultCtxTokens()));
         ctxEd.setSelection(ctxEd.getText().length());
@@ -565,14 +561,15 @@ public class SubAgentManagerPanel {
     }
 
     private void addToolsRow(LinearLayout root, final List<String> toolSel) {
-        root.addView(mkFieldLabel("工具权限"));
+        root.addView(mkFieldLabel(SubAgentManagerText.toolsLabel()));
         final TextView toolBtn = mkSheetWideBtn("");
         toolBtn.setBackgroundResource(R.drawable.bg_edit);
         toolBtn.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         toolBtn.setSingleLine(true);
         toolBtn.setEllipsize(android.text.TextUtils.TruncateAt.END);
         final Runnable refreshTools = () -> toolBtn.setText(
-                toolSel.isEmpty() ? "没给工具  ▾" : (toolSel.size() + " 个：" + toolNamesShort(toolSel, host) + "  ▾"));
+                toolSel.isEmpty() ? SubAgentManagerText.toolsNone()
+                        : SubAgentManagerText.toolsValue(toolSel.size(), toolNamesShort(toolSel, host)));
         refreshTools.run();
         toolBtn.setOnClickListener(v -> showToolPicker(toolSel, refreshTools));
         LinearLayout.LayoutParams tpl = new LinearLayout.LayoutParams(
@@ -582,12 +579,10 @@ public class SubAgentManagerPanel {
     }
 
     private EditText addPromptSection(LinearLayout root, SubAgentStore.Sub cur, boolean locked) {
-        root.addView(mkFieldLabel(locked ? "提示词正文（代码内置 · 只读）" : "提示词"));
+        root.addView(mkFieldLabel(SubAgentManagerText.promptLabel(locked)));
 
         FrameLayout promptWrap = new FrameLayout(act);
-        final EditText promptEd = mkEditor(cur.prompt,
-                "比如：只找最近三天内的新闻；每条给出标题、发布时间、链接和一句话摘要；"
-                        + "找不到就直说，不要编。", 6, true);
+        final EditText promptEd = mkEditor(cur.prompt, SubAgentManagerText.promptHint(), 6, true);
         promptEd.setPadding(host.dp(10), host.dp(7), host.dp(10), host.dp(30));
         if (locked) {
             // 只读正文用 TextView，不用 EditText：
@@ -612,10 +607,10 @@ public class SubAgentManagerPanel {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
         final TextView promptExpand = new TextView(act);
-        promptExpand.setText(locked ? "⤢ 查看" : "⤢ 放大");
+        promptExpand.setText(SubAgentManagerText.promptToggle(locked));
         promptExpand.setTextSize(11);
         promptExpand.setTextColor(host.col(R.color.accent));
-        promptExpand.setContentDescription(locked ? "查看全文" : "放大编辑");
+        promptExpand.setContentDescription(SubAgentManagerText.promptToggleDesc(locked));
         promptExpand.setPadding(host.dp(6), host.dp(2), host.dp(6), host.dp(2));
         promptExpand.setOnClickListener(v ->
                 showSubAgentPromptEditor(promptEd, locked, () -> { }));
@@ -630,7 +625,7 @@ public class SubAgentManagerPanel {
 
     private EditText addAppendField(LinearLayout root, SubAgentStore.Sub cur) {
         final EditText appendEd = mkEditor(cur.promptAppend, "", 2, true);
-        root.addView(mkFieldLabel("追加要求"));
+        root.addView(mkFieldLabel(SubAgentManagerText.appendLabel()));
         root.addView(appendEd);
         return appendEd;
     }
@@ -704,7 +699,7 @@ public class SubAgentManagerPanel {
 
         final EditText big = makeBigEditor(target);
         addPromptBody(fr, big, readOnly);
-        cnt.setText(big.getText().length() + " 字");
+        cnt.setText(SubAgentManagerText.charCount(big.getText().length()));
         watchPromptCount(big, cnt);
 
         addPromptActions(fr, fd, target, big, readOnly, onDone);
@@ -718,7 +713,7 @@ public class SubAgentManagerPanel {
         LinearLayout head = new LinearLayout(act);
         head.setGravity(Gravity.CENTER_VERTICAL);
         TextView ht = new TextView(act);
-        ht.setText(readOnly ? "查看提示词（只读）" : "编辑提示词");
+        ht.setText(SubAgentManagerText.promptEditorTitle(readOnly));
         ht.setTextColor(host.col(R.color.text));
         ht.setTextSize(17);
         ht.setTypeface(null, Typeface.BOLD);
@@ -777,7 +772,7 @@ public class SubAgentManagerPanel {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
             @Override public void afterTextChanged(android.text.Editable s) {
-                cnt.setText(s.length() + " 字");
+                cnt.setText(SubAgentManagerText.charCount(s.length()));
             }
         });
     }
@@ -832,7 +827,7 @@ public class SubAgentManagerPanel {
         root.setPadding(host.dp(14), host.dp(12), host.dp(14), host.dp(10));
 
         TextView title = new TextView(act);
-        title.setText("工具授权");
+        title.setText(SubAgentManagerText.toolsTitle());
         title.setTextColor(host.col(R.color.text));
         title.setTextSize(15);
         title.setTypeface(null, Typeface.BOLD);
@@ -950,7 +945,7 @@ public class SubAgentManagerPanel {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         rlp.setMargins(0, host.dp(10), 0, 0);
         row.setLayoutParams(rlp);
-        TextView onlyWeb = mkSheetBtn("只要联网");
+        TextView onlyWeb = mkSheetBtn(SubAgentManagerText.onlyWeb());
         onlyWeb.setOnClickListener(v -> {
             final List<String> web = SubAgentStore.subList(SubAgentStore.DEFAULT_TOOLS);
             sel.clear();
@@ -1012,19 +1007,19 @@ public class SubAgentManagerPanel {
         LinearLayout head = new LinearLayout(act);
         head.setGravity(Gravity.CENTER_VERTICAL);
         TextView t = new TextView(act);
-        t.setText("📒 " + s.name);
+        t.setText(SubAgentManagerText.logTitle(s.name));
         t.setTextColor(host.col(R.color.text));
         t.setTextSize(15);
         t.setTypeface(null, Typeface.BOLD);
         t.setSingleLine(true);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         head.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView clear = mkSheetBtn("清空");
+        TextView clear = mkSheetBtn(SubAgentManagerText.clearButton());
         clear.setTextColor(host.col(R.color.danger));
-        clear.setOnClickListener(v -> host.showStyledConfirm("清空记录",
-                "「" + s.name + "」的全部任务记录会被删掉，不可恢复。", "清空", true, () -> {
+        clear.setOnClickListener(v -> host.showStyledConfirm(SubAgentManagerText.clearTitle(),
+                SubAgentManagerText.clearMessage(s.name), SubAgentManagerText.clearButton(), true, () -> {
                     SubAgentLog.clear(act, s.id);
-                    host.toast("已清空");
+                    host.toast(SubAgentManagerText.clearedToast());
                     d.dismiss();
                     showSubAgentLog(agentId, s);
                 }));
@@ -1091,7 +1086,7 @@ public class SubAgentManagerPanel {
 
     private TextView emptyLogView() {
         TextView empty = new TextView(act);
-        empty.setText("还没有");
+        empty.setText(SubAgentManagerText.empty());
         empty.setTextColor(host.col(R.color.faint));
         empty.setTextSize(12);
         empty.setPadding(host.dp(4), host.dp(6), host.dp(4), host.dp(10));
@@ -1161,18 +1156,17 @@ public class SubAgentManagerPanel {
         detail.setOrientation(LinearLayout.VERTICAL);
         detail.setVisibility(View.GONE);
 
-        TextView taskLine = logLine("委托方", host.callerName(r.caller));
+        TextView taskLine = logLine(SubAgentManagerText.logCaller(), host.callerName(r.caller));
         detail.addView(taskLine);
-        detail.addView(logLine("任务", r.task));
-        detail.addView(logLine("结果", "ok".equals(r.outcome) ? "成功"
-                : ("part".equals(r.outcome) ? "部分完成" : "失败")));
-        if (notBlank(r.summary)) detail.addView(logLine("交付", r.summary));
+        detail.addView(logLine(SubAgentManagerText.logTask(), r.task));
+        detail.addView(logLine(SubAgentManagerText.logResult(), SubAgentManagerText.outcome(r.outcome)));
+        if (notBlank(r.summary)) detail.addView(logLine(SubAgentManagerText.logSummary(), r.summary));
         for (int i = 0; i < r.steps.size(); i++) {
             SubAgentLog.Node n = r.steps.get(i);
-            detail.addView(logLine("节点 " + (i + 1) + " · " + SubAgentLog.typeName(n.type),
+            detail.addView(logLine(SubAgentManagerText.logNode(i + 1, SubAgentLog.typeName(n.type)),
                     joinNonBlank(n.judge, n.action, n.result, n.remark)));
         }
-        if (notBlank(r.lesson)) detail.addView(logLine("教训", r.lesson));
+        if (notBlank(r.lesson)) detail.addView(logLine(SubAgentManagerText.logLesson(), r.lesson));
         return detail;
     }
 }
