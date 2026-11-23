@@ -1,0 +1,47 @@
+package com.linyuan.app.ui;
+
+import static org.junit.Assert.assertEquals;
+
+import org.junit.Test;
+
+/** 地图固定文案的精确值（r495 收口）。 */
+public class MapTextTest {
+
+    @Test
+    public void hintsAndActionsAreExact() {
+        assertEquals("（Key 无效，检查设置里的高德 Key）", MapText.amapSearchHint(1002, "签名"));
+        assertEquals("", MapText.amapSearchHint(1000, "签名"));
+        assertEquals("（起点或终点坐标不合法）", MapText.amapRouteHint(23, "签名"));
+        assertEquals("（途经点数量超限）", MapText.amapRouteHint(24, "签名"));
+        assertEquals("", MapText.amapRouteHint(1000, "签名"));
+        assertEquals("蓝点已启用", MapText.blueDotOn());
+        assertEquals("已开启实时路况", MapText.trafficOn());
+        assertEquals("已关闭实时路况", MapText.trafficOff());
+        assertEquals("已切换到卫星图", MapText.satelliteOn());
+        assertEquals("已切回普通地图", MapText.satelliteOff());
+        assertEquals("已退出导航", MapText.navExited());
+        assertEquals("地图", MapText.title());
+        assertEquals("地图还没准备好", MapText.notReady());
+    }
+
+    @Test
+    public void searchAndWeatherAreExact() {
+        assertEquals("附近：咖啡", MapText.nearbyTitle("咖啡"));
+        assertEquals("搜索：咖啡", MapText.searchTitle("咖啡"));
+        assertEquals("正在搜附近…", MapText.searchingNearby());
+        assertEquals("正在搜索…", MapText.searching());
+        assertEquals("找到 3 个「咖啡」，点一条即可定位", MapText.found(3, "咖啡"));
+        assertEquals("没有搜到「咖啡」", MapText.noResult("咖啡"));
+        assertEquals("。是不是想说：咖啡馆？", MapText.didYouMean("咖啡馆", null));
+        assertEquals("。是不是想说：咖啡馆、咖啡店？", MapText.didYouMean("咖啡馆", "咖啡店"));
+        assertEquals("（错误码 1001）", MapText.errorCode(1001));
+        assertEquals("距起点 ", MapText.distanceToStart());
+        assertEquals("距终点 ", MapText.distanceToEnd());
+        assertEquals(" · ", MapText.middleDot());
+        assertEquals("天气", MapText.weatherTitle(""));
+        assertEquals("天气：杭州", MapText.weatherTitle("杭州"));
+        assertEquals("正在查天气…", MapText.weatherQuerying());
+        assertEquals("°C", MapText.celsius());
+        assertEquals("级", MapText.levelSuffix());
+    }
+}

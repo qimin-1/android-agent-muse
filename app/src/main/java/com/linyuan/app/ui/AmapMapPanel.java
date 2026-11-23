@@ -140,27 +140,11 @@ public class AmapMapPanel {
     private static String nz(String s) { return s == null ? "" : s; }
 
     private String amapSearchHint(int code) {
-        switch (code) {
-            case 1001: return "（签名错误，" + AmapHolder.signingHint(activity) + "，需与高德控制台登记的一致）";
-            case 1002: return "（Key 无效，检查设置里的高德 Key）";
-            case 1008: return "（签名校验没过：高德控制台里这把 Key 需要登记本机签名 SHA1 —— "
-                    + AmapHolder.signingHint(activity) + "；也可以先用「纬度,经度」坐标代替地名）";
-            case 1009: return "（这把 Key 的平台类型不对，要用 Android 平台 Key）";
-            case 1003: return "（该服务未开通/不可用）";
-            case 1004: return "（今日查询次数已达上限）";
-            case 1005: return "（访问过于频繁，稍后再试）";
-            default: return "";
-        }
+        return MapText.amapSearchHint(code, AmapHolder.signingHint(activity));
     }
 
     private String amapRouteHint(int code) {
-        switch (code) {
-            case 22: return "（签名安全码没过：高德控制台里这把 Key 要登记本机签名 SHA1 —— "
-                    + AmapHolder.signingHint(activity) + "）";
-            case 23: return "（起点或终点坐标不合法）";
-            case 24: return "（途经点数量超限）";
-            default: return "";
-        }
+        return MapText.amapRouteHint(code, AmapHolder.signingHint(activity));
     }
 
     public static String toolErr(String msg) {
@@ -321,9 +305,9 @@ public class AmapMapPanel {
             if (!hasLocationPermission()) return;
             ensureLocationSource();
             applyMyLocationStyle();
-            dlog("蓝点已启用");
+            dlog(MapText.blueDotOn());
         } catch (Throwable t) {
-            dlog("蓝点启用失败: " + t);
+            dlog(MapText.blueDotEnableFailPrefix() + t);
         }
     }
 
@@ -362,7 +346,7 @@ public class AmapMapPanel {
                             } catch (Throwable ignored) { }
                         });
                         continuousClient.startLocation();
-                    } catch (Throwable t) { dlog("蓝点定位启动失败: " + t); }
+                    } catch (Throwable t) { dlog(MapText.blueDotLocateFailPrefix() + t); }
                 }
                 @Override public void deactivate() {
                     locListener = null;
@@ -454,9 +438,9 @@ public class AmapMapPanel {
             trafficOn = on;
             try {
                 aMap.setTrafficEnabled(on);
-                setStatus(on ? "已开启实时路况" : "已关闭实时路况");
+                setStatus(on ? MapText.trafficOn() : MapText.trafficOff());
             } catch (Throwable t) {
-                setStatus("路况开关失败：" + t.getMessage());
+                setStatus(MapText.trafficFailPrefix() + t.getMessage());
             }
             refreshToolButtons();
         });
@@ -470,9 +454,9 @@ public class AmapMapPanel {
             satelliteOn = on;
             try {
                 aMap.setMapType(on ? AMap.MAP_TYPE_SATELLITE : AMap.MAP_TYPE_NORMAL);
-                setStatus(on ? "已切换到卫星图" : "已切回普通地图");
+                setStatus(on ? MapText.satelliteOn() : MapText.satelliteOff());
             } catch (Throwable t) {
-                setStatus("卫星图切换失败：" + t.getMessage());
+                setStatus(MapText.satelliteFailPrefix() + t.getMessage());
             }
             refreshToolButtons();
         });
@@ -564,7 +548,7 @@ public class AmapMapPanel {
 
     public void goBackOrClose() {
 
-        if (naviMode) { stopNavi("已退出导航"); return; }
+        if (naviMode) { stopNavi(MapText.navExited()); return; }
 
         if (listScroll != null && listScroll.getVisibility() == View.VISIBLE) {
             listScroll.setVisibility(View.GONE);
@@ -607,7 +591,7 @@ public class AmapMapPanel {
 
     private void setTitle(String s) {
         String t = nz(s);
-        if (titleText != null) titleText.setText(t.isEmpty() ? "地图" : t);
+        if (titleText != null) titleText.setText(t.isEmpty() ? MapText.title() : t);
     }
 
     private void setStatus(String s) {
@@ -633,7 +617,7 @@ public class AmapMapPanel {
         ui.post(() -> {
             ensurePanel();
             raisePanel();
-            if (aMap == null) { setStatus("地图还没准备好"); return; }
+            if (aMap == null) { setStatus(MapText.notReady()); return; }
             LatLng ll = new LatLng(lat, lon);
             aMap.clear();
             aMap.addMarker(new MarkerOptions().position(ll).title(nz(title)).snippet(nz(sub)));
@@ -688,8 +672,8 @@ public class AmapMapPanel {
             ensurePanel();
             raisePanel();
             boolean nearby = (nearLat != null && nearLon != null);
-            setTitle(nearby ? ("附近：" + keyword) : ("搜索：" + keyword));
-            setStatus(nearby ? "正在搜附近…" : "正在搜索…");
+            setTitle(nearby ? MapText.nearbyTitle(keyword) : MapText.searchTitle(keyword));
+            setStatus(nearby ? MapText.searchingNearby() : MapText.searching());
             AmapHolder.init(activity, apiKey);
             try {
                 PoiSearch.Query q = new PoiSearch.Query(keyword, "", city == null ? "" : city);
@@ -710,7 +694,7 @@ public class AmapMapPanel {
                 });
                 poiSearch.searchPOIAsyn();
             } catch (Throwable t) {
-                String msg = "搜索失败：" + t.getMessage();
+                String msg = MapText.searchFailPrefix() + t.getMessage();
                 setStatus(msg);
                 if (onResult != null) onResult.accept(toolErr(msg));
             }
@@ -738,10 +722,10 @@ public class AmapMapPanel {
                 shown += appendPoiItem(items.get(i), arr, shown + 1);
             }
             if (listScroll != null) listScroll.setVisibility(View.VISIBLE);
-            setStatus("找到 " + arr.length() + " 个「" + keyword + "」，点一条即可定位");
+            setStatus(MapText.found(arr.length(), keyword));
             if (onResult != null) onResult.accept(buildPoiResponse(arr, keyword));
         } catch (Throwable t) {
-            String msg = "搜索出错：" + t.getMessage();
+            String msg = MapText.searchErrorPrefix() + t.getMessage();
             setStatus(msg);
             if (onResult != null) onResult.accept(toolErr(msg));
         }
@@ -749,12 +733,11 @@ public class AmapMapPanel {
 
     private void reportPoiFailure(String keyword, int code, JSONArray tips,
                                   java.util.function.Consumer<String> onResult) {
-        String msg = "没有搜到「" + keyword + "」" + amapSearchHint(code);
+        String msg = MapText.noResult(keyword) + amapSearchHint(code);
         if (tips != null && tips.length() > 0) {
-            msg += "。是不是想说：" + tips.optString(0)
-                    + (tips.length() > 1 ? "、" + tips.optString(1) : "") + "？";
+            msg += MapText.didYouMean(tips.optString(0), tips.length() > 1 ? tips.optString(1) : null);
         }
-        setStatus(msg + (code == 1000 ? "" : "（错误码 " + code + "）"));
+        setStatus(msg + (code == 1000 ? "" : MapText.errorCode(code)));
         if (onResult != null) {
             JSONObject o = new JSONObject();
             try {
@@ -895,10 +878,10 @@ public class AmapMapPanel {
     /** 距离文案：起点 + 终点（点号分隔）优先，两者皆无才回落到「距我」。 */
     private static String poiDistanceText(String dStart, String dEnd, String dHere) {
         StringBuilder dTxt = new StringBuilder();
-        if (!dStart.isEmpty()) dTxt.append("距起点 ").append(dStart);
+        if (!dStart.isEmpty()) dTxt.append(MapText.distanceToStart()).append(dStart);
         if (!dEnd.isEmpty()) {
-            if (dTxt.length() > 0) dTxt.append(" · ");
-            dTxt.append("距终点 ").append(dEnd);
+            if (dTxt.length() > 0) dTxt.append(MapText.middleDot());
+            dTxt.append(MapText.distanceToEnd()).append(dEnd);
         }
         if (dTxt.length() == 0 && !dHere.isEmpty()) dTxt.append(dHere);
         return dTxt.toString();
@@ -966,14 +949,14 @@ public class AmapMapPanel {
         ui.post(() -> {
             ensurePanel();
             raisePanel();
-            setTitle("天气" + (nz(city).isEmpty() ? "" : "：" + city));
-            setStatus("正在查天气…");
+            setTitle(MapText.weatherTitle(nz(city)));
+            setStatus(MapText.weatherQuerying());
             try {
                 AmapHolder.init(activity, apiKey);
                 String c = nz(city).trim();
                 if (c.isEmpty()) c = lastCity;
                 if (c.isEmpty()) {
-                    String msg = "还不知道你在哪个城市，先定位一次（或告诉我要查哪个城市）";
+                    String msg = MapText.weatherNoCity();
                     setStatus(msg);
                     if (onResult != null) onResult.accept(toolErr(msg));
                     return;
@@ -993,14 +976,14 @@ public class AmapMapPanel {
                             try {
                                 out.put("city", nz(w.getCity()));
                                 out.put("weather", nz(w.getWeather()));
-                                out.put("temperature", nz(w.getTemperature()) + "°C");
+                                out.put("temperature", nz(w.getTemperature()) + MapText.celsius());
                                 out.put("windDirection", nz(w.getWindDirection()));
-                                out.put("windPower", nz(w.getWindPower()) + "级");
+                                out.put("windPower", nz(w.getWindPower()) + MapText.levelSuffix());
                                 out.put("humidity", nz(w.getHumidity()) + "%");
                                 out.put("reportTime", nz(w.getReportTime()));
                             } catch (Throwable ignored) { }
                         } else {
-                            liveErr[0] = "天气实况查询失败" + amapSearchHint(code) + "（code=" + code + "）";
+                            liveErr[0] = MapText.weatherFailPrefix() + amapSearchHint(code) + "（code=" + code + "）";
                         }
 
                         ui.post(() -> forecast(cityFinal, out, liveErr[0], onResult));
@@ -1301,7 +1284,7 @@ public class AmapMapPanel {
 
     private void reportBusFailure(java.util.function.Consumer<String> onResult, int code) {
         String msg = "没查到公交方案" + amapSearchHint(code);
-        setStatus(msg + (code == 1000 ? "" : "（错误码 " + code + "）"));
+        setStatus(msg + (code == 1000 ? "" : MapText.errorCode(code)));
         if (onResult != null) onResult.accept(toolErr(msg + "（code=" + code + "）"));
     }
 
@@ -1859,8 +1842,8 @@ public class AmapMapPanel {
 
     private final AMapNaviViewListener naviViewListener = new AMapNaviViewListener() {
         @Override public void onNaviSetting() { }
-        @Override public void onNaviCancel() { stopNavi("已退出导航"); }
-        @Override public boolean onNaviBackClick() { stopNavi("已退出导航"); return true; }
+        @Override public void onNaviCancel() { stopNavi(MapText.navExited()); }
+        @Override public boolean onNaviBackClick() { stopNavi(MapText.navExited()); return true; }
         @Override public void onNaviMapMode(int i) { }
         @Override public void onNaviTurnClick() { }
         @Override public void onNextRoadClick() { }
@@ -1871,7 +1854,7 @@ public class AmapMapPanel {
         @Override public void onNaviViewShowMode(int i) { }
         @Override public void onStopSpeaking() { }
         @Override public void onViewTypeChanged(AmapPageType t) { }
-        @Override public void onAMapNaviViewExit() { stopNavi("已退出导航"); }
+        @Override public void onAMapNaviViewExit() { stopNavi(MapText.navExited()); }
         @Override public void onStrategyChanged(int i) { }
         @Override public void onBroadcastModeChanged(int i) { }
         @Override public void onDayAndNightModeChanged(int i) { }
