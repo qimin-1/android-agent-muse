@@ -30,4 +30,12 @@ final class GmProposalNotices {
     static String applyAllLabel() {
         return "应用全部";
     }
+
+    static String addedRoles(int count, String names) {
+        return "添加 " + count + " 位角色：" + names;
+    }
+
+    static String addedRole(String names) {
+        return "添加角色「" + names + "」";
+    }
 }

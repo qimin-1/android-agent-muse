@@ -44,6 +44,7 @@ public class AssistantTextTest {
         assertEquals("🧠 记忆", AssistantText.memorySection());
         assertEquals("🧠 用了 3 条记忆", AssistantText.memUsed("3"));
         assertEquals("📄 文档内容", AssistantText.docSection());
+        assertEquals("💬 回复（12 字）", AssistantText.replyHead(12));
         assertEquals("💬 回复（12 字）  ▾", AssistantText.longReplyHead(12));
         assertEquals("💬 回复（12 字）  ▴", AssistantText.longReplyHead(12, true));
         assertEquals("💬 回复（12 字）  ▾", AssistantText.longReplyHead(12, false));

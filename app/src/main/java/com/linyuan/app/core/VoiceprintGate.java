@@ -12,6 +12,6 @@ public final class VoiceprintGate {
 
     /** 被拦下时给用户看的提示。 */
     public static String rejectMessage(float similarity) {
-        return "声纹不匹配（" + Math.round(similarity * 100) + "%），已忽略";
+        return VoiceprintText.rejected(Math.round(similarity * 100));
     }
 }

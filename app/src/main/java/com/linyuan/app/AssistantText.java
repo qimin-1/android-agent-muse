@@ -129,12 +129,16 @@ public final class AssistantText {
         return "📄 文档内容";
     }
 
+    public static String replyHead(int chars) {
+        return "💬 回复（" + chars + " 字）";
+    }
+
     public static String longReplyHead(int chars) {
-        return "💬 回复（" + chars + " 字）  ▾";
+        return replyHead(chars) + "  ▾";
     }
 
     public static String longReplyHead(int chars, boolean open) {
-        return "💬 回复（" + chars + " 字）  " + (open ? "▴" : "▾");
+        return replyHead(chars) + "  " + (open ? "▴" : "▾");
     }
 
     // ==== 流式状态 ====

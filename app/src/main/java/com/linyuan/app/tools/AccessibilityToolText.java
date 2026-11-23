@@ -186,4 +186,16 @@ public final class AccessibilityToolText {
     public static String setFailed() {
         return "设置失败：找不到可输入的输入框，可改用 paste 粘贴";
     }
+
+    public static String screenshotSaveFailed(Throwable error) {
+        return "保存截图失败: " + error;
+    }
+
+    public static String screenshotDenied(int errorCode) {
+        return "系统拒绝截图，错误码 " + errorCode;
+    }
+
+    public static String screenshotError(Throwable error) {
+        return "截图异常: " + error;
+    }
 }

@@ -75,7 +75,7 @@ public final class MessageBodyView {
     /** 超长回复折成带标题的框：点标题展开/收起。 */
     private static LinearLayout buildLongReplyBox(Host host, Activity act, int dp, TextView content,
                                                    String displayContent, String modelName) {
-        final String headTitle = "💬 回复（" + displayContent.length() + " 字）";
+        final String headTitle = com.linyuan.app.AssistantText.replyHead(displayContent.length());
         final LinearLayout box = buildLongReplyShell(host, act, dp);
         final TextView head = new TextView(act);
         head.setText(headTitle + "  ▾");

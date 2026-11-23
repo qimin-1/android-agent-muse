@@ -1172,6 +1172,10 @@ MainActivity（应用壳，9,327 行；工具执行已拆到 tools/，提示词�
 
 新建 `FloatBallServiceText`（4 个方法：通知标题/正文、渠道名/描述）、`ui/ImageGenSectionText`（2 个方法：页码指示收索引与总数、标题收张数）、`ui/MessageListText`（2 个方法：新对话提示、展开更早收条数）、`ai/MemoryConsolidationText`（3 个方法：空响应/结构异常/非 JSON）、`data/EmbeddingClientText`（3 个方法：无 Key、无 data、无 embedding）、`data/KnowledgeStoreText`（2 个方法：回填发送时间失败、列文档失败）；扩展 `AssistTimerText`（3 个方法：到点、前台服务退回、执行失败）与 `assistant/TaskRunnerText`（3 个方法：触发收任务 id、前台服务退回、执行失败）。未知模型名复用 `ModelLabel.unknownModel()`，「未命名文档」复用 `ImportStatusText.unnamedDocument()`；FloatBallService、ImageGenSectionView、MessageListRenderer、MemoryConsolidation、EmbeddingClient、KnowledgeStore、AssistTimerReceiver、TaskAlarmReceiver 全部归零；新增六个测试类 12 例、`AssistTimerTextTest` 补 3 条断言、`TaskRunnerTextTest` 补 1 例，`MemoryConsolidationStructureTest` 三条断言改委托；公开树 664 类 / 4,050 用例，0 失败；Checkstyle 不升。
 
+### 4.256 第 604 轮：无障碍截图、开机重排、子智能体服务商、声纹闸门、加密降级、角色提案、播放按钮与回复标题收口
+
+新建 `assistant/AsstProviderStoreText`（3 个方法：读失败、写失败、模型数后缀收数量）、`core/SecretBoxText`（2 个方法：加密降级、解密失败）；扩展 `tools/AccessibilityToolText`（3 个方法：截图保存失败、系统拒绝收错误码、截图异常）、`core/TaskSchedulerText`（1 个方法：收到广播收 action）、`core/VoiceprintText`（1 个方法：声纹拒绝收百分比）、`groupchat/GmProposalNotices`（2 个方法：添加多角色收数量与名单、添加单角色）、`voice/SpeechPlaybackText`（2 个方法：继续/暂停）、`AssistantText`（1 个方法：回复标题收字数，`longReplyHead` 改为复用）、`core/TokenUsagePlanText`（1 个方法：实测耗时收毫秒）、`core/CommonLabels`（1 个方法：知道了）。回复栏标题复用 `GmMessageText.replySection()`；AssistantAccessibilityService、BootReceiver、AsstProviderStore、VoiceprintGate、SecretBox、GmProposalBuilder、MessagePlayControls、MessageBodyView、ReplyHeaderView、TokenUsageDialog、StyledDialog 全部归零；新增三个测试类 5 例、四个既有测试类各补 1 例，另有三个测试类补断言；公开树 667 类 / 4,059 用例，0 失败；Checkstyle 不升。
+
 ## 5. 不能碰的边界（重构时强制执行）
 
 1. **applicationId / namespace / 数据库 schema / 权限声明 / 现有组件的完整类名**，不改。
@@ -1275,7 +1279,7 @@ com.linyuan.app
 ## 8. 行为基线与测试
 
 - **行为基线**：单测、`docs/REGRESSION.md` 与 git 历史共同约束；内部开发日志 `CHANGELOG_DEV.md` 不随公开树分发。改行为前先查相关测试与历史。
-- **当前全量单测**：664 个测试类 / 4,050 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
+- **当前全量单测**：667 个测试类 / 4,059 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
 - **能脱离 Android 跑的工具逻辑，要直接跑真逻辑而不是只看结构**：`org.json` 是测试依赖、`AssistTimerStore.norm` 这类是纯函数，把私有方法用反射拉出来就能在 JVM 里喂真实输入（第 164 轮 `parseSelfTimes` 的 7 个用例就是反射 + 真 JSON 跑出来的）。
 - 注释密度不均：MainActivity 约 352 行、AppDatabase 210、SubAgentRunner 65、AssistantPanel 61、TaskPanel 1、MemoryPanel 16、SubAgentManagerPanel 14；而 GroupChatManager 只有 1 行、AmapMapPanel 1 行、PhoneAwareness 只在新拆的 promptBlock 分段方法上有 13 行。**不要假设注释覆盖了所有边界。**
 - 每个重构 PR 至少：`./gradlew :app:assembleDebug` 通过 + 受影响路径的真机冒烟；没测到的部分要在 PR 里写明。

@@ -1,6 +1,6 @@
 package com.linyuan.app.core;
 
-/** 跨包共享的通用按钮文案：取消、确定、关闭、保存、完成、删除、编辑、创建。 */
+/** 跨包共享的通用按钮文案：取消、确定、关闭、保存、完成、删除、编辑、创建、知道了。 */
 public final class CommonLabels {
 
     private CommonLabels() { }
@@ -35,5 +35,9 @@ public final class CommonLabels {
 
     public static String create() {
         return "创建";
+    }
+
+    public static String acknowledge() {
+        return "知道了";
     }
 }

@@ -47,5 +47,7 @@ public class SpeechPlaybackTextTest {
         assertEquals("音频文件无法播放", SpeechPlaybackText.audioFileUnplayable());
         assertEquals("音频播放失败：codec", SpeechPlaybackText.audioPlayFailed("codec"));
         assertEquals("▶ 播放", SpeechPlaybackText.playButtonLabel());
+        assertEquals("▶ 继续", SpeechPlaybackText.continueLabel());
+        assertEquals("⏸ 暂停", SpeechPlaybackText.pauseLabel());
     }
 }

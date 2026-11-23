@@ -19,4 +19,8 @@ public final class TaskSchedulerText {
     public static String rescheduleFailed(String message) {
         return "重排失败: " + message;
     }
+
+    public static String received(String action) {
+        return "收到 " + action + "，重排定时任务";
+    }
 }

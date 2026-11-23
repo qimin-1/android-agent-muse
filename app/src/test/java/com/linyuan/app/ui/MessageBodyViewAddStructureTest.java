@@ -68,7 +68,7 @@ public class MessageBodyViewAddStructureTest {
                     "return content;",
             },
             {
-                    "final String headTitle = \"💬 回复（\" + displayContent.length() + \" 字）\";",
+                    "final String headTitle = com.linyuan.app.AssistantText.replyHead(displayContent.length());",
                     "final LinearLayout box = buildLongReplyShell(host, act, dp);",
                     "final TextView head = new TextView(act);",
                     "head.setText(headTitle + \"  ▾\");",
@@ -325,7 +325,7 @@ public class MessageBodyViewAddStructureTest {
         List<String> b = bodyOf(sourceLines(), new String[]{
             "    private static LinearLayout buildLongReplyBox(Host host, Activity act, int dp, TextView content,"});
         assertInOrder(b,
-                "final String headTitle = \"💬 回复（\" + displayContent.length() + \" 字）\";",
+                "final String headTitle = com.linyuan.app.AssistantText.replyHead(displayContent.length());",
                 "final TextView head = new TextView(act);",
                 "head.setText(headTitle + \"  ▾\");",
                 "final View scroller = host.wrapLiveScroll(content, 460);",

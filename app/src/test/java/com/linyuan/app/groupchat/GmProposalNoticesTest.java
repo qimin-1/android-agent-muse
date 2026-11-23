@@ -36,4 +36,10 @@ public class GmProposalNoticesTest {
     public void appliedAllCarriesTotal() {
         assertEquals("已应用全部 5 项", GmProposalNotices.appliedAll(5));
     }
+
+    @Test
+    public void addedRoleSummaries() {
+        assertEquals("添加 2 位角色：甲、乙", GmProposalNotices.addedRoles(2, "甲、乙"));
+        assertEquals("添加角色「分析员」", GmProposalNotices.addedRole("分析员"));
+    }
 }

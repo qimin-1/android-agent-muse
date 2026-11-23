@@ -17,4 +17,10 @@ public class TaskSchedulerTextTest {
     public void rescheduledCarriesCount() {
         assertEquals("已重排 3 个定时任务", TaskSchedulerText.rescheduled(3));
     }
+
+    @Test
+    public void bootRestartLogCarriesAction() {
+        assertEquals("收到 android.intent.action.BOOT_COMPLETED，重排定时任务",
+                TaskSchedulerText.received("android.intent.action.BOOT_COMPLETED"));
+    }
 }

@@ -179,8 +179,10 @@ public final class MessagePlayControls {
     /** 播放按钮文案（重渲染时也要用同一份逻辑）。 */
     public static String playButtonText(Host host, long msgId) {
         if (host.isPlaying(msgId)) {
-            return host.isPaused() ? "▶ 继续" : "⏸ 暂停";
+            return host.isPaused()
+                    ? com.linyuan.app.voice.SpeechPlaybackText.continueLabel()
+                    : com.linyuan.app.voice.SpeechPlaybackText.pauseLabel();
         }
-        return "▶ 播放";
+        return com.linyuan.app.voice.SpeechPlaybackText.playButtonLabel();
     }
 }

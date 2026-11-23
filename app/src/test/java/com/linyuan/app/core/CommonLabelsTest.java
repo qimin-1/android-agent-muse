@@ -22,6 +22,7 @@ public class CommonLabelsTest {
         assertEquals("删除", CommonLabels.delete());
         assertEquals("编辑", CommonLabels.edit());
         assertEquals("创建", CommonLabels.create());
+        assertEquals("知道了", CommonLabels.acknowledge());
     }
 
     @Test

@@ -502,7 +502,7 @@ public class AssistantAccessibilityService extends AccessibilityService {
                                     finally { fos.close(); }
                                 }
                             } catch (Throwable t) {
-                                android.util.Log.w("VC_SHOT", "保存截图失败: " + t);
+                                android.util.Log.w("VC_SHOT", com.linyuan.app.tools.AccessibilityToolText.screenshotSaveFailed(t));
                             } finally {
                                 if (soft != null) soft.recycle();
                                 if (bmp != null) bmp.recycle();
@@ -513,13 +513,13 @@ public class AssistantAccessibilityService extends AccessibilityService {
 
                         @Override
                         public void onFailure(int errorCode) {
-                            android.util.Log.w("VC_SHOT", "系统拒绝截图，错误码 " + errorCode);
+                            android.util.Log.w("VC_SHOT", com.linyuan.app.tools.AccessibilityToolText.screenshotDenied(errorCode));
                             latch.countDown();
                         }
                     });
             latch.await(8, java.util.concurrent.TimeUnit.SECONDS);
         } catch (Throwable t) {
-            android.util.Log.w("VC_SHOT", "截图异常: " + t);
+            android.util.Log.w("VC_SHOT", com.linyuan.app.tools.AccessibilityToolText.screenshotError(t));
         }
         return ok[0] ? out : null;
     }

@@ -34,4 +34,9 @@ public class TokenUsagePlanTextTest {
         assertEquals(" 暂无（还没发过请求）", TokenUsagePlanText.noneYet());
         assertEquals("校准估算", TokenUsagePlanText.calibrateHint());
     }
+
+    @Test
+    public void measuredDurationCarriesMillis() {
+        assertEquals("用量实测耗时 1234ms", TokenUsagePlanText.measuredDuration(1234L));
+    }
 }

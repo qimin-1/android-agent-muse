@@ -115,4 +115,8 @@ public final class VoiceprintText {
     public static String analyzeTimeoutLabel() {
         return "声纹分析超时";
     }
+
+    public static String rejected(int percent) {
+        return "声纹不匹配（" + percent + "%），已忽略";
+    }
 }

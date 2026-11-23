@@ -111,4 +111,10 @@ public class VoiceprintTextTest {
     public void analyzeTimeoutLabelIsExact() {
         assertEquals("声纹分析超时", VoiceprintText.analyzeTimeoutLabel());
     }
+
+    @Test
+    public void rejectedCarriesPercent() {
+        assertEquals("声纹不匹配（46%），已忽略", VoiceprintText.rejected(46));
+        assertEquals("声纹不匹配（0%），已忽略", VoiceprintText.rejected(0));
+    }
 }

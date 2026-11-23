@@ -110,4 +110,12 @@ public final class SpeechPlaybackText {
     public static String playButtonLabel() {
         return "▶ 播放";
     }
+
+    public static String continueLabel() {
+        return "▶ 继续";
+    }
+
+    public static String pauseLabel() {
+        return "⏸ 暂停";
+    }
 }

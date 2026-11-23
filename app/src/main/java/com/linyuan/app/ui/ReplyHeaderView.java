@@ -33,7 +33,7 @@ public final class ReplyHeaderView {
         replyHead.addView(bar, barLp);
 
         TextView title = new TextView(act);
-        title.setText("💬 回复");
+        title.setText(com.linyuan.app.groupchat.GmMessageText.replySection());
         title.setTextColor(accentColor);
         title.setTextSize(12);
         title.setTypeface(null, Typeface.BOLD);

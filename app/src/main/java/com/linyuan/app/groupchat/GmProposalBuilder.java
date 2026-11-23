@@ -94,8 +94,8 @@ final class GmProposalBuilder {
    static String summaryFor(int count, String names, String userSummary) {
       String custom = userSummary == null ? "" : userSummary.trim();
       if (!custom.isEmpty()) return custom;
-      if (count > 1) return "添加 " + count + " 位角色：" + names;
-      return "添加角色「" + names + "」";
+      if (count > 1) return GmProposalNotices.addedRoles(count, names);
+      return GmProposalNotices.addedRole(names);
    }
 
    static boolean isCelebrityRole(String name) {

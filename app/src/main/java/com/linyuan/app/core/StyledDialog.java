@@ -203,7 +203,7 @@ public final class StyledDialog {
         LinearLayout box = card(act);
         box.addView(title(act, titleText));
         if (message != null && !message.isEmpty()) box.addView(body(act, message));
-        Button ok = primaryBtn(act, "知道了");
+        Button ok = primaryBtn(act, CommonLabels.acknowledge());
         box.addView(buttonRows(act, ok));
         final Dialog dlg = show(act, box);
         ok.setOnClickListener(v -> dlg.dismiss());

@@ -61,8 +61,8 @@ public final class TokenUsageDialog {
          in.keywordOnlyKnowledge = probe.keywordOnlyKnowledge;
          final TokenUsagePlan.Result plan = TokenUsagePlan.build(in);
          final int reported = h.reportedTokens();
-         android.util.Log.i("VC_USAGE", "用量实测耗时 "
-                 + (android.os.SystemClock.uptimeMillis() - probeStart) + "ms");
+         android.util.Log.i("VC_USAGE", com.linyuan.app.core.TokenUsagePlanText.measuredDuration(
+                 android.os.SystemClock.uptimeMillis() - probeStart));
          h.ui(() -> {
             if (!h.alive()) return;
             TokenUsagePanel.Data d = new TokenUsagePanel.Data();

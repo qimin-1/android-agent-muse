@@ -40,7 +40,7 @@ public final class SecretBox {
             return PREFIX + Base64.encodeToString(out, Base64.NO_WRAP);
         } catch (Throwable t) {
             sBroken = true;
-            Log.w(TAG, "加密不可用，退回明文存储: " + t);
+            Log.w(TAG, SecretBoxText.encryptFallback(t));
             return plain;
         }
     }
@@ -57,7 +57,7 @@ public final class SecretBox {
             cp.init(Cipher.DECRYPT_MODE, key(), new GCMParameterSpec(128, iv));
             return new String(cp.doFinal(all, 1 + ivLen, all.length - 1 - ivLen), "UTF-8");
         } catch (Throwable t) {
-            Log.w(TAG, "解密失败: " + t);
+            Log.w(TAG, SecretBoxText.decryptFailed(t));
             return "";
         }
     }

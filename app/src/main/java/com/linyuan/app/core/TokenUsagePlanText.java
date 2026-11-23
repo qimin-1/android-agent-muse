@@ -73,4 +73,8 @@ public final class TokenUsagePlanText {
     public static String calibrateHint() {
         return "校准估算";
     }
+
+    public static String measuredDuration(long ms) {
+        return "用量实测耗时 " + ms + "ms";
+    }
 }
