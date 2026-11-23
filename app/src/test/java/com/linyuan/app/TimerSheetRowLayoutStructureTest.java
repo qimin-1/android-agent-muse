@@ -61,7 +61,7 @@ public class TimerSheetRowLayoutStructureTest {
 
     private static final String[] USER_MAIN = {
             "LinearLayout row = newTimerRow();",
-            "row.addView(ownerTag(\"用户\", false));",
+            "row.addView(ownerTag(TimerText.ownerUser(), false));",
             "row.addView(buildUserTimeLabel(t, note),",
             "new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));",
             "addEditUserTimeButton(row, t, note, times, notes, refreshTimes);",
@@ -72,7 +72,7 @@ public class TimerSheetRowLayoutStructureTest {
     private static final String[] JOB_MAIN = {
             "LinearLayout row = newTimerRow();",
             "// 专属标签：只有两个字，塞得下（用户 2026-10-20：长标签会把文字挤掉）",
-            "row.addView(ownerTag(\"活儿\", false));",
+            "row.addView(ownerTag(TimerText.ownerJob(), false));",
             "LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(",
             "0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);",
             "clp.setMarginStart(ui.dp(6));",
@@ -92,9 +92,9 @@ public class TimerSheetRowLayoutStructureTest {
             "ui.col(R.color.accentSoft), ui.col(R.color.border), ui.col(R.color.surface));",
             "}",
             "String[] hours = new String[24];",
-            "for (int i = 0; i < 24; i++) hours[i] = String.format(java.util.Locale.ROOT, \"%02d 时\", i);",
+            "for (int i = 0; i < 24; i++) hours[i] = TimerText.hourLabel(i);",
             "String[] mins = new String[60];",
-            "for (int i = 0; i < 60; i++) mins[i] = String.format(java.util.Locale.ROOT, \"%02d 分\", i);",
+            "for (int i = 0; i < 60; i++) mins[i] = TimerText.minuteLabel(i);",
             "final Runnable refreshPreview = buildWheelPreviewRefresher(preview, hourPick, minPick);",
             "hourPick.setUp(hours, Math.max(0, Math.min(23, initH)), refreshPreview);",
             "minPick.setUp(mins, Math.max(0, Math.min(59, initM)), refreshPreview);",
@@ -273,14 +273,14 @@ public class TimerSheetRowLayoutStructureTest {
     public void jobLabelAndStopKeepBehaviour() {
         String label = bodyText(SIG_JOBLABEL);
         assertTrue(label.contains("long leftMin = Math.max(0, (j.dueAt - nowMs + 59_999L) / 60_000L);"));
-        assertTrue(label.contains("when = \"等时间到（约 \" + leftMin + \" 分钟后开工）\";"));
-        assertTrue(label.contains("when = \"已跑 \" + Math.max(0, (nowMs - j.startedAt) / 1000) + \" 秒\";"));
-        assertTrue(label.contains("tv.setText(\"🧩 \" + who + \" · \" + when);"));
+        assertTrue(label.contains("when = TimerText.jobDue(leftMin);"));
+        assertTrue(label.contains("when = TimerText.jobRunning(Math.max(0, (nowMs - j.startedAt) / 1000));"));
+        assertTrue(label.contains("tv.setText(TimerText.jobLine(who, when));"));
         assertTrue(label.contains("if (brief.length() > 40) brief = brief.substring(0, 40) + \"…\";"));
         String stop = bodyText(SIG_STOP);
         assertTrue(stop.contains("final String who = j.who;"));
         assertTrue(stop.contains("int n = host.stopTimerJob(who);"));
-        assertTrue(stop.contains("ui.toast(n == 0 ? \"这个活儿已经不在了\" : \"已叫停：\" + who);"));
+        assertTrue(stop.contains("ui.toast(n == 0 ? TimerText.jobGone() : TimerText.jobStopped(who));"));
         assertTrue(stop.contains("refreshJobs[0].run();"));
     }
 
@@ -299,7 +299,7 @@ public class TimerSheetRowLayoutStructureTest {
         assertTrue(col.contains("LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,"));
         assertTrue(col.contains("lp.setMarginStart(marginStartPx);"));
         String tip = bodyText(SIG_WTIP);
-        assertTrue(tip.contains("tip.setText(\"上下滑动选择\");"));
+        assertTrue(tip.contains("tip.setText(TimerText.wheelTip());"));
         assertTrue(tip.contains("tip.setTextSize(11);"));
     }
 

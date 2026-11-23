@@ -146,14 +146,14 @@ public class TimerSheet {
         root.setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(10));
 
         TextView title = new TextView(act);
-        title.setText("⏰ 定时激活");
+        title.setText(TimerText.title());
         title.setTextColor(ui.col(R.color.text));
         title.setTextSize(15);
         title.setTypeface(null, Typeface.BOLD);
         root.addView(title);
 
         TextView hint = new TextView(act);
-        hint.setText("到点自动唤醒主助手，让它接着干活（不用你开口）。默认关闭。");
+        hint.setText(TimerText.hint());
         hint.setTextColor(ui.col(R.color.muted));
         hint.setTextSize(11);
         hint.setPadding(0, ui.dp(3), 0, ui.dp(2));
@@ -188,7 +188,7 @@ public class TimerSheet {
         swRow.setPadding(ui.dp(12), ui.dp(8), ui.dp(8), ui.dp(8));
 
         TextView swLabel = new TextView(act);
-        swLabel.setText("定时激活");
+        swLabel.setText(TimerText.masterLabel());
         swLabel.setTextColor(ui.col(R.color.text));
         swLabel.setTextSize(13.5f);
         swLabel.setTypeface(null, Typeface.BOLD);
@@ -207,7 +207,7 @@ public class TimerSheet {
         refreshTimes[0] = () -> {
             if (timesBox[0] == null) return;
             timesBox[0].removeAllViews();
-            timesBox[0].addView(sectionTitle("触发时间"));
+            timesBox[0].addView(sectionTitle(TimerText.sectionTriggerTimes()));
 
             addUserTimeRows(timesBox[0], times, notes, refreshTimes);
             addSelfTimeRows(timesBox[0], refreshTimes);
@@ -219,7 +219,7 @@ public class TimerSheet {
                                  java.util.Map<String, String> notes, Runnable[] refreshTimes) {
         // --- 我的（周期性）---
         TextView myHead = new TextView(act);
-        myHead.setText("我设的（每天 / 每星期，重复触发 · 它动不了）");
+        myHead.setText(TimerText.userHead());
         myHead.setTextColor(ui.col(R.color.muted));
         myHead.setTextSize(10.5f);
         myHead.setPadding(ui.dp(2), ui.dp(2), 0, ui.dp(4));
@@ -227,7 +227,7 @@ public class TimerSheet {
 
         if (times.isEmpty()) {
             TextView e = new TextView(act);
-            e.setText("还没有。点下面「＋ 添加时间」加一个，比如 00:00、03:00。");
+            e.setText(TimerText.userEmpty());
             e.setTextColor(ui.col(R.color.faint));
             e.setTextSize(11.5f);
             e.setPadding(ui.dp(2), 0, 0, ui.dp(6));
@@ -240,7 +240,7 @@ public class TimerSheet {
             addUserTimeRow(box, t, note, times, notes, refreshTimes);
         }
 
-        TextView add = mkSheetBtn("＋ 添加时间");
+        TextView add = mkSheetBtn(TimerText.addTime());
         add.setTextColor(ui.col(R.color.accent));
         add.setBackgroundResource(R.drawable.btn_ghost);
         LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
@@ -263,7 +263,7 @@ public class TimerSheet {
                                 final Runnable[] refreshTimes) {
         LinearLayout row = newTimerRow();
 
-        row.addView(ownerTag("用户", false));
+        row.addView(ownerTag(TimerText.ownerUser(), false));
         row.addView(buildUserTimeLabel(t, note),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         addEditUserTimeButton(row, t, note, times, notes, refreshTimes);
@@ -347,7 +347,7 @@ public class TimerSheet {
     private void addSelfTimeRows(LinearLayout box, Runnable[] refreshTimes) {
         // --- 它的（一次性）---
         TextView itHead = new TextView(act);
-        itHead.setText("它自己设的（只响一次 · 你可以撤，它自己也能撤）");
+        itHead.setText(TimerText.selfHead());
         itHead.setTextColor(ui.col(R.color.muted));
         itHead.setTextSize(10.5f);
         itHead.setPadding(ui.dp(2), 0, 0, ui.dp(4));
@@ -356,7 +356,7 @@ public class TimerSheet {
         List<AssistTimerStore.SelfAt> selfList = AssistTimerStore.selfList(act);
         if (selfList.isEmpty()) {
             TextView e = new TextView(act);
-            e.setText("暂时没有。它需要接着干活时会自己排。");
+            e.setText(TimerText.selfEmpty());
             e.setTextColor(ui.col(R.color.faint));
             e.setTextSize(11.5f);
             e.setPadding(ui.dp(2), 0, 0, 0);
@@ -385,7 +385,7 @@ public class TimerSheet {
         rlp.setMargins(0, 0, 0, ui.dp(5));
         row.setLayoutParams(rlp);
 
-        row.addView(ownerTag("助手", true));
+        row.addView(ownerTag(TimerText.ownerAssistant(), true));
 
         LinearLayout col = new LinearLayout(act);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -407,13 +407,13 @@ public class TimerSheet {
         clp.setMarginStart(ui.dp(6));
         row.addView(col, clp);
 
-        TextView rm = mkSheetBtn("撤掉");
+        TextView rm = mkSheetBtn(TimerText.remove());
         rm.setTextColor(ui.col(R.color.danger));
         rm.setBackgroundResource(R.drawable.btn_ghost);
         rm.setOnClickListener(v -> {
             AssistTimerStore.removeSelf(act, a.id);
             AssistTimer.reschedule(act);
-            ui.toast("已撤掉");
+            ui.toast(TimerText.removed());
             refreshTimes[0].run();
         });
         row.addView(rm);
@@ -432,7 +432,7 @@ public class TimerSheet {
 
     private void fillJobs(LinearLayout box, Runnable[] refreshJobs) {
         TextView jh = new TextView(act);
-        jh.setText("子智能体的活儿（到点自己开工 · 你可以撤）");
+        jh.setText(TimerText.jobsHead());
         jh.setTextColor(ui.col(R.color.muted));
         jh.setTextSize(10.5f);
         jh.setPadding(ui.dp(2), 0, 0, ui.dp(4));
@@ -441,7 +441,7 @@ public class TimerSheet {
         List<JobInfo> jobs = host.timerJobs();
         if (jobs.isEmpty()) {
             TextView e = new TextView(act);
-            e.setText("现在没有。派了活儿（含「过会儿再做」那种）会在这里显示。");
+            e.setText(TimerText.jobsEmpty());
             e.setTextColor(ui.col(R.color.faint));
             e.setTextSize(11.5f);
             e.setPadding(ui.dp(2), 0, 0, 0);
@@ -459,7 +459,7 @@ public class TimerSheet {
         LinearLayout row = newTimerRow();
 
         // 专属标签：只有两个字，塞得下（用户 2026-10-20：长标签会把文字挤掉）
-        row.addView(ownerTag("活儿", false));
+        row.addView(ownerTag(TimerText.ownerJob(), false));
 
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
@@ -480,11 +480,11 @@ public class TimerSheet {
         String when;
         if (j.dueAt > 0) {
             long leftMin = Math.max(0, (j.dueAt - nowMs + 59_999L) / 60_000L);
-            when = "等时间到（约 " + leftMin + " 分钟后开工）";
+            when = TimerText.jobDue(leftMin);
         } else {
-            when = "已跑 " + Math.max(0, (nowMs - j.startedAt) / 1000) + " 秒";
+            when = TimerText.jobRunning(Math.max(0, (nowMs - j.startedAt) / 1000));
         }
-        tv.setText("🧩 " + who + " · " + when);
+        tv.setText(TimerText.jobLine(who, when));
         tv.setTextColor(ui.col(R.color.text));
         tv.setTextSize(13.5f);
         tv.setTypeface(null, Typeface.BOLD);
@@ -506,12 +506,12 @@ public class TimerSheet {
     /** 「撤掉」：叫停这个活儿并刷新列表；已经不在了就说明一下。 */
     private void addStopJobButton(LinearLayout row, final JobInfo j, final Runnable[] refreshJobs) {
         final String who = j.who;
-        TextView rm = mkSheetBtn("撤掉");
+        TextView rm = mkSheetBtn(TimerText.remove());
         rm.setTextColor(ui.col(R.color.danger));
         rm.setBackgroundResource(R.drawable.btn_ghost);
         rm.setOnClickListener(v -> {
             int n = host.stopTimerJob(who);
-            ui.toast(n == 0 ? "这个活儿已经不在了" : "已叫停：" + who);
+            ui.toast(n == 0 ? TimerText.jobGone() : TimerText.jobStopped(who));
             refreshJobs[0].run();
         });
         row.addView(rm);
@@ -528,7 +528,7 @@ public class TimerSheet {
     }
 
     private void fillDays(LinearLayout box, String[] days, Runnable[] refreshDays) {
-        box.addView(sectionTitle("重复"));
+        box.addView(sectionTitle(TimerText.sectionRepeat()));
 
         final boolean everyDay = days[0].trim().isEmpty();
 
@@ -548,8 +548,8 @@ public class TimerSheet {
         tlp.setMargins(0, 0, 0, ui.dp(6));
         two.setLayoutParams(tlp);
 
-        TextView bEvery = mkSheetBtn("每天");
-        TextView bPick = mkSheetBtn("按星期选");
+        TextView bEvery = mkSheetBtn(TimerText.everyDay());
+        TextView bPick = mkSheetBtn(TimerText.pickDays());
         LinearLayout.LayoutParams h1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         LinearLayout.LayoutParams h2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         h2.setMarginStart(ui.dp(6));
@@ -577,8 +577,7 @@ public class TimerSheet {
     }
 
     private void addDayChips(LinearLayout box, final String[] days, final Runnable[] refreshDays) {
-        final String[][] DAY_NAMES = {{"1", "周一"}, {"2", "周二"}, {"3", "周三"}, {"4", "周四"},
-                {"5", "周五"}, {"6", "周六"}, {"7", "周日"}};
+        final String[][] DAY_NAMES = TimerText.weekdayLabels();
         final List<String> sel = new ArrayList<>();
         for (String s : days[0].split(",")) if (!s.trim().isEmpty()) sel.add(s.trim());
         LinearLayout chips = new LinearLayout(act);
@@ -616,7 +615,7 @@ public class TimerSheet {
         box.addView(chips);
 
         TextView tip = new TextView(act);
-        tip.setText("选中的星期才会触发；一个都不选就等于每天。");
+        tip.setText(TimerText.daysTip());
         tip.setTextColor(ui.col(R.color.faint));
         tip.setTextSize(10.5f);
         tip.setPadding(ui.dp(2), ui.dp(5), 0, 0);
@@ -626,11 +625,11 @@ public class TimerSheet {
     private LinearLayout buildFailSection(final Runnable onSaved, final Dialog d) {
         LinearLayout failBox = new LinearLayout(act);
         failBox.setOrientation(LinearLayout.VERTICAL);
-        failBox.addView(sectionTitle("失败记录"));
+        failBox.addView(sectionTitle(TimerText.sectionFails()));
         List<AssistTimerStore.FailRec> fails = AssistTimerStore.failLog(act);
         if (fails.isEmpty()) {
             TextView e = new TextView(act);
-            e.setText("没有失败过。");
+            e.setText(TimerText.failsEmpty());
             e.setTextColor(ui.col(R.color.faint));
             e.setTextSize(11.5f);
             e.setPadding(ui.dp(2), ui.dp(2), 0, 0);
@@ -646,7 +645,7 @@ public class TimerSheet {
                 tv.setPadding(ui.dp(2), ui.dp(2), 0, ui.dp(2));
                 failBox.addView(tv);
             }
-            TextView clr = mkSheetBtn("清空失败记录");
+            TextView clr = mkSheetBtn(TimerText.clearFails());
             LinearLayout.LayoutParams clp2 = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             clp2.setMargins(0, ui.dp(4), 0, 0);
@@ -692,7 +691,7 @@ public class TimerSheet {
             AssistTimerStore.setDays(act, days[0]);
             AssistTimerStore.clearFailUnseen(act);
             AssistTimer.reschedule(act);
-            ui.toast(want ? "定时激活已保存" : "定时激活已关闭");
+            ui.toast(TimerText.savedToast(want));
             if (onSaved != null) onSaved.run();
             d.dismiss();
         });
@@ -799,7 +798,7 @@ public class TimerSheet {
 
     private void addTimeEntryTitle(LinearLayout root, String initTime) {
         TextView title = new TextView(act);
-        title.setText(initTime == null || initTime.isEmpty() ? "添加时间" : "编辑时间点");
+        title.setText(initTime == null || initTime.isEmpty() ? TimerText.timeEntryAdd() : TimerText.timeEntryEdit());
         title.setTextColor(ui.col(R.color.text));
         title.setTextSize(15);
         title.setTypeface(null, Typeface.BOLD);
@@ -808,8 +807,7 @@ public class TimerSheet {
 
     private TextView addTimeButton(LinearLayout root, final String[] cur) {
         final TextView timeBtn = new TextView(act);
-        final Runnable refreshTime = () -> timeBtn.setText("🕐 "
-                + (cur[0].isEmpty() ? "点这里选时间" : cur[0]) + "  ▾");
+        final Runnable refreshTime = () -> timeBtn.setText(TimerText.pickTimeButton(cur[0]));
         refreshTime.run();
         timeBtn.setTextColor(ui.col(R.color.text));
         timeBtn.setTextSize(13);
@@ -826,7 +824,7 @@ public class TimerSheet {
 
     private void addTimeNoteLabel(LinearLayout root) {
         TextView contentLabel = new TextView(act);
-        contentLabel.setText("到点让助手干什么（可留空 = 走通用自我激活）");
+        contentLabel.setText(TimerText.contentLabel());
         contentLabel.setTextColor(ui.col(R.color.muted));
         contentLabel.setTextSize(11);
         LinearLayout.LayoutParams cllp = new LinearLayout.LayoutParams(
@@ -839,7 +837,7 @@ public class TimerSheet {
     private android.widget.EditText addTimeNoteField(LinearLayout root, String initNote) {
         android.widget.EditText contentEt = new android.widget.EditText(act);
         contentEt.setText(initNote == null ? "" : initNote);
-        contentEt.setHint("如：搜一下 AI 短剧最新消息，给我 3 条");
+        contentEt.setHint(TimerText.contentHint());
         contentEt.setHintTextColor(ui.col(R.color.faint));
         contentEt.setTextColor(ui.col(R.color.text));
         contentEt.setBackgroundResource(R.drawable.bg_edit);
@@ -876,7 +874,7 @@ public class TimerSheet {
         ok.setLayoutParams(oklp);
         ok.setOnClickListener(v -> {
             String tm = cur[0];
-            if (tm.isEmpty()) { ui.toast("先选时间"); return; }
+            if (tm.isEmpty()) { ui.toast(TimerText.needTime()); return; }
             String note = contentEt.getText().toString().trim();
             d.dismiss();
             onDone.accept(tm, note);
@@ -927,7 +925,7 @@ public class TimerSheet {
         root.setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(12));
 
         TextView title = new TextView(act);
-        title.setText("选择时间");
+        title.setText(TimerText.pickTimeTitle());
         title.setTextColor(ui.col(R.color.text));
         title.setTextSize(15);
         title.setTypeface(null, Typeface.BOLD);
@@ -949,9 +947,9 @@ public class TimerSheet {
                     ui.col(R.color.accentSoft), ui.col(R.color.border), ui.col(R.color.surface));
         }
         String[] hours = new String[24];
-        for (int i = 0; i < 24; i++) hours[i] = String.format(java.util.Locale.ROOT, "%02d 时", i);
+        for (int i = 0; i < 24; i++) hours[i] = TimerText.hourLabel(i);
         String[] mins = new String[60];
-        for (int i = 0; i < 60; i++) mins[i] = String.format(java.util.Locale.ROOT, "%02d 分", i);
+        for (int i = 0; i < 60; i++) mins[i] = TimerText.minuteLabel(i);
 
         final Runnable refreshPreview = buildWheelPreviewRefresher(preview, hourPick, minPick);
         hourPick.setUp(hours, Math.max(0, Math.min(23, initH)), refreshPreview);
@@ -1012,7 +1010,7 @@ public class TimerSheet {
     /** 底部一行「上下滑动选择」提示。 */
     private void addWheelTip(LinearLayout root) {
         TextView tip = new TextView(act);
-        tip.setText("上下滑动选择");
+        tip.setText(TimerText.wheelTip());
         tip.setTextColor(ui.col(R.color.faint));
         tip.setTextSize(11);
         tip.setGravity(Gravity.CENTER);
