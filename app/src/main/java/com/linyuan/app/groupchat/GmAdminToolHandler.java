@@ -127,12 +127,12 @@ final class GmAdminToolHandler {
       if ("request_reenroll".equals(name)) {
          return handleRequestReenroll(roomId, args);
       }
-      return "{\"success\":false,\"error\":\"未知工具 " + name + "\"}";
+      return GmAdminActionText.unknownTool(name);
    }
 
    private String handleWebTool(String name, org.json.JSONObject args) throws Exception {
       return this.h.webToolHandler() == null
-              ? "{\"success\":false,\"error\":\"联网工具未配置\"}"
+              ? GmAdminActionText.webToolMissing()
               : this.h.webToolHandler().handle(name, args);
    }
 
@@ -263,7 +263,7 @@ final class GmAdminToolHandler {
          String s = p.trim();
          if (!s.isEmpty()) names.add(s);
       }
-      if (names.isEmpty()) return "{\"success\":false,\"error\":\"names 不能为空（要移除的角色名，用 list_experts 的准确名字）\"}";
+      if (names.isEmpty()) return GmAdminActionText.namesRequired();
       List<AppDatabase.GmMember> members = this.h.db().listGmMembers(roomId);
       org.json.JSONArray arr = new org.json.JSONArray();
       List<String> rejected = new ArrayList<>();
@@ -281,25 +281,23 @@ final class GmAdminToolHandler {
          arr.put(o);
       }
       if (arr.length() == 0) {
-         StringBuilder err = new StringBuilder("{\"success\":false,\"error\":\"没有可移除的角色");
-         if (!rejected.isEmpty()) err.append("；").append(GmText.joinNames(rejected, 20)).append(" 是内置角色，不能删除（角色库是固定的）");
-         if (!missing.isEmpty()) err.append("；").append(GmText.joinNames(missing, 20)).append(" 不在本群里");
-         err.append("。\"}");
-         return err.toString();
+         return GmAdminActionText.removeError(rejected, missing);
       }
       String summary = args.optString("summary", "").trim();
-      StringBuilder nmList = new StringBuilder();
+      List<String> nmNames = new ArrayList<>();
       for (int i = 0; i < arr.length(); i++) {
-         if (i > 0) nmList.append("、");
-         nmList.append(arr.optJSONObject(i).optString("name"));
+         nmNames.add(arr.optJSONObject(i).optString("name"));
       }
+      String nmList = GmAdminActionText.joinDun(nmNames);
       this.h.db().insertGmAdminProposal(roomId, "remove_member", arr.toString(),
-              summary.isEmpty() ? ("移除角色：" + nmList) : summary);
-      StringBuilder ok = new StringBuilder("已提交提案（等用户点「✔ 允许」后生效）：移除 "
-              + arr.length() + " 位角色 —— " + nmList
-              + "。历史发言会保留，角色库不受影响。");
-      if (!rejected.isEmpty()) ok.append(" 注意：").append(GmText.joinNames(rejected, 20)).append(" 是内置角色，不能删除。");
-      if (!missing.isEmpty()) ok.append(" 另有 ").append(GmText.joinNames(missing, 20)).append(" 不在本群里。");
+              summary.isEmpty() ? GmAdminActionText.removeSummary(nmList) : summary);
+      StringBuilder ok = new StringBuilder(GmAdminActionText.removeOk(arr.length(), nmList));
+      if (!rejected.isEmpty()) {
+         ok.append(GmAdminActionText.removeBuiltinTail(GmText.joinNames(rejected, 20)));
+      }
+      if (!missing.isEmpty()) {
+         ok.append(GmAdminActionText.removeMissingTail(GmText.joinNames(missing, 20)));
+      }
       return ok.toString();
    }
 
@@ -311,7 +309,7 @@ final class GmAdminToolHandler {
          String s = p.trim();
          if (!s.isEmpty()) names.add(s);
       }
-      if (names.isEmpty()) return "{\"success\":false,\"error\":\"order 不能为空\"}";
+      if (names.isEmpty()) return GmAdminActionText.orderRequired();
       List<AppDatabase.GmMember> members = this.h.db().listGmMembers(roomId);
       List<String> matched = new ArrayList<>();
       List<String> unmatched = new ArrayList<>();
@@ -323,19 +321,17 @@ final class GmAdminToolHandler {
          if (!ok) unmatched.add(n);
       }
       if (matched.isEmpty()) {
-         return "{\"success\":false,\"error\":\"名字一个都没匹配上，请用 list_experts 返回的准确名字。"
-                 + "你给的：" + raw.replace("\"", "") + "\"}";
+         return GmAdminActionText.orderNoMatch(raw.replace("\"", ""));
       }
       org.json.JSONArray arr = new org.json.JSONArray(matched);
       this.h.db().insertGmAdminProposal(roomId, "order", arr.toString(),
-              summary.isEmpty() ? "调整 " + matched.size() + " 位专家的发言顺序" : summary);
-      StringBuilder msg = new StringBuilder("已提交提案（等你确认）：把 ")
-              .append(matched.size()).append(" 位专家改为这个顺序：")
-              .append(GmText.joinNames(matched, 40));
+              summary.isEmpty() ? GmAdminActionText.orderSummary(matched.size()) : summary);
+      StringBuilder msg = new StringBuilder(
+              GmAdminActionText.orderOk(matched.size(), GmText.joinNames(matched, 40)));
       if (!unmatched.isEmpty()) {
-         msg.append("\n⚠️ 这些名字没匹配上、已忽略：").append(GmText.joinNames(unmatched, 20));
+         msg.append(GmAdminActionText.orderIgnored(GmText.joinNames(unmatched, 20)));
       }
-      msg.append("\n请在上面点「✔ 允许」后生效。");
+      msg.append(GmAdminActionText.allowHint());
       return msg.toString();
    }
 
@@ -353,14 +349,16 @@ final class GmAdminToolHandler {
          human.add(ch.human);
       }
       if (arr.length() == 0) {
-         return "{\"success\":false,\"error\":\"没有一条能应用，请检查格式（专家名|字段|新值）。问题行："
-                 + GmText.joinNames(bad, 10) + "\"}";
+         return GmAdminActionText.configNoApply(GmText.joinNames(bad, 10));
       }
       this.h.db().insertGmAdminProposal(roomId, "member_config", arr.toString(),
-              summary.isEmpty() ? "调整 " + arr.length() + " 项专家配置" : summary);
-      StringBuilder msg = new StringBuilder("已提交提案（等你确认）：").append(GmText.joinNames(human, 20));
-      if (!bad.isEmpty()) msg.append("\n⚠️ 这些没处理：").append(GmText.joinNames(bad, 10));
-      msg.append("\n请在上面点「✔ 允许」后生效。");
+              summary.isEmpty() ? GmAdminActionText.configSummary(arr.length()) : summary);
+      StringBuilder msg = new StringBuilder(
+              GmAdminActionText.configOk(GmText.joinNames(human, 20)));
+      if (!bad.isEmpty()) {
+         msg.append(GmAdminActionText.configSkipped(GmText.joinNames(bad, 10)));
+      }
+      msg.append(GmAdminActionText.allowHint());
       return msg.toString();
    }
 
@@ -393,16 +391,16 @@ final class GmAdminToolHandler {
          String found = lookupProviderValue(val, bad);
          if (found == null) return null;
          value = found;
-         label = "服务商";
+         label = GmAdminActionText.fieldProvider();
       } else if ("model".equals(field)) {
-         label = "模型";
+         label = GmAdminActionText.fieldModel();
       } else if ("think".equals(field)) {
-         label = "思考档位";
+         label = GmAdminActionText.fieldThink();
       } else if ("active".equals(field)) {
-         label = "参与讨论";
-         value = ("1".equals(val) || "参与讨论".equals(val)) ? "1" : "0";
+         label = GmAdminActionText.fieldActive();
+         value = GmAdminActionText.activeValue(val);
       } else {
-         bad.add(s + "（字段不认识）");
+         bad.add(GmAdminActionText.unknownField(s));
          return null;
       }
       org.json.JSONObject o = new org.json.JSONObject();
@@ -411,7 +409,7 @@ final class GmAdminToolHandler {
       o.put("field", field);
       o.put("value", value);
       o.put("label", label);
-      return new MemberChange(o, hit.name + "的" + label + "→" + val);
+      return new MemberChange(o, GmAdminActionText.changeSummary(hit.name, label, val));
    }
 
    /** 服务商名 → baseUrl|apiKey；找不到记 bad 并返回 null。 */
@@ -423,7 +421,7 @@ final class GmAdminToolHandler {
             break;
          }
       }
-      if (found == null) { bad.add(pname + "（服务商不存在）"); }
+      if (found == null) { bad.add(GmAdminActionText.providerMissing(pname)); }
       return found;
    }
 
@@ -535,14 +533,13 @@ final class GmAdminToolHandler {
          if (o != null) arr.put(o);
       }
       if (arr.length() == 0) {
-         return "{\"success\":false,\"error\":\"没有可添加的角色。用 name（单人）或 members（多人数组，每项 {name}）参数。\"}";
+         return GmAdminActionText.addNone();
       }
-      StringBuilder names = new StringBuilder();
+      List<String> addNames = new ArrayList<>();
       for (int i = 0; i < arr.length(); i++) {
-         if (i > 0) names.append("、");
-         names.append(arr.optJSONObject(i).optString("name", ""));
+         addNames.add(arr.optJSONObject(i).optString("name", ""));
       }
-      String nm = names.toString();
+      String nm = GmAdminActionText.joinDun(addNames);
       this.h.db().insertGmAdminProposal(roomId, "add_member", arr.toString(),
               GmProposalBuilder.summaryFor(arr.length(), nm, args.optString("summary", "")));
 
@@ -551,9 +548,12 @@ final class GmAdminToolHandler {
          org.json.JSONObject io2 = arr.optJSONObject(i);
          if (io2 != null && GmProposalBuilder.isCelebrityRole(io2.optString("name", ""))) ++celebCnt;
       }
-      return "已提交提案（等用户点「✔ 允许」后一次性生效）：添加 " + arr.length() + " 位角色 —— " + nm + "。"
-              + (arr.length() > 1 ? "无需逐个确认，用户点一次即可全部加入。" : "请用户在上方点「✔ 允许」后生效。")
-              + (celebCnt > 0 ? "（其中 " + celebCnt + " 位是名人思维，进群后默认待命，需要用户在成员页打开才参与讨论。）" : "");
+      StringBuilder out = new StringBuilder(GmAdminActionText.addOk(arr.length(), nm));
+      out.append(arr.length() > 1 ? GmAdminActionText.addMulti() : GmAdminActionText.addSingle());
+      if (celebCnt > 0) {
+         out.append(GmAdminActionText.celebrityNote(celebCnt));
+      }
+      return out.toString();
    }
 
    private String handleReadQuestions(long roomId) {
@@ -688,14 +688,13 @@ final class GmAdminToolHandler {
    }
 
    private String handleUserArchive(long roomId, String name, org.json.JSONObject args) throws Exception {
-      return this.h.handleGroupTool(roomId, name, args, "管理员");
+      return this.h.handleGroupTool(roomId, name, args, GmAdminActionText.adminRole());
    }
 
    private String handleRetryFailedRole(long roomId) {
       String failed = this.h.pendingFailureRoleName(roomId);
       if (failed == null) {
-         return "{\"success\":false,\"error\":\"当前没有待处置的失败——讨论要么在正常跑，"
-                 + "要么已经跑完了。不需要重试。（如果你看到的是历史记录里的旧失败，忽略即可。）\"}";
+         return GmAdminActionText.noFailure();
       }
       try {
 
@@ -708,15 +707,13 @@ final class GmAdminToolHandler {
             this.h.adminApprovedRetry().remove(roomId);
             this.h.postToUi(this.h::startDiscussion);
          }
-         this.h.logInfo("VC_GM", "管理员触发重试：角色=" + failed + " 线程活着=" + wasRunning);
-         this.h.db().insertGmAnomaly(roomId, 0, 0L, "管理员", "admin_retry",
-                 "管理员判断可以再试，已触发重试「" + failed + "」（线程活着=" + wasRunning + "）", null);
-         return "{\"success\":true,\"result\":\"已触发重试：接下来会从「" + failed
-                 + "」接着跑。你现在应该给用户写一条消息说明：你为什么要重试、"
-                 + "你判断这次失败更像是偶发问题还是配置问题。\"}";
+         this.h.logInfo("VC_GM", GmAdminActionText.retryLog(failed, wasRunning));
+         this.h.db().insertGmAnomaly(roomId, 0, 0L, GmAdminActionText.adminRole(), "admin_retry",
+                 GmAdminActionText.retryAnomaly(failed, wasRunning), null);
+         return GmAdminActionText.retryOk(failed);
       } catch (Exception e) {
          this.h.adminApprovedRetry().remove(roomId);
-         return "{\"success\":false,\"error\":\"触发重试时出错：" + e.getMessage() + "\"}";
+         return GmAdminActionText.retryFailed(e.getMessage());
       }
    }
 
@@ -735,20 +732,16 @@ final class GmAdminToolHandler {
             if (m.name != null && m.name.equals(nm)) { hit = m; break; }
          }
          if (hit == null) { bad.add(nm); continue; }
-         if (!hit.active) { bad.add(nm + "（未参与讨论）"); continue; }
+         if (!hit.active) { bad.add(GmAdminActionText.inactive(nm)); continue; }
          if (hit.confirmedRound <= 0) { alreadyOpen.add(nm); continue; }
          this.h.db().setGmMemberConfirmedRound(hit.id, 0);
          done.add(nm);
       }
       if (!done.isEmpty()) {
 
-         StringBuilder msg = new StringBuilder();
-         msg.append("用户通过管理员让 ").append(done.size()).append(" 位专家重新参与讨论：");
-         msg.append(String.join("、", done));
-         if (!reason.isEmpty()) msg.append("\n原因：").append(reason);
-         msg.append("\n（他们的确认状态已重置为「未确认」；请对照当前方案与用户的最新消息，"
-                 + "觉得需要调整就直接发言，确认没问题就再确认一次。）");
-         this.h.db().insertGmMessage(roomId, 0L, GmShellText.systemRole(), "\ud83d\udd01", msg.toString(), false, "system", 0);
+         String msg = GmAdminActionText.reenrollMessage(done.size(),
+                 GmAdminActionText.joinDun(done), reason);
+         this.h.db().insertGmMessage(roomId, 0L, GmShellText.systemRole(), "\ud83d\udd01", msg, false, "system", 0);
          this.h.postRenderChat();
       }
       org.json.JSONObject out = new org.json.JSONObject();
@@ -757,8 +750,8 @@ final class GmAdminToolHandler {
       if (!alreadyOpen.isEmpty()) out.put("alreadyUnconfirmed", new org.json.JSONArray(alreadyOpen));
       if (!bad.isEmpty()) out.put("notFound", new org.json.JSONArray(bad));
       out.put("note", done.isEmpty()
-              ? "没有人的状态被改变。若这些专家本来就没确认，直接打开讨论开关让他们继续就行。"
-              : "已重置为未确认。请告诉用户：打开「▶ 讨论」后他们会重新看到最新内容并自行判断。");
+              ? GmAdminActionText.reenrollNone()
+              : GmAdminActionText.reenrollDone());
       return out.toString();
    }
 

@@ -107,8 +107,8 @@ public class GmAdminToolHandlerProposeConfigStructureTest {
                 "human.add(ch.human);",
                 "if (arr.length() == 0) {",
                 "this.h.db().insertGmAdminProposal(roomId, \"member_config\", arr.toString(),",
-                "StringBuilder msg = new StringBuilder(\"已提交提案（等你确认）：\")",
-                "if (!bad.isEmpty()) msg.append(",
+                "GmAdminActionText.configOk(GmText.joinNames(human, 20))",
+                "msg.append(GmAdminActionText.configSkipped(GmText.joinNames(bad, 10)))",
                 "return msg.toString();",
         };
         int prev = -1;
@@ -149,9 +149,9 @@ public class GmAdminToolHandlerProposeConfigStructureTest {
         assertTrue(b.contains("} else if (\"model\".equals(field)) {"));
         assertTrue(b.contains("} else if (\"think\".equals(field)) {"));
         assertTrue(b.contains("} else if (\"active\".equals(field)) {"));
-        assertTrue(b.contains("value = (\"1\".equals(val) || \"参与讨论\".equals(val)) ? \"1\" : \"0\";"));
-        assertTrue(b.contains("bad.add(s + \"（字段不认识）\");"));
-        assertTrue(b.contains("return new MemberChange(o, hit.name + \"的\" + label + \"→\" + val);"));
+        assertTrue(b.contains("value = GmAdminActionText.activeValue(val);"));
+        assertTrue(b.contains("bad.add(GmAdminActionText.unknownField(s));"));
+        assertTrue(b.contains("GmAdminActionText.changeSummary(hit.name, label, val)"));
     }
 
     @Test
@@ -160,7 +160,7 @@ public class GmAdminToolHandlerProposeConfigStructureTest {
         assertTrue(b.contains("for (AppDatabase.GmProvider p : this.h.db().listGmProviders()) {"));
         assertTrue(b.contains("if (p.name != null && p.name.equals(pname)) {"));
         assertTrue(b.contains("found = p.baseUrl + \"|\" + (p.apiKey == null ? \"\" : p.apiKey);"));
-        assertTrue(b.contains("if (found == null) { bad.add(pname + \"（服务商不存在）\"); }"));
+        assertTrue(b.contains("bad.add(GmAdminActionText.providerMissing(pname));"));
         assertTrue(b.contains("return found;"));
     }
 
