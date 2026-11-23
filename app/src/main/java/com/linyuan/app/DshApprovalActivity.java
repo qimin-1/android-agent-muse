@@ -1,7 +1,10 @@
 package com.linyuan.app;
 
+import com.linyuan.app.dsh.DshApprovalText;
 import com.linyuan.app.dsh.DshClient;
+import com.linyuan.app.dsh.DshControlText;
 import com.linyuan.app.dsh.DshNotifier;
+import com.linyuan.app.dsh.DshNotifierText;
 import android.app.Activity;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -86,14 +89,15 @@ public class DshApprovalActivity extends Activity {
     /** 标题 + 操作名 + 审批理由（理由为空就不加）。 */
     private void addHeader(LinearLayout card) {
         TextView title = new TextView(this);
-        title.setText("🛡 电脑端请求审批");
+        title.setText(DshApprovalText.title());
         title.setTextColor(0xFFEAF0FB);
         title.setTextSize(18);
         title.setTypeface(null, Typeface.BOLD);
         card.addView(title);
 
         TextView tool = new TextView(this);
-        tool.setText("操作：" + approval.optString("toolName", "未知"));
+        tool.setText(DshApprovalText.toolLine(
+                approval.optString("toolName", DshApprovalText.unknownTool())));
         tool.setTextColor(0xFF6AA4FF);
         tool.setTextSize(13);
         tool.setPadding(0, dp(10), 0, 0);
@@ -117,7 +121,7 @@ public class DshApprovalActivity extends Activity {
         String args = detail == null ? "" : detail.optString("arguments", "");
         if (!args.isEmpty()) {
             TextView argsTitle = new TextView(this);
-            argsTitle.setText("具体参数（电脑端将执行的内容）");
+            argsTitle.setText(DshApprovalText.argsTitle());
             argsTitle.setTextColor(0xFF8C9CB5);
             argsTitle.setTextSize(11.5f);
             argsTitle.setPadding(0, dp(14), 0, dp(6));
@@ -162,7 +166,7 @@ public class DshApprovalActivity extends Activity {
         card.addView(buttons, blp);
 
         Button deny = new Button(this);
-        deny.setText("⛔ 拒绝");
+        deny.setText(DshNotifierText.deny());
         deny.setAllCaps(false);
         deny.setTextColor(0xFFEAF0FB);
         deny.setTextSize(14);
@@ -171,7 +175,7 @@ public class DshApprovalActivity extends Activity {
         buttons.addView(deny, new LinearLayout.LayoutParams(0, dp(48), 1f));
 
         Button allow = new Button(this);
-        allow.setText("✅ 允许一次");
+        allow.setText(DshNotifierText.allowOnce());
         allow.setTextColor(0xFFFFFFFF);
         allow.setTextSize(14);
         allow.setTypeface(null, Typeface.BOLD);
@@ -185,7 +189,7 @@ public class DshApprovalActivity extends Activity {
     /** 底部说明。 */
     private void addNote(LinearLayout card) {
         TextView note = new TextView(this);
-        note.setText("只允许这一次；任务结束后权限自动收回。手机不在线时，电脑端会一直等到超时。");
+        note.setText(DshApprovalText.note());
         note.setTextColor(0xFF6B7C96);
         note.setTextSize(10.5f);
         note.setLineSpacing(dp(2), 1f);
@@ -215,11 +219,11 @@ public class DshApprovalActivity extends Activity {
         long created = approval.optLong("createdAt", System.currentTimeMillis());
         long left = 30 * 60 * 1000L - (System.currentTimeMillis() - created);
         if (left <= 0) {
-            countdown.setText("审批已超时；可以回到对话查看任务状态。");
+            countdown.setText(DshApprovalText.expired());
             return;
         }
         long sec = left / 1000;
-        countdown.setText("剩余 " + (sec / 60) + " 分 " + (sec % 60) + " 秒（超时视为拒绝）");
+        countdown.setText(DshApprovalText.countdown(sec));
     }
 
     private void answer(String decision) {
@@ -227,17 +231,16 @@ public class DshApprovalActivity extends Activity {
         DshClient c = DshClient.get(this);
         if (!c.isConnected()) {
             DshCompanionService.start(this);
-            Toast.makeText(this, "电脑连接已断开，暂时发不出审批结果", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, DshApprovalText.disconnectedToast(), Toast.LENGTH_SHORT).show();
             return;
         }
         boolean ok = c.answerApproval(id, decision);
         DshNotifier.cancelApproval(this, id);
         if (!ok) {
-            Toast.makeText(this, "发送失败，请重试", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, DshApprovalText.sendFailedToast(), Toast.LENGTH_SHORT).show();
             return;
         }
-        Toast.makeText(this, "allowed-once".equals(decision) ? "已允许这一次" : "已拒绝",
-                Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, DshControlText.approvalAnswer(decision), Toast.LENGTH_SHORT).show();
         finish();
     }
 
