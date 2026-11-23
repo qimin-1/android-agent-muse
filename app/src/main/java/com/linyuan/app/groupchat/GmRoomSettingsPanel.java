@@ -56,12 +56,12 @@ final class GmRoomSettingsPanel {
       try {
          int v = Integer.parseInt(raw);
          if (v < min) {
-            this.showToast("「" + fieldName + "」不能小于 " + min + "（当前填的是 " + v + "），请改后重试");
+            this.showToast(GmRoomSettingsText.minValue(fieldName, min, v));
             return null;
          }
          return v;
       } catch (Exception e) {
-         this.showToast("「" + fieldName + "」填的不是数字（" + (raw.isEmpty() ? "空" : raw) + "），请改后重试");
+         this.showToast(GmRoomSettingsText.notNumber(fieldName, raw));
          return null;
       }
    }
@@ -71,18 +71,18 @@ final class GmRoomSettingsPanel {
       try {
          int v = Integer.parseInt(raw);
          if (v < 0) {
-            this.showToast("「" + fieldName + "」不能填负数（0 = 不限），请改后重试");
+            this.showToast(GmRoomSettingsText.negative(fieldName));
             return null;
          }
          return v;
       } catch (Exception e) {
-         this.showToast("「" + fieldName + "」填的不是数字（" + (raw.isEmpty() ? "空" : raw) + "），请改后重试");
+         this.showToast(GmRoomSettingsText.notNumber(fieldName, raw));
          return null;
       }
    }
 
    void showRoomSettings() {
-      try { PhoneAwareness.noteInAppStep(this.activity, "群聊 · 房间设置"); } catch (Throwable ignored) { }
+      try { PhoneAwareness.noteInAppStep(this.activity, GmRoomSettingsText.screenName()); } catch (Throwable ignored) { }
       this.h.stopUsageTicker();
       if (!this.h.inHub()) this.h.setPage(3);
       if (this.h.currentRoomId() > 0L) {
@@ -127,51 +127,51 @@ final class GmRoomSettingsPanel {
    }
 
    private EditText addContextField(LinearLayout form, AppDatabase.GmRoom room) {
-      EditText ctxEt = this.field(form, "总上下文上限（token）", String.valueOf(room.contextLimit), "1000000");
-      this.fieldNote(form, "整个群聊可容纳的上下文总量，默认 100 万");
+      EditText ctxEt = this.field(form, GmRoomSettingsText.contextLabel(), String.valueOf(room.contextLimit), "1000000");
+      this.fieldNote(form, GmRoomSettingsText.contextNote());
       return ctxEt;
    }
 
    private EditText addOutputField(LinearLayout form, AppDatabase.GmRoom room) {
-      EditText outEt = this.field(form, "单次输出上限（token）", String.valueOf(room.maxOutputTokens), "110000");
-      this.fieldNote(form, "每个角色单次发言的最大长度，默认 11 万");
+      EditText outEt = this.field(form, GmRoomSettingsText.outputLabel(), String.valueOf(room.maxOutputTokens), "110000");
+      this.fieldNote(form, GmRoomSettingsText.outputNote());
       return outEt;
    }
 
    private EditText addTotalMsgsField(LinearLayout form, AppDatabase.GmRoom room) {
-      EditText totalEt = this.field(form, "全群消息上限（条）", String.valueOf(room.maxTotalMsgs), "0 = 不限");
-      this.fieldNote(form, "0 = 不限；达到后自动结束讨论");
+      EditText totalEt = this.field(form, GmRoomSettingsText.totalMsgsLabel(), String.valueOf(room.maxTotalMsgs), GmRoomSettingsText.totalMsgsHint());
+      this.fieldNote(form, GmRoomSettingsText.totalMsgsNote());
       return totalEt;
    }
 
    private EditText addIntervalField(LinearLayout form, AppDatabase.GmRoom room) {
-      EditText intervalEt = this.field(form, "发言间隔 – 最短（秒）", String.valueOf(room.speakIntervalSec), "30");
-      this.fieldNote(form, "两次发言之间的最短等待。所有角色在「最短~最长」之间随机取值，不再整齐地同时请求上游（更能避开并发限流）");
+      EditText intervalEt = this.field(form, GmRoomSettingsText.intervalLabel(), String.valueOf(room.speakIntervalSec), "30");
+      this.fieldNote(form, GmRoomSettingsText.intervalNote());
       return intervalEt;
    }
 
    private EditText addIntervalMaxField(LinearLayout form, AppDatabase.GmRoom room) {
-      EditText intervalMaxEt = this.field(form, "发言间隔 – 最长（秒）", String.valueOf(room.speakIntervalMaxSec), "60");
-      this.fieldNote(form, "留 0 或填得比最短小 = 不随机，按最短值固定。例：最短 30、最长 60 → 30~60 秒随机触发");
+      EditText intervalMaxEt = this.field(form, GmRoomSettingsText.intervalMaxLabel(), String.valueOf(room.speakIntervalMaxSec), "60");
+      this.fieldNote(form, GmRoomSettingsText.intervalMaxNote());
       return intervalMaxEt;
    }
 
    private android.widget.Switch addNoIntervalSwitch(LinearLayout form, AppDatabase.GmRoom room) {
       final android.widget.Switch noIntervalSw = new android.widget.Switch(this.activity);
-      noIntervalSw.setText("不用间隔");
+      noIntervalSw.setText(GmRoomSettingsText.noInterval());
       noIntervalSw.setTextSize(12.5F);
       noIntervalSw.setTextColor(this.col(color.text2));
       noIntervalSw.setChecked(room.noInterval);
       LinearLayout.LayoutParams nislp = new LinearLayout.LayoutParams(-1, -2);
       nislp.setMargins(0, this.dp(14), 0, 0);
       form.addView(noIntervalSw, nislp);
-      this.fieldNote(form, "打开后跳过等待，讨论节奏最快；适合不担心上游并发限流时使用");
+      this.fieldNote(form, GmRoomSettingsText.noIntervalNote());
       return noIntervalSw;
    }
 
    private int[] addLangPicker(LinearLayout form, AppDatabase.GmRoom room) {
       TextView langLabel = new TextView(this.activity);
-      langLabel.setText("语言模式");
+      langLabel.setText(GmRoomSettingsText.langLabel());
       langLabel.setTextColor(this.col(color.muted));
       langLabel.setTextSize(11.0F);
       LinearLayout.LayoutParams lllp = new LinearLayout.LayoutParams(-1, -2);
@@ -179,19 +179,17 @@ final class GmRoomSettingsPanel {
       form.addView(langLabel, lllp);
       final int[] langChoice = new int[]{room.langMode};
 
-      final String[] langNames = new String[]{"全中文",
-              "英文思考 + 英文讨论 + 中文提问（默认）",
-              "英文思考 + 中文回复",
-              "全英文"};
+      final String[] langNames = GmRoomSettingsText.langNames();
       if (langChoice[0] < 0 || langChoice[0] > 3) langChoice[0] = 1;
-      Button langBtn = this.primaryButton("当前：" + langNames[Math.max(0, Math.min(3, langChoice[0]))], this.col(color.accent));
+      Button langBtn = this.primaryButton(
+              GmRoomSettingsText.langCurrent(langNames[Math.max(0, Math.min(3, langChoice[0]))]), this.col(color.accent));
       langBtn.setBackgroundResource(drawable.btn_secondary);
       LinearLayout.LayoutParams lblp = new LinearLayout.LayoutParams(-1, -2);
       lblp.setMargins(0, this.dp(6), 0, 0);
-      langBtn.setOnClickListener((v) -> this.showStyledListPicker(null, "语言模式", langNames, null, langChoice[0], (which) -> {
+      langBtn.setOnClickListener((v) -> this.showStyledListPicker(null, GmRoomSettingsText.langLabel(), langNames, null, langChoice[0], (which) -> {
          langChoice[0] = which;
-         langBtn.setText("当前：" + langNames[which]);
-         this.showToast("已选「" + langNames[which] + "」，点「保存设置」生效");
+         langBtn.setText(GmRoomSettingsText.langCurrent(langNames[which]));
+         this.showToast(GmRoomSettingsText.langPicked(langNames[which]));
       }));
       form.addView(langBtn, lblp);
       return langChoice;
@@ -199,7 +197,7 @@ final class GmRoomSettingsPanel {
 
    private EditText addGlobalPromptField(LinearLayout form, AppDatabase.GmRoom room) {
       TextView gpLabel = new TextView(this.activity);
-      gpLabel.setText("全群共享规则（讨论纪律，注入每个角色）");
+      gpLabel.setText(GmRoomSettingsText.globalPromptLabel());
       gpLabel.setTextColor(this.col(color.muted));
       gpLabel.setTextSize(11.0F);
       LinearLayout.LayoutParams gplp = new LinearLayout.LayoutParams(-1, -2);
@@ -221,7 +219,7 @@ final class GmRoomSettingsPanel {
    }
 
    private void addResetRulesButton(LinearLayout form, final AppDatabase.GmRoom room, final EditText gpEt) {
-      Button resetRules = this.ghostButton("恢复默认规则");
+      Button resetRules = this.ghostButton(GmRoomSettingsText.resetRules());
       LinearLayout.LayoutParams rrlp = new LinearLayout.LayoutParams(-2, -2);
       rrlp.setMargins(0, this.dp(6), 0, 0);
       resetRules.setOnClickListener((v) -> {
@@ -229,8 +227,8 @@ final class GmRoomSettingsPanel {
          boolean devStyle = false;
          boolean hasCompliance = false;
          for (AppDatabase.GmMember mm : this.db.listGmMembers(room.id)) {
-            if ("技术文档师".equals(mm.name)) devStyle = true;
-            if ("资质代办参谋".equals(mm.name) || "合规审计员".equals(mm.name)) hasCompliance = true;
+            if (GmRoomSettingsText.roleDocWriter().equals(mm.name)) devStyle = true;
+            if (GmRoomSettingsText.roleCompliance().equals(mm.name) || GmRoomSettingsText.roleAuditor().equals(mm.name)) hasCompliance = true;
          }
          gpEt.setText(!devStyle ? GmGlobalRules.SCENE
                  : (hasCompliance ? GmGlobalRules.DEV : GmGlobalRules.PERSONAL));
@@ -242,23 +240,23 @@ final class GmRoomSettingsPanel {
                               final EditText outEt, final EditText totalEt, final EditText intervalEt,
                               final EditText intervalMaxEt, final android.widget.Switch noIntervalSw,
                               final int[] langChoice, final EditText gpEt) {
-      Button save = this.primaryButton("保存设置", this.col(color.onAccent));
+      Button save = this.primaryButton(GmRoomSettingsText.save(), this.col(color.onAccent));
       LinearLayout.LayoutParams savlp = new LinearLayout.LayoutParams(-1, -2);
       savlp.setMargins(0, this.dp(16), 0, this.dp(10));
       save.setOnClickListener((v) -> {
 
-         Integer c = this.parsePositiveInt(ctxEt, "总上下文上限", 2000);
+         Integer c = this.parsePositiveInt(ctxEt, GmRoomSettingsText.fieldContext(), 2000);
          if (c == null) return;
-         Integer t = this.parseNonNegativeInt(totalEt, "全群消息上限");
+         Integer t = this.parseNonNegativeInt(totalEt, GmRoomSettingsText.fieldTotalMsgs());
          if (t == null) return;
-         Integer iv = this.parsePositiveInt(intervalEt, "发言间隔（最短）", 1);
+         Integer iv = this.parsePositiveInt(intervalEt, GmRoomSettingsText.fieldIntervalMin(), 1);
          if (iv == null) return;
-         Integer ivMax = this.parseNonNegativeInt(intervalMaxEt, "发言间隔（最长）");
+         Integer ivMax = this.parseNonNegativeInt(intervalMaxEt, GmRoomSettingsText.fieldIntervalMax());
          if (ivMax == null) return;
-         Integer mo = this.parsePositiveInt(outEt, "单次输出上限", 256);
+         Integer mo = this.parsePositiveInt(outEt, GmRoomSettingsText.fieldOutput(), 256);
          if (mo == null) return;
          if (ivMax > 0 && ivMax <= iv) {
-            this.showToast("「发言间隔最长」要大于最短（" + iv + " 秒）；想固定间隔就把它填 0");
+            this.showToast(GmRoomSettingsText.intervalOrder(iv));
             return;
          }
 
@@ -272,9 +270,8 @@ final class GmRoomSettingsPanel {
          this.db.setGmRoomLangMode(this.h.currentRoomId(), langChoice[0]);
          this.db.setGmRoomGlobalPrompt(this.h.currentRoomId(), gpEt.getText().toString());
 
-         this.showToast("已保存");
-         android.util.Log.i("VC_GM", "房间设置已保存 room=" + this.h.currentRoomId()
-                 + " interval=" + iv);
+         this.showToast(GmRoomSettingsText.saved());
+         android.util.Log.i("VC_GM", GmRoomSettingsText.logSaved(this.h.currentRoomId(), iv));
          if (!this.h.inHub()) this.h.openRoom(this.h.currentRoomId());
       });
       form.addView(save, savlp);
