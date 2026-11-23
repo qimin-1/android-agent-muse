@@ -39,7 +39,7 @@ public final class ReplyNudge {
     public static String label(Kind kind, String content) {
         if (kind != Kind.FABRICATED) return kind.name();
         String fab = ReplyGuard.findFabricatedToolLine(content);
-        return fab != null ? fab : "（只写了结论，没调工具）";
+        return fab != null ? fab : ReplyNudgeText.labelFallback();
     }
 
     /** 回填给模型的「你刚才那条」正文。 */
@@ -54,7 +54,7 @@ public final class ReplyNudge {
 
     /** 界面上的「这条没执行」提示；其余两类返回 null。 */
     public static String discardNote(Kind kind) {
-        return kind == Kind.FABRICATED ? "这条操作没有真的执行，正在重新执行…" : null;
+        return kind == Kind.FABRICATED ? ReplyNudgeText.discardNote() : null;
     }
 
     public static String followUpPrompt(Kind kind, String content) {
@@ -81,14 +81,13 @@ public final class ReplyNudge {
     public static String logMessage(Kind kind, String content, int nudgesUsed) {
         switch (kind) {
             case FABRICATED:
-                return "检测到谎报完成（第 " + nudgesUsed + " 次）: " + label(kind, content)
-                        + " → 要求真正调用工具";
+                return ReplyNudgeText.fabricatedLog(nudgesUsed, label(kind, content));
             case ANNOUNCEMENT:
-                return "检测到『只说不做』(第 " + nudgesUsed + " 次)，追加执行提醒: "
-                        + content.substring(0, Math.min(40, content.length()));
+                return ReplyNudgeText.announcementLog(nudgesUsed,
+                        content.substring(0, Math.min(40, content.length())));
             case CLAIMED_SEND:
-                return "检测到『谎报已发送』（本回合没打过字却声称发出去了）"
-                        + "，追加执行提醒: " + content.substring(0, Math.min(60, content.length()));
+                return ReplyNudgeText.claimedSendLog(
+                        content.substring(0, Math.min(60, content.length())));
             default:
                 return "";
         }

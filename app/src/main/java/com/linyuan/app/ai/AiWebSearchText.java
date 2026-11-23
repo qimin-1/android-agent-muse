@@ -35,6 +35,10 @@ public final class AiWebSearchText {
         return "搜索无结果";
     }
 
+    public static String searchFailed() {
+        return "搜索失败";
+    }
+
     public static String apiResultTitle() {
         return "搜索结果";
     }

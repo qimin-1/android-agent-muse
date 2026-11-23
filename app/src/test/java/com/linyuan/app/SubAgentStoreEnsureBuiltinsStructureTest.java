@@ -45,7 +45,7 @@ public class SubAgentStoreEnsureBuiltinsStructureTest {
             "}",
             "createBuiltin(c, agentId, pm, pb, pk);",
             "} catch (Throwable t) {",
-            "android.util.Log.w(\"VC_SUBAGENT\", \"内置子智能体失败: \" + t.getMessage());",
+            "android.util.Log.w(\"VC_SUBAGENT\", SubAgentStoreText.builtinFailed(t.getMessage()));",
             "}",
     };
 
@@ -158,7 +158,7 @@ public class SubAgentStoreEnsureBuiltinsStructureTest {
         assertTrue("the rationale comment must stay", b.contains("提示词是代码唯一拥有的那一份"));
         assertTrue(b.contains("String latest = ScreenAgentPrompt.text();"));
         assertTrue(b.contains("if (!latest.equals(exist.prompt)) {"));
-        assertTrue(b.contains("\"屏幕操作员提示词已同步到 v\" + SCREEN_PROMPT_VERSION);"));
+        assertTrue(b.contains("SubAgentStoreText.promptSynced(SCREEN_PROMPT_VERSION)"));
         assertTrue(b.contains("if (exist.promptCustom) { exist.promptCustom = false; changed = true; }"));
         assertTrue(b.contains("if (exist.promptVersion != SCREEN_PROMPT_VERSION) {"));
     }
@@ -189,7 +189,7 @@ public class SubAgentStoreEnsureBuiltinsStructureTest {
         assertTrue(b.contains("s.thinkLevel = SCREEN_AGENT_THINK;"));
         assertTrue(b.contains("s.model = pm == null ? \"\" : pm.trim();"));
         assertTrue(b.contains("save(c, agentId, s);"));
-        assertTrue(b.contains("android.util.Log.i(\"VC_SUBAGENT\", \"已内置固定子智能体：屏幕操作员\");"));
+        assertTrue(b.contains("android.util.Log.i(\"VC_SUBAGENT\", SubAgentStoreText.builtinCreated(s.name));"));
     }
 
     @Test

@@ -25,6 +25,7 @@ public class AiWebSearchTextTest {
     public void sourcesAndErrors() {
         assertEquals("pool(3/5 可用)", AiWebSearchText.poolSource(3, 5));
         assertEquals("搜索无结果", AiWebSearchText.noResults());
+        assertEquals("搜索失败", AiWebSearchText.searchFailed());
         assertEquals("搜索结果", AiWebSearchText.apiResultTitle());
         assertEquals("搜索 API 未返回内容", AiWebSearchText.apiEmpty());
     }

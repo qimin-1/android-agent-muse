@@ -1,5 +1,7 @@
 package com.linyuan.app.tools;
 
+import com.linyuan.app.ai.AiWebSearchText;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -22,7 +24,7 @@ public final class WebToolHandler {
         try {
             if ("web_search".equals(name)) {
                 String query = args.optString("query", "").trim();
-                if (query.isEmpty()) return err("query 不能为空");
+                if (query.isEmpty()) return err(WebToolText.queryRequired());
 
                 String freshness = args.optString("freshness", "").trim();
                 JSONArray results = host.searchWeb(query, freshness);
@@ -34,7 +36,7 @@ public final class WebToolHandler {
                     String date = r.optString("date", "").trim();
                     out.put(new JSONObject().put("title", r.optString("title", "")).put("url", r.optString("url", ""))
                             .put("snippet", snippet)
-                            .put("date", date.isEmpty() ? "未知" : date));
+                            .put("date", date.isEmpty() ? WebToolText.unknownDate() : date));
                 }
 
                 return new JSONObject().put("results", out)
@@ -44,16 +46,16 @@ public final class WebToolHandler {
             }
             if ("fetch_url".equals(name)) {
                 String url = args.optString("url", "").trim();
-                if (url.isEmpty()) return err("url 不能为空");
+                if (url.isEmpty()) return err(WebToolText.urlRequired());
 
                 int offset = args.optInt("offset", 0);
                 int maxChars = args.optInt("maxChars", 0);
                 String text = host.fetchUrl(url, offset, maxChars);
                 return new JSONObject().put("url", url).put("text", text).toString();
             }
-            return err("未知工具");
+            return err(WebToolText.unknownTool());
         } catch (Exception e) {
-            return err(e.getMessage() == null ? "搜索失败" : e.getMessage());
+            return err(e.getMessage() == null ? AiWebSearchText.searchFailed() : e.getMessage());
         }
     }
 

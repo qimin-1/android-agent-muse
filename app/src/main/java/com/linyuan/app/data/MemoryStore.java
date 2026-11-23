@@ -95,7 +95,7 @@ final class MemoryStore {
                     String.valueOf(Math.max(1, limit)));
             while (cursor.moveToNext()) result.add(cursorToMemoryItem(cursor));
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "listMemoriesWithoutEmbedding 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", MemoryStoreText.embeddingListFailed(e.getMessage()));
         } finally {
             if (cursor != null) try { cursor.close(); } catch (Exception ignored) { }
         }
@@ -444,7 +444,7 @@ final class MemoryStore {
                     new Object[]{newerThanMs});
             return before - countArchivedMemories();
         } catch (Exception e) {
-            android.util.Log.w("VC_MEM", "恢复误归档失败: " + e.getMessage());
+            android.util.Log.w("VC_MEM", MemoryStoreText.restoreArchivedFailed(e.getMessage()));
             return 0;
         }
     }

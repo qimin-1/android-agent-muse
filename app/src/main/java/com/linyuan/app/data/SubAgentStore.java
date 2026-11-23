@@ -77,7 +77,7 @@ public class SubAgentStore {
                 if (sb.length() > 0) sb.append("　·　");
                 int lv = ReasoningNegotiator.clampLevel(thinkLevel);
                 String[] names = ReasoningNegotiator.levelNames();
-                sb.append(lv < names.length ? names[lv] : ("档位 " + lv));
+                sb.append(lv < names.length ? names[lv] : SubAgentStoreText.levelFallback(lv));
             }
             return sb.toString();
         }
@@ -132,7 +132,7 @@ public class SubAgentStore {
                 if (!s.id.isEmpty()) out.add(s);
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_SUBAGENT", "子智能体配置读不出来，当成还没有: " + e.getMessage());
+            android.util.Log.w("VC_SUBAGENT", SubAgentStoreText.configReadFailed(e.getMessage()));
         }
         return out;
     }
@@ -200,7 +200,7 @@ public class SubAgentStore {
             }
             createBuiltin(c, agentId, pm, pb, pk);
         } catch (Throwable t) {
-            android.util.Log.w("VC_SUBAGENT", "内置子智能体失败: " + t.getMessage());
+            android.util.Log.w("VC_SUBAGENT", SubAgentStoreText.builtinFailed(t.getMessage()));
         }
     }
 
@@ -226,7 +226,7 @@ public class SubAgentStore {
             exist.prompt = latest;
             changed = true;
             android.util.Log.i("VC_SUBAGENT",
-                    "屏幕操作员提示词已同步到 v" + SCREEN_PROMPT_VERSION);
+                    SubAgentStoreText.promptSynced(SCREEN_PROMPT_VERSION));
         }
         if (exist.promptCustom) { exist.promptCustom = false; changed = true; }
         if (exist.promptVersion != SCREEN_PROMPT_VERSION) {
@@ -268,7 +268,7 @@ public class SubAgentStore {
         s.baseUrl = pb == null ? "" : pb.trim();
         s.apiKey = pk == null ? "" : pk.trim();
         save(c, agentId, s);
-        android.util.Log.i("VC_SUBAGENT", "已内置固定子智能体：屏幕操作员");
+        android.util.Log.i("VC_SUBAGENT", SubAgentStoreText.builtinCreated(s.name));
     }
 
     public static void delete(Context c, String agentId, String id) {
@@ -302,7 +302,7 @@ public class SubAgentStore {
                 arr.put(o);
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_SUBAGENT", "子智能体配置写不进去: " + e.getMessage());
+            android.util.Log.w("VC_SUBAGENT", SubAgentStoreText.configWriteFailed(e.getMessage()));
         }
         prefs(c).edit().putString(key(agentId), arr.toString()).apply();
     }
