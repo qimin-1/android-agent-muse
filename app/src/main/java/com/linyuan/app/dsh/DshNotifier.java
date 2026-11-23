@@ -42,23 +42,23 @@ public final class DshNotifier {
         NotificationManager m = nm(c);
         if (m == null) return;
         if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel svc = new NotificationChannel(CH_SERVICE, "电脑连接（常驻）",
+            NotificationChannel svc = new NotificationChannel(CH_SERVICE, DshNotifierText.connectionChannel(),
                     NotificationManager.IMPORTANCE_LOW);
-            svc.setDescription("手机与笔记本 dsh 智能体保持连接；断开期间会显示重连状态");
+            svc.setDescription(DshNotifierText.connectionChannelDesc());
             svc.setShowBadge(false);
             svc.enableVibration(false);
             svc.setSound(null, null);
             m.createNotificationChannel(svc);
 
-            NotificationChannel task = new NotificationChannel(CH_TASK, "电脑任务结果",
+            NotificationChannel task = new NotificationChannel(CH_TASK, DshNotifierText.taskChannel(),
                     NotificationManager.IMPORTANCE_DEFAULT);
-            task.setDescription("电脑端任务完成、失败或被取消时提醒");
+            task.setDescription(DshNotifierText.taskChannelDesc());
             task.enableVibration(true);
             m.createNotificationChannel(task);
 
-            NotificationChannel approval = new NotificationChannel(CH_APPROVAL, "电脑端审批请求",
+            NotificationChannel approval = new NotificationChannel(CH_APPROVAL, DshNotifierText.approvalChannel(),
                     NotificationManager.IMPORTANCE_HIGH);
-            approval.setDescription("电脑端要执行有风险的操作时，在这里允许或拒绝（30 分钟内有效）");
+            approval.setDescription(DshNotifierText.approvalChannelDesc());
             approval.enableVibration(true);
             approval.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
             m.createNotificationChannel(approval);
@@ -109,9 +109,9 @@ public final class DshNotifier {
             ensureChannels(c);
             String label;
             String head;
-            if ("done".equals(status)) { label = "✅ 电脑任务完成"; head = title; }
-            else if ("cancelled".equals(status)) { label = "⏹ 电脑任务已取消"; head = title; }
-            else { label = "⚠️ 电脑任务失败"; head = title; }
+            if ("done".equals(status)) { label = DshNotifierText.taskDone(); head = title; }
+            else if ("cancelled".equals(status)) { label = DshNotifierText.taskCancelled(); head = title; }
+            else { label = DshNotifierText.taskFailed(); head = title; }
             String body = text == null || text.trim().isEmpty() ? label : text.trim();
             Notification.Builder b = Build.VERSION.SDK_INT >= 26
                     ? new Notification.Builder(c, CH_TASK)
@@ -128,7 +128,7 @@ public final class DshNotifier {
             NotificationManager m = nm(c);
             if (m != null) m.notify(taskId(requestId), b.build());
         } catch (Throwable t) {
-            android.util.Log.w("VC_DSH", "任务通知失败: " + t.getMessage());
+            android.util.Log.w("VC_DSH", DshNotifierText.taskNotifyFailLog(t.getMessage()));
         }
     }
 
@@ -136,11 +136,11 @@ public final class DshNotifier {
         try {
             ensureChannels(c);
             String id = a.optString("approvalId");
-            String tool = a.optString("toolName", "未知操作");
+            String tool = a.optString("toolName", DshNotifierText.unknownAction());
             String reason = DshClient.approvalReason(a);
             JSONObject detail = a.optJSONObject("detail");
             String args = detail == null ? "" : detail.optString("arguments", "");
-            String text = reason.isEmpty() ? ("工具：" + tool) : reason;
+            String text = reason.isEmpty() ? DshNotifierText.toolLine(tool) : reason;
             String big = text + (args.isEmpty() ? "" : "\n\n" + args);
 
             Intent allow = new Intent(c, DshCompanionService.class)
@@ -165,20 +165,20 @@ public final class DshNotifier {
                     ? new Notification.Builder(c, CH_APPROVAL)
                     : new Notification.Builder(c);
             b.setSmallIcon(android.R.drawable.stat_sys_warning)
-                    .setContentTitle("🛡 电脑端请求审批 · " + tool)
+                    .setContentTitle(DshNotifierText.approvalTitle(tool))
                     .setContentText(text)
                     .setStyle(new Notification.BigTextStyle().bigText(big))
                     .setAutoCancel(false)
                     .setOngoing(false)
                     .setContentIntent(pOpen)
-                    .addAction(new Notification.Action.Builder(null, "✅ 允许一次", pAllow).build())
-                    .addAction(new Notification.Action.Builder(null, "⛔ 拒绝", pDeny).build())
+                    .addAction(new Notification.Action.Builder(null, DshNotifierText.allowOnce(), pAllow).build())
+                    .addAction(new Notification.Action.Builder(null, DshNotifierText.deny(), pDeny).build())
                     .setPriority(Notification.PRIORITY_HIGH)
                     .setCategory(Notification.CATEGORY_MESSAGE);
             NotificationManager m = nm(c);
             if (m != null) m.notify(approvalId(id), b.build());
         } catch (Throwable t) {
-            android.util.Log.w("VC_DSH", "审批通知失败: " + t.getMessage());
+            android.util.Log.w("VC_DSH", DshNotifierText.approvalNotifyFailLog(t.getMessage()));
         }
     }
 
