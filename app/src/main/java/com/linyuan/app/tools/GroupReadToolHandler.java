@@ -45,14 +45,14 @@ public final class GroupReadToolHandler {
                     .put("created_at", fmt.format(new Date(r.createdAt))));
         }
         return new JSONObject().put("rooms", arr)
-                .put("note", "用 read_group_chat 读取某个群的讨论内容（room 传名称或 room_id）。")
+                .put("note", GroupReadToolText.listNote())
                 .toString();
     }
 
     private static String readChat(Host host, JSONObject args) throws Exception {
         AppDatabase db = host.db();
         String roomArg = args.optString("room", "").trim();
-        if (roomArg.isEmpty()) return err("room 不能为空（先用 list_group_rooms 查看）");
+        if (roomArg.isEmpty()) return err(GroupReadToolText.roomRequired());
         String query = args.optString("query", "").trim();
         int limit = args.optInt("limit", 40);
         limit = Math.max(1, Math.min(200, limit));
@@ -65,7 +65,7 @@ public final class GroupReadToolHandler {
                 if (names.length() > 0) names.append("、");
                 names.append(roomName(r));
             }
-            return err("没有找到群聊「" + roomArg + "」。可用：" + names);
+            return err(GroupReadToolText.roomMissing(roomArg, names.toString()));
         }
 
         List<AppDatabase.GmMessage> msgs = db.listGmMessages(target.id,
@@ -76,11 +76,11 @@ public final class GroupReadToolHandler {
             if ("system".equals(m.kind)) continue;
             if (m.isThought) continue;
             String txt = AiClient.stripMarkersPublic(m.content).trim();
-            if (txt.isEmpty() || "（本轮不发言）".equals(txt)) continue;
+            if (txt.isEmpty() || GroupReadToolText.silentMarker().equals(txt)) continue;
             if (!query.isEmpty() && !txt.contains(query)) continue;
             arr.put(new JSONObject()
                     .put("seq", m.seq)
-                    .put("speaker", m.speaker == null ? "成员" : m.speaker)
+                    .put("speaker", m.speaker == null ? GroupReadToolText.memberLabel() : m.speaker)
                     .put("time", fmt.format(new Date(m.createdAt)))
                     .put("text", txt));
             if (arr.length() >= limit) break;
@@ -92,8 +92,9 @@ public final class GroupReadToolHandler {
                 .put("query", query)
                 .put("messages", arr)
                 .put("note", arr.length() == 0
-                        ? (query.isEmpty() ? "这个群还没有角色发言。" : "没有包含「" + query + "」的发言，可换关键词或去掉 query 读最近发言。")
-                        : "以上是发言正文（不含角色的思考与工具日志）。内容已进入你的上下文，后续追问可以直接引用。")
+                        ? (query.isEmpty() ? GroupReadToolText.noRoleSpeech()
+                                : GroupReadToolText.noMatch(query))
+                        : GroupReadToolText.footerNote())
                 .toString();
     }
 
@@ -116,7 +117,7 @@ public final class GroupReadToolHandler {
     }
 
     static String roomName(AppDatabase.GmRoom r) {
-        return r.title == null ? ("群聊" + r.id) : r.title;
+        return r.title == null ? GroupReadToolText.roomFallback(r.id) : r.title;
     }
 
     private static String err(String msg) { return ToolJson.err(msg); }

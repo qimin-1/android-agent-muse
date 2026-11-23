@@ -48,14 +48,14 @@ public final class IntentToolHandler {
     private static String openMaps(Context ctx, JSONObject args) {
         String target = args.optString("target", "").trim();
         String mode = args.optString("mode", "drive").trim();
-        if (target.isEmpty()) return err("target 不能为空");
+        if (target.isEmpty()) return err(IntentToolText.targetRequired());
         try {
             Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(mapUri(target, mode)));
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             ctx.startActivity(i);
-            return ok("已打开系统地图 App，目的地：" + target + "（路线和开始导航请在那边确认）");
+            return ok(IntentToolText.mapOpened(target));
         } catch (Exception e) {
-            return err("没有可用的地图应用：" + e.getMessage());
+            return err(IntentToolText.noMapApp(e.getMessage()));
         }
     }
 
@@ -63,20 +63,20 @@ public final class IntentToolHandler {
         Context ctx = host.context();
         String to = args.optString("to", "").trim();
         String text = args.optString("text", "");
-        if (to.isEmpty() || text.isEmpty()) return err("to 和 text 都要给");
+        if (to.isEmpty() || text.isEmpty()) return err(IntentToolText.toAndTextRequired());
 
         if (!looksLikePhoneNumber(to)) {
             String num = ContactsHelper.canRead(ctx) ? ContactsHelper.firstNumber(ctx, to) : null;
             if (num != null) to = num;
-            else return err("联系人里没找到「" + to + "」，请直接给号码");
+            else return err(IntentToolText.contactMissing(to));
         }
         if (host.canSendSmsDirectly()) {
             try {
                 SmsManager sm = SmsManager.getDefault();
                 sm.sendTextMessage(to, null, text, null, null);
-                return ok("短信已发出：" + to + " ← " + text);
+                return ok(IntentToolText.smsSent(to, text));
             } catch (Exception e) {
-                return err("发送失败：" + e.getMessage());
+                return err(IntentToolText.sendFailed(e.getMessage()));
             }
         }
 
@@ -85,9 +85,9 @@ public final class IntentToolHandler {
             i.putExtra("sms_body", text);
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             ctx.startActivity(i);
-            return ok("没有直接发短信的权限，已打开短信界面并填好收件人和内容，请点发送。");
+            return ok(IntentToolText.noSmsPermission());
         } catch (Exception e) {
-            return err("打不开短信界面：" + e.getMessage());
+            return err(IntentToolText.smsOpenFailed(e.getMessage()));
         }
     }
 

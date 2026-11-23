@@ -34,7 +34,7 @@ public final class WebLinkToolHandler {
 
         if ("save".equals(action)) {
             String url = args.optString("url", "").trim();
-            if (url.isEmpty()) return err("url 是空的 —— 用户给的地址要放进来");
+            if (url.isEmpty()) return err(WebLinkToolText.urlRequired());
             String title = args.optString("title", "").trim();
             if (title.isEmpty()) title = url;
             long exist = db.findWebLinkByUrl(url);
@@ -42,13 +42,13 @@ public final class WebLinkToolHandler {
                 db.updateWebLink(exist, title, url);
                 host.onWebLinksChanged();
                 return new JSONObject().put("success", true).put("updated", true)
-                        .put("message", "这个地址之前就存过，已更新成「" + title + "」（＋ 面板 → 我做的网页 里能看到）").toString();
+                        .put("message", WebLinkToolText.updated(title)).toString();
             }
             long id = db.insertWebLink(title, url);
-            if (id <= 0) return err("写入失败");
+            if (id <= 0) return err(WebLinkToolText.writeFailed());
             host.onWebLinksChanged();
             return new JSONObject().put("success", true).put("id", id)
-                    .put("message", "已加好「" + title + "」（＋ 面板 → 我做的网页，点一下就能打开）").toString();
+                    .put("message", WebLinkToolText.saved(title)).toString();
         }
 
         if ("list".equals(action)) {
@@ -62,19 +62,19 @@ public final class WebLinkToolHandler {
 
         if ("remove".equals(action)) {
             String title = args.optString("title", "").trim();
-            if (title.isEmpty()) return err("remove 要带上 title（先用 list 看看有哪些）");
+            if (title.isEmpty()) return err(WebLinkToolText.removeNeedsTitle());
             List<AppDatabase.WebLink> list = db.listWebLinks();
             for (AppDatabase.WebLink w : list) {
                 if (w.title.equals(title)) {
                     db.deleteWebLink(w.id);
                     host.onWebLinksChanged();
                     return new JSONObject().put("success", true)
-                            .put("message", "已从「我做的网页」里删掉：" + title).toString();
+                            .put("message", WebLinkToolText.removed(title)).toString();
                 }
             }
-            return err("没有名字正好叫「" + title + "」的网页；先 list 看看");
+            return err(WebLinkToolText.missing(title));
         }
-        return err("action 只能是 save / list / remove");
+        return err(WebLinkToolText.actionInvalid());
     }
 
     private static String err(String msg) { return ToolJson.err(msg); }
