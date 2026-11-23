@@ -30,7 +30,7 @@ final class GmPoolStore {
                 out.dropRaw = c.getInt(1) == 1;
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "getGmAgentMemory 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmPoolStoreText.agentMemoryGetFailed(e.getMessage()));
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
         }
@@ -42,8 +42,8 @@ final class GmPoolStore {
             String c = content == null ? "" : content;
             int tok = AiClient.estimateTokensText(c);
             if (tok > AiClient.TOOLS_DETAIL_TOKEN_CAP) {
-                android.util.Log.w("VC_DB", "压缩结论超资料额度被拒：" + tok + " > "
-                        + AiClient.TOOLS_DETAIL_TOKEN_CAP);
+                android.util.Log.w("VC_DB", GmPoolStoreText.overQuota(tok,
+                        AiClient.TOOLS_DETAIL_TOKEN_CAP));
                 return false;
             }
             ContentValues v = new ContentValues();
@@ -56,7 +56,7 @@ final class GmPoolStore {
                     android.database.sqlite.SQLiteDatabase.CONFLICT_REPLACE);
             return true;
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "setGmAgentMemory 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmPoolStoreText.agentMemorySetFailed(e.getMessage()));
             return false;
         }
     }
@@ -93,7 +93,7 @@ final class GmPoolStore {
             } catch (Exception ignored) { }
             return newId;
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "insertGmPoolItem 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmPoolStoreText.insertFailed(e.getMessage()));
             return -1L;
         }
     }
@@ -141,7 +141,7 @@ final class GmPoolStore {
                 out.add(it);
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "searchGmPool 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmPoolStoreText.searchFailed(e.getMessage()));
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
         }
@@ -162,7 +162,7 @@ final class GmPoolStore {
             int len = Math.max(1, Math.min(maxChars <= 0 ? 6000 : maxChars, all.length() - off));
             return all.substring(off, off + len);
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "fetchGmPoolContent 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", GmPoolStoreText.fetchContentFailed(e.getMessage()));
             return null;
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }

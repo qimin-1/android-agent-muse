@@ -26,7 +26,7 @@ final class PerceptionTreeStore {
         try {
             return db.getWritableDatabase().insert("perception_nodes", null, v);
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "写感知树节点失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", PerceptionTreeStoreText.nodeWriteFailed(e.getMessage()));
             return -1;
         }
     }
@@ -38,7 +38,7 @@ final class PerceptionTreeStore {
             c = db.getReadableDatabase().query("perception_nodes", null, null, null, null, null, "id ASC");
             while (c.moveToNext()) out.add(readNode(c));
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "读感知树失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", PerceptionTreeStoreText.readFailed(e.getMessage()));
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
         }
@@ -66,7 +66,7 @@ final class PerceptionTreeStore {
         try {
             db.getWritableDatabase().update("perception_nodes", v, "id=?", new String[]{String.valueOf(id)});
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "改感知树失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", PerceptionTreeStoreText.updateFailed(e.getMessage()));
         }
     }
 
@@ -89,7 +89,7 @@ final class PerceptionTreeStore {
         try {
             return db.getWritableDatabase().insert("perception_archive", null, v);
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "写感知树归档失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", PerceptionTreeStoreText.archiveWriteFailed(e.getMessage()));
             return -1;
         }
     }
@@ -107,7 +107,7 @@ final class PerceptionTreeStore {
                     "deleted_at DESC", Math.max(0, offset) + "," + Math.max(1, limit));
             while (c.moveToNext()) out.add(readArchive(c));
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "读感知树归档失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", PerceptionTreeStoreText.archiveReadFailed(e.getMessage()));
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
         }

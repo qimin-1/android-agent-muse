@@ -58,7 +58,7 @@ public final class EditResendDialog {
         buttons.cancel.setOnClickListener(v -> dlg.dismiss());
         buttons.send.setOnClickListener(v -> {
             String newText = input.getText().toString().trim();
-            if (newText.isEmpty()) { host.toast("内容不能为空"); return; }
+            if (newText.isEmpty()) { host.toast(AsstDialogsText.emptyContent()); return; }
             if (onResend != null && onResend.onResend(newText)) dlg.dismiss();
         });
         dlg.show();
@@ -78,7 +78,7 @@ public final class EditResendDialog {
 
     private static void addTitle(Host host, Activity act, LinearLayout box) {
         TextView title = new TextView(act);
-        title.setText("✏️ 编辑并重新发送");
+        title.setText(AsstDialogsText.editResendTitle());
         title.setTextColor(host.col(R.color.text));
         title.setTextSize(16);
         title.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -87,8 +87,7 @@ public final class EditResendDialog {
 
     private static void addWarn(Host host, Activity act, LinearLayout box, boolean hadAttachment) {
         TextView warn = new TextView(act);
-        warn.setText("重发后，这条消息和它之后的 AI 回复会被删除。"
-                + (hadAttachment ? "\n注意：原消息里的图片/文档附件不会随重发带过去，只保留文字。" : ""));
+        warn.setText(AsstDialogsText.editResendWarn(hadAttachment));
         warn.setTextColor(host.col(R.color.muted));
         warn.setTextSize(12);
         warn.setLineSpacing(host.dp(3), 1f);
@@ -124,7 +123,7 @@ public final class EditResendDialog {
         rlp.topMargin = host.dp(14);
         row.setLayoutParams(rlp);
         Button cancel = host.ghostBtn(CommonLabels.cancel());
-        Button send = host.primaryBtn("重新发送", host.col(R.color.onAccent));
+        Button send = host.primaryBtn(AsstDialogsText.resendButton(), host.col(R.color.onAccent));
         row.addView(cancel);
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);

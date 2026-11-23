@@ -1160,6 +1160,10 @@ MainActivity（应用壳，9,327 行；工具执行已拆到 tools/，提示词�
 
 新建 `GroupDiscussServiceText`（6 个方法：两条启动/前台日志、渠道名与说明、通知标题与正文）、`ui/SystemPromptEditorText`（4 个方法：标题、字数、说明、占位示例）；扩展 `AssistantText.memoryStoreSection(int)`、`TaskModelPickerText.filled()`、`SecretMaskText.empty()`、`StreamDiagText.iterationStart()`。GroupDiscussService、SystemPromptEditorDialog、MessageSectionsView、ProviderPicker、ThinkLevelPicker 全部归零（其中 ThinkLevelPicker 改用 `ReasoningText.levelNamesSimple()`，ProviderPicker 复用 `TaskModelPickerText`/`ProviderChoiceText`，气泡折叠区复用 `AssistantText`），AiClient 只剩提示词/正则/日期表等 20 处；新增两个测试类 7 例，四组既有测试补 4 例，`AiClientStreamTurnPumpStructureTest` 与 `StreamDiagTextStructureTest` 同步委托；公开树 646 类 / 4,006 用例，0 失败；Checkstyle 不升。
 
+### 4.253 第 601 轮：四个数据仓库日志、联系人权限提示、编辑重发与管理员实时卡文案收口
+
+新建 `data/UserDocStoreText`（6 个方法：单篇/列表/标题查询/分块读取/删除/更新失败，分块失败收 off）、`data/GmPoolStoreText`（6 个方法：两个记忆读写失败、额度拒绝收 tok 与 cap、三项池日志）、`data/WebLinkStoreText`（5 个方法：未命名兜底与四条读写日志）、`data/PerceptionTreeStoreText`（5 个方法：节点/归档读写改日志）、`groupchat/ContactsText`（3 个方法：读写权限提示、无名兜底）；扩展 `AsstDialogsText.editResendWarn(boolean)` 与 `GmLiveMemberCardText.adminThinking()`。UserDocStore、GmPoolStore、WebLinkStore、PerceptionTreeStore、ContactsHelper、EditResendDialog、GmLiveAdminCard 全部归零（编辑弹窗的标题/空内容/按钮复用 `AsstDialogsText`，管理员卡的分区标题与降级前缀/计数复用 `GmLiveMemberCardText`）；新增五个测试类 13 例，`AsstDialogsTextTest` 与 `GmLiveMemberCardTextTest` 各补 1 例，两个实时卡结构测试同步改委托；公开树 651 类 / 4,021 用例，0 失败；Checkstyle 不升。
+
 ## 5. 不能碰的边界（重构时强制执行）
 
 1. **applicationId / namespace / 数据库 schema / 权限声明 / 现有组件的完整类名**，不改。
@@ -1263,7 +1267,7 @@ com.linyuan.app
 ## 8. 行为基线与测试
 
 - **行为基线**：单测、`docs/REGRESSION.md` 与 git 历史共同约束；内部开发日志 `CHANGELOG_DEV.md` 不随公开树分发。改行为前先查相关测试与历史。
-- **当前全量单测**：646 个测试类 / 4,006 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
+- **当前全量单测**：651 个测试类 / 4,021 用例，0 失败（2026-11-22，公开树）。`./gradlew :app:testDebugUnitTest` 在中文路径下会因 test worker 的 argfile 编码读成 GBK 而报 `ClassNotFoundException`；`scripts/verify.sh` 会自动加 `-PasciiBuildDir`，`app/build.gradle` 会把 `app/libs/` 本地 jar/aar 复制到 ASCII 的 `~/.gradle/linyuan-local-libs`，手动跑测试时加 `-PasciiBuildDir` 即可（见 §2）。
 - **能脱离 Android 跑的工具逻辑，要直接跑真逻辑而不是只看结构**：`org.json` 是测试依赖、`AssistTimerStore.norm` 这类是纯函数，把私有方法用反射拉出来就能在 JVM 里喂真实输入（第 164 轮 `parseSelfTimes` 的 7 个用例就是反射 + 真 JSON 跑出来的）。
 - 注释密度不均：MainActivity 约 352 行、AppDatabase 210、SubAgentRunner 65、AssistantPanel 61、TaskPanel 1、MemoryPanel 16、SubAgentManagerPanel 14；而 GroupChatManager 只有 1 行、AmapMapPanel 1 行、PhoneAwareness 只在新拆的 promptBlock 分段方法上有 13 行。**不要假设注释覆盖了所有边界。**
 - 每个重构 PR 至少：`./gradlew :app:assembleDebug` 通过 + 受影响路径的真机冒烟；没测到的部分要在 PR 里写明。

@@ -86,7 +86,7 @@ public final class ContactsHelper {
     }
 
     public static String searchText(Context c, String q, int limit) {
-        if (!canRead(c)) return "No permission to read contacts (设置 → 手机感知 → 联系人权限).";
+        if (!canRead(c)) return ContactsText.readPermission();
         List<Hit> hits = search(c, q, limit);
         if (hits.isEmpty()) return "No contact matches \"" + q + "\".";
         StringBuilder sb = new StringBuilder();
@@ -108,7 +108,7 @@ public final class ContactsHelper {
     }
 
     public static String add(Context c, String name, String number) {
-        if (!canWrite(c)) return "No permission to write contacts (设置 → 手机感知 → 联系人权限).";
+        if (!canWrite(c)) return ContactsText.writePermission();
         if (TextUtils.isEmpty(name) || TextUtils.isEmpty(number)) return "Both name and number are required.";
         try {
             ArrayList<ContentProviderOperation> ops = new ArrayList<>();
@@ -135,7 +135,7 @@ public final class ContactsHelper {
     }
 
     public static String update(Context c, String name, String newName, String newNumber) {
-        if (!canWrite(c)) return "No permission to write contacts (设置 → 手机感知 → 联系人权限).";
+        if (!canWrite(c)) return ContactsText.writePermission();
         if (TextUtils.isEmpty(name)) return "Specify which contact to update via name first.";
         List<Hit> hits = search(c, name, 10);
         if (hits.isEmpty()) return "No contact named \"" + name + "\" found.";
@@ -181,7 +181,7 @@ public final class ContactsHelper {
     }
 
     public static String delete(Context c, String name) {
-        if (!canWrite(c)) return "No permission to write contacts (设置 → 手机感知 → 联系人权限).";
+        if (!canWrite(c)) return ContactsText.writePermission();
         if (TextUtils.isEmpty(name)) return "Specify which contact to delete via name first.";
         List<Hit> hits = search(c, name, 10);
         if (hits.isEmpty()) return "No contact named \"" + name + "\" found.";
@@ -256,7 +256,7 @@ public final class ContactsHelper {
             if (cur == null) return out;
             while (cur.moveToNext() && out.size() < limit) {
                 String n = cur.getString(0);
-                if (TextUtils.isEmpty(n)) n = "(无名)";
+                if (TextUtils.isEmpty(n)) n = ContactsText.unnamed();
                 Integer v = out.get(n);
                 out.put(n, v == null ? 1 : v + 1);
             }

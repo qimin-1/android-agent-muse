@@ -42,7 +42,7 @@ final class UserDocStore {
             d.content = c.getString(5);
             return d;
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "getUserDoc 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", UserDocStoreText.getFailed(e.getMessage()));
             return null;
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
@@ -69,7 +69,7 @@ final class UserDocStore {
                 out.add(d);
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "listUserDocs 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", UserDocStoreText.listFailed(e.getMessage()));
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
         }
@@ -102,7 +102,7 @@ final class UserDocStore {
                     if (part != null) sb.append(part);
                 }
             } catch (Exception e) {
-                android.util.Log.w("VC_DB", "getUserDocContent 分块读取失败 off=" + off + ": " + e.getMessage());
+                android.util.Log.w("VC_DB", UserDocStoreText.contentChunkFailed(off, e.getMessage()));
                 break;
             } finally {
                 if (cc != null) try { cc.close(); } catch (Exception ignored) { }
@@ -116,7 +116,7 @@ final class UserDocStore {
         try {
             db.getWritableDatabase().delete("user_docs", "id=?", new String[]{String.valueOf(id)});
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "deleteUserDoc 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", UserDocStoreText.deleteFailed(e.getMessage()));
         }
     }
 
@@ -128,7 +128,7 @@ final class UserDocStore {
             if (content != null) v.put("content", content);
             db.getWritableDatabase().update("user_docs", v, "id=?", new String[]{String.valueOf(id)});
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "updateUserDoc 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", UserDocStoreText.updateFailed(e.getMessage()));
         }
     }
 
@@ -153,7 +153,7 @@ final class UserDocStore {
                 out.add(d);
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_DB", "findUserDocsByTitle 失败: " + e.getMessage());
+            android.util.Log.w("VC_DB", UserDocStoreText.findByTitleFailed(e.getMessage()));
         } finally {
             if (c != null) try { c.close(); } catch (Exception ignored) { }
         }

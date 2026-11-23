@@ -31,4 +31,11 @@ public class GmLiveMemberCardTextTest {
     public void degradedPrefix() {
         assertEquals("⚠ 降级 · ", GmLiveMemberCardText.degradedPrefix());
     }
+
+    @Test
+    public void adminThinkingCarriesPilotEmoji() {
+        assertEquals("\ud83e\uddd1\u200d\u2708\ufe0f 管理员 思考中…",
+                GmLiveMemberCardText.adminThinking());
+        assertTrue(GmLiveMemberCardText.adminThinking().endsWith(" 管理员 思考中…"));
+    }
 }

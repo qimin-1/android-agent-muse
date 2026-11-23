@@ -19,6 +19,11 @@ public final class AsstDialogsText {
         return "重发后，这条消息和它之后的回复会被删除。";
     }
 
+    public static String editResendWarn(boolean hadAttachment) {
+        return "重发后，这条消息和它之后的 AI 回复会被删除。"
+                + (hadAttachment ? "\n注意：原消息里的图片/文档附件不会随重发带过去，只保留文字。" : "");
+    }
+
     public static String resendButton() {
         return "重新发送";
     }

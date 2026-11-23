@@ -15,6 +15,10 @@ public final class GmLiveMemberCardText {
         return "  ✍️ 正在输入…";
     }
 
+    public static String adminThinking() {
+        return "\ud83e\uddd1\u200d\u2708\ufe0f 管理员 思考中…";
+    }
+
     public static String thoughtTag() {
         return "💭 思考过程";
     }

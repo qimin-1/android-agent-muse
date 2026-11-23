@@ -26,13 +26,13 @@ final class WebLinkStore {
                 AppDatabase.WebLink w = new AppDatabase.WebLink();
                 w.id = c.getLong(0);
                 String t = c.getString(1);
-                w.title = (t == null || t.trim().isEmpty()) ? "未命名网页" : t;
+                w.title = (t == null || t.trim().isEmpty()) ? WebLinkStoreText.untitled() : t;
                 w.url = c.getString(2);
                 w.createdAt = c.getLong(3);
                 out.add(w);
             }
         } catch (Exception e) {
-            android.util.Log.w("VC_WEBLINK", "列网页失败: " + e.getMessage());
+            android.util.Log.w("VC_WEBLINK", WebLinkStoreText.listFailed(e.getMessage()));
         } finally {
             if (c != null) { try { c.close(); } catch (Exception ignored) { } }
         }
@@ -62,7 +62,7 @@ final class WebLinkStore {
         try {
             return db.getWritableDatabase().insert("web_links", null, v);
         } catch (Exception e) {
-            android.util.Log.w("VC_WEBLINK", "存网页失败: " + e.getMessage());
+            android.util.Log.w("VC_WEBLINK", WebLinkStoreText.saveFailed(e.getMessage()));
             return 0;
         }
     }
@@ -77,7 +77,7 @@ final class WebLinkStore {
             return db.getWritableDatabase().update("web_links", v, "id = ?",
                     new String[]{String.valueOf(id)});
         } catch (Exception e) {
-            android.util.Log.w("VC_WEBLINK", "改网页失败: " + e.getMessage());
+            android.util.Log.w("VC_WEBLINK", WebLinkStoreText.updateFailed(e.getMessage()));
             return 0;
         }
     }
@@ -87,7 +87,7 @@ final class WebLinkStore {
             return db.getWritableDatabase().delete("web_links", "id = ?",
                     new String[]{String.valueOf(id)});
         } catch (Exception e) {
-            android.util.Log.w("VC_WEBLINK", "删网页失败: " + e.getMessage());
+            android.util.Log.w("VC_WEBLINK", WebLinkStoreText.deleteFailed(e.getMessage()));
             return 0;
         }
     }

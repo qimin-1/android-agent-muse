@@ -1,6 +1,7 @@
 package com.linyuan.app.ui;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
@@ -12,6 +13,9 @@ public class AsstDialogsTextTest {
         assertEquals("✏️ 编辑并重新发送", AsstDialogsText.editResendTitle());
         assertEquals("重发后，这条消息和它之后的回复会被删除。", AsstDialogsText.resendWarning());
         assertEquals("重新发送", AsstDialogsText.resendButton());
+        assertEquals("重发后，这条消息和它之后的 AI 回复会被删除。",
+                AsstDialogsText.editResendWarn(false));
+        assertTrue(AsstDialogsText.editResendWarn(true).contains("图片/文档附件不会随重发带过去"));
         assertEquals("内容不能为空", AsstDialogsText.emptyContent());
         assertEquals("助手正在思考…", AsstDialogsText.busyThinking());
     }

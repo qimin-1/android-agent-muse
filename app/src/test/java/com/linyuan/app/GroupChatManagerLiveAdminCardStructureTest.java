@@ -169,9 +169,9 @@ public class GroupChatManagerLiveAdminCardStructureTest {
         assertTrue(b.contains("bg.setCornerRadius((float) host.dp(12));"));
         assertTrue(b.contains("bg.setStroke(host.dp(1), host.col(R.color.border));"));
         assertTrue(b.contains("card.setPadding(host.dp(12), host.dp(9), host.dp(12), host.dp(9));"));
-        assertTrue(b.contains("管理员 思考中…"));
-        assertTrue(b.contains("思考过程"));
-        assertTrue(b.contains("工具调用"));
+        assertTrue(b.contains("GmLiveMemberCardText.adminThinking()"));
+        assertTrue(b.contains("GmLiveMemberCardText.thoughtTag()"));
+        assertTrue(b.contains("GmLiveMemberCardText.toolTag()"));
         assertTrue(b.contains("this.thinkTag.setVisibility(8);"));
         assertTrue(b.contains("host.wrapScroll(this.thinkBody, 200)"));
         assertTrue(b.contains("host.wrapScroll(nextTool, 120)"));

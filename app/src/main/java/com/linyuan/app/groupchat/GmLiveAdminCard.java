@@ -128,13 +128,13 @@ final class GmLiveAdminCard {
       card.setPadding(host.dp(12), host.dp(9), host.dp(12), host.dp(9));
 
       TextView who = new TextView(host.activity());
-      who.setText("\ud83e\uddd1\u200d\u2708\ufe0f 管理员 思考中…");
+      who.setText(GmLiveMemberCardText.adminThinking());
       who.setTextColor(host.col(R.color.accent));
       who.setTextSize(11.0F);
       who.setTypeface((Typeface) null, 1);
       card.addView(who);
 
-      this.thinkTag = host.sectionTag("\ud83d\udcad 思考过程", host.col(R.color.accentBright));
+      this.thinkTag = host.sectionTag(GmLiveMemberCardText.thoughtTag(), host.col(R.color.accentBright));
       this.thinkTag.setVisibility(8);
       card.addView(this.thinkTag);
       this.thinkBody = new TextView(host.activity());
@@ -145,7 +145,7 @@ final class GmLiveAdminCard {
       this.thinkWrap.setVisibility(8);
       card.addView(this.thinkWrap);
 
-      this.toolTag = host.sectionTag("\ud83d\udd27 工具调用", host.col(R.color.searchAccent));
+      this.toolTag = host.sectionTag(GmLiveMemberCardText.toolTag(), host.col(R.color.searchAccent));
       this.toolTag.setVisibility(8);
       card.addView(this.toolTag);
       TextView nextTool = new TextView(host.activity());
@@ -188,14 +188,14 @@ final class GmLiveAdminCard {
          String show = ln.replaceFirst("^\\[FB\\]\\s*", "").replaceFirst("^\\[TQ\\]\\s*", "")
                  .replaceFirst("^\\[API\\]\\s*", "");
          boolean isFallback = AiClient.isFallbackLine(ln);
-         if (isFallback) { show = "⚠ 降级 · " + show; ++fb; }
+         if (isFallback) { show = GmLiveMemberCardText.degradedPrefix() + show; ++fb; }
          if (sb.length() > 0) sb.append("\n");
          if (n < starts.length) { starts[n] = sb.length(); isFb[n] = isFallback; ++n; }
          sb.append(show);
       }
 
-      this.toolTag.setText("\ud83d\udd27 工具调用"
-              + (fb > 0 ? "（" + fb + "/" + n + " 条降级）" : ""));
+      this.toolTag.setText(GmLiveMemberCardText.toolTag()
+              + (fb > 0 ? GmLiveMemberCardText.fallbackCount(fb, n) : ""));
       this.toolTag.setTextColor(host.col(fb > 0 ? R.color.accentBright : R.color.searchAccent));
       String full = sb.toString();
       SpannableString sp = new SpannableString(full);

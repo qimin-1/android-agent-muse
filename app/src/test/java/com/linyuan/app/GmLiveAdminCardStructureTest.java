@@ -170,9 +170,9 @@ public class GmLiveAdminCardStructureTest {
         assertTrue(begin.contains("lp.setMargins(0, host.dp(6), host.dp(30), 0);"));
         assertTrue(begin.contains("container.addView(next, lp);"));
         String build = String.join("\n", body(lines(src), "   private LinearLayout build() {"));
-        assertTrue(build.contains("\"\\ud83e\\uddd1\\u200d\\u2708\\ufe0f 管理员 思考中…\""));
-        assertTrue(build.contains("host.sectionTag(\"\\ud83d\\udcad 思考过程\""));
-        assertTrue(build.contains("host.sectionTag(\"\\ud83d\\udd27 工具调用\""));
+        assertTrue(build.contains("GmLiveMemberCardText.adminThinking()"));
+        assertTrue(build.contains("host.sectionTag(GmLiveMemberCardText.thoughtTag()"));
+        assertTrue(build.contains("host.sectionTag(GmLiveMemberCardText.toolTag()"));
         assertTrue(build.contains("host.wrapScroll(this.thinkBody, 200)"));
         assertTrue(build.contains("host.wrapScroll(nextTool, 120)"));
         assertTrue(build.contains("host.col(R.color.text)"));
@@ -200,7 +200,7 @@ public class GmLiveAdminCardStructureTest {
     public void toolRenderingKeepsFallbackCountAndColoring() {
         String tool = String.join("\n", body(lines(card()), "   private void renderTool() {"));
         assertTrue(tool.contains("AiClient.isFallbackLine(ln)"));
-        assertTrue(tool.contains("\"（\" + fb + \"/\" + n + \" 条降级）\""));
+        assertTrue(tool.contains("GmLiveMemberCardText.fallbackCount(fb, n)"));
         assertTrue(tool.contains("host.col(fb > 0 ? R.color.accentBright : R.color.searchAccent)"));
         assertTrue(tool.contains("new ForegroundColorSpan(host.col(R.color.accentBright))"));
         assertTrue(tool.contains("starts[n] = sb.length(); isFb[n] = isFallback; ++n;"));
