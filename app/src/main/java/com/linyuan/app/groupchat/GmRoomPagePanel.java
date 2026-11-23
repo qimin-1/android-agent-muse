@@ -126,8 +126,8 @@ final class GmRoomPagePanel {
          this.h.showRoomList();
          return;
       }
-      this.h.setTitleText(room.title == null ? "群聊" : room.title);
-      this.h.syncTopBarTitle(room.title == null ? "群聊" : room.title);
+      this.h.setTitleText(room.title == null ? GmRoomPagePanelText.fallbackTitle() : room.title);
+      this.h.syncTopBarTitle(room.title == null ? GmRoomPagePanelText.fallbackTitle() : room.title);
       this.h.setHeaderButtons(true);
       FrameLayout content = this.h.content();
       content.removeAllViews();
@@ -183,7 +183,7 @@ final class GmRoomPagePanel {
       this.h.setStartButtonRoomId(roomId);
       this.h.refreshStartButton();
       startBtn.setOnClickListener((v) -> this.h.onStartButtonClick(roomId));
-      Button exportBtn = this.primaryButton("\ud83d\udcc4 导出", this.col(color.accent));
+      Button exportBtn = this.primaryButton(GmRoomPagePanelText.exportButton(), this.col(color.accent));
       exportBtn.setBackgroundResource(drawable.btn_secondary);
       exportBtn.setOnClickListener((v) -> this.h.startExportFlow((Long)null));
 
@@ -260,7 +260,7 @@ final class GmRoomPagePanel {
 
    private EditText buildRoomInput() {
       EditText input = new EditText(this.activity);
-      input.setHint("说点什么，让群里的 AI 讨论…");
+      input.setHint(GmRoomPagePanelText.inputHint());
       input.setBackgroundColor(0);
       input.setTextColor(this.col(color.text));
       input.setHintTextColor(this.col(color.muted));
@@ -302,13 +302,13 @@ final class GmRoomPagePanel {
 
    private void addAttachButtons(LinearLayout toolsRow, int toolW, int toolH, LinearLayout inputWrap,
                                    EditText input) {
-      TextView docBtn = this.bareIcon("\ud83d\udcce", "上传文件");
+      TextView docBtn = this.bareIcon("\ud83d\udcce", GmRoomPagePanelText.attachDoc());
       docBtn.setOnClickListener((v) -> {
          GroupChatManager.AttachListener l = this.h.attachListener();
          if (l != null) l.onPickDoc(inputWrap, input);
       });
       toolsRow.addView(docBtn, new LinearLayout.LayoutParams(toolW, toolH));
-      TextView imgBtn = this.bareIcon("\ud83d\udcf7", "拍照/图片");
+      TextView imgBtn = this.bareIcon("\ud83d\udcf7", GmRoomPagePanelText.attachImage());
       imgBtn.setOnClickListener((v) -> {
          GroupChatManager.AttachListener l = this.h.attachListener();
          if (l != null) l.onPickImage(inputWrap, input);
@@ -317,9 +317,9 @@ final class GmRoomPagePanel {
    }
 
    private TextView addExpandButton(LinearLayout toolsRow, int toolW, int toolH, EditText input) {
-      final TextView expandBtn = this.bareIcon("\u2922", "全屏编辑");
+      final TextView expandBtn = this.bareIcon("\u2922", GmRoomPagePanelText.expand());
       expandBtn.setTextSize(16.0F);
-      expandBtn.setContentDescription("全屏编辑");
+      expandBtn.setContentDescription(GmRoomPagePanelText.expand());
       expandBtn.setVisibility(8);
       expandBtn.setOnClickListener((v) -> this.h.showFullScreenEditor(input));
       toolsRow.addView(expandBtn, new LinearLayout.LayoutParams(toolW, toolH));
@@ -508,7 +508,7 @@ final class GmRoomPagePanel {
 
    private void appendLoadMore(int remaining) {
       TextView loadMore = new TextView(this.activity);
-      loadMore.setText("⬆ 加载更早的消息（还有 " + remaining + " 条）");
+      loadMore.setText(GmRoomPagePanelText.loadEarlier(remaining));
       loadMore.setTextColor(this.col(color.accent));
       loadMore.setTextSize(12.0F);
       loadMore.setGravity(17);
@@ -601,7 +601,7 @@ final class GmRoomPagePanel {
          LinearLayout.LayoutParams fklp = new LinearLayout.LayoutParams(-2, -2);
          fklp.setMargins(0, 0, 0, this.dp(4));
          ftextCol.addView(fkind, fklp);
-         ftitle.setText("\u7ec8\u7a3f \u00b7 " + (latest.title == null ? "实施方案" : latest.title));
+         ftitle.setText("\u7ec8\u7a3f \u00b7 " + (latest.title == null ? GmRoomPagePanelText.planFallbackTitle() : latest.title));
 
          fsub.setText(latest.contentLength + " \u5b57 \u00b7 \u70b9\u53f3\u4fa7\u4fdd\u5b58\u4e3a TXT \u6216\u53d1\u9001\u6587\u4ef6");
       }

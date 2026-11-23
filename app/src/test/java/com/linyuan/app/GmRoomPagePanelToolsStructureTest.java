@@ -153,10 +153,10 @@ public class GmRoomPagePanelToolsStructureTest {
     @Test
     public void attachButtonsKeepListeners() {
         String b = bodyText(SIG_ATTACH);
-        assertTrue(b.contains("TextView docBtn = this.bareIcon(\"\\ud83d\\udcce\", \"上传文件\");"));
+        assertTrue(b.contains("TextView docBtn = this.bareIcon(\"\\ud83d\\udcce\", GmRoomPagePanelText.attachDoc());"));
         assertTrue(b.contains("GroupChatManager.AttachListener l = this.h.attachListener();"));
         assertTrue(b.contains("if (l != null) l.onPickDoc(inputWrap, input);"));
-        assertTrue(b.contains("TextView imgBtn = this.bareIcon(\"\\ud83d\\udcf7\", \"拍照/图片\");"));
+        assertTrue(b.contains("TextView imgBtn = this.bareIcon(\"\\ud83d\\udcf7\", GmRoomPagePanelText.attachImage());"));
         assertTrue(b.contains("if (l != null) l.onPickImage(inputWrap, input);"));
         assertTrue(b.contains("toolsRow.addView(imgBtn, new LinearLayout.LayoutParams(toolW, toolH));"));
     }
@@ -164,9 +164,9 @@ public class GmRoomPagePanelToolsStructureTest {
     @Test
     public void expandButtonKeepsHiddenState() {
         String b = bodyText(SIG_EXPAND);
-        assertTrue(b.contains("final TextView expandBtn = this.bareIcon(\"\\u2922\", \"全屏编辑\");"));
+        assertTrue(b.contains("final TextView expandBtn = this.bareIcon(\"\\u2922\", GmRoomPagePanelText.expand());"));
         assertTrue(b.contains("expandBtn.setTextSize(16.0F);"));
-        assertTrue(b.contains("expandBtn.setContentDescription(\"全屏编辑\");"));
+        assertTrue(b.contains("expandBtn.setContentDescription(GmRoomPagePanelText.expand());"));
         assertTrue(b.contains("expandBtn.setVisibility(8);"));
         assertTrue(b.contains("expandBtn.setOnClickListener((v) -> this.h.showFullScreenEditor(input));"));
         assertTrue(b.contains("return expandBtn;"));

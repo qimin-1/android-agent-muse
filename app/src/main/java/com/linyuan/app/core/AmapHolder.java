@@ -21,37 +21,37 @@ public final class AmapHolder {
         try {
             com.amap.api.maps.MapsInitializer.updatePrivacyShow(app, true, true);
             com.amap.api.maps.MapsInitializer.updatePrivacyAgree(app, true);
-        } catch (Throwable t) { dlog("地图隐私合规失败: " + t); }
+        } catch (Throwable t) { dlog(AmapText.privacyMapFailed() + t); }
 
         try {
             com.amap.api.navi.NaviSetting.updatePrivacyShow(app, true, true);
             com.amap.api.navi.NaviSetting.updatePrivacyAgree(app, true);
-        } catch (Throwable t) { dlog("导航隐私合规失败: " + t); }
+        } catch (Throwable t) { dlog(AmapText.privacyNaviFailed() + t); }
 
         try {
             com.amap.api.location.AMapLocationClient.updatePrivacyShow(app, true, true);
             com.amap.api.location.AMapLocationClient.updatePrivacyAgree(app, true);
-        } catch (Throwable t) { dlog("定位隐私合规失败: " + t); }
+        } catch (Throwable t) { dlog(AmapText.privacyLocationFailed() + t); }
 
         try {
             com.amap.api.services.core.ServiceSettings.updatePrivacyShow(app, true, true);
             com.amap.api.services.core.ServiceSettings.updatePrivacyAgree(app, true);
-        } catch (Throwable t) { dlog("搜索隐私合规失败: " + t); }
+        } catch (Throwable t) { dlog(AmapText.privacySearchFailed() + t); }
 
         if (!key.isEmpty()) {
             try { com.amap.api.maps.MapsInitializer.setApiKey(key); }
-            catch (Throwable t) { dlog("地图 Key 设置失败: " + t); }
+            catch (Throwable t) { dlog(AmapText.keyMapFailed() + t); }
             try { com.amap.api.navi.AMapNavi.setApiKey(app, key); }
-            catch (Throwable t) { dlog("导航 Key 设置失败: " + t); }
+            catch (Throwable t) { dlog(AmapText.keyNaviFailed() + t); }
             try { com.amap.api.location.AMapLocationClient.setApiKey(key); }
-            catch (Throwable t) { dlog("定位 Key 设置失败: " + t); }
+            catch (Throwable t) { dlog(AmapText.keyLocationFailed() + t); }
             try { com.amap.api.services.core.ServiceSettings.getInstance().setApiKey(key); }
-            catch (Throwable t) { dlog("搜索 Key 设置失败: " + t); }
+            catch (Throwable t) { dlog(AmapText.keySearchFailed() + t); }
         }
 
         inited = true;
         initedKey = key;
-        dlog("高德 SDK 初始化完成（Key " + (key.isEmpty() ? "空" : "已设置") + "）");
+        dlog(AmapText.initDone(!key.isEmpty()));
     }
 
     public static synchronized void ensurePrivacy(Context ctx) {
@@ -88,15 +88,15 @@ public final class AmapHolder {
                 return cachedSha1;
             }
         } catch (Throwable t) {
-            dlog("读签名失败: " + t);
+            dlog(AmapText.signatureReadFailed() + t);
         }
         return null;
     }
 
     public static String signingHint(Context ctx) {
         String sha1 = signingSha1(ctx);
-        if (sha1 == null) return "本机签名 SHA1 见设置页「内置地图」一栏（可点一下复制）";
-        return "本机签名 SHA1 是 " + sha1 + "（设置页可点一下复制）";
+        if (sha1 == null) return AmapText.signingHintNoKey();
+        return AmapText.signingHint(sha1);
     }
 
     private static void dlog(String msg) {

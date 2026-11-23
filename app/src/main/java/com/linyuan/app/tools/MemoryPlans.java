@@ -14,10 +14,8 @@ public final class MemoryPlans {
 
     private MemoryPlans() { }
 
-    static final String FULL_ERROR_FMT =
-            "本区记忆已满（%d/%d token），请先用 replace 合并相近条目或 remove 删除不重要的旧条目，再重试本次 add。";
-    static final String SELF_FULL_ERROR_FMT =
-            "你自己的笔记写满了（%d/%d token）。用 replace 合并、或 remove 删掉你不再需要的，再重试。";
+    static final String FULL_ERROR_FMT = MemoryPlansText.fullErrorFormat();
+    static final String SELF_FULL_ERROR_FMT = MemoryPlansText.selfFullErrorFormat();
 
     public static MemoryToolHandler.Plan manage(boolean assistant, String targetRaw, String catRaw,
                                                 int longTermBudget, int assistantBudget, int selfBudget) {
@@ -28,14 +26,14 @@ public final class MemoryPlans {
                 : ("self".equals(target) ? normalizeSelfBudget(selfBudget) : longTermBudget);
         String catOf = categoryFor(assistant, target, catRaw);
         return new MemoryToolHandler.Plan(store, target, catOf, budget,
-                "已保存到「" + target + "」区", FULL_ERROR_FMT);
+                MemoryPlansText.savedTo(target), FULL_ERROR_FMT);
     }
 
     public static MemoryToolHandler.Plan selfNote(String catRaw, int selfBudget) {
         String cat = catRaw == null || catRaw.isEmpty() ? "身份" : MemoryDim.normalizeSelf(catRaw);
         return new MemoryToolHandler.Plan(AssistantMemory.STORE_SELF, "self", cat,
                 normalizeSelfBudget(selfBudget),
-                "已写入你自己的笔记（" + cat + "）", SELF_FULL_ERROR_FMT);
+                MemoryPlansText.selfSaved(cat), SELF_FULL_ERROR_FMT);
     }
 
     static String normalizeTarget(boolean assistant, String raw) {
