@@ -52,6 +52,9 @@ echo "==> testDebugUnitTest"
 echo "==> coverageGate"
 ./gradlew :app:coverageGate --console=plain "${args[@]}" "${test_args[@]}"
 
+echo "==> jacocoTestReport (XML 供工程化门禁 --coverage-xml 使用)"
+./gradlew :app:jacocoTestReport --console=plain "${args[@]}" "${test_args[@]}"
+
 APK=app/build/outputs/apk/debug/app-debug.apk
 [ -f "$APK" ] || fail "构建结束但没找到 $APK"
 echo "OK: $APK ($(du -h "$APK" | cut -f1))"
