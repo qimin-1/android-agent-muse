@@ -192,7 +192,7 @@ public class LiveProcessBubbleStructureTest {
         assertTrue("finishReplyUi must flush through the bubble",
                 act().contains("liveBubble().flushNow();"));
         assertTrue("primeBrowserIsland must read the bubble buffer",
-                act().contains("String c = liveBubble().contentText();"));
+                read("src/main/java/com/linyuan/app/ui/IslandBridge.java").contains("String c = host.liveContent();"));
         assertFalse("flushLiveBuffers must not be called from Activity", act().contains("flushLiveBuffers("));
         assertTrue("flushNow keeps the original reset-then-flush order",
                 bubble().indexOf("liveFlushPosted = false;\n        flushLiveBuffers();") > 0);

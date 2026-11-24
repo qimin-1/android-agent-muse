@@ -15,6 +15,8 @@ import org.junit.Test;
 public class SystemPanelTextStructureTest {
 
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** r640 起悬浮球权限引导在 WindowChrome。 */
+    private static final Path CHROME = Path.of("src/main/java/com/linyuan/app/ui/WindowChrome.java");
     private static final Path HELPER = Path.of("src/main/java/com/linyuan/app/core/SystemPanelText.java");
 
     private static String read(Path path) throws IOException {
@@ -26,14 +28,15 @@ public class SystemPanelTextStructureTest {
         String src = read(ACTIVITY);
         assertTrue(src.contains("toast(com.linyuan.app.core.SystemPanelText.backgroundReady());"));
         assertTrue(src.contains("toast(com.linyuan.app.core.SystemPanelText.overlayHint());"));
-        assertEquals(2, count(src, "toast(com.linyuan.app.core.SystemPanelText.overlayManual());"));
+        assertEquals(1, count(src, "toast(com.linyuan.app.core.SystemPanelText.overlayManual());"));
+        assertEquals(1, count(read(CHROME), "host.toast(SystemPanelText.overlayManual());"));
         assertTrue(src.contains("sha.setText(com.linyuan.app.core.SystemPanelText.sha1Block("
                 + "fp, getPackageName()));"));
         assertTrue(src.contains("toast(com.linyuan.app.core.SystemPanelText.sha1Copied());"));
-        assertTrue(src.contains("StyledDialog.confirm(this, "
-                + "com.linyuan.app.core.SystemPanelText.overlayConfirmTitle(),"));
-        assertTrue(src.contains("com.linyuan.app.core.SystemPanelText.overlayConfirmBody(),"));
-        assertTrue(src.contains("com.linyuan.app.core.SystemPanelText.overlayConfirmButton(), false, () -> {"));
+        String chrome = read(CHROME);
+        assertTrue(chrome.contains("StyledDialog.confirm(act, SystemPanelText.overlayConfirmTitle(),"));
+        assertTrue(chrome.contains("SystemPanelText.overlayConfirmBody(),"));
+        assertTrue(chrome.contains("SystemPanelText.overlayConfirmButton(), false, () -> {"));
 
         assertFalse(src.contains("\"后台运行已就绪（熄屏不中断）\""));
         assertFalse(src.contains("\"请开启「显示在其他应用上层」"));

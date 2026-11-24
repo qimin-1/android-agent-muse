@@ -15,6 +15,8 @@ import org.junit.Test;
 public class MediaEntryTextStructureTest {
 
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** r633 起看图失败提示在 ImageGalleryOverlay（仍走 MediaEntryText）。 */
+    private static final Path GALLERY = Path.of("src/main/java/com/linyuan/app/ImageGalleryOverlay.java");
     private static final Path BACKUP = Path.of("src/main/java/com/linyuan/app/data/BackupFlow.java");
     private static final Path HELPER = Path.of("src/main/java/com/linyuan/app/core/MediaEntryText.java");
 
@@ -25,12 +27,13 @@ public class MediaEntryTextStructureTest {
     @Test
     public void activityAndBackupDelegateMediaEntryTexts() throws IOException {
         String src = read(ACTIVITY);
+        String gallery = read(GALLERY);
         assertTrue(src.contains("toast(com.linyuan.app.core.MediaEntryText.cameraFileFailed());"));
         assertTrue(src.contains("toast(com.linyuan.app.core.MediaEntryText.cameraOpenFailed(e.getMessage()));"));
         assertTrue(src.contains("toast(com.linyuan.app.core.MediaEntryText.galleryOpenFailed(e.getMessage()));"));
         assertEquals(3, count(src, "toast(com.linyuan.app.core.MediaEntryText.pickerOpenFailed(e.getMessage()));"));
-        assertTrue(src.contains("toast(com.linyuan.app.core.MediaEntryText.imageMissing());"));
-        assertTrue(src.contains("toast(com.linyuan.app.core.MediaEntryText.imageUnopenable());"));
+        assertTrue(gallery.contains("host.toast(MediaEntryText.imageMissing());"));
+        assertTrue(gallery.contains("host.toast(MediaEntryText.imageUnopenable());"));
         assertFalse(src.contains("toast(\"无法创建拍照文件\");"));
         assertFalse(src.contains("toast(\"无法打开相机：\" + e.getMessage());"));
         assertFalse(src.contains("toast(\"无法打开相册：\" + e.getMessage());"));

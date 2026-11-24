@@ -15,6 +15,9 @@ import org.junit.Test;
 public class PlatformLogTextStructureTest {
 
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** r636 起点位录制的三条诊断日志在 TapRecordingSession。 */
+    private static final Path SESSION =
+            Path.of("src/main/java/com/linyuan/app/tools/TapRecordingSession.java");
     private static final Path HELPER =
             Path.of("src/main/java/com/linyuan/app/core/PlatformLogText.java");
     private static final Path GM_FILES =
@@ -29,15 +32,16 @@ public class PlatformLogTextStructureTest {
     @Test
     public void activityDelegatesPlatformLogTexts() throws IOException {
         String src = read(ACTIVITY);
-        assertEquals(1, count(src,
+        String session = read(SESSION);
+        assertEquals(1, count(session,
                 "android.util.Log.w(\"VC_TAPSCRIPT\", "
-                        + "com.linyuan.app.core.PlatformLogText.tapScriptMainThreadSkipped());"));
-        assertEquals(1, count(src,
+                        + "PlatformLogText.tapScriptMainThreadSkipped());"));
+        assertEquals(1, count(session,
                 "android.util.Log.w(\"VC_TAPSCRIPT\", "
-                        + "com.linyuan.app.core.PlatformLogText.confirmDialogFailed(t));"));
-        assertEquals(1, count(src,
+                        + "PlatformLogText.confirmDialogFailed(t));"));
+        assertEquals(1, count(session,
                 "android.util.Log.i(\"VC_TAPSCRIPT\", "
-                        + "com.linyuan.app.core.PlatformLogText.tapPointsCleared(flow, n, reason));"));
+                        + "PlatformLogText.tapPointsCleared(flow, n, reason));"));
         assertEquals(1, count(src,
                 "android.util.Log.w(\"VC_PERCEPTION\", "
                         + "com.linyuan.app.core.PlatformLogText.perceptionTreeOpenFailed(t));"));

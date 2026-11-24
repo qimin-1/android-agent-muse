@@ -14,6 +14,9 @@ import org.junit.Test;
 public class TapRecordingTextStructureTest {
 
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** r636 起点位录制整场会话在 TapRecordingSession。 */
+    private static final Path SESSION =
+            Path.of("src/main/java/com/linyuan/app/tools/TapRecordingSession.java");
     private static final Path HELPER = Path.of("src/main/java/com/linyuan/app/core/TapRecordingText.java");
 
     private static String read(Path path) throws IOException {
@@ -22,16 +25,16 @@ public class TapRecordingTextStructureTest {
 
     @Test
     public void activityDelegatesTapRecordingTexts() throws IOException {
-        String src = read(ACTIVITY);
-        assertTrue(src.contains("com.linyuan.app.core.TapRecordingText.clearTitle(),"));
-        assertTrue(src.contains("com.linyuan.app.core.TapRecordingText.clearBody(tapRecorderIds.size()),"));
-        assertTrue(src.contains("com.linyuan.app.core.TapRecordingText.clearButton(), true, () -> {"));
-        assertTrue(src.contains("return fromUi ? com.linyuan.app.core.TapRecordingText.alreadyStopped()"));
-        assertTrue(src.contains("com.linyuan.app.core.TapRecordingText.notRecording()"));
-        assertTrue(src.contains("toast(com.linyuan.app.core.TapRecordingText.stoppedToast(cnt)));"));
-        assertTrue(src.contains("com.linyuan.app.core.TapRecordingText.overlayOpenFailed(attach.error)"));
-        assertTrue(src.contains("com.linyuan.app.core.TapRecordingText.overlayNotReady()"));
-        assertTrue(src.contains("com.linyuan.app.core.TapRecordingText.overlayNotAttached()"));
+        String src = read(SESSION);
+        assertTrue(src.contains("TapRecordingText.clearTitle(),"));
+        assertTrue(src.contains("TapRecordingText.clearBody(tapRecorderIds.size()),"));
+        assertTrue(src.contains("TapRecordingText.clearButton(), true, () -> {"));
+        assertTrue(src.contains("return fromUi ? TapRecordingText.alreadyStopped()"));
+        assertTrue(src.contains("TapRecordingText.notRecording()"));
+        assertTrue(src.contains("TapRecordingText.stoppedToast(cnt)"));
+        assertTrue(src.contains("TapRecordingText.overlayOpenFailed(attach.error)"));
+        assertTrue(src.contains("TapRecordingText.overlayNotReady()"));
+        assertTrue(src.contains("TapRecordingText.overlayNotAttached()"));
 
         assertFalse(src.contains("\"清空重录？\""));
         assertFalse(src.contains("\"会删掉这次已录的全部 \""));

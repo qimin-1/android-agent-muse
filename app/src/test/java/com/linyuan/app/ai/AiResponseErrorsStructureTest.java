@@ -41,7 +41,7 @@ public class AiResponseErrorsStructureTest {
 
     @Test
     public void clientDelegatesEveryFailureText() {
-        String src = read("AiClient.java");
+        String src = read("AiClient.java") + "\n" + read("GmSpeakSupport.java");
         assertEquals(21, count(src, "AiResponseErrors."));
         String[] gone = {
             "接口没有返回 choices",

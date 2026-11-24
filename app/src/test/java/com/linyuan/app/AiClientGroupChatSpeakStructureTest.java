@@ -28,28 +28,31 @@ public class AiClientGroupChatSpeakStructureTest {
 
     private static final String REL = "src/main/java/com/linyuan/app/ai/AiClient.java";
 
+    /** r632 起请求构建/用量累加搬到 GmSpeakSupport。 */
+    private static final String REL_SUPPORT = "src/main/java/com/linyuan/app/ai/GmSpeakSupport.java";
+
     private static final String SIG = "            long memStoreUsedTok) throws Exception {";
 
     private static final String SIG_GUARD = "    private static RepeatGuard.Params buildSpeakGuardParams(SpeakLimits lim) {";
 
     private static final String SIG_LOOP = "    private static GmSpeakResult runSpeakLoop(String endpoint, String apiKey, String model, String base,";
 
-    private static final String SIG_BODY = "    private static JSONObject prepareSpeakBody(String model, JSONArray messages, int maxOutputTokens,";
+    private static final String SIG_BODY = "    static JSONObject prepareSpeakBody(String model, JSONArray messages, int maxOutputTokens,";
 
-    private static final String SIG_TOOLSET = "    private static boolean applySpeakToolset(JSONObject body, int goalBudgetTokens, String pullableNames,";
+    private static final String SIG_TOOLSET = "    static boolean applySpeakToolset(JSONObject body, int goalBudgetTokens, String pullableNames,";
 
-    private static final String SIG_USAGE = "    private static void applySpeakUsage(SpeakAccum acc, GmTurn turn) {";
+    private static final String SIG_USAGE = "    static void applySpeakUsage(AiClient.SpeakAccum acc, GmTurn turn) {";
 
     private static final String[] MAIN = {
             "final SpeakLimits lim = limits == null ? SpeakLimits.defaults() : limits;",
             "final RepeatGuard.Params guardParams = buildSpeakGuardParams(lim);",
             "String base = isBlank(baseUrl) ? \"https://dashscope.aliyuncs.com/compatible-mode/v1\" : baseUrl.trim();",
             "String endpoint = endpointFor(base, \"/chat/completions\");",
-            "final String sysText = buildSpeakSystemText(",
+            "final String sysText = GmSpeakSupport.buildSpeakSystemText(",
             "memberName, memberRoleDesc, memberPrompt, langMode, canSearch,",
             "searchToolHandler != null, minorityPhase, pullableNames, lim.toolMaxIter,",
             "goalBudgetTokens, goalUsedTokens, ownContextTokens, toolMemUsedTok, memStoreUsedTok);",
-            "JSONArray messages = buildSpeakMessages(sysText, roomContext);",
+            "JSONArray messages = GmSpeakSupport.buildSpeakMessages(sysText, roomContext);",
             "final SpeakToolState st = new SpeakToolState();",
             "final int maxIter = Math.max(1, Math.min(100, lim.toolMaxIter));",
             "final int fetchMax = 200;",
@@ -64,16 +67,16 @@ public class AiClientGroupChatSpeakStructureTest {
             "for (int iter = 0; iter < maxIter; iter++) {",
             "if ((stopFlag != null && stopFlag.get()) || acc.repeatAbort.get()) break;",
             "acc.toolsUnsupportedThisIter = false;",
-            "JSONObject body = prepareSpeakBody(model, messages, maxOutputTokens, base, thinkLevel, acc);",
-            "boolean sendTools = applySpeakToolset(body, goalBudgetTokens, pullableNames,",
+            "JSONObject body = GmSpeakSupport.prepareSpeakBody(model, messages, maxOutputTokens, base, thinkLevel, acc);",
+            "boolean sendTools = GmSpeakSupport.applySpeakToolset(body, goalBudgetTokens, pullableNames,",
             "canSearch, searchToolHandler, acc);",
-            "GmTurn turn = gmStreamTurn(endpoint, apiKey, body, acc.reasoningAll, repeatGuard,",
+            "GmSpeakSupport.GmTurn turn = GmSpeakSupport.gmStreamTurn(endpoint, apiKey, body, acc.reasoningAll, repeatGuard,",
             "acc.repeatAbort, sendTools, acc.usageWanted, listener, stopFlag);",
             "if (turn.retryWithoutUsage) { acc.usageWanted = false; iter--; continue; }",
             "if (turn.retryWithoutTools) { acc.toolsUnsupportedThisIter = true; iter--; continue; }",
             "StringBuilder contentBuf = turn.content;",
             "ToolCallAssembler toolAcc = turn.tools;",
-            "applySpeakUsage(acc, turn);",
+            "GmSpeakSupport.applySpeakUsage(acc, turn);",
             "if (negotiateSpeakReasoning(acc, body, contentBuf, toolAcc, thinkLevel,",
             "base, apiKey, model)) {",
             "continue;",
@@ -85,22 +88,33 @@ public class AiClientGroupChatSpeakStructureTest {
             "}",
             "continue;",
             "}",
-            "return buildSpeakResult(acc, st, contentBuf, sysText, roomContext, repeatGuard);",
+            "return GmSpeakSupport.buildSpeakResult(acc, st, contentBuf, sysText, roomContext, repeatGuard);",
             "}",
-            "return buildEmptySpeakResult(acc, st, repeatGuard);",
+            "return GmSpeakSupport.buildEmptySpeakResult(acc, st, repeatGuard);",
     };
 
     private static List<String> cache;
 
+    private static List<String> supportCache;
+
     private static synchronized List<String> sourceLines() {
         if (cache != null) return cache;
+        return cache = readFrom(REL, "AiClient.java");
+    }
+
+    private static synchronized List<String> supportLines() {
+        if (supportCache != null) return supportCache;
+        return supportCache = readFrom(REL_SUPPORT, "GmSpeakSupport.java");
+    }
+
+    private static List<String> readFrom(String rel, String name) {
         File dir = new File("").getAbsoluteFile();
         for (int i = 0; i < 10 && dir != null; i++) {
-            File f = new File(dir, REL);
-            if (f.isFile()) return cache = readLines(f);
+            File f = new File(dir, rel);
+            if (f.isFile()) return readLines(f);
             dir = dir.getParentFile();
         }
-        fail("AiClient.java not found from " + new File("").getAbsolutePath());
+        fail(name + " not found from " + new File("").getAbsolutePath());
         return null;
     }
 
@@ -157,6 +171,11 @@ public class AiClientGroupChatSpeakStructureTest {
         return String.join("\n", bodyAt(lines, signatureAt(lines, sig)));
     }
 
+    private static String supportBodyText(String sig) {
+        List<String> lines = supportLines();
+        return String.join("\n", bodyAt(lines, signatureAt(lines, sig)));
+    }
+
     @Test
     public void mainOnlyPreparesTheRun() {
         List<String> b = bodyAt(sourceLines(), signatureAt(sourceLines(), SIG));
@@ -181,12 +200,20 @@ public class AiClientGroupChatSpeakStructureTest {
 
     @Test
     public void helpersFollowTheMainMethodInOrder() {
+        // AiClient：主方法 → 限流参数 → 发言循环；GmSpeakSupport：请求体 → 工具集 → 用量累加
         List<String> lines = sourceLines();
         int prev = signatureAt(lines, SIG);
-        for (String sig : new String[]{SIG_GUARD, SIG_LOOP, SIG_BODY, SIG_TOOLSET, SIG_USAGE}) {
+        for (String sig : new String[]{SIG_GUARD, SIG_LOOP}) {
             int at = signatureAt(lines, sig);
             assertTrue("helper must follow the previous step: " + sig.trim(), at > prev);
             prev = at;
+        }
+        List<String> support = supportLines();
+        int prevSupport = signatureAt(support, SIG_BODY);
+        for (String sig : new String[]{SIG_TOOLSET, SIG_USAGE}) {
+            int at = signatureAt(support, sig);
+            assertTrue("support helper must follow the previous step: " + sig.trim(), at > prevSupport);
+            prevSupport = at;
         }
     }
 
@@ -202,7 +229,7 @@ public class AiClientGroupChatSpeakStructureTest {
 
     @Test
     public void bodyKeepsUsageWantedAndReasoning() {
-        String b = bodyText(SIG_BODY);
+        String b = supportBodyText(SIG_BODY);
         assertTrue(b.contains("buildSpeakRequestBody(model, messages, maxOutputTokens, acc.usageWanted);"));
         assertTrue(b.contains("ReasoningNegotiator.applyReasoning(body, base, model, thinkLevel, acc.gcAttempt);"));
         assertTrue(b.contains("acc.gcStyle = gcApplied == null ? null : gcApplied.style;"));
@@ -212,7 +239,7 @@ public class AiClientGroupChatSpeakStructureTest {
 
     @Test
     public void toolsetKeepsAllThreeConditions() {
-        String b = bodyText(SIG_TOOLSET);
+        String b = supportBodyText(SIG_TOOLSET);
         assertTrue(b.contains("boolean wantAskUser = goalBudgetTokens > 0;"));
         assertTrue(b.contains("boolean wantPull = pullableNames != null && !pullableNames.trim().isEmpty();"));
         assertTrue(b.contains("boolean wantWeb = canSearch && searchToolHandler != null;"));
@@ -222,13 +249,19 @@ public class AiClientGroupChatSpeakStructureTest {
 
     @Test
     public void usageKeepsAccumulationRules() {
-        String b = bodyText(SIG_USAGE);
-        assertTrue(b.contains("if (turn.sawUsage) acc.sawUsage = true;"));
-        assertTrue(b.contains("if (turn.repeatTripped) acc.repeatTripped = true;"));
+        String b = supportBodyText(SIG_USAGE);
+        assertTrue(b.contains("if (turn.sawUsage) {"));
+        assertTrue(b.contains("acc.sawUsage = true"));
+        assertTrue(b.contains("}"));
+        assertTrue(b.contains("if (turn.repeatTripped) {"));
+        assertTrue(b.contains("acc.repeatTripped = true"));
+        assertTrue(b.contains("}"));
         assertTrue(b.contains("acc.accPromptTokens += turn.promptTokens;"));
         assertTrue(b.contains("acc.accCompletionTokens += turn.completionTokens;"));
         assertTrue(b.contains("acc.accTotalTokens += turn.totalTokens;"));
-        assertTrue(b.contains("if (turn.promptTokens > 0) acc.lastPromptTokens = turn.promptTokens;"));
+        assertTrue(b.contains("if (turn.promptTokens > 0) {"));
+        assertTrue(b.contains("acc.lastPromptTokens = turn.promptTokens"));
+        assertTrue(b.contains("}"));
         assertTrue(b.contains("acc.accGenMs += (turn.lastTokenAt - turn.startedAt);"));
     }
 

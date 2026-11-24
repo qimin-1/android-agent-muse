@@ -61,6 +61,24 @@ public class MainActivityOnDestroyStructureTest {
         return null;
     }
 
+
+    private static String readFlow() {
+        File dir = new File("").getAbsoluteFile();
+        for (int i = 0; i < 10 && dir != null; i++) {
+            File f = new File(dir, "src/main/java/com/linyuan/app/voice/VoiceInputFlow.java");
+            if (f.isFile()) {
+                try {
+                    return new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            }
+            dir = dir.getParentFile();
+        }
+        fail("VoiceInputFlow.java not found");
+        return "";
+    }
+
     private static List<String> readLines(File f) {
         try {
             String text = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
@@ -186,8 +204,10 @@ public class MainActivityOnDestroyStructureTest {
         assertTrue(b.contains("WorkSound.releaseAll();"));
         assertTrue(b.contains("stopPlayback();"));
         assertTrue(b.contains("shutdownStreamingSpeech();"));
-        assertTrue(b.contains("recognizer.destroy();"));
-        assertTrue(b.contains("tts.shutdown();"));
+        assertTrue(b.contains("voiceInput().shutdown();"));
+        String flow = readFlow();
+        assertTrue(flow.contains("recognizer.destroy();"));
+        assertTrue(flow.contains("tts.shutdown();"));
     }
 
     @Test

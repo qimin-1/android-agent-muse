@@ -26,18 +26,18 @@ public class AssistantPanelStartAssistantChatStructureTest {
 
     private static final String REL = "src/main/java/com/linyuan/app/AssistantPanel.java";
 
-    private static final String SIG = "    private void startAssistantChat(final ChatMsg am, final String sendText, final String promptText,";
+    private static final String SIG = "    private void startAssistantChat(final AsstMsg am, final String sendText, final String promptText,";
 
     private static final String SIG_TURN =
-            "    private void runAssistantTurn(final ChatMsg am, final String sendText, final String promptText,";
+            "    private void runAssistantTurn(final AsstMsg am, final String sendText, final String promptText,";
 
     private static final String SIG_RESULT =
-            "    private void applyAssistantChatResult(final ChatMsg am, AiClient.ChatResult r,";
+            "    private void applyAssistantChatResult(final AsstMsg am, AiClient.ChatResult r,";
 
     private static final String SIG_OUTCOME =
-            "    private void applyAssistantChatOutcome(final ChatMsg am, AiClient.ChatResult r) {";
+            "    private void applyAssistantChatOutcome(final AsstMsg am, AiClient.ChatResult r) {";
 
-    private static final String SIG_FAIL = "    private void handleAssistantChatFailure(final ChatMsg am, Throwable t) {";
+    private static final String SIG_FAIL = "    private void handleAssistantChatFailure(final AsstMsg am, Throwable t) {";
 
     private static final String SIG_FINISH = "    private void finishAssistantChatTurn() {";
 

@@ -16,8 +16,9 @@ import org.junit.Test;
  */
 public class TtsUtteranceStructureTest {
 
+    /** r639 起 utterance id 的消费方在 VoiceInputFlow。 */
     private static final Path ACTIVITY =
-            Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+            Path.of("src/main/java/com/linyuan/app/voice/VoiceInputFlow.java");
     private static final Path HELPER =
             Path.of("src/main/java/com/linyuan/app/core/TtsUtterance.java");
 

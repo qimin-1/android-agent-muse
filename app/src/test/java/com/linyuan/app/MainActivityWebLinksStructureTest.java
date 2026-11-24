@@ -15,17 +15,17 @@ import java.util.List;
 import org.junit.Test;
 
 /**
- * 锁住第 288 轮对 MainActivity.renderPlusWebLinks 的拆分：原来 55 行里「读库 → 空状态 → 每行网页 →
- * 刷新登录行 → 页尾提示」连读，现在空状态、单行网页、页尾提示各成一个方法。
+ * 锁住第 288 轮对 renderPlusWebLinks 的拆分，以及 r638 的外提：空状态、单行网页、
+ * 页尾提示现在在 ui/PlusWebLinksPage，主方法仍只负责「读库 → 空状态 → 每行 → 刷新登录行」。
  *
  * <p>「我做的网页」是＋面板第三页：空列表必须给一句「发给助手就能加」的空状态并照旧刷新登录行（2026-10-20
  * 修过的空白按钮问题）；每行单行截断、点开内置浏览器、长按改名/删除；页尾一行操作提示。
  */
 public class MainActivityWebLinksStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/MainActivity.java";
+    private static final String REL = "src/main/java/com/linyuan/app/ui/PlusWebLinksPage.java";
 
-    private static final String SIG = "    void renderPlusWebLinks() {";
+    private static final String SIG = "    public void renderPlusWebLinks() {";
 
     private static final String SIG_EMPTY = "    private void addWebLinksEmptyHint(LinearLayout host) {";
 
@@ -35,12 +35,13 @@ public class MainActivityWebLinksStructureTest {
 
     private static final String[] MAIN = {
             "LinearLayout host = plusWebLinksHost;",
-            "if (host == null) return;",
+            "if (host == null) {",
+            "return;",
+            "}",
             "host.removeAllViews();",
             "java.util.List<AppDatabase.WebLink> list = new java.util.ArrayList<>();",
             "try {",
-            "if (db == null) db = new AppDatabase(this);",
-            "list = db.listWebLinks();",
+            "list = this.host.db().listWebLinks();",
             "} catch (Throwable ignored) { }",
             "if (list.isEmpty()) {",
             "addWebLinksEmptyHint(host);",
@@ -65,7 +66,7 @@ public class MainActivityWebLinksStructureTest {
             if (f.isFile()) return cache = readLines(f);
             dir = dir.getParentFile();
         }
-        fail("MainActivity.java not found from " + new File("").getAbsolutePath());
+        fail("PlusWebLinksPage.java not found from " + new File("").getAbsolutePath());
         return null;
     }
 
@@ -150,24 +151,25 @@ public class MainActivityWebLinksStructureTest {
     @Test
     public void emptyHintKeepsCopyAndStyle() {
         String b = bodyText(SIG_EMPTY);
-        assertTrue(b.contains("empty.setText(com.linyuan.app.core.WebLinkText.emptyHint());"));
-        assertTrue(b.contains("empty.setTextColor(col(R.color.muted));"));
+        assertTrue(b.contains("empty.setText(WebLinkText.emptyHint());"));
+        assertTrue(b.contains("empty.setTextColor(this.host.col(R.color.muted));"));
         assertTrue(b.contains("empty.setTextSize(11.5F);"));
-        assertTrue(b.contains("empty.setLineSpacing(dp(3), 1.0F);"));
-        assertTrue(b.contains("empty.setPadding(dp(10), dp(10), dp(10), dp(10));"));
+        assertTrue(b.contains("empty.setLineSpacing(this.host.dp(3), 1.0F);"));
+        assertTrue(b.contains("empty.setPadding(this.host.dp(10), this.host.dp(10), "
+                + "this.host.dp(10), this.host.dp(10));"));
     }
 
     @Test
     public void rowKeepsStyleAndBothGestures() {
         String b = bodyText(SIG_ROW);
-        assertTrue(b.contains("row.setText(com.linyuan.app.core.WebLinkText.row(w.title));"));
+        assertTrue(b.contains("row.setText(WebLinkText.row(w.title));"));
         assertTrue(b.contains("row.setTextSize(12.5F);"));
         assertTrue(b.contains("row.setSingleLine(true);"));
         assertTrue(b.contains("row.setEllipsize(android.text.TextUtils.TruncateAt.END);"));
         assertTrue(b.contains("row.setBackgroundResource(R.drawable.btn_secondary);"));
-        assertTrue(b.contains("rlp.setMargins(0, 0, 0, dp(6));"));
-        assertTrue(b.contains("hideInputPlusPanel();"));
-        assertTrue(b.contains("openWebLink(w.url);"));
+        assertTrue(b.contains("rlp.setMargins(0, 0, 0, host.dp(6));"));
+        assertTrue(b.contains("host.hidePlusPanel();"));
+        assertTrue(b.contains("host.openWebLink(w.url);"));
         assertTrue(b.contains("showWebLinkActions(w);"));
         assertTrue(b.contains("return row;"));
     }
@@ -175,11 +177,11 @@ public class MainActivityWebLinksStructureTest {
     @Test
     public void footerHintKeepsCopy() {
         String b = bodyText(SIG_FOOT);
-        assertTrue(b.contains("hint.setText(com.linyuan.app.core.WebLinkText.footerHint());"));
-        assertTrue(b.contains("hint.setTextColor(col(R.color.faint));"));
+        assertTrue(b.contains("hint.setText(WebLinkText.footerHint());"));
+        assertTrue(b.contains("hint.setTextColor(this.host.col(R.color.faint));"));
         assertTrue(b.contains("hint.setTextSize(10);"));
         assertTrue(b.contains("hint.setGravity(android.view.Gravity.CENTER);"));
-        assertTrue(b.contains("hint.setPadding(0, dp(2), 0, dp(4));"));
+        assertTrue(b.contains("hint.setPadding(0, this.host.dp(2), 0, this.host.dp(4));"));
     }
 
     @Test
@@ -201,6 +203,6 @@ public class MainActivityWebLinksStructureTest {
             }
             dir = dir.getParentFile();
         }
-        fail("MainActivity.java not found");
+        fail("PlusWebLinksPage.java not found");
     }
 }

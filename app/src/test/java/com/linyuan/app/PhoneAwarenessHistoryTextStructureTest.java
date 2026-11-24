@@ -46,7 +46,7 @@ public class PhoneAwarenessHistoryTextStructureTest {
             "long from = now - (long) (h * 3600L * 1000L);",
             "String m = mode == null ? \"\" : mode.trim().toLowerCase(Locale.ROOT);",
             "StringBuilder sb = new StringBuilder();",
-            "sb.append(\"Phone records (last \").append(windowText(h));",
+            "sb.append(\"Phone records (last \").append(PhoneText.windowText(h));",
             "if (appFilter != null && !appFilter.trim().isEmpty()) sb.append(\", only \").append(appFilter.trim());",
             "sb.append(\"):\\n\");",
             "if (\"calls\".equals(m)) return historyCalls(c, d, sb, from);",
@@ -157,7 +157,7 @@ public class PhoneAwarenessHistoryTextStructureTest {
         assertTrue(b.contains("if (!callsOn(c) || !hasCallLogPermission(c)) return \"Call logging is off or lacks permission.\";"));
         assertTrue(b.contains("d.listPhoneCalls(from, 60);"));
         assertTrue(b.contains("(no calls in this window)"));
-        assertTrue(b.contains("callTypeText(cl.type)).append(callWho(cl))"));
+        assertTrue(b.contains("callTypeText(cl.type)).append(PhoneText.callWho(cl))"));
         assertTrue(b.contains("if (cl.dur > 0) sb.append(\" call \").append(cl.dur).append(\"s\");"));
     }
 
@@ -180,7 +180,7 @@ public class PhoneAwarenessHistoryTextStructureTest {
         assertTrue(b.contains("d.aggregatePhoneBuckets(from, now, chunk, appFilter, 400);"));
         assertTrue(b.contains("chunk >= 3600000L"));
         assertTrue(b.contains("sb.append(\", \");"));
-        assertTrue(b.contains("sb.append(cellText(cell));"));
+        assertTrue(b.contains("sb.append(PhoneText.cellText(cell));"));
         assertTrue(b.contains("sb.append(snapshotsLine(d, from, now));"));
     }
 

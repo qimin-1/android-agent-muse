@@ -15,9 +15,9 @@ import java.util.List;
 import org.junit.Test;
 
 /**
- * 锁住第 271 轮对 TaskPanel 两处长方法的拆分：
+ * 锁住第 271 轮对 TaskPanel 两处长方法的拆分（r629 起自动回复编辑器整体外提到 AutoReplyEditor）：
  * <ul>
- *   <li>{@code showAutoReplyEditor} 58 行 → 主方法搭壳，日期/快捷/时间/预览四段交给 {@code wireAutoReplySchedule}；</li>
+ *   <li>{@code showEditor} 主方法搭壳，日期/快捷/时间/预览四段交给 {@code wireSchedule}；</li>
  *   <li>{@code saveScheduledTask} 60 行 → 解析时分交给 {@code parseTimeFields}，新建与保存各成一个方法。</li>
  * </ul>
  *
@@ -30,9 +30,12 @@ public class TaskPanelEditorAndSaveStructureTest {
 
     private static final String REL = "src/main/java/com/linyuan/app/ui/TaskPanel.java";
 
-    private static final String SIG_EDITOR = "    private void showAutoReplyEditor(final AutoReplyRule existing) {";
+    /** r629 起自动回复编辑器整体外提到 AutoReplyEditor，编辑器结构断言跟着这个文件走。 */
+    private static final String REL_EDITOR = "src/main/java/com/linyuan/app/ui/AutoReplyEditor.java";
 
-    private static final String SIG_SCHED = "    private void wireAutoReplySchedule(LinearLayout form, final int[] mask, final int[] startMin,";
+    private static final String SIG_EDITOR = "    void showEditor(final AutoReplyRule existing) {";
+
+    private static final String SIG_SCHED = "    private void wireSchedule(LinearLayout form, final int[] mask, final int[] startMin,";
 
     private static final String SIG_SAVE = "    private void saveScheduledTask(boolean isNew, AppDatabase.ScheduledTask existing, EditText titleEt,";
 
@@ -45,16 +48,16 @@ public class TaskPanelEditorAndSaveStructureTest {
     private static final String[] EDITOR_MAIN = {
             "final boolean isNew = existing == null;",
             "final AutoReplyRule r = isNew ? new AutoReplyRule() : existing;",
-            "final android.app.Dialog dlg = new android.app.Dialog(act);",
-            "LinearLayout root = buildAutoReplyEditorRoot();",
-            "LinearLayout form = addAutoReplyForm(root);",
+            "final Dialog dlg = new Dialog(ctx);",
+            "LinearLayout root = buildEditorRoot();",
+            "LinearLayout form = addForm(root);",
             "final EditText nameEt = host.field(form, com.linyuan.app.core.TaskFormText.ruleNameLabel(),",
             "isNew ? \"\" : r.name, com.linyuan.app.core.TaskFormText.ruleNameHint());",
             "addDaysLabel(form);",
             "final int[] mask = {isNew ? 0x7F : r.dayMask};",
             "final int[] startMin = {isNew ? 1380 : r.startMinute};",
             "final int[] endMin = {isNew ? 180 : r.endMinute};",
-            "wireAutoReplySchedule(form, mask, startMin, endMin);",
+            "wireSchedule(form, mask, startMin, endMin);",
             "final String[] ruleModel = {r.model == null ? \"\" : r.model};",
             "final String[] ruleBase = {r.baseUrl == null ? \"\" : r.baseUrl};",
             "final String[] ruleKey = {r.apiKey == null ? \"\" : r.apiKey};",
@@ -65,10 +68,13 @@ public class TaskPanelEditorAndSaveStructureTest {
             "final Button cancel = btns[0];",
             "final Button okBtn = btns[1];",
             "dlg.setContentView(root);",
-            "this.applyDialogWindow(dlg, 0.86f);",
+            "host.applyWindow(dlg, 0.86f);",
             "dlg.show();",
-            "cancel.setOnClickListener(v -> { dlg.dismiss(); showAutoReplyManager(); });",
-            "okBtn.setOnClickListener(v -> this.saveAutoReplyRule(isNew, r, nameEt, mask, startMin, endMin,",
+            "cancel.setOnClickListener(v -> {",
+            "dlg.dismiss();",
+            "host.openManager();",
+            "});",
+            "okBtn.setOnClickListener(v -> saveRule(isNew, r, nameEt, mask, startMin, endMin,",
             "ruleModel, ruleBase, ruleKey, ruleThink, dlg));",
     };
 
@@ -106,6 +112,20 @@ public class TaskPanelEditorAndSaveStructureTest {
             dir = dir.getParentFile();
         }
         fail("TaskPanel.java not found from " + new File("").getAbsolutePath());
+        return null;
+    }
+
+    private static List<String> editorCache;
+
+    private static synchronized List<String> editorLines() {
+        if (editorCache != null) return editorCache;
+        File dir = new File("").getAbsoluteFile();
+        for (int i = 0; i < 10 && dir != null; i++) {
+            File f = new File(dir, REL_EDITOR);
+            if (f.isFile()) return editorCache = readLines(f);
+            dir = dir.getParentFile();
+        }
+        fail("AutoReplyEditor.java not found from " + new File("").getAbsolutePath());
         return null;
     }
 
@@ -162,16 +182,21 @@ public class TaskPanelEditorAndSaveStructureTest {
         return String.join("\n", bodyAt(lines, signatureAt(lines, sig)));
     }
 
+    private static String editorBodyText(String sig) {
+        List<String> lines = editorLines();
+        return String.join("\n", bodyAt(lines, signatureAt(lines, sig)));
+    }
+
     @Test
     public void editorMainOnlyAssemblesShell() {
-        List<String> b = bodyAt(sourceLines(), signatureAt(sourceLines(), SIG_EDITOR));
-        assertTrue("showAutoReplyEditor must stay small (was 58 lines): " + b.size(), b.size() <= 40);
+        List<String> b = bodyAt(editorLines(), signatureAt(editorLines(), SIG_EDITOR));
+        assertTrue("showEditor must stay small (was 58 lines): " + b.size(), b.size() <= 40);
         assertEquals("editor statement list changed", Arrays.asList(EDITOR_MAIN), statements(b));
     }
 
     @Test
     public void editorNoLongerWiresTheScheduleInline() {
-        String all = String.join("\n", bodyAt(sourceLines(), signatureAt(sourceLines(), SIG_EDITOR)));
+        String all = editorBodyText(SIG_EDITOR);
         assertFalse("editor must not build the day picker", all.contains("buildDayPicker("));
         assertFalse("editor must not build time rows", all.contains("buildTimeRow("));
         assertFalse("editor must not run the refresh", all.contains("refreshAll[0].run();"));
@@ -179,7 +204,7 @@ public class TaskPanelEditorAndSaveStructureTest {
 
     @Test
     public void scheduleHelperKeepsOrderAndDefaults() {
-        String b = bodyText(SIG_SCHED);
+        String b = editorBodyText(SIG_SCHED);
         assertTrue(b.contains("refreshAll[0] = buildRefreshAll(dayBtns, mask, startMin, endMin, startRef, endRef, previewRef);"));
         assertTrue(b.contains("this.buildDayPicker(form, mask, refreshAll, dayBtns);"));
         assertTrue(b.contains("this.buildDayQuickRow(form, mask, refreshAll);"));
@@ -189,7 +214,7 @@ public class TaskPanelEditorAndSaveStructureTest {
         assertTrue(b.contains("TaskScheduleText.endHint()"));
         assertTrue(b.contains("previewRef[0] = addPreviewLine(form);"));
         assertTrue(b.contains("refreshAll[0].run();"));
-        String main = String.join("\n", bodyAt(sourceLines(), signatureAt(sourceLines(), SIG_EDITOR)));
+        String main = editorBodyText(SIG_EDITOR);
         assertTrue("new-rule default week mask", main.contains("final int[] mask = {isNew ? 0x7F : r.dayMask};"));
         assertTrue("new-rule default start", main.contains("final int[] startMin = {isNew ? 1380 : r.startMinute};"));
         assertTrue("new-rule default end", main.contains("final int[] endMin = {isNew ? 180 : r.endMinute};"));

@@ -14,7 +14,9 @@ import org.junit.Test;
 /** 锁住 r403：语音输入状态文案改走 VoiceInputText。 */
 public class VoiceInputTextStructureTest {
 
-    private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** r639 起语音输入文案多数在 VoiceInputFlow（宿主还留一处）。 */
+    private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/voice/VoiceInputFlow.java");
+    private static final Path HOST = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
     private static final Path HELPER = Path.of("src/main/java/com/linyuan/app/core/VoiceInputText.java");
 
     private static String read(Path path) throws IOException {
@@ -24,15 +26,16 @@ public class VoiceInputTextStructureTest {
     @Test
     public void activityDelegatesVoiceInputTexts() throws IOException {
         String src = read(ACTIVITY);
-        assertEquals(4, count(src, "com.linyuan.app.core.VoiceInputText.listening()"));
-        assertTrue(src.contains("statusText.setText(com.linyuan.app.core.VoiceInputText.stopped());"));
-        assertTrue(src.contains("liveTranscript.setText(com.linyuan.app.core.VoiceInputText.noMatchRetry());"));
-        assertTrue(src.contains("liveTranscript.setText(com.linyuan.app.core.VoiceInputText.transcribing());"));
-        assertTrue(src.contains("toast(com.linyuan.app.core.VoiceInputText.noText());"));
-        assertTrue(src.contains("toast(com.linyuan.app.core.VoiceInputText.transcribeFailed(e.getMessage()));"));
-        assertTrue(src.contains("liveTranscript.setText(com.linyuan.app.core.VoiceInputText.transcribeFailedStatus());"));
-        assertTrue(src.contains("toast(com.linyuan.app.core.VoiceInputText.startFailed(e.getMessage()));"));
-        assertTrue(src.contains("toast(com.linyuan.app.core.VoiceInputText.imeOnly());"));
+        assertEquals(3, count(src, "VoiceInputText.listening()"));
+        assertEquals(1, count(read(HOST), "com.linyuan.app.core.VoiceInputText.listening()"));
+        assertTrue(src.contains("host.status().setText(VoiceInputText.stopped());"));
+        assertTrue(src.contains("host.liveTranscript().setText(VoiceInputText.noMatchRetry());"));
+        assertTrue(src.contains("host.liveTranscript().setText(VoiceInputText.transcribing());"));
+        assertTrue(src.contains("host.toast(VoiceInputText.noText());"));
+        assertTrue(src.contains("host.toast(VoiceInputText.transcribeFailed(e.getMessage()));"));
+        assertTrue(src.contains("host.liveTranscript().setText(VoiceInputText.transcribeFailedStatus());"));
+        assertTrue(src.contains("host.toast(VoiceInputText.startFailed(e.getMessage()));"));
+        assertTrue(src.contains("host.toast(VoiceInputText.imeOnly());"));
         assertFalse(src.contains("statusText.setText(\"正在听…\");"));
         assertFalse(src.contains("liveTranscript.setText(\"正在听…\");"));
         assertFalse(src.contains("statusText.setText(\"语音已停止\");"));

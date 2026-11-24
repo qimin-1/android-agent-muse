@@ -14,6 +14,8 @@ import org.junit.Test;
 public class TaskModelPickerTextStructureTest {
 
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** r635 起加号面板的「去添加服务商」按钮在 ChatModelPicker。 */
+    private static final Path PICKER = Path.of("src/main/java/com/linyuan/app/ChatModelPicker.java");
     private static final Path HELPER =
             Path.of("src/main/java/com/linyuan/app/core/TaskModelPickerText.java");
 
@@ -35,8 +37,8 @@ public class TaskModelPickerTextStructureTest {
         assertTrue(src.contains("com.linyuan.app.core.TaskModelPickerText.noProviderBody(),"));
         assertTrue(src.contains("com.linyuan.app.core.TaskModelPickerText.addProviderButton(), false, () -> {"));
         assertTrue(src.contains("com.linyuan.app.core.TaskModelPickerText.missingModelsHint()"));
-        assertTrue(src.contains("StyledDialog.primaryBtn(this, "
-                + "com.linyuan.app.core.TaskModelPickerText.goAddProviderButton())"));
+        assertTrue(read(PICKER).contains("StyledDialog.primaryBtn(act, "
+                + "TaskModelPickerText.goAddProviderButton())"));
         assertTrue(src.contains("com.linyuan.app.core.TaskModelPickerText.providerModelPickerBody(),"));
         assertTrue(src.contains("com.linyuan.app.core.TaskModelPickerText.providerMissingModels()"));
         assertTrue(src.contains("com.linyuan.app.core.TaskModelPickerText.subagentNotConfiguredTitle(),"));

@@ -23,17 +23,17 @@ import org.junit.Test;
  */
 public class AssistantPanelTimerCellStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/AssistantPanel.java";
+    private static final String REL = "src/main/java/com/linyuan/app/AsstHubPanel.java";
 
     private static final String SIG = "    private View timerCell(final Runnable refresh) {";
 
     private static final String[] MAIN = {
             "View card = mkAgentCard(AssistantText.timerTitle(), timerSubtitle(), false, true);",
-            "final FrameLayout wrap = new FrameLayout(act);",
+            "final FrameLayout wrap = new FrameLayout(act());",
             "wrap.addView(card, new FrameLayout.LayoutParams(",
             "ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));",
             "attachTimerUnseenDot(wrap);",
-            "wrap.setOnClickListener(v -> showTimerSheet(refresh));",
+            "wrap.setOnClickListener(v -> host.showTimerSheet(refresh));",
             "return wrap;",
     };
 
@@ -49,7 +49,7 @@ public class AssistantPanelTimerCellStructureTest {
             if (f.isFile()) return cache = readLines(f);
             dir = dir.getParentFile();
         }
-        fail("AssistantPanel.java not found from " + new File("").getAbsolutePath());
+        fail("AsstHubPanel.java not found from " + new File("").getAbsolutePath());
         return null;
     }
 
@@ -160,9 +160,9 @@ public class AssistantPanelTimerCellStructureTest {
     @Test
     public void subtitleKeepsAllFourStates() {
         String b = bodyText("timerSubtitle");
-        assertTrue(b.contains("boolean on = AssistTimerStore.enabled(act);"));
-        assertTrue(b.contains("List<String> times = AssistTimerStore.times(act);"));
-        assertTrue(b.contains("int selfN = AssistTimerStore.selfList(act).size();"));
+        assertTrue(b.contains("boolean on = AssistTimerStore.enabled(act());"));
+        assertTrue(b.contains("List<String> times = AssistTimerStore.times(act());"));
+        assertTrue(b.contains("int selfN = AssistTimerStore.selfList(act()).size();"));
         assertTrue(b.contains("sub = AssistantText.timerOff();"));
         assertTrue(b.contains("sub = AssistantText.timerOnNoTime();"));
         assertTrue(b.contains("sub = AssistantText.timerSelfOnly(selfN);"));
@@ -175,26 +175,27 @@ public class AssistantPanelTimerCellStructureTest {
     @Test
     public void dotKeepsStyleAndCap() {
         String b = bodyText("attachTimerUnseenDot");
-        assertTrue(b.contains("int unseen = AssistTimerStore.failUnseen(act);"));
+        assertTrue(b.contains("int unseen = AssistTimerStore.failUnseen(act());"));
         assertTrue(b.contains("if (unseen > 0) {"));
         assertTrue(b.contains("dot.setText(unseen > 99 ? AssistantText.dotCap() : String.valueOf(unseen));"));
-        assertTrue(b.contains("db.setColor(act.col(R.color.danger));"));
-        assertTrue(b.contains("db.setCornerRadius(act.dp(999));"));
+        assertTrue(b.contains("db.setColor(act().col(R.color.danger));"));
+        assertTrue(b.contains("db.setCornerRadius(act().dp(999));"));
         assertTrue(b.contains("dlp.gravity = Gravity.END | Gravity.TOP;"));
         assertTrue(b.contains("wrap.addView(dot, dlp);"));
     }
 
     @Test
-    public void fileStaysCrlf() {
+    public void fileStaysOneConsistentLineEnding() {
         File dir = new File("").getAbsoluteFile();
         for (int i = 0; i < 10 && dir != null; i++) {
             File f = new File(dir, REL);
             if (f.isFile()) {
                 try {
                     String text = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
-                    assertTrue("AssistantPanel.java must stay CRLF", text.contains("\r\n"));
-                    assertEquals("no bare LF lines allowed in this file",
-                            text.split("\r\n", -1).length - 1, text.split("\n", -1).length - 1);
+                    int crlf = text.split("\r\n", -1).length - 1;
+                    int lf = text.split("\n", -1).length - 1;
+                    if (crlf > 0) assertEquals("no bare LF lines allowed when CRLF is used", crlf, lf);
+                    else assertEquals("no stray CR when LF is used", 0, text.split("\r", -1).length - 1);
                 } catch (Exception e) {
                     throw new RuntimeException(e);
                 }
@@ -202,6 +203,6 @@ public class AssistantPanelTimerCellStructureTest {
             }
             dir = dir.getParentFile();
         }
-        fail("AssistantPanel.java not found");
+        fail("AsstHubPanel.java not found");
     }
 }

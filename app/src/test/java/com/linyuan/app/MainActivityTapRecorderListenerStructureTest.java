@@ -15,8 +15,8 @@ import java.util.List;
 import org.junit.Test;
 
 /**
- * 锁住第 220 轮对 MainActivity.createTapRecorderListener 的改造：原来 60 行的匿名
- * TapRecorderOverlay.Listener 现在只返回具名内部类 TapRecorderListener，录制流程名由构造器持有。
+ * 锁住第 220 轮对 createTapRecorderListener 的改造，以及 r636 的外提：具名内部类
+ * TapRecorderListener 现在住在 tools/TapRecordingSession，录制流程名仍由构造器持有。
  *
  * <p>点位录制是「录一遍再回放」的入口：每次点击要落库并带包名/Activity/屏上文字、移动要按下标更新、
  * 删除要按下标 remove 再删库、清空要走确认并先停流程再清层、完成要收尾。任何一处下标或落库字段
@@ -24,7 +24,7 @@ import org.junit.Test;
  */
 public class MainActivityTapRecorderListenerStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/MainActivity.java";
+    private static final String REL = "src/main/java/com/linyuan/app/tools/TapRecordingSession.java";
 
     private static final String SIG = "    private TapRecorderOverlay.Listener createTapRecorderListener(String flow) {";
 
@@ -45,7 +45,7 @@ public class MainActivityTapRecorderListenerStructureTest {
             if (f.isFile()) return cache = readLines(f);
             dir = dir.getParentFile();
         }
-        fail("MainActivity.java not found from " + new File("").getAbsolutePath());
+        fail("TapRecordingSession.java not found from " + new File("").getAbsolutePath());
         return null;
     }
 
@@ -134,9 +134,9 @@ public class MainActivityTapRecorderListenerStructureTest {
         String b = bodyText(SIG_CLASS);
         assertTrue(b.contains("String pkgNow = currentForegroundPackage();"));
         assertTrue(b.contains("String actNow = currentForegroundActivity();"));
-        assertTrue(b.contains("? com.linyuan.app.core.TapRecordingText.pointLabel(index)"));
+        assertTrue(b.contains("? TapRecordingText.pointLabel(index)"));
         assertTrue(b.contains("TapRecordingText.pointLabelForApp("));
-        assertTrue(b.contains("PhoneAwareness.appLabel(MainActivity.this, pkgNow), index);"));
+        assertTrue(b.contains("PhoneAwareness.appLabel(host.activity(), pkgNow), index);"));
         assertTrue(b.contains("label, pkgNow, actNow, screenTextSnapshot(),"));
         assertTrue(b.contains("xPercent, yPercent, index, flow, null);"));
         assertTrue(b.contains("tapRecorderIds.add(id);"));
@@ -147,10 +147,10 @@ public class MainActivityTapRecorderListenerStructureTest {
     public void moveAndDeleteGuardTheIndex() {
         String b = bodyText(SIG_CLASS);
         assertEquals("both move and delete must range-check", 2,
-                b.split("if \\(index < 0 \\|\\| index >= tapRecorderIds.size\\(\\)\\) return;", -1).length - 1);
-        assertTrue(b.contains("db.updateTapScriptPos(id, xPercent, yPercent);"));
+                b.split("if \\(index < 0 \\|\\| index >= tapRecorderIds.size\\(\\)\\)", -1).length - 1);
+        assertTrue(b.contains("host.db().updateTapScriptPos(id, xPercent, yPercent);"));
         assertTrue(b.contains("long id = tapRecorderIds.remove(index);"));
-        assertTrue(b.contains("db.deleteTapScript(id);"));
+        assertTrue(b.contains("host.db().deleteTapScript(id);"));
         assertTrue(b.contains("\"moved #\" + (index + 1)"));
         assertTrue(b.contains("\"deleted #\" + (index + 1)"));
     }
@@ -158,26 +158,28 @@ public class MainActivityTapRecorderListenerStructureTest {
     @Test
     public void clearRequestedConfirmsThenStopsThenClears() {
         String b = bodyText(SIG_CLASS);
-        assertTrue(b.contains("com.linyuan.app.core.TapRecordingText.clearTitle(),"));
-        assertTrue(b.contains("com.linyuan.app.core.TapRecordingText.clearButton(), true, () -> {"));
+        assertTrue(b.contains("TapRecordingText.clearTitle(),"));
+        assertTrue(b.contains("TapRecordingText.clearButton(), true, () -> {"));
         assertTrue(b.contains("stopTapRecordingFlow("
-                + "com.linyuan.app.core.TapRecordingText.clearConfirmReason());"));
+                + "TapRecordingText.clearConfirmReason());"));
         assertTrue(b.contains("TapRecorderOverlay rec = tapRecorder;"));
-        assertTrue(b.contains("if (rec != null) rec.clearAll();"));
-        assertTrue(b.contains("stopTapRecording(true);"));
+        assertTrue(b.contains("if (rec != null) {"));
+        assertTrue(b.contains("rec.clearAll();"));
+        assertTrue(b.contains("stop(true);"));
     }
 
     @Test
-    public void fileStaysCrlf() {
+    public void fileKeepsOneConsistentLineEnding() {
         File dir = new File("").getAbsoluteFile();
         for (int i = 0; i < 10 && dir != null; i++) {
             File f = new File(dir, REL);
             if (f.isFile()) {
                 try {
                     String text = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
-                    assertTrue("MainActivity.java must stay CRLF", text.contains("\r\n"));
-                    assertEquals("no bare LF lines allowed in this file",
-                            text.split("\r\n", -1).length - 1, text.split("\n", -1).length - 1);
+                    int crlf = text.split("\r\n", -1).length - 1;
+                    int lf = text.split("\n", -1).length - 1;
+                    if (crlf > 0) assertEquals("no bare LF lines allowed when CRLF is used", crlf, lf);
+                    else assertEquals("no stray CR when LF is used", 0, text.split("\r", -1).length - 1);
                 } catch (Exception e) {
                     throw new RuntimeException(e);
                 }
@@ -185,6 +187,6 @@ public class MainActivityTapRecorderListenerStructureTest {
             }
             dir = dir.getParentFile();
         }
-        fail("MainActivity.java not found");
+        fail("TapRecordingSession.java not found");
     }
 }

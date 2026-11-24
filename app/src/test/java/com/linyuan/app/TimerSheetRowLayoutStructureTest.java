@@ -31,6 +31,8 @@ public class TimerSheetRowLayoutStructureTest {
 
     private static final String REL = "src/main/java/com/linyuan/app/ui/TimerSheet.java";
 
+    private static final String WHEEL_REL = "src/main/java/com/linyuan/app/ui/TimerTimePicker.java";
+
     private static final String SIG_USER = "    private void addUserTimeRow(LinearLayout box, final String t, final String note,";
 
     private static final String SIG_JOB = "    private void addJobRow(LinearLayout box, final JobInfo j, final Runnable[] refreshJobs) {";
@@ -92,9 +94,13 @@ public class TimerSheetRowLayoutStructureTest {
             "ui.col(R.color.accentSoft), ui.col(R.color.border), ui.col(R.color.surface));",
             "}",
             "String[] hours = new String[24];",
-            "for (int i = 0; i < 24; i++) hours[i] = TimerText.hourLabel(i);",
+            "for (int i = 0; i < 24; i++) {",
+            "hours[i] = TimerText.hourLabel(i);",
+            "}",
             "String[] mins = new String[60];",
-            "for (int i = 0; i < 60; i++) mins[i] = TimerText.minuteLabel(i);",
+            "for (int i = 0; i < 60; i++) {",
+            "mins[i] = TimerText.minuteLabel(i);",
+            "}",
             "final Runnable refreshPreview = buildWheelPreviewRefresher(preview, hourPick, minPick);",
             "hourPick.setUp(hours, Math.max(0, Math.min(23, initH)), refreshPreview);",
             "minPick.setUp(mins, Math.max(0, Math.min(59, initM)), refreshPreview);",
@@ -121,6 +127,21 @@ public class TimerSheetRowLayoutStructureTest {
             dir = dir.getParentFile();
         }
         fail("TimerSheet.java not found from " + new File("").getAbsolutePath());
+        return null;
+    }
+
+    private static List<String> wheelCache;
+
+    /** r620：滚轮实现已外提到 TimerTimePicker，相关断言改读新文件。 */
+    private static synchronized List<String> wheelLines() {
+        if (wheelCache != null) return wheelCache;
+        File dir = new File("").getAbsoluteFile();
+        for (int i = 0; i < 10 && dir != null; i++) {
+            File f = new File(dir, WHEEL_REL);
+            if (f.isFile()) return wheelCache = readLines(f);
+            dir = dir.getParentFile();
+        }
+        fail("TimerTimePicker.java not found from " + new File("").getAbsolutePath());
         return null;
     }
 
@@ -177,6 +198,10 @@ public class TimerSheetRowLayoutStructureTest {
         return String.join("\n", bodyAt(lines, signatureAt(lines, sig)));
     }
 
+    private static String bodyTextIn(List<String> lines, String sig) {
+        return String.join("\n", bodyAt(lines, signatureAt(lines, sig)));
+    }
+
     @Test
     public void userRowOnlyComposesParts() {
         List<String> b = bodyAt(sourceLines(), signatureAt(sourceLines(), SIG_USER));
@@ -193,7 +218,7 @@ public class TimerSheetRowLayoutStructureTest {
 
     @Test
     public void wheelMainOnlyComposesParts() {
-        List<String> b = bodyAt(sourceLines(), signatureAt(sourceLines(), SIG_WHEEL));
+        List<String> b = bodyAt(wheelLines(), signatureAt(wheelLines(), SIG_WHEEL));
         assertTrue("addWheelPickers must stay small (was 57 lines): " + b.size(), b.size() <= 36);
         assertEquals("wheel statement list changed", Arrays.asList(WHEEL_MAIN), statements(b));
     }
@@ -227,12 +252,12 @@ public class TimerSheetRowLayoutStructureTest {
             assertTrue("helper must follow addJobRow: " + sig.trim(), at > prev);
             prev = at;
         }
-        int wheel = signatureAt(lines, SIG_WHEEL);
-        prev = wheel;
+        List<String> wheel = wheelLines();
+        int prevWheel = signatureAt(wheel, SIG_WHEEL);
         for (String sig : new String[]{SIG_WROW, SIG_WPREV, SIG_WREFRESH, SIG_WCOL, SIG_WTIP}) {
-            int at = signatureAt(lines, sig);
-            assertTrue("helper must follow addWheelPickers: " + sig.trim(), at > prev);
-            prev = at;
+            int at = signatureAt(wheel, sig);
+            assertTrue("helper must follow addWheelPickers: " + sig.trim(), at > prevWheel);
+            prevWheel = at;
         }
     }
 
@@ -286,35 +311,40 @@ public class TimerSheetRowLayoutStructureTest {
 
     @Test
     public void wheelHelpersKeepRangesAndPreview() {
-        String row = bodyText(SIG_WROW);
+        String row = bodyTextIn(wheelLines(), SIG_WROW);
         assertTrue(row.contains("wheels.setGravity(Gravity.CENTER);"));
         assertTrue(row.contains("wlp.setMargins(0, ui.dp(12), 0, ui.dp(4));"));
-        String prev = bodyText(SIG_WPREV);
+        String prev = bodyTextIn(wheelLines(), SIG_WPREV);
         assertTrue(prev.contains("preview.setTextSize(22);"));
         assertTrue(prev.contains("preview.setTextColor(ui.col(R.color.accent));"));
-        String refresh = bodyText(SIG_WREFRESH);
+        String refresh = bodyTextIn(wheelLines(), SIG_WREFRESH);
         assertTrue(refresh.contains("String.format(java.util.Locale.ROOT, \"%02d:%02d\","));
         assertTrue(refresh.contains("hourPick.getIndex(), minPick.getIndex()));"));
-        String col = bodyText(SIG_WCOL);
+        String col = bodyTextIn(wheelLines(), SIG_WCOL);
         assertTrue(col.contains("LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,"));
         assertTrue(col.contains("lp.setMarginStart(marginStartPx);"));
-        String tip = bodyText(SIG_WTIP);
+        String tip = bodyTextIn(wheelLines(), SIG_WTIP);
         assertTrue(tip.contains("tip.setText(TimerText.wheelTip());"));
         assertTrue(tip.contains("tip.setTextSize(11);"));
     }
 
     @Test
     public void fileKeepsOneConsistentLineEnding() {
+        assertConsistentEnding(REL);
+        assertConsistentEnding(WHEEL_REL);
+    }
+
+    private static void assertConsistentEnding(String rel) {
         File dir = new File("").getAbsoluteFile();
         for (int i = 0; i < 10 && dir != null; i++) {
-            File f = new File(dir, REL);
+            File f = new File(dir, rel);
             if (f.isFile()) {
                 try {
                     String text = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
                     int crlf = text.split("\r\n", -1).length - 1;
                     int lf = text.split("\n", -1).length - 1;
-                    if (crlf > 0) assertEquals("no bare LF lines allowed when CRLF is used", crlf, lf);
-                    else assertEquals("no stray CR when LF is used", 0, text.split("\r", -1).length - 1);
+                    if (crlf > 0) assertEquals(rel + ": no bare LF lines allowed when CRLF is used", crlf, lf);
+                    else assertEquals(rel + ": no stray CR when LF is used", 0, text.split("\r", -1).length - 1);
                 } catch (Exception e) {
                     throw new RuntimeException(e);
                 }
@@ -322,6 +352,6 @@ public class TimerSheetRowLayoutStructureTest {
             }
             dir = dir.getParentFile();
         }
-        fail("TimerSheet.java not found");
+        fail(rel + " not found");
     }
 }

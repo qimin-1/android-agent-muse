@@ -20,6 +20,9 @@ public class ModelLabelStructureTest {
             Path.of("src/main/java/com/linyuan/app/MainActivity.java");
     private static final Path HELPER =
             Path.of("src/main/java/com/linyuan/app/core/ModelLabel.java");
+    /** r635 起档位按钮的短模型名在 ChatModelPicker。 */
+    private static final Path PICKER =
+            Path.of("src/main/java/com/linyuan/app/ChatModelPicker.java");
 
     private static String read(Path path) throws IOException {
         return new String(Files.readAllBytes(path), StandardCharsets.UTF_8);
@@ -28,8 +31,10 @@ public class ModelLabelStructureTest {
     @Test
     public void activityDelegatesAndKeepsNoInlineRule() throws IOException {
         String src = read(ACTIVITY);
-        assertTrue(src.contains("ModelLabel.shortName(settings.model)"));
+        String picker = read(PICKER);
+        assertTrue(picker.contains("ModelLabel.shortName(host.settings().model)"));
         assertFalse(src.contains("lastIndexOf('/')"));
+        assertFalse(picker.contains("lastIndexOf('/')"));
         assertFalse(src.contains("\"选模型\""));
         assertTrue(src.contains("? com.linyuan.app.core.ModelLabel.unknownModel() "
                 + ": item.model.trim()"));

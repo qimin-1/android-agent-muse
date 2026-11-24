@@ -15,26 +15,26 @@ import java.util.List;
 import org.junit.Test;
 
 /**
- * 锁住第 193 轮对 AssistantPanel.bindScrollWatcher 的拆分：原来 38 行里连做「触摸守卫 → 建「↓」
- * 按钮并挂点击 → 监听滚动显隐」，现在主方法只按原顺序调三个 helper。
+ * 锁住第 193 轮对 bindScrollWatcher 的拆分形状（r627 起整块外提到 {@code AsstScrollWatcher}）：
+ * 触摸守卫 → 建「↓」按钮并挂点击 → 监听滚动显隐，主方法只按原顺序调三个 helper。
  *
  * <p>这段决定助手面板的「自动贴底」手感：手指按住时不抢滚动、松手 1.2 秒后才恢复，
  * 「↓」按钮 40dp、右下角、离底 80dp 才出现。任何一处阈值或顺序变动，用户都会立刻感觉到。
  */
 public class AssistantPanelScrollWatcherStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/AssistantPanel.java";
+    private static final String REL = "src/main/java/com/linyuan/app/AsstScrollWatcher.java";
 
-    private static final String SIG = "    private void bindScrollWatcher(LinearLayout root) {";
+    private static final String SIG = "    void bind() {";
 
     private static final String[] MAIN = {
-            "attachScrollTouchWatcher();",
+            "attachTouchWatcher();",
             "createScrollDownButton();",
-            "attachScrollDownVisibilityWatcher();",
+            "attachVisibilityWatcher();",
     };
 
     private static final String[] HELPERS = {
-            "attachScrollTouchWatcher", "createScrollDownButton", "attachScrollDownVisibilityWatcher",
+            "attachTouchWatcher", "createScrollDownButton", "attachVisibilityWatcher",
     };
 
     private static List<String> cache;
@@ -47,7 +47,7 @@ public class AssistantPanelScrollWatcherStructureTest {
             if (f.isFile()) return cache = readLines(f);
             dir = dir.getParentFile();
         }
-        fail("AssistantPanel.java not found from " + new File("").getAbsolutePath());
+        fail("AsstScrollWatcher.java not found from " + new File("").getAbsolutePath());
         return null;
     }
 
@@ -118,7 +118,7 @@ public class AssistantPanelScrollWatcherStructureTest {
     @Test
     public void mainIsThreeCallsInOriginalOrder() {
         List<String> b = bodyAt(sourceLines(), signatureAt(sourceLines(), SIG));
-        assertTrue("bindScrollWatcher must stay tiny (was 38 lines): " + b.size(), b.size() <= 8);
+        assertTrue("bind must stay tiny (was 38 lines): " + b.size(), b.size() <= 8);
         assertEquals("main statement list changed", Arrays.asList(MAIN), statements(b));
     }
 
@@ -159,9 +159,10 @@ public class AssistantPanelScrollWatcherStructureTest {
 
     @Test
     public void touchWatcherKeepsTheHoldAndReleaseDelay() {
-        String b = bodyText("attachScrollTouchWatcher");
+        String b = bodyText("attachTouchWatcher");
         assertTrue(b.contains("scroll.setOnTouchListener((v, e) -> {"));
-        assertTrue(b.contains("if (e.getAction() == android.view.MotionEvent.ACTION_DOWN) userTouching = true;"));
+        assertTrue(b.contains("if (e.getAction() == android.view.MotionEvent.ACTION_DOWN) {"));
+        assertTrue(b.contains("userTouching = true;"));
         assertTrue(b.contains("|| e.getAction() == android.view.MotionEvent.ACTION_CANCEL) {"));
         assertTrue(b.contains("scroll.postDelayed(() -> { userTouching = false; }, 1200);"));
         assertTrue(b.contains("return false;"));
@@ -170,40 +171,41 @@ public class AssistantPanelScrollWatcherStructureTest {
     @Test
     public void downButtonKeepsLookPlacementAndClick() {
         String b = bodyText("createScrollDownButton");
-        assertTrue(b.contains("scrollDownBtn = new Button(act);"));
+        assertTrue(b.contains("scrollDownBtn = new Button(act());"));
         assertTrue(b.contains("scrollDownBtn.setText(\"↓\");"));
         assertTrue(b.contains("scrollDownBtn.setBackgroundResource(R.drawable.fab_accent);"));
         assertTrue(b.contains("scrollDownBtn.setVisibility(View.GONE);"));
         assertTrue(b.contains("userTouching = false;"));
         assertTrue(b.contains("scroll.fullScroll(View.FOCUS_DOWN);"));
         assertTrue(b.contains("scrollDownBtn.setVisibility(View.GONE);"));
-        assertTrue(b.contains("act.dp(40), act.dp(40));"));
-        assertTrue(b.contains("blp.gravity = Gravity.BOTTOM | Gravity.END;"));
-        assertTrue(b.contains("blp.setMargins(0, 0, act.dp(10), act.dp(10));"));
+        assertTrue(b.contains("act().dp(40), act().dp(40));"));
+        assertTrue(b.contains("blp.gravity = android.view.Gravity.BOTTOM | android.view.Gravity.END;"));
+        assertTrue(b.contains("blp.setMargins(0, 0, act().dp(10), act().dp(10));"));
         assertTrue(b.contains("downLayer.addView(scrollDownBtn, blp);"));
     }
 
     @Test
     public void visibilityWatcherKeepsTheEightyDpThreshold() {
-        String b = bodyText("attachScrollDownVisibilityWatcher");
+        String b = bodyText("attachVisibilityWatcher");
         assertTrue(b.contains("scroll.getViewTreeObserver().addOnScrollChangedListener(() -> {"));
-        assertTrue(b.contains("if (scrollDownBtn == null) return;"));
+        assertTrue(b.contains("if (scrollDownBtn == null) {"));
         assertTrue(b.contains("View child = scroll.getChildAt(0);"));
         assertTrue(b.contains("int diff = child.getBottom() - (scroll.getHeight() + scroll.getScrollY());"));
-        assertTrue(b.contains("diff > act.dp(80) ? View.VISIBLE : View.GONE"));
+        assertTrue(b.contains("diff > act().dp(80) ? View.VISIBLE : View.GONE"));
     }
 
     @Test
-    public void fileStaysCrlf() {
+    public void fileStaysOneConsistentLineEnding() {
         File dir = new File("").getAbsoluteFile();
         for (int i = 0; i < 10 && dir != null; i++) {
             File f = new File(dir, REL);
             if (f.isFile()) {
                 try {
                     String text = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
-                    assertTrue("AssistantPanel.java must stay CRLF", text.contains("\r\n"));
-                    assertEquals("no bare LF lines allowed in this file",
-                            text.split("\r\n", -1).length - 1, text.split("\n", -1).length - 1);
+                    int crlf = text.split("\r\n", -1).length - 1;
+                    int lf = text.split("\n", -1).length - 1;
+                    if (crlf > 0) assertEquals("no bare LF lines allowed when CRLF is used", crlf, lf);
+                    else assertEquals("no stray CR when LF is used", 0, text.split("\r", -1).length - 1);
                 } catch (Exception e) {
                     throw new RuntimeException(e);
                 }
@@ -211,6 +213,6 @@ public class AssistantPanelScrollWatcherStructureTest {
             }
             dir = dir.getParentFile();
         }
-        fail("AssistantPanel.java not found");
+        fail("AsstScrollWatcher.java not found");
     }
 }

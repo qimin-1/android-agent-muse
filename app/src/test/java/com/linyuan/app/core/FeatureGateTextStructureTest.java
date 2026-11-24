@@ -14,6 +14,8 @@ import org.junit.Test;
 public class FeatureGateTextStructureTest {
 
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** r639 起语音/TTS 的提示在 VoiceInputFlow。 */
+    private static final Path FLOW = Path.of("src/main/java/com/linyuan/app/voice/VoiceInputFlow.java");
     private static final Path HELPER = Path.of("src/main/java/com/linyuan/app/core/FeatureGateText.java");
 
     private static String read(Path path) throws IOException {
@@ -23,17 +25,19 @@ public class FeatureGateTextStructureTest {
     @Test
     public void activityDelegatesFeatureGateTexts() throws IOException {
         String src = read(ACTIVITY);
-        assertTrue(src.contains("toast(com.linyuan.app.core.FeatureGateText.noChineseVoice());"));
-        assertTrue(src.contains("toast(com.linyuan.app.core.FeatureGateText.ttsInitFailed());"));
-        assertTrue(src.contains("toast(com.linyuan.app.core.FeatureGateText.micPermission());"));
+        String flow = read(FLOW);
+        assertTrue(flow.contains("host.toast(FeatureGateText.noChineseVoice());"));
+        assertTrue(flow.contains("host.toast(FeatureGateText.ttsInitFailed());"));
+        assertTrue(flow.contains("host.toast(FeatureGateText.micPermission());"));
         assertTrue(src.contains("toast(com.linyuan.app.core.FeatureGateText.cameraPermission());"));
-        assertTrue(src.contains("toast(com.linyuan.app.core.FeatureGateText.busyCannotSpeak());"));
+        assertTrue(flow.contains("host.toast(FeatureGateText.busyCannotSpeak());"));
 
         assertFalse(src.contains("\"本机没有可用中文语音\""));
         assertFalse(src.contains("\"语音合成初始化失败\""));
         assertFalse(src.contains("\"需要麦克风权限才能语音通话\""));
         assertFalse(src.contains("\"未获得相机权限，无法拍照\""));
         assertFalse(src.contains("\"正在生成回复，请稍后再说话\""));
+        assertFalse(flow.contains("\"正在生成回复，请稍后再说话\""));
     }
 
     @Test

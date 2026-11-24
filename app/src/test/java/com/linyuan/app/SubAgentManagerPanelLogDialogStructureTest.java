@@ -15,35 +15,36 @@ import java.util.List;
 import org.junit.Test;
 
 /**
- * 锁住第 248 轮对 SubAgentManagerPanel.showSubAgentLog 的拆分：原来 68 行里「弹窗外壳 → 📒头与清空 →
- * 限高滚动区 → 关闭行 → 窗口参数与显示」连写，现在主方法只剩六步装配。
+ * 锁住第 248 轮对 SubAgentManagerPanel.showSubAgentLog 的拆分（r625 起整段外提到
+ * {@code ui/SubAgentLogSheet}）：「弹窗外壳 → 📒头与清空 → 限高滚动区 → 关闭行 → 窗口参数与显示」
+ * 仍是六步装配，界面与尺寸逐字不变。
  *
  * <p>记录弹窗是子智能体任务的审计入口：限高必须是屏高 68% 再减 150dp、清空要二次确认并声明不可恢复、
  * 清空后要原地重开本弹窗、默认宽度 92%。任何一处走动都会让长日志看不全或误清记录。
  */
 public class SubAgentManagerPanelLogDialogStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/ui/SubAgentManagerPanel.java";
+    private static final String REL = "src/main/java/com/linyuan/app/ui/SubAgentLogSheet.java";
 
-    private static final String SIG = "    private void showSubAgentLog(final String agentId, final SubAgentStore.Sub s) {";
+    private static final String SIG = "    void show(final String agentId, final SubAgentStore.Sub s) {";
 
-    private static final String SIG_ROOT = "    private LinearLayout buildSubAgentSheetRoot() {";
+    private static final String SIG_ROOT = "    static LinearLayout buildSheetRoot(Activity act, Host ui) {";
 
-    private static final String SIG_HEAD = "    private LinearLayout buildSubAgentLogHead(final Dialog d, final String agentId,";
+    private static final String SIG_HEAD = "    private LinearLayout buildLogHead(final Dialog d, final String agentId,";
 
-    private static final String SIG_SCROLL = "    private void addSubAgentLogScroll(LinearLayout root, SubAgentStore.Sub s) {";
+    private static final String SIG_SCROLL = "    private void addLogScroll(LinearLayout root, SubAgentStore.Sub s) {";
 
-    private static final String SIG_CLOSE = "    private LinearLayout buildSubAgentLogCloseRow(final Dialog d) {";
+    private static final String SIG_CLOSE = "    private LinearLayout buildCloseRow(final Dialog d) {";
 
-    private static final String SIG_SHOW = "    private void showSubAgentSheetDialog(Dialog d, LinearLayout root) {";
+    private static final String SIG_SHOW = "    static void showSheetDialog(Dialog d, LinearLayout root, Host ui) {";
 
     private static final String[] MAIN = {
             "final Dialog d = new Dialog(act);",
-            "LinearLayout root = buildSubAgentSheetRoot();",
-            "root.addView(buildSubAgentLogHead(d, agentId, s));",
-            "addSubAgentLogScroll(root, s);",
-            "root.addView(buildSubAgentLogCloseRow(d));",
-            "showSubAgentSheetDialog(d, root);",
+            "LinearLayout root = buildSheetRoot(act, host);",
+            "root.addView(buildLogHead(d, agentId, s));",
+            "addLogScroll(root, s);",
+            "root.addView(buildCloseRow(d));",
+            "showSheetDialog(d, root, host);",
     };
 
     private static List<String> cache;
@@ -56,7 +57,7 @@ public class SubAgentManagerPanelLogDialogStructureTest {
             if (f.isFile()) return cache = readLines(f);
             dir = dir.getParentFile();
         }
-        fail("SubAgentManagerPanel.java not found from " + new File("").getAbsolutePath());
+        fail("SubAgentLogSheet.java not found from " + new File("").getAbsolutePath());
         return null;
     }
 
@@ -126,14 +127,14 @@ public class SubAgentManagerPanelLogDialogStructureTest {
         assertFalse("main must not build the background", all.contains("GradientDrawable"));
         assertFalse("main must not build the scroll view", all.contains("MaxHeightScrollView"));
         assertFalse("main must not touch the window", all.contains("getWindow()"));
-        assertFalse("main must not fill log rows", all.contains("buildSubAgentLog("));
+        assertFalse("main must not fill log rows", all.contains("buildLog("));
     }
 
     @Test
     public void helpersFollowTheMainMethodInPipelineOrder() {
         List<String> lines = sourceLines();
         int prev = signatureAt(lines, SIG);
-        for (String sig : new String[]{SIG_ROOT, SIG_HEAD, SIG_SCROLL, SIG_CLOSE, SIG_SHOW}) {
+        for (String sig : new String[]{SIG_HEAD, SIG_SCROLL, SIG_CLOSE, SIG_SHOW}) {
             int at = signatureAt(lines, sig);
             assertTrue("helper must follow the previous step: " + sig.trim(), at > prev);
             prev = at;
@@ -144,10 +145,10 @@ public class SubAgentManagerPanelLogDialogStructureTest {
     public void rootKeepsRoundedSurface() {
         String b = bodyText(SIG_ROOT);
         assertTrue(b.contains("root.setOrientation(LinearLayout.VERTICAL);"));
-        assertTrue(b.contains("bg.setColor(host.col(R.color.surface));"));
-        assertTrue(b.contains("bg.setCornerRadius(host.dp(18));"));
-        assertTrue(b.contains("bg.setStroke(host.dp(1), host.col(R.color.border));"));
-        assertTrue(b.contains("root.setPadding(host.dp(16), host.dp(12), host.dp(16), host.dp(10));"));
+        assertTrue(b.contains("bg.setColor(ui.col(R.color.surface));"));
+        assertTrue(b.contains("bg.setCornerRadius(ui.dp(18));"));
+        assertTrue(b.contains("bg.setStroke(ui.dp(1), ui.col(R.color.border));"));
+        assertTrue(b.contains("root.setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(10));"));
         assertTrue(b.contains("return root;"));
     }
 
@@ -159,11 +160,11 @@ public class SubAgentManagerPanelLogDialogStructureTest {
         assertTrue(b.contains("t.setTextSize(15);"));
         assertTrue(b.contains("t.setEllipsize(android.text.TextUtils.TruncateAt.END);"));
         assertTrue(b.contains("head.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));"));
-        assertTrue(b.contains("TextView clear = mkSheetBtn(SubAgentManagerText.clearButton());"));
+        assertTrue(b.contains("TextView clear = host.makeSheetButton(SubAgentManagerText.clearButton());"));
         assertTrue(b.contains("host.showStyledConfirm(SubAgentManagerText.clearTitle(),"));
         assertTrue(b.contains("SubAgentManagerText.clearMessage(s.name)"));
         assertTrue(b.contains("SubAgentLog.clear(act, s.id);"));
-        assertTrue(b.contains("showSubAgentLog(agentId, s);"));
+        assertTrue(b.contains("show(agentId, s);"));
         assertTrue(b.contains("head.addView(clear);"));
         assertTrue(b.contains("return head;"));
     }
@@ -178,7 +179,7 @@ public class SubAgentManagerPanelLogDialogStructureTest {
         assertTrue(b.contains("sc.addView(listBox);"));
         assertTrue(b.contains("slp.setMargins(0, host.dp(8), 0, 0);"));
         assertTrue(b.contains("root.addView(sc, slp);"));
-        assertTrue(b.contains("buildSubAgentLog(listBox, s);"));
+        assertTrue(b.contains("buildLog(listBox, s);"));
     }
 
     @Test
@@ -186,7 +187,7 @@ public class SubAgentManagerPanelLogDialogStructureTest {
         String b = bodyText(SIG_CLOSE);
         assertTrue(b.contains("row.setGravity(Gravity.END);"));
         assertTrue(b.contains("rlp.setMargins(0, host.dp(8), 0, 0);"));
-        assertTrue(b.contains("TextView close = mkSheetBtn(CommonLabels.close());"));
+        assertTrue(b.contains("TextView close = host.makeSheetButton(CommonLabels.close());"));
         assertTrue(b.contains("close.setBackgroundResource(R.drawable.btn_ghost);"));
         assertTrue(b.contains("close.setOnClickListener(v -> d.dismiss());"));
         assertTrue(b.contains("return row;"));
@@ -197,7 +198,7 @@ public class SubAgentManagerPanelLogDialogStructureTest {
         String b = bodyText(SIG_SHOW);
         assertTrue(b.contains("d.setContentView(root);"));
         assertTrue(b.contains("d.getWindow().setBackgroundDrawable(new ColorDrawable(0));"));
-        assertTrue(b.contains("lp.width = host.dialogWidthPx(0.92F);"));
+        assertTrue(b.contains("lp.width = ui.dialogWidthPx(0.92F);"));
         assertTrue(b.contains("lp.height = WindowManager.LayoutParams.WRAP_CONTENT;"));
         assertTrue(b.contains("d.show();"));
     }
@@ -221,6 +222,6 @@ public class SubAgentManagerPanelLogDialogStructureTest {
             }
             dir = dir.getParentFile();
         }
-        fail("SubAgentManagerPanel.java not found");
+        fail("SubAgentLogSheet.java not found");
     }
 }

@@ -15,6 +15,8 @@ import org.junit.Test;
 public class SoundPickerTextStructureTest {
 
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** r634 起选音/试听文案在 WorkSoundUi（仍走 SoundLabelText）。 */
+    private static final Path WORK_SOUND = Path.of("src/main/java/com/linyuan/app/ui/WorkSoundUi.java");
     private static final Path HELPER = Path.of("src/main/java/com/linyuan/app/core/SoundLabelText.java");
 
     private static String read(Path path) throws IOException {
@@ -24,21 +26,24 @@ public class SoundPickerTextStructureTest {
     @Test
     public void activityDelegatesSoundPickerTexts() throws IOException {
         String src = read(ACTIVITY);
-        assertTrue(src.contains("group ? com.linyuan.app.core.SoundLabelText.pickerTitle(true) "
-                + ": com.linyuan.app.core.SoundLabelText.pickerTitle(false),"));
-        assertTrue(src.contains("toast(com.linyuan.app.core.SoundLabelText.ringtoneSet("
+        String ui = read(WORK_SOUND);
+        assertTrue(ui.contains("group ? SoundLabelText.pickerTitle(true) "
+                + ": SoundLabelText.pickerTitle(false),"));
+        assertTrue(ui.contains("host.toast(SoundLabelText.ringtoneSet("
                 + "ChatNotifier.builtinToneName(which)));"));
-        assertTrue(src.contains("com.linyuan.app.core.SoundLabelText.workToneTitle("
+        assertTrue(ui.contains("SoundLabelText.workToneTitle("
                 + "WorkSound.evName(event)),"));
-        assertTrue(src.contains("toast(com.linyuan.app.core.SoundLabelText.workToneSet("
+        assertTrue(ui.contains("host.toast(SoundLabelText.workToneSet("
                 + "WorkSound.evName(event), WorkSound.toneLabel(which)));"));
-        assertEquals(2, count(src, "toast(com.linyuan.app.core.SoundLabelText.preview("));
+        assertEquals(2, count(src, "SoundLabelText.preview("));
 
         assertFalse(src.contains("\"选择群聊结束提示音\" : \"选择单聊回复提示音\""));
         assertFalse(src.contains("\"已设为「\" + ChatNotifier.builtinToneName"));
         assertFalse(src.contains("\"给「\" + WorkSound.evName(event)"));
         assertFalse(src.contains("\"」音效已设为：\" + WorkSound.toneLabel"));
         assertFalse(src.contains("\"试听：\" + ChatNotifier.toneName"));
+        assertFalse(ui.contains("\"选择群聊结束提示音\" : \"选择单聊回复提示音\""));
+        assertFalse(ui.contains("\"给「\" + WorkSound.evName(event)"));
     }
 
     @Test

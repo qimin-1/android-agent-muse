@@ -16,8 +16,9 @@ import org.junit.Test;
 
 /**
  * 锁住第 249 轮对 SubAgentManagerPanel.showManager 的拆分：原来 66 行里「弹窗外壳 → 🧩头 + 新建 →
- * 限高滚动区与首次填充 → 关闭行 → 窗口参数与显示」连写；本轮把外壳与「透明窗 + 92% 宽」抽成与记录弹窗
- * 共用的 `buildSubAgentSheetRoot` / `showSubAgentSheetDialog`（同名实现只保留一份）。
+ * 限高滚动区与首次填充 → 关闭行 → 窗口参数与显示」连写；第 249 轮把外壳与「透明窗 + 92% 宽」抽成与记录弹窗
+ * 共用的实现（同名实现只保留一份），r625 起这份共用实现落在 `ui/SubAgentLogSheet.buildSheetRoot` /
+ * `showSheetDialog`，管理弹窗改成静态调用。
  *
  * <p>管理弹窗是子智能体的总入口：新建后必须刷新列表并回调、关闭时也要回调、列表限高是屏高 62% 减 140dp。
  * 共用外壳必须只声明一次，否则两处尺寸会各自漂移。
@@ -26,9 +27,11 @@ public class SubAgentManagerPanelManagerDialogStructureTest {
 
     private static final String REL = "src/main/java/com/linyuan/app/ui/SubAgentManagerPanel.java";
 
+    private static final String SHEET = "src/main/java/com/linyuan/app/ui/SubAgentLogSheet.java";
+
     private static final String SIG = "    public void showManager(final String agentId, final Runnable onChanged) {";
 
-    private static final String SIG_ROOT = "    private LinearLayout buildSubAgentSheetRoot() {";
+    private static final String SIG_ROOT = "    static LinearLayout buildSheetRoot(Activity act, Host ui) {";
 
     private static final String SIG_HEAD = "    private LinearLayout buildSubAgentManagerHead(final String agentId, final Runnable[] refresh,";
 
@@ -36,29 +39,40 @@ public class SubAgentManagerPanelManagerDialogStructureTest {
 
     private static final String SIG_CLOSE = "    private LinearLayout buildSubAgentManagerCloseRow(final Dialog d, final Runnable onChanged) {";
 
-    private static final String SIG_SHOW = "    private void showSubAgentSheetDialog(Dialog d, LinearLayout root) {";
+    private static final String SIG_SHOW = "    static void showSheetDialog(Dialog d, LinearLayout root, Host ui) {";
 
     private static final String[] MAIN = {
             "final Dialog d = new Dialog(act);",
-            "LinearLayout root = buildSubAgentSheetRoot();",
+            "LinearLayout root = SubAgentLogSheet.buildSheetRoot(act, logSheetHost);",
             "final Runnable[] refresh = new Runnable[1];",
             "root.addView(buildSubAgentManagerHead(agentId, refresh, onChanged));",
             "addSubAgentManagerScroll(root, refresh, agentId, onChanged);",
             "root.addView(buildSubAgentManagerCloseRow(d, onChanged));",
-            "showSubAgentSheetDialog(d, root);",
+            "SubAgentLogSheet.showSheetDialog(d, root, logSheetHost);",
     };
 
     private static List<String> cache;
 
+    private static List<String> sheetCache;
+
     private static synchronized List<String> sourceLines() {
         if (cache != null) return cache;
+        return cache = linesOf(REL, "SubAgentManagerPanel.java");
+    }
+
+    private static synchronized List<String> sheetLines() {
+        if (sheetCache != null) return sheetCache;
+        return sheetCache = linesOf(SHEET, "SubAgentLogSheet.java");
+    }
+
+    private static List<String> linesOf(String rel, String label) {
         File dir = new File("").getAbsoluteFile();
         for (int i = 0; i < 10 && dir != null; i++) {
-            File f = new File(dir, REL);
-            if (f.isFile()) return cache = readLines(f);
+            File f = new File(dir, rel);
+            if (f.isFile()) return readLines(f);
             dir = dir.getParentFile();
         }
-        fail("SubAgentManagerPanel.java not found from " + new File("").getAbsolutePath());
+        fail(label + " not found from " + new File("").getAbsolutePath());
         return null;
     }
 
@@ -133,17 +147,22 @@ public class SubAgentManagerPanelManagerDialogStructureTest {
 
     @Test
     public void sharedChromeIsDeclaredOnce() {
-        List<String> lines = sourceLines();
-        assertTrue("sheet root must exist", signatureAt(lines, SIG_ROOT) >= 0);
-        assertTrue("sheet dialog must exist", signatureAt(lines, SIG_SHOW) >= 0);
+        List<String> sheet = sheetLines();
+        assertTrue("sheet root must exist", signatureAt(sheet, SIG_ROOT) >= 0);
+        assertTrue("sheet dialog must exist", signatureAt(sheet, SIG_SHOW) >= 0);
         int roots = 0;
         int shows = 0;
-        for (String l : lines) {
-            if (l.trim().startsWith("private ") && l.contains(" buildSubAgentSheetRoot(")) roots++;
-            if (l.trim().startsWith("private ") && l.contains(" showSubAgentSheetDialog(")) shows++;
+        for (String l : sheet) {
+            if (l.trim().startsWith("static ") && l.contains(" buildSheetRoot(")) roots++;
+            if (l.trim().startsWith("static ") && l.contains(" showSheetDialog(")) shows++;
         }
         assertEquals("shared root must be declared exactly once", 1, roots);
         assertEquals("shared show helper must be declared exactly once", 1, shows);
+        // 面板只许调用，不许再自己声明一份
+        for (String l : sourceLines()) {
+            assertFalse("panel must not redeclare the shared root", l.contains(" buildSubAgentSheetRoot("));
+            assertFalse("panel must not redeclare the shared show", l.contains(" showSubAgentSheetDialog("));
+        }
     }
 
     @Test

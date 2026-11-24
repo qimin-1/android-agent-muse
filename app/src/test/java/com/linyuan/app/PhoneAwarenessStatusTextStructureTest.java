@@ -23,9 +23,9 @@ import org.junit.Test;
  */
 public class PhoneAwarenessStatusTextStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/groupchat/PhoneAwareness.java";
+    private static final String REL = "src/main/java/com/linyuan/app/groupchat/PhoneStatus.java";
 
-    private static final String SIG = "    public static String statusText(Context c, AppDatabase d) {";
+    private static final String SIG = "    static String statusText(Context c, AppDatabase d) {";
 
     private static final String[] HELPERS = {
             "    private static void appendUsageLine(Context c, StringBuilder sb) {",
@@ -42,11 +42,13 @@ public class PhoneAwarenessStatusTextStructureTest {
     };
 
     private static final String[] MAIN = {
-            "if (c == null || d == null) return \"Phone awareness is unavailable.\";",
+            "if (c == null || d == null) {",
+            "return \"Phone awareness is unavailable.\";",
+            "}",
             "StringBuilder sb = new StringBuilder();",
             "sb.append(\"[Phone awareness self-check] \").append(AiClient.nowText()).append(\"\\n\");",
-            "sb.append(\"· Master switch: \").append(enabled(c) ? \"on\" : \"off\")",
-            ".append(\" (background silent logging \").append(idleLog(c) ? \"on\" : \"off (only logs during conversations)\").append(\")\\n\");",
+            "sb.append(\"· Master switch: \").append(PhoneAwareness.enabled(c) ? \"on\" : \"off\")",
+            ".append(\" (background silent logging \").append(PhoneAwareness.idleLog(c) ? \"on\" : \"off (only logs during conversations)\").append(\")\\n\");",
             "appendUsageLine(c, sb);",
             "appendAccessibilityLine(c, sb);",
             "appendLocationLine(c, d, sb);",
@@ -73,7 +75,7 @@ public class PhoneAwarenessStatusTextStructureTest {
             if (f.isFile()) return cache = readLines(f);
             dir = dir.getParentFile();
         }
-        fail("PhoneAwareness.java not found from " + new File("").getAbsolutePath());
+        fail("PhoneStatus.java not found from " + new File("").getAbsolutePath());
         return null;
     }
 
@@ -160,18 +162,18 @@ public class PhoneAwarenessStatusTextStructureTest {
     @Test
     public void usageAndAccessibilityKeepStates() {
         String usage = bodyText(HELPERS[0]);
-        assertTrue(usage.contains("boolean usage = hasUsageAccess(c);"));
-        assertTrue(usage.contains("List<String[]> u = usage ? usageToday(c) : null;"));
+        assertTrue(usage.contains("boolean usage = PhoneAwareness.hasUsageAccess(c);"));
+        assertTrue(usage.contains("List<String[]> u = usage ? PhoneAwareness.usageToday(c) : null;"));
         assertTrue(usage.contains("+ (u == null ? 0 : u.size()) + \" apps today)"));
         String acc = bodyText(HELPERS[1]);
-        assertTrue(acc.contains("accessibilityOn() ? \"on (app action log available)\""));
+        assertTrue(acc.contains("PhoneAwareness.accessibilityOn() ? \"on (app action log available)\""));
         assertTrue(acc.contains("\"off (cannot read taps/scrolls in other apps)\""));
     }
 
     @Test
     public void locationKeepsThreeWayBranch() {
         String b = bodyText(HELPERS[2]);
-        assertTrue(b.contains("sb.append(\"· Location: \").append(!locationOn(c) ? \"off\" : (loc ? \"granted\" : \"missing permission\"))"));
+        assertTrue(b.contains("sb.append(\"· Location: \").append(!PhoneAwareness.locationOn(c) ? \"off\" : (loc ? \"granted\" : \"missing permission\"))"));
         assertTrue(b.contains("String.format(Locale.US, \" (latest coords %.5f,%.5f)\", coords[0], coords[1])"));
     }
 
@@ -188,7 +190,7 @@ public class PhoneAwarenessStatusTextStructureTest {
     @Test
     public void calendarAndContactsKeepCounts() {
         String cal = bodyText(HELPERS[5]);
-        assertTrue(cal.contains("List<String> cal = calendarSoon(c);"));
+        assertTrue(cal.contains("List<String> cal = PhoneAwareness.calendarSoon(c);"));
         assertTrue(cal.contains("(\" (\" + cal.size() + \" upcoming events)\")"));
         String contacts = bodyText(HELPERS[6]);
         assertTrue(contacts.contains("ContactsHelper.canRead(c) ? \"OK\" : \"missing permission\""));
@@ -202,11 +204,15 @@ public class PhoneAwarenessStatusTextStructureTest {
         String b = bodyText(HELPERS[7]);
         assertTrue(b.contains("if (st >= 0) {"));
         assertTrue(b.contains("stepText = st + \" steps today\";"));
-        assertTrue(b.contains("if (since != null) stepText += since;"));
+        assertTrue(b.contains("if (since != null) {"));
+        assertTrue(b.contains("stepText += since;"));
         assertTrue(b.contains("(counting basis: the sensor reports a total since boot and we take the difference for the day; "));
-        assertTrue(b.contains("else if (st == STEP_NO_PERM) stepText = PhoneAwarenessText.stepPermissionMissing();"));
-        assertTrue(b.contains("else if (st == STEP_PENDING) stepText = \"sensor present but no reading yet; try again shortly\";"));
-        assertTrue(b.contains("else stepText = \"this device has no step sensor\";"));
+        assertTrue(b.contains("else if (st == PhoneAwareness.STEP_NO_PERM) {"));
+        assertTrue(b.contains("stepText = PhoneAwarenessText.stepPermissionMissing();"));
+        assertTrue(b.contains("else if (st == PhoneAwareness.STEP_PENDING) {"));
+        assertTrue(b.contains("stepText = \"sensor present but no reading yet; try again shortly\";"));
+        assertTrue(b.contains("else {"));
+        assertTrue(b.contains("stepText = \"this device has no step sensor\";"));
         assertTrue(b.contains("nt == null ? \"network unreadable\" : nt"));
     }
 
@@ -222,7 +228,7 @@ public class PhoneAwarenessStatusTextStructureTest {
         String foot = bodyText(HELPERS[10]);
         assertTrue(foot.contains("\"· Archive & footprint: 5-minute granularity kept 7 days, daily totals kept 1 year; \""));
         assertTrue(foot.contains("d.countPhoneAwarenessRows()"));
-        assertTrue(foot.contains("tokenCost(c, d)"));
+        assertTrue(foot.contains("PhoneAwareness.tokenCost(c, d)"));
         assertTrue(foot.contains("PROMPT_TOKEN_CAP"));
         assertTrue(foot.contains("SecretBox.active(c) ? \"on (system key)\" : \"unavailable, stored in plaintext\""));
     }
@@ -246,6 +252,6 @@ public class PhoneAwarenessStatusTextStructureTest {
             }
             dir = dir.getParentFile();
         }
-        fail("PhoneAwareness.java not found");
+        fail("PhoneStatus.java not found");
     }
 }

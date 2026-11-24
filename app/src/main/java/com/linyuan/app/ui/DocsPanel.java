@@ -916,191 +916,31 @@ public class DocsPanel extends ContextWrapper {
         }).start();
     }
 
-    @SuppressWarnings("SetTextI18n")
-    private View buildDocCard(final AppDatabase.UserDoc d) {
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackgroundResource(R.drawable.card);
-        card.setPadding(host.dp(14), host.dp(12), host.dp(14), host.dp(12));
-
-        addDocTitle(card, d);
-        addDocMeta(card, d);
-        addDocPreview(card, d);
-        addDocActions(card, d);
-        return card;
-    }
-
-    private void addDocTitle(LinearLayout card, AppDatabase.UserDoc d) {
-        TextView title = new TextView(this);
-        title.setText(DocsText.docTitle(isBlank(d.title) ? DocsText.unnamedDoc() : d.title));
-        title.setTextColor(host.col(R.color.text));
-        title.setTextSize(14.0F);
-        title.setTypeface(null, android.graphics.Typeface.BOLD);
-        card.addView(title);
-    }
-
-    private void addDocMeta(LinearLayout card, AppDatabase.UserDoc d) {
-        TextView meta = new TextView(this);
-        String when = new SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.CHINA)
-                .format(new java.util.Date(d.createdAt));
-        meta.setText(DocsText.charsMeta(when, d.contentLength));
-        meta.setTextColor(host.col(R.color.muted));
-        meta.setTextSize(11.0F);
-        meta.setPadding(0, host.dp(4), 0, 0);
-        card.addView(meta);
-    }
-
-    private void addDocPreview(LinearLayout card, AppDatabase.UserDoc d) {
-        String pv = d.preview == null ? "" : d.preview.trim().replace("\n", " ");
-        if (pv.length() > 72) pv = pv.substring(0, 72) + "…";
-        if (!pv.isEmpty()) {
-            TextView preview = new TextView(this);
-            preview.setText(pv);
-            preview.setTextColor(host.col(R.color.text2));
-            preview.setTextSize(11.5F);
-            preview.setLineSpacing(host.dp(2), 1.0F);
-            preview.setPadding(0, host.dp(6), 0, 0);
-            card.addView(preview);
+    private final UserDocCardView.Host docCardHost = new UserDocCardView.Host() {
+        @Override public android.content.Context context() { return DocsPanel.this; }
+        @Override public Activity activity() { return act; }
+        @Override public int dp(int v) { return host.dp(v); }
+        @Override public int col(int res) { return host.col(res); }
+        @Override public AppDatabase db() { return host.db(); }
+        @Override public void toast(String msg) { host.toast(msg); }
+        @Override public void showStyledConfirm(String title, String message, String ok, boolean danger,
+                                                Runnable onOk) {
+            host.showStyledConfirm(title, message, ok, danger, onOk);
         }
-    }
+        @Override public File saveTextToDownloads(String fileName, String content) {
+            return host.saveTextToDownloads(fileName, content);
+        }
+        @Override public void showDocContent(String title, String text) {
+            DocsPanel.this.showDocContent(title, text);
+        }
+        @Override public void refreshList() { renderDocsUi(); }
+        @Override public Button ghostButton(String text) { return ghostBtn(text); }
+        @Override public Button primaryButton(String text, int color) { return primaryBtn(text, color); }
+        @Override public void shrinkButton(Button b) { shrinkDocBtn(b); }
+    };
 
-    private void addDocActions(LinearLayout card, final AppDatabase.UserDoc d) {
-        LinearLayout row = new LinearLayout(this);
-        row.setGravity(android.view.Gravity.END);
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rlp.setMargins(0, host.dp(10), 0, 0);
-        row.setLayoutParams(rlp);
-
-        row.addView(docDeleteButton(d));
-        row.addView(docPeekButton(d), docActionParams(host.dp(6)));
-        row.addView(docSaveButton(d), docActionParams(host.dp(6)));
-        row.addView(docShareButton(d), docActionParams(host.dp(6)));
-
-        card.addView(row);
-    }
-
-    private LinearLayout.LayoutParams docActionParams(int marginStart) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMarginStart(marginStart);
-        return lp;
-    }
-
-    private Button docDeleteButton(final AppDatabase.UserDoc d) {
-        Button del = ghostBtn(CommonLabels.delete());
-        del.setTextColor(host.col(R.color.danger));
-        shrinkDocBtn(del);
-        del.setOnClickListener(v -> confirmDeleteUserDoc(d));
-        return del;
-    }
-
-    private Button docPeekButton(final AppDatabase.UserDoc d) {
-        Button peek = ghostBtn(DocsText.peek());
-        peek.setTextColor(host.col(R.color.accent));
-        shrinkDocBtn(peek);
-        peek.setOnClickListener(v -> {
-            AppDatabase.UserDoc full = host.db().getUserDoc(d.id);
-            showDocContent(d.title, full == null ? "" : full.content);
-        });
-        return peek;
-    }
-
-    private Button docSaveButton(final AppDatabase.UserDoc d) {
-        Button save = primaryBtn(DocsText.export(), host.col(R.color.onAccent));
-        shrinkDocBtn(save);
-        LinearLayout.LayoutParams p1 = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        p1.setMarginStart(host.dp(6));
-        save.setOnClickListener(v -> saveUserDocToDownloads(d));
-        return save;
-    }
-
-    private Button docShareButton(final AppDatabase.UserDoc d) {
-        Button share = primaryBtn(DocsText.share(), host.col(R.color.onAccent));
-        share.setBackgroundResource(R.drawable.btn_secondary);
-        share.setTextColor(host.col(R.color.accent));
-        shrinkDocBtn(share);
-        LinearLayout.LayoutParams p2 = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        p2.setMarginStart(host.dp(6));
-        share.setOnClickListener(v -> shareUserDocFile(d));
-        return share;
-    }
-
-    private void confirmDeleteUserDoc(final AppDatabase.UserDoc d) {
-        String name = isBlank(d.title) ? DocsText.unnamedDoc() : d.title;
-        host.showStyledConfirm(DocsText.deleteDocTitle(),
-                DocsText.deleteUserDocMessage(name),
-                CommonLabels.delete(), true,
-                () -> {
-                    host.db().deleteUserDoc(d.id);
-                    renderDocsUi();
-                    host.toast(DocsText.deleted());
-                });
-    }
-
-    private void saveUserDocToDownloads(final AppDatabase.UserDoc d) {
-        final String title = isBlank(d.title) ? DocsText.unnamedDoc() : d.title;
-        host.toast(DocsText.generatingDoc(title));
-        new Thread(() -> {
-            try {
-                String content = host.db().getUserDocContent(d.id);
-                String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.CHINA)
-                        .format(new java.util.Date());
-                String safe = title.replaceAll("[\\\\/:*?\"<>|#]", "_");
-                String fileName = safe + "_" + stamp + ".txt";
-                File out = host.saveTextToDownloads(fileName, content);
-                act.runOnUiThread(() -> {
-                    if (act.isFinishing() || act.isDestroyed()) return;
-                    if (out == null) {
-                        host.toast(DocsText.saveFailedStorage());
-                    } else {
-                        host.toast(DocsText.savedTo(fileName, content.length()));
-                    }
-                });
-            } catch (Exception e) {
-                final String msg = e.getMessage();
-                act.runOnUiThread(() -> host.toast(DocsText.saveFailed(msg)));
-            }
-        }).start();
-    }
-
-    private void shareUserDocFile(final AppDatabase.UserDoc d) {
-        final String title = isBlank(d.title) ? DocsText.unnamedDoc() : d.title;
-        new Thread(() -> {
-            try {
-                String content = host.db().getUserDocContent(d.id);
-                String stamp = new SimpleDateFormat("yyyyMMdd_HHmm", java.util.Locale.CHINA)
-                        .format(new java.util.Date(d.createdAt));
-                String safe = title.replaceAll("[\\\\/:*?\"<>|#]", "_");
-                final String fileName = safe + "_" + stamp + ".txt";
-                File dir = new File(act.getCacheDir(), "shared_plans");
-                if (!dir.exists()) dir.mkdirs();
-                File f = new File(dir, fileName);
-                java.io.FileOutputStream fos = new java.io.FileOutputStream(f);
-                fos.write(content.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                fos.flush();
-                fos.close();
-                final android.net.Uri uri = FileProvider.getUriForFile(this, FileProvider.AUTHORITY, f);
-                act.runOnUiThread(() -> {
-                    if (act.isFinishing() || act.isDestroyed()) return;
-                    Intent it = new Intent(Intent.ACTION_SEND);
-                    it.setType("text/plain");
-                    it.putExtra(Intent.EXTRA_STREAM, uri);
-                    it.putExtra(Intent.EXTRA_SUBJECT, fileName);
-                    it.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    try {
-                        act.startActivity(Intent.createChooser(it, DocsText.sendFileTo()));
-                    } catch (Exception e2) {
-                        host.toast(DocsText.shareFailed(e2.getMessage()));
-                    }
-                });
-            } catch (Exception e) {
-                final String msg = e.getMessage();
-                act.runOnUiThread(() -> host.toast(DocsText.shareFailed(msg)));
-            }
-        }).start();
+    private View buildDocCard(final AppDatabase.UserDoc d) {
+        return new UserDocCardView(docCardHost).build(d);
     }
 
     private Button smallButton(String text) {

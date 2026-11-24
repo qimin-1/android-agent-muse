@@ -39,9 +39,9 @@ public class BrowserIslandView extends LinearLayout {
 
     private TextView labelRight;
 
-    private final WaveBarsView bars;
+    private final IslandWaveBarsView bars;
 
-    private WaveBarsView barsRight;
+    private IslandWaveBarsView barsRight;
     private final Object lock = new Object();
 
     private boolean splitMode = false;
@@ -78,7 +78,7 @@ public class BrowserIslandView extends LinearLayout {
     private final android.widget.FrameLayout leftSlot;
     private final android.widget.FrameLayout rightSlot;
     private final View gapSpacer;
-    private CapsuleBg capsuleBg;
+    private IslandCapsuleBg capsuleBg;
 
     private volatile long lastEventAt = 0L;
     private volatile float level = 0f;
@@ -134,7 +134,7 @@ public class BrowserIslandView extends LinearLayout {
         setOrientation(HORIZONTAL);
         setGravity(Gravity.CENTER_VERTICAL);
 
-        capsuleBg = new CapsuleBg(0xF0121216, 0x33FFFFFF, dp(1));
+        capsuleBg = new IslandCapsuleBg(0xF0121216, 0x33FFFFFF, dp(1));
         setBackground(capsuleBg);
         setElevation(dp(6));
         setPadding(dp(13), 0, dp(13), 0);
@@ -146,7 +146,7 @@ public class BrowserIslandView extends LinearLayout {
         leftSlot = new android.widget.FrameLayout(context);
         LayoutParams llp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT);
         addView(leftSlot, llp);
-        bars = new WaveBarsView(context);
+        bars = new IslandWaveBarsView(context);
         android.widget.FrameLayout.LayoutParams blp = new android.widget.FrameLayout.LayoutParams(
                 dp(30), dp(16));
         blp.gravity = Gravity.CENTER;
@@ -195,7 +195,7 @@ public class BrowserIslandView extends LinearLayout {
         tlp2.gravity = Gravity.CENTER;
         rightSlot.addView(labelRight, tlp2);
 
-        barsRight = new WaveBarsView(ctx);
+        barsRight = new IslandWaveBarsView(ctx);
 
         barsRight.setPhaseBase(5f);
         android.widget.FrameLayout.LayoutParams bp2 = new android.widget.FrameLayout.LayoutParams(
@@ -666,7 +666,7 @@ public class BrowserIslandView extends LinearLayout {
 
             applyLobeWidth(workLobeW);
             String text = snap.text;
-            if (snap.mode == ST_THINK) text = BrowserIslandText.thinking() + dots(now, 3);
+            if (snap.mode == ST_THINK) text = BrowserIslandText.thinking() + IslandMarqueeText.dots(now, 3);
             renderSplitText(text, snap.spoken);
         } else if (marqueeDone && snap.mode == ST_STREAM && !snap.spoken) {
 
@@ -699,9 +699,9 @@ public class BrowserIslandView extends LinearLayout {
                 dirty = true;
             }
             if (snap.mode == ST_THINK) {
-                label.setText(BrowserIslandText.thinking() + dots(now, 3));
+                label.setText(BrowserIslandText.thinking() + IslandMarqueeText.dots(now, 3));
             } else if (dirty) {
-                label.setText(tail(snap.text, TAIL_CHARS));
+                label.setText(IslandMarqueeText.tail(snap.text, TAIL_CHARS));
             }
         }
     }
@@ -943,7 +943,7 @@ public class BrowserIslandView extends LinearLayout {
             case ST_STATUS: return statusText == null ? "" : statusText;
             case ST_THINK:  return BrowserIslandText.thinking();
             case ST_TOOL:   return "🔧 " + toolText;
-            case ST_STREAM: return tail(streamBuf.toString(), TAIL_CHARS);
+            case ST_STREAM: return IslandMarqueeText.tail(streamBuf.toString(), TAIL_CHARS);
             case ST_DONE:   return BrowserIslandText.done();
             default:        return "";
         }
@@ -977,111 +977,5 @@ public class BrowserIslandView extends LinearLayout {
         }
     }
 
-    private static String dots(long now, int max) {
-        int n = (int) ((now / 400) % (max + 1));
-        StringBuilder b = new StringBuilder();
-        for (int i = 0; i < n; i++) b.append("·");
-        return b.toString();
+    
     }
-
-    private static String tail(String s, int max) {
-        if (s == null || s.isEmpty()) return "";
-        s = s.replace("\n", " ").trim();
-        if (s.length() <= max) return s;
-        int start = s.length() - max;
-
-        if (start > 0 && start < s.length()
-                && Character.isLowSurrogate(s.charAt(start))
-                && Character.isHighSurrogate(s.charAt(start - 1))) {
-            start--;
-        }
-        return "…" + s.substring(start);
-    }
-
-    private static class CapsuleBg extends android.graphics.drawable.Drawable {
-        private final int fillColor;
-        private final int strokeColor;
-        private final int strokeWidth;
-        private final android.graphics.Paint fill = new android.graphics.Paint(Paint.ANTI_ALIAS_FLAG);
-        private final android.graphics.Paint stroke = new android.graphics.Paint(Paint.ANTI_ALIAS_FLAG);
-        private final android.graphics.Path outer = new android.graphics.Path();
-        private final android.graphics.RectF rect = new android.graphics.RectF();
-
-        private int gapWidth = 0;
-
-        CapsuleBg(int fillColor, int strokeColor, int strokeWidth) {
-            this.fillColor = fillColor;
-            this.strokeColor = strokeColor;
-            this.strokeWidth = strokeWidth;
-            fill.setColor(fillColor);
-            fill.setStyle(android.graphics.Paint.Style.FILL);
-            stroke.setColor(strokeColor);
-            stroke.setStyle(android.graphics.Paint.Style.STROKE);
-            stroke.setStrokeWidth(strokeWidth);
-        }
-
-        void setGap(int w, int centerInView) {
-            gapWidth = Math.max(0, w);
-            invalidateSelf();
-        }
-
-        @Override
-        public void draw(android.graphics.Canvas cv) {
-            float r = getBounds().height() / 2f;
-            rect.set(getBounds());
-            float inset = strokeWidth / 2f;
-            rect.inset(inset, inset);
-
-            outer.reset();
-            outer.addRoundRect(rect, r, r, android.graphics.Path.Direction.CW);
-            cv.drawPath(outer, fill);
-            if (strokeWidth > 0 && strokeColor != 0) cv.drawPath(outer, stroke);
-        }
-
-        @Override public void setAlpha(int alpha) { fill.setAlpha(alpha); stroke.setAlpha(alpha); }
-        @Override public void setColorFilter(android.graphics.ColorFilter cf) {
-            fill.setColorFilter(cf); stroke.setColorFilter(cf);
-        }
-        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
-    }
-
-    private static class WaveBarsView extends View {
-        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private float level = 0f;
-
-        private float phaseBase = 0f;
-
-        WaveBarsView(Context c) {
-            super(c);
-            p.setColor(0xFFFFFFFF);
-        }
-
-        void setLevel(float v) {
-            level = v;
-            invalidate();
-        }
-
-        void setPhaseBase(float base) {
-            phaseBase = base;
-        }
-
-        @Override
-        protected void onDraw(Canvas cv) {
-            int n = 5;
-            float w = getWidth(), h = getHeight();
-            if (w <= 0 || h <= 0) return;
-            float bw = w / (n * 2f - 1f);
-            long now = System.currentTimeMillis();
-            for (int i = 0; i < n; i++) {
-                float phase = (float) Math.sin(now / 130.0 + (phaseBase + i) * 1.25);
-
-                float amp = 0.3f + 0.7f * Math.min(1f, level * 2.2f);
-                float f = 0.32f + 0.68f * amp * (0.6f + 0.4f * phase);
-                float bh = Math.max(bw, Math.min(h, h * f));
-                float x = i * bw * 2f;
-                p.setAlpha((int) (150 + 105 * Math.min(1f, level * 3f)));
-                cv.drawRoundRect(x, (h - bh) / 2f, x + bw, (h + bh) / 2f, bw / 2f, bw / 2f, p);
-            }
-        }
-    }
-}

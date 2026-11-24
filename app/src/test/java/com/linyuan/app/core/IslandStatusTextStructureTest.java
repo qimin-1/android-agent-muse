@@ -18,6 +18,9 @@ public class IslandStatusTextStructureTest {
 
     private static final Path ACTIVITY =
             Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** r637 起岛状态归一化在 IslandBridge。 */
+    private static final Path BRIDGE =
+            Path.of("src/main/java/com/linyuan/app/ui/IslandBridge.java");
     private static final Path HELPER =
             Path.of("src/main/java/com/linyuan/app/core/IslandStatusText.java");
 
@@ -27,11 +30,11 @@ public class IslandStatusTextStructureTest {
 
     @Test
     public void activityDelegatesAndDropsInlineScanner() throws IOException {
-        String src = read(ACTIVITY);
-        assertTrue(src.contains("IslandStatusText.normalize(status)"));
-        assertFalse(src.contains("isIslandStatusEmoji"));
-        assertFalse(src.contains("0x23F3"));
-        assertFalse(src.contains("cp = s.codePointAt(0)"));
+        String bridge = read(BRIDGE);
+        assertTrue(bridge.contains("IslandStatusText.normalize(status)"));
+        assertFalse(bridge.contains("isIslandStatusEmoji"));
+        assertFalse(bridge.contains("0x23F3"));
+        assertFalse(bridge.contains("cp = s.codePointAt(0)"));
     }
 
     @Test

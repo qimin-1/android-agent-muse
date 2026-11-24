@@ -15,31 +15,30 @@ import java.util.List;
 import org.junit.Test;
 
 /**
- * 锁住第 185 轮对 AssistantPanel.showAsstHubDialog 的拆分：原来 61 行里连做「弹窗外壳 + 两张卡 +
- * 关闭行 + 窗口尺寸」五件事，现在主方法只剩 6 条语句，细节分给 buildAsstHubShell / addAsstProviderRow /
- * addAsstToolRow / addAsstHubCloseRow / showAsstHubWindow。
+ * 锁住第 185 轮对「主助手」弹窗的拆分形状（r627 起整块外提到 {@code AsstHubPanel}）：
+ * 弹窗外壳 + 两张卡 + 关闭行 + 窗口尺寸五步，主方法只装配。
  *
  * <p>这条弹窗是主助手唯一的总入口（服务商/模型与工具授权都从这里进），标题文案、两张卡的点击回调、
  * 关闭按钮右对齐、窗口 88% 宽这几处错一处，用户就点不进设置。
  */
 public class AssistantPanelHubDialogStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/AssistantPanel.java";
+    private static final String REL = "src/main/java/com/linyuan/app/AsstHubPanel.java";
 
-    private static final String SIG = "    private void showAsstHubDialog() {";
+    private static final String SIG = "    void showHub() {";
 
     private static final String[] MAIN = {
-            "final Dialog d = new Dialog(act);",
-            "LinearLayout root = buildAsstHubShell();",
-            "addAsstProviderRow(root);",
-            "addAsstToolRow(root);",
-            "addAsstHubCloseRow(d, root);",
-            "showAsstHubWindow(d, root);",
+            "final Dialog d = new Dialog(act());",
+            "LinearLayout root = buildHubShell();",
+            "addProviderRow(root);",
+            "addToolRow(root);",
+            "addCloseRow(d, root);",
+            "showWindow(d, root);",
     };
 
     private static final String[] HELPERS = {
-            "buildAsstHubShell", "addAsstProviderRow", "addAsstToolRow", "addAsstHubCloseRow",
-            "showAsstHubWindow",
+            "buildHubShell", "addProviderRow", "addToolRow", "addCloseRow",
+            "showWindow",
     };
 
     private static List<String> cache;
@@ -52,7 +51,7 @@ public class AssistantPanelHubDialogStructureTest {
             if (f.isFile()) return cache = readLines(f);
             dir = dir.getParentFile();
         }
-        fail("AssistantPanel.java not found from " + new File("").getAbsolutePath());
+        fail("AsstHubPanel.java not found from " + new File("").getAbsolutePath());
         return null;
     }
 
@@ -123,7 +122,7 @@ public class AssistantPanelHubDialogStructureTest {
     @Test
     public void mainIsAShortSkeleton() {
         List<String> b = bodyAt(sourceLines(), signatureAt(sourceLines(), SIG));
-        assertTrue("showAsstHubDialog must stay small (was 61 lines): " + b.size(), b.size() <= 12);
+        assertTrue("showHub must stay small (was 61 lines): " + b.size(), b.size() <= 12);
         assertEquals("main statement list changed", Arrays.asList(MAIN), statements(b));
     }
 
@@ -164,11 +163,11 @@ public class AssistantPanelHubDialogStructureTest {
 
     @Test
     public void shellKeepsTheCardLookAndTitle() {
-        String b = bodyText("buildAsstHubShell");
+        String b = bodyText("buildHubShell");
         assertTrue(b.contains("root.setOrientation(LinearLayout.VERTICAL);"));
-        assertTrue(b.contains("bg.setColor(act.col(R.color.surface));"));
-        assertTrue(b.contains("bg.setCornerRadius(act.dp(18));"));
-        assertTrue(b.contains("bg.setStroke(act.dp(1), act.col(R.color.border));"));
+        assertTrue(b.contains("bg.setColor(act().col(R.color.surface));"));
+        assertTrue(b.contains("bg.setCornerRadius(act().dp(18));"));
+        assertTrue(b.contains("bg.setStroke(act().dp(1), act().col(R.color.border));"));
         assertTrue(b.contains("title.setText(AssistantText.hubTitle());"));
         assertTrue(b.contains("title.setTextSize(15);"));
         assertTrue(b.contains("title.setTypeface(null, Typeface.BOLD);"));
@@ -176,51 +175,54 @@ public class AssistantPanelHubDialogStructureTest {
 
     @Test
     public void providerRowKeepsThePickerCallback() {
-        String b = bodyText("addAsstProviderRow");
+        String b = bodyText("addProviderRow");
         assertTrue(b.contains("mkAgentCard(AssistantText.providerCardTitle(),"));
-        assertTrue(b.contains("act.showProviderModelPicker(mo, bo, ko,"));
-        assertTrue(b.contains("model = mo[0]; baseUrl = bo[0]; apiKey = ko[0];"));
-        assertTrue(b.contains("saveConfig();"));
-        assertTrue(b.contains("refreshThinkLabel();"));
-        assertTrue(b.contains("refreshModelLine();"));
-        assertTrue(b.contains("act.toast(AssistantText.assistantWillUse(model));"));
+        assertTrue(b.contains("act().showProviderModelPicker(mo, bo, ko,"));
+        assertTrue(b.contains("host.model(mo[0]);"));
+        assertTrue(b.contains("host.baseUrl(bo[0]);"));
+        assertTrue(b.contains("host.apiKey(ko[0]);"));
+        assertTrue(b.contains("host.saveConfig();"));
+        assertTrue(b.contains("host.refreshThinkLabel();"));
+        assertTrue(b.contains("host.refreshModelLine();"));
+        assertTrue(b.contains("act().toast(AssistantText.assistantWillUse(host.model()));"));
     }
 
     @Test
     public void toolRowKeepsGrantedCountAndPicker() {
-        String b = bodyText("addAsstToolRow");
-        assertTrue(b.contains("AssistantText.toolCountSub(mainGrantedTools().size())"));
-        assertTrue(b.contains("showMainToolPicker(null)"));
+        String b = bodyText("addToolRow");
+        assertTrue(b.contains("AssistantText.toolCountSub(host.mainGrantedTools().size())"));
+        assertTrue(b.contains("host.showMainToolPicker()"));
     }
 
     @Test
     public void closeRowIsRightAligned() {
-        String b = bodyText("addAsstHubCloseRow");
-        assertTrue(b.contains("mkSheetBtn(CommonLabels.close())"));
+        String b = bodyText("addCloseRow");
+        assertTrue(b.contains("sheetBtn(CommonLabels.close())"));
         assertTrue(b.contains("d.dismiss()"));
         assertTrue(b.contains("clp.gravity = Gravity.END;"));
     }
 
     @Test
     public void windowIsTransparentAndEightyEightPercent() {
-        String b = bodyText("showAsstHubWindow");
+        String b = bodyText("showWindow");
         assertTrue(b.contains("d.setContentView(root);"));
-        assertTrue(b.contains("new android.graphics.drawable.ColorDrawable(0)"));
-        assertTrue(b.contains("lp.width = act.dialogWidthPx(0.88F);"));
+        assertTrue(b.contains("new ColorDrawable(0)"));
+        assertTrue(b.contains("lp.width = act().dialogWidthPx(0.88F);"));
         assertTrue(b.contains("d.show();"));
     }
 
     @Test
-    public void fileStaysCrlf() {
+    public void fileStaysOneConsistentLineEnding() {
         File dir = new File("").getAbsoluteFile();
         for (int i = 0; i < 10 && dir != null; i++) {
             File f = new File(dir, REL);
             if (f.isFile()) {
                 try {
                     String text = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
-                    assertTrue("AssistantPanel.java must stay CRLF", text.contains("\r\n"));
-                    assertEquals("no bare LF lines allowed in this file",
-                            text.split("\r\n", -1).length - 1, text.split("\n", -1).length - 1);
+                    int crlf = text.split("\r\n", -1).length - 1;
+                    int lf = text.split("\n", -1).length - 1;
+                    if (crlf > 0) assertEquals("no bare LF lines allowed when CRLF is used", crlf, lf);
+                    else assertEquals("no stray CR when LF is used", 0, text.split("\r", -1).length - 1);
                 } catch (Exception e) {
                     throw new RuntimeException(e);
                 }
@@ -228,6 +230,6 @@ public class AssistantPanelHubDialogStructureTest {
             }
             dir = dir.getParentFile();
         }
-        fail("AssistantPanel.java not found");
+        fail("AsstHubPanel.java not found");
     }
 }

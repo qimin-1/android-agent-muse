@@ -14,6 +14,8 @@ import org.junit.Test;
 public class LoginMgmtTextStructureTest {
 
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** r638 起登录账号行在 PlusWebLinksPage。 */
+    private static final Path PAGE = Path.of("src/main/java/com/linyuan/app/ui/PlusWebLinksPage.java");
     private static final Path HELPER = Path.of("src/main/java/com/linyuan/app/core/LoginMgmtText.java");
 
     private static String read(Path path) throws IOException {
@@ -22,8 +24,8 @@ public class LoginMgmtTextStructureTest {
 
     @Test
     public void activityDelegatesLoginMgmtRow() throws IOException {
-        String src = read(ACTIVITY);
-        assertTrue(src.contains("v.setText(com.linyuan.app.core.LoginMgmtText.row(n));"));
+        String src = read(PAGE);
+        assertTrue(src.contains("v.setText(LoginMgmtText.row(n));"));
         assertFalse(src.contains("\"🔑 已记住的登录账号：还没有\""));
         assertFalse(src.contains("\"🔑 已记住的登录账号（\" + n"));
     }

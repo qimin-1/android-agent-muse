@@ -24,9 +24,9 @@ import org.junit.Test;
  */
 public class MainActivityRecognizerStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/MainActivity.java";
+    private static final String REL = "src/main/java/com/linyuan/app/voice/VoiceInputFlow.java";
 
-    private static final String SIG = "    private void initRecognizer() {";
+    private static final String SIG = "    public void initRecognizer() {";
 
     private static final String SIG_ADAPTER = "    private RecognitionListener createRecognitionListener() {";
 
@@ -41,8 +41,10 @@ public class MainActivityRecognizerStructureTest {
     private static final String SIG_PARTIAL = "    private void handleSpeechPartial(Bundle partialResults) {";
 
     private static final String[] MAIN = {
-            "recognizer = SpeechRecognizer.createSpeechRecognizer(this);",
-            "if (recognizer == null) return;",
+            "recognizer = SpeechRecognizer.createSpeechRecognizer(host.activity());",
+            "if (recognizer == null) {",
+            "return;",
+            "}",
             "recognizer.setRecognitionListener(createRecognitionListener());",
     };
 
@@ -158,27 +160,29 @@ public class MainActivityRecognizerStructureTest {
     @Test
     public void readyShowsListeningAndLightsTheWaveform() {
         String b = bodyText(SIG_READY);
-        assertTrue(b.contains("runOnUiThread(() -> {"));
-        assertTrue(b.contains("statusText.setText(com.linyuan.app.core.VoiceInputText.listening());"));
-        assertTrue(b.contains("if (waveform != null) waveform.setActive(true);"));
-        assertTrue(b.contains("liveTranscript.setText(com.linyuan.app.core.VoiceInputText.listening());"));
+        assertTrue(b.contains("host.runUi(() -> {"));
+        assertTrue(b.contains("host.status().setText(VoiceInputText.listening());"));
+        assertTrue(b.contains("if (host.waveform() != null) {"));
+        assertTrue(b.contains("host.waveform().setActive(true);"));
+        assertTrue(b.contains("host.liveTranscript().setText(VoiceInputText.listening());"));
     }
 
     @Test
     public void endClearsListeningAndWaveform() {
         String b = bodyText(SIG_END);
         assertTrue(b.contains("isListening = false;"));
-        assertTrue(b.contains("if (waveform != null) waveform.setActive(false);"));
+        assertTrue(b.contains("if (host.waveform() != null) {"));
+        assertTrue(b.contains("host.waveform().setActive(false);"));
     }
 
     @Test
     public void errorKeepsNoMatchSilence() {
         String b = bodyText(SIG_ERROR);
         assertTrue(b.contains("String message = speechErrorText(error);"));
-        assertTrue(b.contains("liveTranscript.setText(message);"));
-        assertTrue(b.contains("statusText.setText(com.linyuan.app.core.VoiceInputText.stopped());"));
+        assertTrue(b.contains("host.liveTranscript().setText(message);"));
+        assertTrue(b.contains("host.status().setText(VoiceInputText.stopped());"));
         assertTrue(b.contains("if (error != SpeechRecognizer.ERROR_NO_MATCH) {"));
-        assertTrue(b.contains("toast(message);"));
+        assertTrue(b.contains("host.toast(message);"));
     }
 
     @Test
@@ -186,30 +190,31 @@ public class MainActivityRecognizerStructureTest {
         String b = bodyText(SIG_RESULTS);
         assertTrue(b.contains("String text = bestText(results);"));
         assertTrue(b.contains("if (!text.trim().isEmpty()) {"));
-        assertTrue(b.contains("liveTranscript.setText(\"\");"));
-        assertTrue(b.contains("handleUserText(text.trim());"));
-        assertTrue(b.contains("liveTranscript.setText(com.linyuan.app.core.VoiceInputText.noMatchRetry());"));
+        assertTrue(b.contains("host.liveTranscript().setText(\"\");"));
+        assertTrue(b.contains("host.handleUserText(text.trim());"));
+        assertTrue(b.contains("host.liveTranscript().setText(VoiceInputText.noMatchRetry());"));
     }
 
     @Test
     public void partialOnlyUpdatesTheCaption() {
         String b = bodyText(SIG_PARTIAL);
         assertTrue(b.contains("String text = bestText(partialResults);"));
-        assertTrue(b.contains("liveTranscript.setText(text.trim());"));
-        assertFalse("partial must not send", b.contains("handleUserText("));
+        assertTrue(b.contains("host.liveTranscript().setText(text.trim());"));
+        assertFalse("partial must not send", b.contains("host.handleUserText("));
     }
 
     @Test
-    public void fileStaysCrlf() {
+    public void fileKeepsOneConsistentLineEnding() {
         File dir = new File("").getAbsoluteFile();
         for (int i = 0; i < 10 && dir != null; i++) {
             File f = new File(dir, REL);
             if (f.isFile()) {
                 try {
                     String text = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
-                    assertTrue("MainActivity.java must stay CRLF", text.contains("\r\n"));
-                    assertEquals("no bare LF lines allowed in this file",
-                            text.split("\r\n", -1).length - 1, text.split("\n", -1).length - 1);
+                    int crlf = text.split("\r\n", -1).length - 1;
+                    int lf = text.split("\n", -1).length - 1;
+                    if (crlf > 0) assertEquals("no bare LF lines allowed when CRLF is used", crlf, lf);
+                    else assertEquals("no stray CR when LF is used", 0, text.split("\r", -1).length - 1);
                 } catch (Exception e) {
                     throw new RuntimeException(e);
                 }
@@ -217,6 +222,6 @@ public class MainActivityRecognizerStructureTest {
             }
             dir = dir.getParentFile();
         }
-        fail("MainActivity.java not found");
+        fail("VoiceInputFlow.java not found");
     }
 }

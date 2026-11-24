@@ -22,12 +22,14 @@ public class SettingsLogTextStructureTest {
         return new String(Files.readAllBytes(path), StandardCharsets.UTF_8);
     }
 
+    /** r640 起设置页「粘贴」菜单的初始化日志在 WindowChrome。 */
+    private static final Path CHROME = Path.of("src/main/java/com/linyuan/app/ui/WindowChrome.java");
+
     @Test
     public void activityDelegatesSettingsLogTexts() throws IOException {
         String src = read(ACTIVITY);
-        assertEquals(1, count(src,
-                "android.util.Log.w(\"VC_SETTINGS\", "
-                        + "com.linyuan.app.core.SettingsLogText.pasteButtonInitFailed(t));"));
+        assertEquals(1, count(read(CHROME),
+                "android.util.Log.w(\"VC_SETTINGS\", SettingsLogText.pasteButtonInitFailed(t));"));
         assertEquals(1, count(src,
                 "android.util.Log.w(\"VC_SETTINGS\", "
                         + "com.linyuan.app.core.SettingsLogText.secretMaskInitFailed(e.getMessage()));"));

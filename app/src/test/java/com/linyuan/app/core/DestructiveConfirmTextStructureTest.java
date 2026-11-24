@@ -15,6 +15,9 @@ import org.junit.Test;
 public class DestructiveConfirmTextStructureTest {
 
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** r636 起点位录制的删除确认在 TapRecordingSession。 */
+    private static final Path SESSION =
+            Path.of("src/main/java/com/linyuan/app/tools/TapRecordingSession.java");
     private static final Path HELPER = Path.of("src/main/java/com/linyuan/app/core/DestructiveConfirmText.java");
 
     private static String read(Path path) throws IOException {
@@ -33,7 +36,8 @@ public class DestructiveConfirmTextStructureTest {
         assertTrue(src.contains("com.linyuan.app.core.DestructiveConfirmText.clearAllBody(),"));
         assertTrue(src.contains("com.linyuan.app.core.DestructiveConfirmText.clearAllButton(), true,"));
         assertTrue(src.contains("toast(com.linyuan.app.core.DestructiveConfirmText.clearedAll());"));
-        assertEquals(3, count(src, "com.linyuan.app.core.DestructiveConfirmText.deleteButton()"));
+        assertEquals(1, count(src, "com.linyuan.app.core.DestructiveConfirmText.deleteButton()"));
+        assertEquals(1, count(read(SESSION), "DestructiveConfirmText.deleteButton()"));
 
         assertFalse(src.contains("\"清除声纹？\""));
         assertFalse(src.contains("\"清空数据\""));

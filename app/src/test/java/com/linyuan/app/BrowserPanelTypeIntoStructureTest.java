@@ -26,21 +26,24 @@ public class BrowserPanelTypeIntoStructureTest {
 
     private static final String REL = "src/main/java/com/linyuan/app/ui/BrowserPanel.java";
 
+    /** r630 起纯 JS 片段与失败文案搬到 BrowserJs。 */
+    private static final String REL_JS = "src/main/java/com/linyuan/app/ui/BrowserJs.java";
+
     private static final String SIG = "    public String typeInto(String text, String into, boolean submit) {";
 
-    private static final String SIG_JS = "    private static String typeIntoJs(String text, String into, boolean submit) {";
+    private static final String SIG_JS = "    static String typeIntoJs(String text, String into, boolean submit) {";
 
-    private static final String SIG_FAIL = "    private static String typeIntoFailureText(org.json.JSONObject o) {";
+    private static final String SIG_FAIL = "    static String typeIntoFailureText(org.json.JSONObject o) {";
 
     private static final String[] MAIN = {
             "if (web == null || text == null) return null;",
             "paceGate();",
-            "String raw = evalSync(typeIntoJs(text, into, submit), 6000);",
+            "String raw = evalSync(BrowserJs.typeIntoJs(text, into, submit), 6000);",
             "if (raw == null) return null;",
             "try {",
             "org.json.JSONObject o = new org.json.JSONObject(raw);",
             "if (!o.optBoolean(\"ok\")) {",
-            "return typeIntoFailureText(o);",
+            "return BrowserJs.typeIntoFailureText(o);",
             "}",
             "String where = o.optString(\"where\", \"\");",
             "return BrowserText.typed(text, where, submit);",
@@ -51,15 +54,26 @@ public class BrowserPanelTypeIntoStructureTest {
 
     private static List<String> cache;
 
+    private static List<String> jsCache;
+
     private static synchronized List<String> sourceLines() {
         if (cache != null) return cache;
+        return cache = readFrom(REL, "BrowserPanel.java");
+    }
+
+    private static synchronized List<String> jsLines() {
+        if (jsCache != null) return jsCache;
+        return jsCache = readFrom(REL_JS, "BrowserJs.java");
+    }
+
+    private static List<String> readFrom(String rel, String name) {
         File dir = new File("").getAbsoluteFile();
         for (int i = 0; i < 10 && dir != null; i++) {
-            File f = new File(dir, REL);
-            if (f.isFile()) return cache = readLines(f);
+            File f = new File(dir, rel);
+            if (f.isFile()) return readLines(f);
             dir = dir.getParentFile();
         }
-        fail("BrowserPanel.java not found from " + new File("").getAbsolutePath());
+        fail(name + " not found from " + new File("").getAbsolutePath());
         return null;
     }
 
@@ -116,6 +130,11 @@ public class BrowserPanelTypeIntoStructureTest {
         return String.join("\n", bodyAt(lines, signatureAt(lines, sig)));
     }
 
+    private static String jsBodyText(String sig) {
+        List<String> lines = jsLines();
+        return String.join("\n", bodyAt(lines, signatureAt(lines, sig)));
+    }
+
     @Test
     public void mainOnlyEvalsOnceAndDispatches() {
         List<String> b = bodyAt(sourceLines(), signatureAt(sourceLines(), SIG));
@@ -133,17 +152,17 @@ public class BrowserPanelTypeIntoStructureTest {
 
     @Test
     public void helpersFollowTheMainMethodInPipelineOrder() {
-        List<String> lines = sourceLines();
-        int main = signatureAt(lines, SIG);
-        int js = signatureAt(lines, SIG_JS);
-        int failText = signatureAt(lines, SIG_FAIL);
-        assertTrue("JS builder must follow typeInto", js > main);
-        assertTrue("failure text must follow the JS builder", failText > js);
+        // 面板内只剩主方法与跳转；脚本与失败文案在 BrowserJs 里按「先脚本后文案」排列
+        List<String> js = jsLines();
+        assertTrue("failure text must follow the JS builder",
+                signatureAt(js, SIG_FAIL) > signatureAt(js, SIG_JS));
+        assertTrue("main must still exist in the panel",
+                signatureAt(sourceLines(), SIG) >= 0);
     }
 
     @Test
     public void jsKeepsCandidateFiltering() {
-        String b = bodyText(SIG_JS);
+        String b = jsBodyText(SIG_JS);
         assertTrue(b.contains("document.querySelectorAll('input,textarea,[contenteditable=true]')"));
         assertTrue(b.contains("if(!visible(el))continue;"));
         assertTrue(b.contains("if(t==='hidden'||t==='submit'||t==='button'||t==='checkbox'||t==='radio'"));
@@ -154,7 +173,7 @@ public class BrowserPanelTypeIntoStructureTest {
 
     @Test
     public void jsKeepsHintMatchAndAmbiguity() {
-        String b = bodyText(SIG_JS);
+        String b = jsBodyText(SIG_JS);
         assertTrue(b.contains("if(hint){var hl=hint.toLowerCase();"));
         assertTrue(b.contains("cands[i].l.indexOf(hl)>=0"));
         assertTrue(b.contains("if(fields.length===1)pick=fields[0];"));
@@ -164,7 +183,7 @@ public class BrowserPanelTypeIntoStructureTest {
 
     @Test
     public void jsKeepsNativeSetterAndEvents() {
-        String b = bodyText(SIG_JS);
+        String b = jsBodyText(SIG_JS);
         assertTrue(b.contains("if(el.getAttribute('contenteditable')==='true'){el.textContent=want;}"));
         assertTrue(b.contains("Object.getOwnPropertyDescriptor(proto,'value')"));
         assertTrue(b.contains("if(d&&d.set)d.set.call(el,want);else el.value=want;"));
@@ -174,7 +193,7 @@ public class BrowserPanelTypeIntoStructureTest {
 
     @Test
     public void jsKeepsSubmitStrategies() {
-        String b = bodyText(SIG_JS);
+        String b = jsBodyText(SIG_JS);
         assertTrue(b.contains("if(f&&f.requestSubmit){f.requestSubmit();submitted=true;}"));
         assertTrue(b.contains("else if(f&&f.submit){f.submit();submitted=true;}"));
         assertTrue(b.contains("['keydown','keypress','keyup'].forEach(function(ev){"));
@@ -185,12 +204,13 @@ public class BrowserPanelTypeIntoStructureTest {
 
     @Test
     public void failureTextKeepsFourReasons() {
-        String b = bodyText(SIG_FAIL);
+        String b = jsBodyText(SIG_FAIL);
         assertTrue(b.contains("if (\"password_only\".equals(why)) {"));
         assertTrue(b.contains("return BrowserText.typePasswordOnly();"));
         assertTrue(b.contains("if (\"ambiguous\".equals(why)) {"));
         assertTrue(b.contains("return BrowserText.typeAmbiguous(o.optInt(\"n\"));"));
-        assertTrue(b.contains("if (\"no_field\".equals(why)) return BrowserText.typeNoField();"));
+        assertTrue(b.contains("if (\"no_field\".equals(why)) {"));
+        assertTrue(b.contains("return BrowserText.typeNoField();"));
         assertTrue(b.contains("return BrowserText.typeFailed(o.optString(\"msg\", why));"));
     }
 

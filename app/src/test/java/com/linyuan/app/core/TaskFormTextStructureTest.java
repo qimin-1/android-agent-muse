@@ -19,6 +19,9 @@ public class TaskFormTextStructureTest {
 
     private static final String PANEL = "src/main/java/com/linyuan/app/ui/TaskPanel.java";
 
+    /** r629 起自动回复的规则编辑器外提，表单文案的消费方随之分居两处。 */
+    private static final String EDITOR = "src/main/java/com/linyuan/app/ui/AutoReplyEditor.java";
+
     private static final String HELPER = "src/main/java/com/linyuan/app/core/TaskFormText.java";
 
     private static File find(String rel) {
@@ -44,7 +47,7 @@ public class TaskFormTextStructureTest {
 
     @Test
     public void panelDelegatesEveryFormText() {
-        String src = read(PANEL);
+        String src = read(PANEL) + "\n" + read(EDITOR);
         assertEquals(31, count(src, "TaskFormText."));
         String[] gone = {
             "\"至少选一天\"",
@@ -70,7 +73,7 @@ public class TaskFormTextStructureTest {
             "\"执行后发通知\"",
         };
         for (String text : gone) {
-            assertFalse("TaskPanel must delegate: " + text, src.contains(text));
+            assertFalse("TaskPanel/AutoReplyEditor must delegate: " + text, src.contains(text));
         }
     }
 

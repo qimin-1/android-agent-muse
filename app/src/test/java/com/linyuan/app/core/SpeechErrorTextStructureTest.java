@@ -16,8 +16,9 @@ import org.junit.Test;
  */
 public class SpeechErrorTextStructureTest {
 
+    /** r639 起识别错误映射的消费方在 VoiceInputFlow。 */
     private static final Path ACTIVITY =
-            Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+            Path.of("src/main/java/com/linyuan/app/voice/VoiceInputFlow.java");
     private static final Path TEXT =
             Path.of("src/main/java/com/linyuan/app/core/SpeechErrorText.java");
 

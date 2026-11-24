@@ -15,6 +15,9 @@ import org.junit.Test;
 public class FeedbackTextStructureTest {
 
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** r637 起灵动岛推送在 IslandBridge。 */
+    private static final Path BRIDGE =
+            Path.of("src/main/java/com/linyuan/app/ui/IslandBridge.java");
     private static final Path ISLAND =
             Path.of("src/main/java/com/linyuan/app/core/IslandStatusText.java");
     private static final Path VOICEPRINT =
@@ -29,12 +32,13 @@ public class FeedbackTextStructureTest {
     @Test
     public void activityDelegatesFeedbackTexts() throws IOException {
         String src = read(ACTIVITY);
+        String bridge = read(BRIDGE);
         assertEquals(1, count(src,
                 "toast(com.linyuan.app.core.AiErrorText.localDemoFallback(failure));"));
         assertEquals(1, count(src,
                 "v.pushStatus(com.linyuan.app.core.IslandStatusText.navigation(status));"));
-        assertEquals(1, count(src,
-                "v.pushStatus(com.linyuan.app.core.IslandStatusText.processing());"));
+        assertEquals(1, count(bridge,
+                "v.pushStatus(IslandStatusText.processing());"));
         assertEquals(1, count(src,
                 "vrStatusText.setText(com.linyuan.app.core.VoiceprintText.retry(reason));"));
 
@@ -42,6 +46,8 @@ public class FeedbackTextStructureTest {
         assertFalse(src.contains("\"导航：\" + status"));
         assertFalse(src.contains("\"正在处理…\""));
         assertFalse(src.contains("reason + \" 请再试一次\""));
+        assertFalse(bridge.contains("\"导航：\" + status"));
+        assertFalse(bridge.contains("\"正在处理…\""));
     }
 
     @Test

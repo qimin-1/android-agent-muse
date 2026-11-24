@@ -16,8 +16,9 @@ import org.junit.Test;
  */
 public class TtsRateStructureTest {
 
+    /** r639 起播报速度的消费方在 VoiceInputFlow。 */
     private static final Path ACTIVITY =
-            Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+            Path.of("src/main/java/com/linyuan/app/voice/VoiceInputFlow.java");
     private static final Path HELPER =
             Path.of("src/main/java/com/linyuan/app/core/TtsRate.java");
 
@@ -28,7 +29,7 @@ public class TtsRateStructureTest {
     @Test
     public void activityDelegatesAndDropsInlineParsing() throws IOException {
         String src = read(ACTIVITY);
-        assertTrue(src.contains("TtsRate.of(settings.rate)"));
+        assertTrue(src.contains("TtsRate.of(host.settings().rate)"));
         assertFalse(src.contains("Float.parseFloat(settings.rate)"));
         assertFalse(src.contains("Math.max(0.5f, Math.min(2.0f, rate))"));
     }

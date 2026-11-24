@@ -1,9 +1,6 @@
 package com.linyuan.app.ui;
 
 import com.linyuan.app.R;
-import com.linyuan.app.core.CommonLabels;
-import com.linyuan.app.core.SecretBox;
-import com.linyuan.app.core.StyledDialog;
 import com.linyuan.app.data.AppDatabase;
 import android.annotation.SuppressLint;
 import android.app.Activity;
@@ -15,7 +12,6 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
-import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -63,20 +59,11 @@ public class BrowserPanel {
     private ProgressBar progress;
     private TextView statusText;
 
-    // ==== 网页登录账号记忆（2026-10-18 用户要求）====
-    // 为什么自己实现：WebSettings.setSavePassword 自 API 18 起废弃、且在该版本以上不再弹
-    // 保存密码框；现代 Android 把这件事交给系统自动填充，而本机（ColorOS）的「密码本」实测
-    // 接管不了我们这个 WebView（登录成功、无保存提示、重开无预填）。所以只能在 App 自己做：
-    //   · 页面出现可见的登录表单时，装一个 submit/click 钩子，把账号密码交给原生；
-    //   · 原生按**当前页面 URL 的 host** 归属、用 SecretBox 加密后落 web_logins 表；
-    //   · 下次再打开这个站点，底部浮一条「🔑 用「xxx」登录」，点一下就把账号密码填进表单
-    //     （不自动提交 —— 用户自己点页面上的登录按钮，跟正常浏览器一样）。
-    //
-    // 安全边界：JavascriptInterface 只暴露 save（只写不读），host 由原生在调用时用
-    // web.getUrl() 取，页面无法冒充别的站点，也读不回已存的密码。
+    // ==== 网页登录账号记忆（2026-10-18 用户要求，r630 起实现在 BrowserLoginFlow）====
+    // 面板只保留底部预填条本身；检测/预填/忘记与 JS 桥都在 BrowserLoginFlow 里。
     private TextView loginBar;
-    private volatile String loginHost = "";
-    private AppDatabase loginDb;
+
+    private final BrowserLoginFlow loginFlow;
 
     private BrowserIslandView island;
     private volatile boolean visible = false;
@@ -115,6 +102,28 @@ public class BrowserPanel {
 
     public BrowserPanel(Activity activity) {
         this.activity = activity;
+        this.loginFlow = new BrowserLoginFlow(makeLoginHost());
+    }
+
+    /** 登录助手只需要「读地址、跑脚本、写日志、回主线程」四件事。 */
+    private BrowserLoginFlow.Host makeLoginHost() {
+        return new BrowserLoginFlow.Host() {
+            @Override public Activity activity() { return activity; }
+
+            @Override public Handler ui() { return ui; }
+
+            @Override public WebView web() { return web; }
+
+            @Override public String evalSync(String js, long timeoutMs) {
+                return BrowserPanel.this.evalSync(js, timeoutMs);
+            }
+
+            @Override public String lastUrl() { return lastUrl; }
+
+            @Override public void dlog(String msg) { BrowserPanel.this.dlog(msg); }
+
+            @Override public void dbg(String msg) { BrowserPanel.this.dbg(msg); }
+        };
     }
 
     private int color(int resId) {
@@ -203,7 +212,7 @@ public class BrowserPanel {
         }
 
         try {
-            web.addJavascriptInterface(new LoginBridge(), "vcLogin");
+            web.addJavascriptInterface(loginFlow.bridge(), "vcLogin");
         } catch (Throwable t) {
             dlog(BrowserText.loginBridgeFailed(String.valueOf(t)));
         }
@@ -252,7 +261,7 @@ public class BrowserPanel {
             progress.setProgress(5);
         }
         pageLoading = true;
-        hideLoginBar();
+        loginFlow.hideLoginBar();
 
         ui.post(() -> {
             if (statusText != null) {
@@ -312,7 +321,7 @@ public class BrowserPanel {
 
         // 页面加载完了：看看有没有登录表单，有已存账号就浮出预填条。
         // 注意要放到别的线程 —— evalSync 会阻塞等回调，在主线程上会卡住 UI。
-        startLoginDetect();
+        loginFlow.startLoginDetect();
     }
 
     private WebChromeClient createChromeClient() {
@@ -401,13 +410,14 @@ public class BrowserPanel {
         loginBar.setEllipsize(android.text.TextUtils.TruncateAt.END);
         loginBar.setAlpha(0.94f);
         loginBar.setVisibility(View.GONE);
-        loginBar.setOnClickListener(v -> fillSavedLoginAsync());
-        loginBar.setOnLongClickListener(v -> { confirmForgetLogin(); return true; });
+        loginBar.setOnClickListener(v -> loginFlow.fillSavedLoginAsync());
+        loginBar.setOnLongClickListener(v -> { loginFlow.confirmForgetLogin(); return true; });
         FrameLayout.LayoutParams glp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         glp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
         glp.setMargins(dp(60), 0, dp(60), dp(16));
         panel.addView(loginBar, glp);
+        loginFlow.bindBar(loginBar);
     }
 
     private void attachPanelToRoot() {
@@ -422,253 +432,16 @@ public class BrowserPanel {
                 + " sib=" + rootContent.getChildCount() + " parentOk=" + (panel.getParent() == rootContent));
     }
 
-    private AppDatabase loginDb() {
-        if (loginDb == null) {
-            try { loginDb = new AppDatabase(activity.getApplicationContext()); }
-            catch (Throwable ignored) { }
-        }
-        return loginDb;
-    }
-
-    /** JS 桥：页面提交登录表单时把账号密码交过来。**只写不读**。 */
-    private class LoginBridge {
-        @JavascriptInterface
-        public void save(String json) {
-            dbg(BrowserText.bridgeSaveCalled(json == null ? -1 : json.length()));
-            try {
-                if (json == null || json.length() > 4000) return;
-                org.json.JSONObject o = new org.json.JSONObject(json);
-                final String u0 = o.optString("u", "");
-                final String p0 = o.optString("p", "");
-                dbg(BrowserText.parseLengths(u0.length(), p0.length()));
-                if (p0.isEmpty() || p0.length() > 512) return;
-                final String u = u0.length() > 256 ? u0.substring(0, 256) : u0;
-
-                // host 由原生取（不信页面报的），且必须回到主线程读 WebView 的当前地址
-                ui.post(() -> {
-                    final String host = AppDatabase.hostOf(currentUrlSafe());
-                    dbg(BrowserText.currentAddress(currentUrlSafe(), host));
-                    if (host.isEmpty()) return;
-                    Thread t = new Thread(() -> {
-                        try {
-                            AppDatabase d = loginDb();
-                            long row = d == null ? -1 : d.saveWebLogin(host, u, p0);
-                            dbg(BrowserText.writeResult(row));
-                            dlog(BrowserText.loginSaved(host, !u.isEmpty(), p0.length()));
-                            ui.post(() -> Toast.makeText(activity,
-                                    BrowserText.loginSavedToast(host),
-                                    Toast.LENGTH_SHORT).show());
-                        } catch (Throwable ex) {
-                            dbg(BrowserText.saveFailed(String.valueOf(ex)));
-                            dlog(BrowserText.saveLoginFailed(String.valueOf(ex)));
-                        }
-                    }, "vc-login-save");
-                    t.setDaemon(true);
-                    t.start();
-                });
-            } catch (Throwable t) {
-                dbg(BrowserText.parseFailed(String.valueOf(t)));
-                dlog(BrowserText.parseLoginFailed(String.valueOf(t)));
-            }
-        }
-    }
-
-    private String currentUrlSafe() {
-        try { return web == null ? "" : web.getUrl(); } catch (Throwable t) { return ""; }
-    }
-
-    private void startLoginDetect() {
-        try {
-            Thread t = new Thread(this::detectLoginForm, "vc-login-detect");
-            t.setDaemon(true);
-            t.start();
-        } catch (Throwable ignored) { }
-    }
-
-    private void hideLoginBar() {
-        ui.post(() -> { if (loginBar != null) loginBar.setVisibility(View.GONE); });
-    }
-
-    private void showLoginBar(final String who) {
-        ui.post(() -> {
-            if (loginBar == null) return;
-            loginBar.setText(BrowserText.loginBar(who));
-            loginBar.setVisibility(View.VISIBLE);
-        });
-    }
-
-    /**
-     * 检测当前页面有没有可见的登录表单；顺手装好"提交时把账号密码交过来"的钩子。
-     * 有表单 + 这个站点存过账号 → 浮出预填条。**必须在非主线程调用**（evalSync 会阻塞）。
-     */
-    private void detectLoginForm() {
-        if (web == null) return;
-        final String host = AppDatabase.hostOf(lastUrl == null ? "" : lastUrl);
-        final String js = "(function(){try{"
-                + "function vis(el){var r=el.getBoundingClientRect();"
-                + "if(r.width<1||r.height<1)return false;var s=getComputedStyle(el);"
-                + "return s.visibility!=='hidden'&&s.display!=='none'&&s.opacity!=='0';}"
-                + "var all=document.querySelectorAll('input'),pws=[],users=[];"
-                + "for(var i=0;i<all.length;i++){var el=all[i];if(el.disabled||!vis(el))continue;"
-                + "var t=(el.type||'text').toLowerCase();"
-                + "if(t==='password')pws.push(el);"
-                + "else if(t==='text'||t==='email'||t==='tel')users.push(el);}"
-                + "if(!pws.length)return 'none';"
-                + "var pw=pws[0],u=null,scope=pw.form?pw.form.querySelectorAll('input'):all;"
-                + "for(var j=0;j<scope.length;j++){var el=scope[j];var t=(el.type||'text').toLowerCase();"
-                + "if(t==='password'){if(el===pw)break;continue;}"
-                + "if((t==='text'||t==='email'||t==='tel')&&vis(el))u=el;}"
-                + "if(!u&&users.length)u=users[0];"
-                + "window.__vcLoginPw=pw;window.__vcLoginUser=u;"
-                + "if(!window.__vcLoginHook){window.__vcLoginHook=1;"
-                + "var grab=function(){try{var uv=window.__vcLoginUser?window.__vcLoginUser.value:'';"
-                + "var pv=window.__vcLoginPw?window.__vcLoginPw.value:'';"
-                + "if(pv&&window.vcLogin)window.vcLogin.save(JSON.stringify({u:uv,p:pv}));"
-                + "}catch(e){}};"
-                + "if(pw.form){pw.form.addEventListener('submit',grab,true);"
-                + "var bs=pw.form.querySelectorAll('button,input[type=submit]');"
-                + "for(var k=0;k<bs.length;k++)bs[k].addEventListener('click',"
-                + "function(){setTimeout(grab,60);},true);}}"
-                + "return JSON.stringify({has:true,user:!!u});"
-                + "}catch(e){return 'none';}})()";
-        String raw = evalSync(js, 4000);
-        String bridge = evalSync("(typeof window.vcLogin)", 3000);
-        dbg(BrowserText.detectResult(host, raw, bridge));
-        if (raw == null || raw.startsWith("none")) { hideLoginBar(); return; }
-
-        AppDatabase.WebLogin w = null;
-        try {
-            AppDatabase d = loginDb();
-            if (d != null) w = d.findWebLoginByHost(host);
-        } catch (Throwable ignored) { }
-        boolean usable = w != null && ((w.username != null && !w.username.isEmpty())
-                || (w.password != null && !w.password.isEmpty()));
-        if (!usable) { hideLoginBar(); return; }
-        loginHost = host;
-        showLoginBar(w.username == null || w.username.isEmpty() ? BrowserText.savedAccountLabel() : w.username);
-    }
-
-    private void fillSavedLoginAsync() {
-        final String host = loginHost;
-        if (host.isEmpty()) return;
-        try {
-            Thread t = new Thread(() -> fillSavedLogin(host), "vc-login-fill");
-            t.setDaemon(true);
-            t.start();
-        } catch (Throwable ignored) { }
-    }
-
-    /** 把已存的账号密码填进当前页面的登录表单。**不自动提交**。非主线程调用。 */
-    private void fillSavedLogin(String host) {
-        AppDatabase.WebLogin w = lookupSavedLogin(host);
-        if (w == null || w.password == null || w.password.isEmpty()) { hideLoginBar(); return; }
-        final String ju = w.username == null ? "" : w.username;
-        final String jp = w.password;
-
-        String raw = evalSync(buildLoginFillJs(ju, jp), 5000);
-        if (!loginFillSucceeded(raw)) {
-            ui.post(() -> Toast.makeText(activity,
-                    BrowserText.loginFormNotFound(),
-                    Toast.LENGTH_SHORT).show());
-            return;
-        }
-        markLoginUsed(host);
-        hideLoginBar();
-        ui.post(() -> Toast.makeText(activity, BrowserText.loginFilled(),
-                Toast.LENGTH_SHORT).show());
-        dlog(BrowserText.loginFilledLog(host));
-    }
-
-    /** 查这个站点存过的账号；查不到或出错都返回 null。 */
-    private AppDatabase.WebLogin lookupSavedLogin(String host) {
-        AppDatabase.WebLogin w = null;
-        try {
-            AppDatabase d = loginDb();
-            if (d != null) w = d.findWebLoginByHost(host);
-        } catch (Throwable ignored) { }
-        return w;
-    }
-
-    /** 注入脚本：找可见密码框、必要时重找用户名框，用原生 setter 赋值并派发 input/change。 */
-    private String buildLoginFillJs(String ju, String jp) {
-        return "(function(){try{"
-                + "function vis(el){var r=el.getBoundingClientRect();"
-                + "if(r.width<1||r.height<1)return false;var s=getComputedStyle(el);"
-                + "return s.visibility!=='hidden'&&s.display!=='none'&&s.opacity!=='0';}"
-                + "function set(el,v){if(!el)return false;el.focus();"
-                + "var proto=(el.tagName==='TEXTAREA')?window.HTMLTextAreaElement.prototype"
-                + ":window.HTMLInputElement.prototype;"
-                + "var d=Object.getOwnPropertyDescriptor(proto,'value');"
-                + "if(d&&d.set)d.set.call(el,v);else el.value=v;"
-                + "el.dispatchEvent(new Event('input',{bubbles:true}));"
-                + "el.dispatchEvent(new Event('change',{bubbles:true}));return true;}"
-                + "var pw=null,all=document.querySelectorAll('input');"
-                + "for(var i=0;i<all.length;i++){var el=all[i];"
-                + "if((el.type||'').toLowerCase()==='password'&&vis(el)&&!el.disabled){pw=el;break;}}"
-                + "if(!pw)return JSON.stringify({ok:false,why:'nopw'});"
-                // 用户名框现场再找一次：不能只靠检测那一趟缓存的 __vcLoginUser
-                // （页面可能已经重绘/换过表单，那个引用会失效）。
-                + "var u=window.__vcLoginUser||null;"
-                + "if(!u||!u.isConnected){u=null;var sc=pw.form?pw.form.querySelectorAll('input'):all;"
-                + "for(var j=0;j<sc.length;j++){var e2=sc[j];var t2=(e2.type||'text').toLowerCase();"
-                + "if(t2==='password'){if(e2===pw)break;continue;}"
-                + "if((t2==='text'||t2==='email'||t2==='tel')&&vis(e2)&&!e2.disabled){u=e2;break;}}"
-                + "if(!u&&!pw.form){for(var k=0;k<all.length;k++){var e3=all[k];"
-                + "var t3=(e3.type||'text').toLowerCase();"
-                + "if((t3==='text'||t3==='email'||t3==='tel')&&vis(e3)&&!e3.disabled){u=e3;break;}}}}"
-                + "if(" + (ju.isEmpty() ? "false" : "true") + "&&u)set(u," + jsString(ju) + ");"
-                + "set(pw," + jsString(jp) + ");"
-                + "return JSON.stringify({ok:true,user:!!u});"
-                + "}catch(e){return JSON.stringify({ok:false,why:'err'});}})()";
-    }
-
-    /** 脚本回包里的 ok；回包为空或不是 JSON 都按失败处理。 */
-    private static boolean loginFillSucceeded(String raw) {
-        boolean ok = false;
-        if (raw != null) {
-            try { ok = new org.json.JSONObject(raw).optBoolean("ok"); } catch (Throwable ignored) { }
-        }
-        return ok;
-    }
-
-    /** 记一次使用（排序/统计用），失败不影响主流程。 */
-    private void markLoginUsed(String host) {
-        try {
-            AppDatabase d = loginDb();
-            if (d != null) d.bumpWebLoginUse(host);
-        } catch (Throwable ignored) { }
-    }
-
-    /** 长按预填条 → 忘掉这个站点的登录账号。 */
-    private void confirmForgetLogin() {
-        final String host = loginHost.isEmpty()
-                ? AppDatabase.hostOf(lastUrl == null ? "" : lastUrl) : loginHost;
-        if (host.isEmpty()) return;
-        try {
-            StyledDialog.confirm(activity, BrowserText.forgetLoginTitle(),
-                    BrowserText.forgetLoginMessage(host),
-                    CommonLabels.delete(), true, () -> {
-                        try {
-                            AppDatabase d = loginDb();
-                            if (d != null) d.deleteWebLoginByHost(host);
-                        } catch (Throwable ignored) { }
-                        loginHost = "";
-                        hideLoginBar();
-                        Toast.makeText(activity, BrowserText.loginDeletedToast(host),
-                                Toast.LENGTH_SHORT).show();
-                    });
-        } catch (Throwable t) {
-            dlog(BrowserText.forgetDialogFailed(String.valueOf(t)));
-        }
-    }
-
+    
+    
+    
     public void openUrl(final String url) {
         openUrl(url, true);
     }
 
     public String openUrlAndWait(final String url, long timeoutMs) {
         if (TextUtils.isEmpty(url)) return "{\"ok\":false,\"error\":\"url is empty\"}";
-        final String u = normalizeUrl(url);
+        final String u = BrowserJs.normalizeUrl(url);
 
         long paced = paceGate();
 
@@ -692,30 +465,15 @@ public class BrowserPanel {
         navWaiter = null;
         if (finished && (got[1] == null || got[1].isEmpty())) {
             String t = lastTitle == null ? "" : lastTitle;
-            return "{\"ok\":true,\"url\":" + jsonStr(got[0]) + ",\"title\":" + jsonStr(t)
-                    + ",\"note\":" + jsonStr(BrowserText.openedNote(paced)) + "}";
+            return "{\"ok\":true,\"url\":" + BrowserJs.jsonStr(got[0]) + ",\"title\":" + BrowserJs.jsonStr(t)
+                    + ",\"note\":" + BrowserJs.jsonStr(BrowserText.openedNote(paced)) + "}";
         }
         if (!finished) {
 
-            return "{\"ok\":false,\"pending\":true,\"url\":" + jsonStr(u)
-                    + ",\"error\":" + jsonStr(BrowserText.pendingError(timeoutMs)) + "}";
+            return "{\"ok\":false,\"pending\":true,\"url\":" + BrowserJs.jsonStr(u)
+                    + ",\"error\":" + BrowserJs.jsonStr(BrowserText.pendingError(timeoutMs)) + "}";
         }
-        return "{\"ok\":false,\"url\":" + jsonStr(got[0]) + ",\"error\":" + jsonStr(got[1]) + "}";
-    }
-
-    private static String jsonStr(String v) {
-        if (v == null) return "\"\"";
-        StringBuilder b = new StringBuilder("\"");
-        for (int i = 0; i < v.length(); i++) {
-            char c = v.charAt(i);
-            if (c == '"' || c == '\\') b.append('\\').append(c);
-            else if (c == '\n') b.append("\\n");
-            else if (c == '\r') b.append("\\r");
-            else if (c == '\t') b.append("\\t");
-            else if (c < 0x20) b.append(String.format("\\u%04x", (int) c));
-            else b.append(c);
-        }
-        return b.append('"').toString();
+        return "{\"ok\":false,\"url\":" + BrowserJs.jsonStr(got[0]) + ",\"error\":" + BrowserJs.jsonStr(got[1]) + "}";
     }
 
     private interface NavWaiter {
@@ -732,7 +490,7 @@ public class BrowserPanel {
 
         ui.post(() -> {
             ensurePanel();
-            final String u = normalizeUrl(url);
+            final String u = BrowserJs.normalizeUrl(url);
 
             if (statusText != null) {
                 statusText.setText(BrowserText.opening(u));
@@ -777,19 +535,9 @@ public class BrowserPanel {
                 || t.matches("^localhost(:\\d+)?(/.*)?$");
         if (looksUrl) openUrl(t, show);
         else {
-            if (!show) { openUrl("https://www.bing.com/search?q=" + enc(t), false); return; }
+            if (!show) { openUrl("https://www.bing.com/search?q=" + BrowserJs.enc(t), false); return; }
             search(t);
         }
-    }
-
-    private static String enc(String s) {
-        try { return java.net.URLEncoder.encode(s, "UTF-8"); } catch (Throwable t) { return s; }
-    }
-
-    private static String normalizeUrl(String url) {
-        String u = url.trim();
-        if (!u.matches("(?i)^[a-z][a-z0-9+.-]*://.*")) u = "https://" + u;
-        return u;
     }
 
     public void showPanel() {
@@ -837,7 +585,7 @@ public class BrowserPanel {
 
         if (bar != null) bar.setVisibility(View.GONE);
 
-        if (hasPage()) startLoginDetect();
+        if (hasPage()) loginFlow.startLoginDetect();
     }
 
     public void close() {
@@ -964,12 +712,12 @@ public class BrowserPanel {
 
         paceGate();
         final String beforeUrl = lastUrl == null ? "" : lastUrl;
-        final String js = clickByTextJs(text);
+        final String js = BrowserJs.clickByTextJs(text);
         String raw = evalSync(js, 5000);
         if (raw == null) return null;
         try {
             org.json.JSONObject o = new org.json.JSONObject(raw);
-            if (!o.optBoolean("ok")) return clickFailureText(o, text);
+            if (!o.optBoolean("ok")) return BrowserJs.clickFailureText(o, text);
             String href = o.optString("href", "");
             String hit = o.optString("hit", text);
 
@@ -979,51 +727,6 @@ public class BrowserPanel {
         } catch (Throwable t) {
             return null;
         }
-    }
-
-    /** 按可见文本找可点元素：完全匹配优先、其次是包含；同档优先链接/按钮、再取更短文案。 */
-    private static String clickByTextJs(String text) {
-        return "(function(){try{"
-                + "var want=" + jsString(text) + ".toLowerCase();"
-                + "function visible(el){if(!el)return false;var r=el.getBoundingClientRect();"
-                + "if(r.width<1||r.height<1)return false;var s=getComputedStyle(el);"
-                + "return s.visibility!=='hidden'&&s.display!=='none'&&s.opacity!=='0';}"
-                + "var cands=[];"
-                + "var all=document.querySelectorAll('a,button,input[type=submit],input[type=button],"
-                + "[role=button],[onclick],summary,label');"
-                + "for(var i=0;i<all.length;i++){var el=all[i];if(!visible(el))continue;"
-                + "var t=(el.innerText||el.value||el.getAttribute('aria-label')||el.title||'').trim();"
-                + "if(!t)continue;cands.push({el:el,t:t,lt:t.toLowerCase()});}"
-                + "function hit(c){return c.lt===want?0:(c.lt.indexOf(want)>=0?1:-1);}"
-
-                + "function isLink(c){var n=c.el.tagName;return n==='A'||n==='BUTTON'"
-                + "||(c.el.getAttribute&&c.el.getAttribute('role')==='button');}"
-                + "var best=null,bi=-1;"
-                + "for(var i=0;i<cands.length;i++){var k=hit(cands[i]);"
-                + "if(k<0)continue;"
-                + "if(best===null){best=cands[i];bi=i;continue;}"
-                + "var kb=hit(best);"
-                + "var better=false;"
-                + "if(k<kb)better=true;"
-                + "else if(k===kb){"
-                + "  var cl=isLink(cands[i]),bl=isLink(best);"
-                + "  if(cl&&!bl)better=true;"
-                + "  else if(cl===bl&&cands[i].t.length<best.t.length)better=true;"
-                + "}"
-                + "if(better){best=cands[i];bi=i;}"
-                + "if(bi<0)return JSON.stringify({ok:false,n:cands.length});"
-                + "var el=cands[bi].el;"
-                + "el.scrollIntoView({block:'center'});"
-                + "el.click();"
-                + "return JSON.stringify({ok:true,hit:cands[bi].t.slice(0,80),"
-                + "href:(el.href||'').toString().slice(0,300),total:cands.length});"
-                + "}catch(e){return JSON.stringify({ok:false,err:String(e)});}})()";
-    }
-
-    /** 点击失败的两条文案：脚本异常直说，找不到元素则报可点元素数量并指向 browser_read。 */
-    private static String clickFailureText(org.json.JSONObject o, String text) {
-        if (o.has("err")) return BrowserText.clickFailed(o.optString("err"));
-        return BrowserText.clickNotFound(text, o.optInt("n"));
     }
 
     /** 等点击带来的跳转；若没跳而 href 是外链，就直接打开并再等一次。 */
@@ -1128,99 +831,18 @@ public class BrowserPanel {
         if (web == null || text == null) return null;
 
         paceGate();
-        String raw = evalSync(typeIntoJs(text, into, submit), 6000);
+        String raw = evalSync(BrowserJs.typeIntoJs(text, into, submit), 6000);
         if (raw == null) return null;
         try {
             org.json.JSONObject o = new org.json.JSONObject(raw);
             if (!o.optBoolean("ok")) {
-                return typeIntoFailureText(o);
+                return BrowserJs.typeIntoFailureText(o);
             }
             String where = o.optString("where", "");
             return BrowserText.typed(text, where, submit);
         } catch (Throwable t) {
             return null;
         }
-    }
-
-    private static String typeIntoJs(String text, String into, boolean submit) {
-        return "(function(){try{"
-                + "var want=" + jsString(text) + ","
-                + "hint=" + jsString(into == null ? "" : into) + ","
-                + "submit=" + (submit ? "true" : "false") + ";"
-                + "function visible(el){var r=el.getBoundingClientRect();"
-                + "if(r.width<1||r.height<1)return false;var s=getComputedStyle(el);"
-                + "return s.visibility!=='hidden'&&s.display!=='none';}"
-                + "function labelOf(el){return ((el.placeholder||'')+' '+(el.getAttribute('aria-label')||'')"
-                + "+' '+(el.name||'')+' '+(el.id||'')).toLowerCase();}"
-                + "var all=document.querySelectorAll('input,textarea,[contenteditable=true]'),cands=[];"
-                + "for(var i=0;i<all.length;i++){var el=all[i];"
-                + "if(!visible(el))continue;"
-                + "var t=(el.type||'').toLowerCase();"
-                + "if(t==='hidden'||t==='submit'||t==='button'||t==='checkbox'||t==='radio'"
-                + "||t==='file'||t==='image'||el.disabled||el.readOnly)continue;"
-                + "if(t==='password'){cands.push({el:el,pw:true});continue;}"
-                + "cands.push({el:el,pw:false,l:labelOf(el)});}"
-                + "if(!cands.length)return JSON.stringify({ok:false,why:'no_field'});"
-                + "var pick=null;"
-                + "if(hint){var hl=hint.toLowerCase();"
-                + "for(var i=0;i<cands.length;i++){if(!cands[i].pw&&cands[i].l.indexOf(hl)>=0){pick=cands[i];break;}}}"
-                + "if(!pick){var fields=cands.filter(function(c){return !c.pw;});"
-                + "if(fields.length===1)pick=fields[0];"
-                + "else if(fields.length>1)return JSON.stringify({ok:false,why:'ambiguous',n:fields.length});}"
-                + "if(!pick){var pw=cands.filter(function(c){return c.pw;}).length;"
-                + "if(pw)return JSON.stringify({ok:false,why:'password_only'});"
-                + "return JSON.stringify({ok:false,why:'no_field'});}"
-                + "var el=pick.el;"
-                + "el.focus();"
-                + "if(el.getAttribute('contenteditable')==='true'){el.textContent=want;}"
-                + "else{var proto=(el.tagName==='TEXTAREA')?window.HTMLTextAreaElement.prototype"
-                + ":window.HTMLInputElement.prototype;"
-                + "var d=Object.getOwnPropertyDescriptor(proto,'value');"
-                + "if(d&&d.set)d.set.call(el,want);else el.value=want;}"
-                + "el.dispatchEvent(new Event('input',{bubbles:true}));"
-                + "el.dispatchEvent(new Event('change',{bubbles:true}));"
-                + "var submitted=false;"
-                + "if(submit){try{var f=el.form;"
-                + "if(f&&f.requestSubmit){f.requestSubmit();submitted=true;}"
-                + "else if(f&&f.submit){f.submit();submitted=true;}"
-                + "}catch(e){}"
-                + "if(!submitted){try{"
-                + "['keydown','keypress','keyup'].forEach(function(ev){"
-                + "el.dispatchEvent(new KeyboardEvent(ev,{key:'Enter',code:'Enter',"
-                + "keyCode:13,which:13,bubbles:true,cancelable:true}));});"
-                + "submitted=true;}catch(e){}}}"
-                + "return JSON.stringify({ok:true,where:(el.placeholder||el.name||el.id||'').slice(0,60),"
-                + "submitted:submitted});"
-                + "}catch(e){return JSON.stringify({ok:false,why:'err',msg:String(e)});}})()";
-    }
-
-    private static String typeIntoFailureText(org.json.JSONObject o) {
-        String why = o.optString("why");
-        if ("password_only".equals(why)) {
-            return BrowserText.typePasswordOnly();
-        }
-        if ("ambiguous".equals(why)) {
-            return BrowserText.typeAmbiguous(o.optInt("n"));
-        }
-        if ("no_field".equals(why)) return BrowserText.typeNoField();
-        return BrowserText.typeFailed(o.optString("msg", why));
-    }
-
-    private static String jsString(String s) {
-        StringBuilder sb = new StringBuilder("'");
-        for (int i = 0; i < s.length(); i++) {
-            char c = s.charAt(i);
-            switch (c) {
-                case '\\': sb.append("\\\\"); break;
-                case '\'': sb.append("\\'"); break;
-                case '\n': sb.append("\\n"); break;
-                case '\r': sb.append("\\r"); break;
-                case '<': sb.append("\\u003c"); break;
-                case '>': sb.append("\\u003e"); break;
-                default: sb.append(c);
-            }
-        }
-        return sb.append("'").toString();
     }
 
     public void destroy() {

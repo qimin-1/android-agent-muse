@@ -115,17 +115,17 @@ public class SpeakToolCatalogTest {
         assertTrue(fn.optString("description").endsWith("Alice\nBob"));
     }
 
-    /** AiClient 里留的是薄委托，两边必须给出同一份清单。 */
+    /** r632 起工具清单由 GmSpeakSupport 薄委托，两边必须给出同一份清单。 */
     @Test
-    public void aiClientDelegateMatchesCatalog() throws Exception {
-        Method m = AiClient.class.getDeclaredMethod("buildSpeakTools",
+    public void speakToolsBuilderMatchesCatalog() throws Exception {
+        Method m = GmSpeakSupport.class.getDeclaredMethod("buildSpeakTools",
                 boolean.class, boolean.class, boolean.class, String.class);
         m.setAccessible(true);
         for (boolean[] flags : new boolean[][]{{false, false, false}, {true, false, false},
                 {false, true, false}, {true, true, true}}) {
-            JSONArray viaClient = (JSONArray) m.invoke(null, flags[0], flags[1], flags[2], "Alice\nBob");
+            JSONArray viaSupport = (JSONArray) m.invoke(null, flags[0], flags[1], flags[2], "Alice\nBob");
             JSONArray viaCatalog = build(flags[0], flags[1], flags[2], "Alice\nBob");
-            assertEquals(viaCatalog.toString(), viaClient.toString());
+            assertEquals(viaCatalog.toString(), viaSupport.toString());
         }
     }
 }

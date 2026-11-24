@@ -19,6 +19,9 @@ public class AutoReplyTextStructureTest {
 
     private static final String PANEL = "src/main/java/com/linyuan/app/ui/TaskPanel.java";
 
+    /** r629 起自动回复的开关/权限/编辑器外提到这个类，文案消费方随之搬家。 */
+    private static final String EDITOR = "src/main/java/com/linyuan/app/ui/AutoReplyEditor.java";
+
     private static final String HELPER = "src/main/java/com/linyuan/app/core/AutoReplyText.java";
 
     private static File find(String rel) {
@@ -44,7 +47,7 @@ public class AutoReplyTextStructureTest {
 
     @Test
     public void panelDelegatesEveryAutoReplyText() {
-        String src = read(PANEL);
+        String src = read(PANEL) + "\n" + read(EDITOR);
         assertEquals(34, count(src, "AutoReplyText."));
         String[] gone = {
             "已开启：在时段内收到微信消息会自动回复",
@@ -88,7 +91,7 @@ public class AutoReplyTextStructureTest {
             "期间收到了微信消息",
         };
         for (String text : gone) {
-            assertFalse("TaskPanel must delegate: " + text, src.contains(text));
+            assertFalse("TaskPanel/AutoReplyEditor must delegate: " + text, src.contains(text));
         }
     }
 

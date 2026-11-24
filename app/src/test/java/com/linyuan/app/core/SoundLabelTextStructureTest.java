@@ -14,6 +14,8 @@ import org.junit.Test;
 public class SoundLabelTextStructureTest {
 
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** r634 起提示音/工作音按钮文案在 WorkSoundUi（仍走 SoundLabelText）。 */
+    private static final Path WORK_SOUND = Path.of("src/main/java/com/linyuan/app/ui/WorkSoundUi.java");
     private static final Path HELPER = Path.of("src/main/java/com/linyuan/app/core/SoundLabelText.java");
 
     private static String read(Path path) throws IOException {
@@ -23,31 +25,36 @@ public class SoundLabelTextStructureTest {
     @Test
     public void activityDelegatesSoundLabels() throws IOException {
         String src = read(ACTIVITY);
-        assertTrue(src.contains(
-                "settingsGroupSoundButton.setText(com.linyuan.app.core.SoundLabelText.group(ChatNotifier.toneName(this, true)));"));
-        assertTrue(src.contains(
-                "settingsChatSoundButton.setText(com.linyuan.app.core.SoundLabelText.chat(ChatNotifier.toneName(this, false)));"));
-        assertTrue(src.contains(
-                "settingsGroupSoundButton.setText(com.linyuan.app.core.SoundLabelText.group(ChatNotifier.toneName(this, true)) + extra);"));
-        assertTrue(src.contains(
-                "settingsChatSoundButton.setText(com.linyuan.app.core.SoundLabelText.chat(ChatNotifier.toneName(this, false)) + extra);"));
-        assertTrue(src.contains("String extra = com.linyuan.app.core.SoundLabelText.blockedSuffix("
-                + "ChatNotifier.isChannelBlocked(this, true));"));
-        assertTrue(src.contains("String extra = com.linyuan.app.core.SoundLabelText.blockedSuffix("
-                + "ChatNotifier.isChannelBlocked(this, false));"));
-        assertTrue(src.contains(
-                "settingsGroupSoundButton.setText(com.linyuan.app.core.SoundLabelText.group(name));"));
-        assertTrue(src.contains(
-                "settingsChatSoundButton.setText(com.linyuan.app.core.SoundLabelText.chat(name));"));
-        assertTrue(src.contains("toast(com.linyuan.app.core.SoundLabelText.picked(group, name));"));
-        assertTrue(src.contains("? com.linyuan.app.core.SoundLabelText.silent() "
-                + ": ChatNotifier.soundName(this, picked)"));
-        assertTrue(src.contains("com.linyuan.app.core.SoundLabelText.eventRowSkipped("
+        String ui = read(WORK_SOUND);
+        assertTrue(ui.contains(
+                "host.groupSoundButton().setText(SoundLabelText.group(ChatNotifier.toneName(act, true)));"));
+        assertTrue(ui.contains(
+                "host.chatSoundButton().setText(SoundLabelText.chat(ChatNotifier.toneName(act, false)));"));
+        assertTrue(ui.contains(
+                "host.groupSoundButton().setText(SoundLabelText.group(ChatNotifier.toneName(host.activity(), true)) + extra);"));
+        assertTrue(ui.contains(
+                "host.chatSoundButton().setText(SoundLabelText.chat(ChatNotifier.toneName(host.activity(), false)) + extra);"));
+        assertTrue(ui.contains("String extra = SoundLabelText.blockedSuffix("
+                + "ChatNotifier.isChannelBlocked(host.activity(), true));"));
+        assertTrue(ui.contains("String extra = SoundLabelText.blockedSuffix("
+                + "ChatNotifier.isChannelBlocked(host.activity(), false));"));
+        assertTrue(ui.contains(
+                "host.groupSoundButton().setText(SoundLabelText.group(name));"));
+        assertTrue(ui.contains(
+                "host.chatSoundButton().setText(SoundLabelText.chat(name));"));
+        assertTrue(ui.contains("host.toast(SoundLabelText.picked(group, name));"));
+        assertTrue(ui.contains("? SoundLabelText.silent() "
+                + ": ChatNotifier.soundName(host.activity(), picked)"));
+        assertTrue(ui.contains("SoundLabelText.eventRowSkipped("
                 + "ev, rowIds.length)"));
+        assertFalse(src.contains("SoundLabelText.group("));
+        assertFalse(src.contains("SoundLabelText.chat("));
         assertFalse(src.contains("\"群聊提示音：\""));
         assertFalse(src.contains("\"单聊提示音：\""));
         assertFalse(src.contains("\"已设置\" + (group ? \"群聊\" : \"单聊\") + \"提示音：\""));
         assertFalse(src.contains("\"　⚠️ 系统已关闭该通知\""));
+        assertFalse(ui.contains("\"群聊提示音：\""));
+        assertFalse(ui.contains("\"单聊提示音：\""));
     }
 
     @Test

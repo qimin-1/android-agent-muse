@@ -26,6 +26,9 @@ public class AiClientGmStreamTurnStructureTest {
 
     private static final String REL = "src/main/java/com/linyuan/app/ai/AiClient.java";
 
+    /** r632 起群聊流式传输搬到 GmSpeakSupport。 */
+    private static final String REL_SUPPORT = "src/main/java/com/linyuan/app/ai/GmSpeakSupport.java";
+
     private static final String SIG = "    static GmTurn gmStreamTurn(String endpoint, String apiKey, JSONObject body,";
 
     private static final String SIG_WRITE = "    private static void writeGmRequest(HttpURLConnection connection, String apiKey, JSONObject body)";
@@ -46,8 +49,10 @@ public class AiClientGmStreamTurnStructureTest {
             "writeGmRequest(connection, apiKey, body);",
             "int code = connection.getResponseCode();",
             "if (code >= 400) {",
-            "String err = readAll(connection.getErrorStream());",
-            "if (handleGmHttpError(code, err, usageWanted, sendTools, turn)) return turn;",
+            "String err = AiClient.readAll(connection.getErrorStream());",
+            "if (handleGmHttpError(code, err, usageWanted, sendTools, turn)) {",
+            "return turn;",
+            "}",
             "}",
             "java.io.BufferedReader sseReader = new java.io.BufferedReader(",
             "new java.io.InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8));",
@@ -60,15 +65,26 @@ public class AiClientGmStreamTurnStructureTest {
 
     private static List<String> cache;
 
+    private static List<String> supportCache;
+
     private static synchronized List<String> sourceLines() {
         if (cache != null) return cache;
+        return cache = readFrom(REL, "AiClient.java");
+    }
+
+    private static synchronized List<String> supportLines() {
+        if (supportCache != null) return supportCache;
+        return supportCache = readFrom(REL_SUPPORT, "GmSpeakSupport.java");
+    }
+
+    private static List<String> readFrom(String rel, String name) {
         File dir = new File("").getAbsoluteFile();
         for (int i = 0; i < 10 && dir != null; i++) {
-            File f = new File(dir, REL);
-            if (f.isFile()) return cache = readLines(f);
+            File f = new File(dir, rel);
+            if (f.isFile()) return readLines(f);
             dir = dir.getParentFile();
         }
-        fail("AiClient.java not found from " + new File("").getAbsolutePath());
+        fail(name + " not found from " + new File("").getAbsolutePath());
         return null;
     }
 
@@ -121,20 +137,20 @@ public class AiClientGmStreamTurnStructureTest {
     }
 
     private static String bodyText(String sig) {
-        List<String> lines = sourceLines();
+        List<String> lines = supportLines();
         return String.join("\n", bodyAt(lines, signatureAt(lines, sig)));
     }
 
     @Test
     public void mainOnlyConnectsChecksAndPumps() {
-        List<String> b = bodyAt(sourceLines(), signatureAt(sourceLines(), SIG));
+        List<String> b = bodyAt(supportLines(), signatureAt(supportLines(), SIG));
         assertTrue("gmStreamTurn must stay small (was 119 lines): " + b.size(), b.size() <= 22);
         assertEquals("main statement list changed", Arrays.asList(MAIN), statements(b));
     }
 
     @Test
     public void mainNoLongerHoldsThePump() {
-        String all = String.join("\n", bodyAt(sourceLines(), signatureAt(sourceLines(), SIG)));
+        String all = String.join("\n", bodyAt(supportLines(), signatureAt(supportLines(), SIG)));
         assertFalse("main must not read lines", all.contains("readLine()"));
         assertFalse("main must not parse deltas", all.contains("reasoning_content"));
         assertFalse("main must not accumulate usage", all.contains("prompt_tokens"));
@@ -142,7 +158,7 @@ public class AiClientGmStreamTurnStructureTest {
 
     @Test
     public void helpersFollowTheMainMethodInPipelineOrder() {
-        List<String> lines = sourceLines();
+        List<String> lines = supportLines();
         int prev = signatureAt(lines, SIG);
         for (String sig : new String[]{SIG_WRITE, SIG_ERROR, SIG_PUMP, SIG_DELTA, SIG_USAGE}) {
             int at = signatureAt(lines, sig);
@@ -157,7 +173,7 @@ public class AiClientGmStreamTurnStructureTest {
         assertTrue(b.contains("connection.setConnectTimeout(60000);"));
         assertTrue(b.contains("connection.setReadTimeout(180000);"));
         assertTrue(b.contains("connection.setRequestProperty(\"Content-Type\", \"application/json\");"));
-        assertTrue(b.contains("Bearer \" + (isBlank(apiKey) ? \"\" : apiKey.trim())"));
+        assertTrue(b.contains("Bearer \" + (AiClient.isBlank(apiKey) ? \"\" : apiKey.trim())"));
         assertTrue(b.contains("body.toString().getBytes(StandardCharsets.UTF_8)"));
     }
 
@@ -171,42 +187,68 @@ public class AiClientGmStreamTurnStructureTest {
         assertTrue(b.contains("HttpErrorRules.isToolsRejection(code, err)"));
         assertTrue(b.contains("turn.retryWithoutTools = true;"));
         assertTrue(b.contains("int cooldown = HttpErrorRules.parseCooldownSeconds(err);"));
-        assertTrue(b.contains("throw new RuntimeException(\"HTTP \" + code + \" @@CD:\" + cooldown + \" \" + safeSnippet(err));"));
-        assertTrue(b.contains("throw new RuntimeException(AiResponseErrors.httpError(code, safeSnippet(err)));"));
+        assertTrue(b.contains("throw new RuntimeException(\"HTTP \" + code + \" @@CD:\" + cooldown + \" \" + AiClient.safeSnippet(err));"));
+        assertTrue(b.contains("throw new RuntimeException(AiResponseErrors.httpError(code, AiClient.safeSnippet(err)));"));
     }
 
     @Test
     public void pumpKeepsStopDoneErrorAndDispatch() {
         String b = bodyText(SIG_PUMP);
-        assertTrue(b.contains("if ((stopFlag != null && stopFlag.get()) || repeatAbort.get()) break;"));
-        assertTrue(b.contains("if (SseLine.isDone(payload)) break;"));
-        assertTrue(b.contains("try { chunk = new JSONObject(payload); } catch (Exception ignore) { continue; }"));
+        assertTrue(b.contains("if ((stopFlag != null && stopFlag.get()) || repeatAbort.get()) {"));
+        assertTrue(b.contains("break"));
+        assertTrue(b.contains("}"));
+        assertTrue(b.contains("if (SseLine.isDone(payload)) {"));
+        assertTrue(b.contains("break"));
+        assertTrue(b.contains("}"));
+        assertTrue(b.contains("try {"));
+        assertTrue(b.contains("chunk = new JSONObject(payload);"));
+        assertTrue(b.contains("} catch (Exception ignore) {"));
+        assertTrue(b.contains("continue;"));
+        assertTrue(b.contains("}"));
         assertTrue(b.contains("throw new RuntimeException(AiResponseErrors.upstreamError(em));"));
         assertTrue(b.contains("applyGmDelta(turn, delta, reasoningAll, repeatGuard, repeatAbort, listener);"));
-        assertTrue(b.contains("if (usageChunk != null) applyGmUsage(turn, usageChunk);"));
+        assertTrue(b.contains("if (usageChunk != null) {"));
+        assertTrue(b.contains("applyGmUsage(turn, usageChunk)"));
+        assertTrue(b.contains("}"));
     }
 
     @Test
     public void deltaKeepsRepeatGuardAndTimestamps() {
         String b = bodyText(SIG_DELTA);
-        assertTrue(b.contains("if (rd.isEmpty()) rd = safeOptString(delta, \"reasoning\");"));
-        assertTrue(b.contains("if (!rd.isEmpty()) justTripped = repeatGuard.append(rd);"));
-        assertTrue(b.contains("if (!justTripped && !cd.isEmpty()) justTripped = repeatGuard.append(cd);"));
+        assertTrue(b.contains("if (rd.isEmpty()) {"));
+        assertTrue(b.contains("rd = AiClient.safeOptString(delta, \"reasoning\")"));
+        assertTrue(b.contains("}"));
+        assertTrue(b.contains("if (!rd.isEmpty()) {"));
+        assertTrue(b.contains("justTripped = repeatGuard.append(rd)"));
+        assertTrue(b.contains("}"));
+        assertTrue(b.contains("if (!justTripped && !cd.isEmpty()) {"));
+        assertTrue(b.contains("justTripped = repeatGuard.append(cd)"));
+        assertTrue(b.contains("}"));
         assertTrue(b.contains("turn.repeatTripped = true;"));
         assertTrue(b.contains("repeatAbort.set(true);"));
-        assertTrue(b.contains("if (turn.firstTokenAt < 0L) turn.firstTokenAt = nowMs;"));
+        assertTrue(b.contains("if (turn.firstTokenAt < 0L) {"));
+        assertTrue(b.contains("turn.firstTokenAt = nowMs"));
+        assertTrue(b.contains("}"));
         assertTrue(b.contains("turn.lastTokenAt = nowMs;"));
-        assertTrue(b.contains("if (tcs != null) turn.tools.acceptAll(tcs);"));
+        assertTrue(b.contains("if (tcs != null) {"));
+        assertTrue(b.contains("turn.tools.acceptAll(tcs)"));
+        assertTrue(b.contains("}"));
     }
 
     @Test
     public void usageKeepsTotalFallback() {
         String b = bodyText(SIG_USAGE);
-        assertTrue(b.contains("if (pt > 0) turn.promptTokens = pt;"));
-        assertTrue(b.contains("if (ct > 0) turn.completionTokens = ct;"));
+        assertTrue(b.contains("if (pt > 0) {"));
+        assertTrue(b.contains("turn.promptTokens = pt"));
+        assertTrue(b.contains("}"));
+        assertTrue(b.contains("if (ct > 0) {"));
+        assertTrue(b.contains("turn.completionTokens = ct"));
+        assertTrue(b.contains("}"));
         assertTrue(b.contains("turn.totalTokens = tt;"));
         assertTrue(b.contains("turn.totalTokens = pt + ct;"));
-        assertTrue(b.contains("if (pt > 0 || ct > 0 || tt > 0) turn.sawUsage = true;"));
+        assertTrue(b.contains("if (pt > 0 || ct > 0 || tt > 0) {"));
+        assertTrue(b.contains("turn.sawUsage = true"));
+        assertTrue(b.contains("}"));
     }
 
     @Test

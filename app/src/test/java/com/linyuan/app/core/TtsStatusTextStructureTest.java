@@ -13,7 +13,8 @@ import org.junit.Test;
 /** 锁住 r397：TTS 播报状态行文案改走 TtsStatusText。 */
 public class TtsStatusTextStructureTest {
 
-    private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** r639 起播报状态行在 VoiceInputFlow。 */
+    private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/voice/VoiceInputFlow.java");
     private static final Path HELPER = Path.of("src/main/java/com/linyuan/app/core/TtsStatusText.java");
 
     private static String read(Path path) throws IOException {
@@ -23,12 +24,12 @@ public class TtsStatusTextStructureTest {
     @Test
     public void activityDelegatesTtsStatusTexts() throws IOException {
         String src = read(ACTIVITY);
-        assertTrue(src.contains("statusText.setText(com.linyuan.app.core.TtsStatusText.playing());"));
-        assertTrue(src.contains("statusText.setText(com.linyuan.app.core.TtsStatusText.saveDone());"));
-        assertTrue(src.contains("statusText.setText(com.linyuan.app.core.TtsStatusText.replayDone());"));
-        assertTrue(src.contains("statusText.setText(com.linyuan.app.core.TtsStatusText.answerDone());"));
-        assertTrue(src.contains("statusText.setText(com.linyuan.app.core.TtsStatusText.error(true));"));
-        assertTrue(src.contains("statusText.setText(com.linyuan.app.core.TtsStatusText.error(false));"));
+        assertTrue(src.contains("host.status().setText(TtsStatusText.playing());"));
+        assertTrue(src.contains("host.status().setText(TtsStatusText.saveDone());"));
+        assertTrue(src.contains("host.status().setText(TtsStatusText.replayDone());"));
+        assertTrue(src.contains("host.status().setText(TtsStatusText.answerDone());"));
+        assertTrue(src.contains("host.status().setText(TtsStatusText.error(true));"));
+        assertTrue(src.contains("host.status().setText(TtsStatusText.error(false));"));
         assertFalse(src.contains("statusText.setText(\"正在播放回答\");"));
         assertFalse(src.contains("statusText.setText(\"回答已保存，可随时播放\");"));
         assertFalse(src.contains("statusText.setText(\"回答完成\");"));

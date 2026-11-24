@@ -75,11 +75,6 @@ public class TailTextStructureTest {
             "GmExportText.roleLabel(",
             "GmExportText.groupHeader()",
             "GmExportText.memberFallback()",
-            "TapRecordingText.anyScreenLabel()",
-            "TapRecordingText.thisAppLabel()",
-            "TapRecordingText.pointLabel(index)",
-            "TapRecordingText.pointLabelForApp(",
-            "TapRecordingText.clearConfirmReason()",
             "SettingsFeedbackText.searchProbeKeyword()",
             "SettingsFeedbackText.searchPoolActive(",
             "SettingsFeedbackText.searchPoolInactive()",
@@ -87,6 +82,18 @@ public class TailTextStructureTest {
         };
         for (String text : delegations) {
             assertTrue("missing delegation: " + text, src.contains(text));
+        }
+        // r636 起点位录制的标签文案随会话外提到 TapRecordingSession。
+        String tap = read("src/main/java/com/linyuan/app/tools/TapRecordingSession.java");
+        String[] tapDelegations = {
+            "TapRecordingText.anyScreenLabel()",
+            "TapRecordingText.thisAppLabel()",
+            "TapRecordingText.pointLabel(index)",
+            "TapRecordingText.pointLabelForApp(",
+            "TapRecordingText.clearConfirmReason()",
+        };
+        for (String text : tapDelegations) {
+            assertTrue("missing tap delegation: " + text, tap.contains(text));
         }
         String ime = read("src/main/java/com/linyuan/app/ui/ImeChannelDialog.java");
         String[] imeDelegations = {

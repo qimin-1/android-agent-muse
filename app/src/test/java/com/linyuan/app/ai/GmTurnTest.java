@@ -11,7 +11,7 @@ import org.junit.Test;
 public class GmTurnTest {
 
     @Test public void defaultsAreZeroed() {
-        AiClient.GmTurn t = new AiClient.GmTurn();
+        GmSpeakSupport.GmTurn t = new GmSpeakSupport.GmTurn();
         assertEquals("", t.content.toString());
         assertTrue(t.tools.isEmpty());
         assertEquals(0, t.promptTokens);
@@ -26,7 +26,7 @@ public class GmTurnTest {
     }
 
     @Test public void contentAndToolsAccumulateIndependently() {
-        AiClient.GmTurn t = new AiClient.GmTurn();
+        GmSpeakSupport.GmTurn t = new GmSpeakSupport.GmTurn();
         t.content.append("发言");
         assertEquals("发言", t.content.toString());
         assertTrue(t.tools.isEmpty());
@@ -41,7 +41,7 @@ public class GmTurnTest {
     }
 
     @Test public void genMsIsOnlyCountedWhenLastTokenAfterStart() {
-        AiClient.GmTurn t = new AiClient.GmTurn();
+        GmSpeakSupport.GmTurn t = new GmSpeakSupport.GmTurn();
         t.startedAt = 1000L;
         t.lastTokenAt = -1L;
         assertFalse(t.startedAt > 0L && t.lastTokenAt > t.startedAt);
@@ -55,10 +55,10 @@ public class GmTurnTest {
     }
 
     @Test public void retryFlagsStartFalseAndAreIndependent() {
-        AiClient.GmTurn t = new AiClient.GmTurn();
+        GmSpeakSupport.GmTurn t = new GmSpeakSupport.GmTurn();
         t.retryWithoutUsage = true;
         assertFalse(t.retryWithoutTools);
-        AiClient.GmTurn t2 = new AiClient.GmTurn();
+        GmSpeakSupport.GmTurn t2 = new GmSpeakSupport.GmTurn();
         t2.retryWithoutTools = true;
         assertFalse(t2.retryWithoutUsage);
     }

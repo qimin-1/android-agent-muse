@@ -15,33 +15,33 @@ import java.util.List;
 import org.junit.Test;
 
 /**
- * 锁住第 186 轮对 MainActivity.showFullscreenImages 的拆分：原来 74 行里连做「扫图片消息 →
- * 搭黑色遮罩/横向滚动 → 逐张解码挂页 → 挂到根视图并滚到起始页」四件事，现在主方法只剩 7 条语句，
- * 细节分给 collectFullscreenGallery / buildFullscreenOverlay / addFullscreenPages / attachFullscreenOverlay。
+ * 锁住图片全屏查看的结构（r633 从 MainActivity 外提到 ImageGalleryOverlay）：
+ * 主方法只做「收集 → 量屏 → 搭壳 → 挂页 → 挂根并滚到起始页」，细节分给 collect / buildOverlay /
+ * addPages / attach。
  *
  * <p>全屏看图是图片消息唯一的查看入口：起点定位错一张、长按不回跳、遮罩不占满屏，用户就会
  * 觉得「点了没反应」。这里把四段的结构与关键行为逐条钉住。
  */
 public class MainActivityFullscreenImagesStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/MainActivity.java";
+    private static final String REL = "src/main/java/com/linyuan/app/ImageGalleryOverlay.java";
 
-    private static final String SIG =
-            "    private void showFullscreenImages(long currentMsgId, String currentPath) {";
+    private static final String SIG = "    void show(long currentMsgId, String currentPath) {";
 
     private static final String[] MAIN = {
-            "final FullscreenGallery gallery = collectFullscreenGallery(currentMsgId, currentPath);",
-            "if (gallery == null) return;",
-            "final int screenW = getResources().getDisplayMetrics().widthPixels;",
-            "final int screenH = getResources().getDisplayMetrics().heightPixels;",
-            "OverlayShell shell = buildFullscreenOverlay();",
-            "addFullscreenPages(shell.row, gallery, screenW, screenH);",
-            "attachFullscreenOverlay(shell, gallery.startIndex, screenW);",
+            "final FullscreenGallery gallery = collect(currentMsgId, currentPath);",
+            "if (gallery == null) {",
+            "return;",
+            "}",
+            "final int screenW = host.activity().getResources().getDisplayMetrics().widthPixels;",
+            "final int screenH = host.activity().getResources().getDisplayMetrics().heightPixels;",
+            "OverlayShell shell = buildOverlay();",
+            "addPages(shell.row, gallery, screenW, screenH);",
+            "attach(shell, gallery.startIndex, screenW);",
     };
 
     private static final String[] HELPERS = {
-            "collectFullscreenGallery", "buildFullscreenOverlay", "addFullscreenPages",
-            "attachFullscreenOverlay",
+            "collect", "buildOverlay", "addPages", "attach",
     };
 
     private static List<String> cache;
@@ -54,7 +54,7 @@ public class MainActivityFullscreenImagesStructureTest {
             if (f.isFile()) return cache = readLines(f);
             dir = dir.getParentFile();
         }
-        fail("MainActivity.java not found from " + new File("").getAbsolutePath());
+        fail("ImageGalleryOverlay.java not found from " + new File("").getAbsolutePath());
         return null;
     }
 
@@ -125,15 +125,15 @@ public class MainActivityFullscreenImagesStructureTest {
     @Test
     public void mainIsAShortSkeleton() {
         List<String> b = bodyAt(sourceLines(), signatureAt(sourceLines(), SIG));
-        assertTrue("showFullscreenImages must stay small (was 74 lines): " + b.size(), b.size() <= 14);
+        assertTrue("show must stay small (was 74 lines): " + b.size(), b.size() <= 14);
         assertEquals("main statement list changed", Arrays.asList(MAIN), statements(b));
     }
 
     @Test
     public void mainNoLongerBuildsOrDecodesViews() {
         String all = String.join("\n", bodyAt(sourceLines(), signatureAt(sourceLines(), SIG)));
-        assertFalse("main must not create the overlay", all.contains("new android.widget.FrameLayout("));
-        assertFalse("main must not decode bitmaps", all.contains("decodeScaled("));
+        assertFalse("main must not create the overlay", all.contains("new FrameLayout("));
+        assertFalse("main must not decode bitmaps", all.contains("host.decodeScaled("));
         assertFalse("main must not attach to the root view", all.contains("addView(shell.overlay)"));
     }
 
@@ -175,17 +175,18 @@ public class MainActivityFullscreenImagesStructureTest {
 
     @Test
     public void collectKeepsExistingFileFilterAndStartIndex() {
-        String b = bodyText("collectFullscreenGallery");
-        assertTrue(b.contains("db.listMessagesInConversation(currentConversationId)"));
+        String b = bodyText("collect");
+        assertTrue(b.contains("host.db().listMessagesInConversation(host.conversationId())"));
         assertTrue(b.contains("if (p != null && new File(p).exists())"));
-        assertTrue(b.contains("if (imgPaths.isEmpty()) return null;"));
+        assertTrue(b.contains("if (imgPaths.isEmpty()) {"));
+        assertTrue(b.contains("return null;"));
         assertTrue(b.contains("imgMsgIds.get(i) == currentMsgId && imgPaths.get(i).equals(currentPath)"));
         assertTrue(b.contains("return new FullscreenGallery(imgMsgIds, imgPaths, startIdx);"));
     }
 
     @Test
     public void overlayStaysBlackAndFullScreen() {
-        String b = bodyText("buildFullscreenOverlay");
+        String b = bodyText("buildOverlay");
         assertTrue(b.contains("overlay.setBackgroundColor(0xFF000000);"));
         assertTrue(b.contains("ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT"));
         assertTrue(b.contains("overlay.setClickable(true);"));
@@ -197,42 +198,48 @@ public class MainActivityFullscreenImagesStructureTest {
 
     @Test
     public void pagesKeepClickAndLongPress() {
-        String b = bodyText("addFullscreenPages");
+        String b = bodyText("addPages");
         assertTrue(b.contains("final int decodeSide = Math.max(screenW, screenH);"));
-        assertTrue(b.contains("if (bmp == null) continue;"));
-        assertTrue(b.contains("iv.setOnClickListener(v -> closeFullscreenImages());"));
-        assertTrue(b.contains("scrollToMessage(msgId);"));
+        assertTrue(b.contains("if (bmp == null) {"));
+        assertTrue(b.contains("continue;"));
+        assertTrue(b.contains("iv.setOnClickListener(v -> close());"));
+        assertTrue(b.contains("host.scrollToMessage(msgId);"));
         assertTrue(b.contains("return true;"));
     }
 
     @Test
     public void attachKeepsOverlayHandleAndStartScroll() {
-        String b = bodyText("attachFullscreenOverlay");
-        assertTrue(b.contains("ViewGroup rootContent = (ViewGroup) findViewById(android.R.id.content);"));
+        String b = bodyText("attach");
+        assertTrue(b.contains("ViewGroup rootContent = host.contentRoot();"));
         assertTrue(b.contains("rootContent.addView(shell.overlay);"));
-        assertTrue(b.contains("fullscreenImageOverlay = shell.overlay;"));
+        assertTrue(b.contains("host.setOverlayRoot(shell.overlay);"));
         assertTrue(b.contains("final int startScroll = startIndex * screenW;"));
         assertTrue(b.contains("shell.hsv.post(() -> shell.hsv.scrollTo(startScroll, 0));"));
     }
 
     @Test
-    public void fileStaysCrlf() {
+    public void fileKeepsOneConsistentLineEnding() {
+        String text = raw();
+        int crlf = text.split("\r\n", -1).length - 1;
+        int lf = text.split("\n", -1).length - 1;
+        if (crlf > 0) assertEquals("no bare LF lines allowed when CRLF is used", crlf, lf);
+        else assertEquals("no stray CR when LF is used", 0, text.split("\r", -1).length - 1);
+    }
+
+    private static String raw() {
         File dir = new File("").getAbsoluteFile();
         for (int i = 0; i < 10 && dir != null; i++) {
             File f = new File(dir, REL);
             if (f.isFile()) {
                 try {
-                    String text = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
-                    assertTrue("MainActivity.java must stay CRLF", text.contains("\r\n"));
-                    assertEquals("no bare LF lines allowed in this file",
-                            text.split("\r\n", -1).length - 1, text.split("\n", -1).length - 1);
+                    return new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
                 } catch (Exception e) {
                     throw new RuntimeException(e);
                 }
-                return;
             }
             dir = dir.getParentFile();
         }
-        fail("MainActivity.java not found");
+        fail("ImageGalleryOverlay.java not found");
+        return "";
     }
 }

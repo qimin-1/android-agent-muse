@@ -29,6 +29,9 @@ public class BrowserPanelOverlayAndLoginStructureTest {
 
     private static final String REL = "src/main/java/com/linyuan/app/ui/BrowserPanel.java";
 
+    /** r630 起登录记忆（检测/预填/忘记/JS 桥）搬到 BrowserLoginFlow。 */
+    private static final String REL_FLOW = "src/main/java/com/linyuan/app/ui/BrowserLoginFlow.java";
+
     private static final String SIG_OVERLAY = "    private void addOverlayViews() {";
 
     private static final String SIG_FILL = "    private void fillSavedLogin(String host) {";
@@ -58,34 +61,48 @@ public class BrowserPanelOverlayAndLoginStructureTest {
 
     private static final String[] FILL_MAIN = {
             "AppDatabase.WebLogin w = lookupSavedLogin(host);",
-            "if (w == null || w.password == null || w.password.isEmpty()) { hideLoginBar(); return; }",
+            "if (w == null || w.password == null || w.password.isEmpty()) {",
+            "hideLoginBar();",
+            "return;",
+            "}",
             "final String ju = w.username == null ? \"\" : w.username;",
             "final String jp = w.password;",
-            "String raw = evalSync(buildLoginFillJs(ju, jp), 5000);",
+            "String raw = this.host.evalSync(buildLoginFillJs(ju, jp), 5000);",
             "if (!loginFillSucceeded(raw)) {",
-            "ui.post(() -> Toast.makeText(activity,",
+            "ui().post(() -> Toast.makeText(ctx(),",
             "BrowserText.loginFormNotFound(),",
             "Toast.LENGTH_SHORT).show());",
             "return;",
             "}",
             "markLoginUsed(host);",
             "hideLoginBar();",
-            "ui.post(() -> Toast.makeText(activity, BrowserText.loginFilled(),",
+            "ui().post(() -> Toast.makeText(ctx(), BrowserText.loginFilled(),",
             "Toast.LENGTH_SHORT).show());",
-            "dlog(BrowserText.loginFilledLog(host));",
+            "this.host.dlog(BrowserText.loginFilledLog(host));",
     };
 
     private static List<String> cache;
 
+    private static List<String> flowCache;
+
     private static synchronized List<String> sourceLines() {
         if (cache != null) return cache;
+        return cache = readFrom(REL, "BrowserPanel.java");
+    }
+
+    private static synchronized List<String> flowLines() {
+        if (flowCache != null) return flowCache;
+        return flowCache = readFrom(REL_FLOW, "BrowserLoginFlow.java");
+    }
+
+    private static List<String> readFrom(String rel, String name) {
         File dir = new File("").getAbsoluteFile();
         for (int i = 0; i < 10 && dir != null; i++) {
-            File f = new File(dir, REL);
-            if (f.isFile()) return cache = readLines(f);
+            File f = new File(dir, rel);
+            if (f.isFile()) return readLines(f);
             dir = dir.getParentFile();
         }
-        fail("BrowserPanel.java not found from " + new File("").getAbsolutePath());
+        fail(name + " not found from " + new File("").getAbsolutePath());
         return null;
     }
 
@@ -142,6 +159,11 @@ public class BrowserPanelOverlayAndLoginStructureTest {
         return String.join("\n", bodyAt(lines, signatureAt(lines, sig)));
     }
 
+    private static String flowBodyText(String sig) {
+        List<String> lines = flowLines();
+        return String.join("\n", bodyAt(lines, signatureAt(lines, sig)));
+    }
+
     @Test
     public void overlayMainOnlyCallsFiveBuilders() {
         List<String> b = bodyAt(sourceLines(), signatureAt(sourceLines(), SIG_OVERLAY));
@@ -179,21 +201,22 @@ public class BrowserPanelOverlayAndLoginStructureTest {
         assertTrue(back.contains("blp.setMargins(dp(10), 0, 0, dp(14));"));
         assertTrue(back.contains("back.setOnClickListener(v -> goBackOrClose());"));
         String login = bodyText(OVERLAY_HELPERS[4]);
-        assertTrue(login.contains("loginBar.setOnClickListener(v -> fillSavedLoginAsync());"));
-        assertTrue(login.contains("loginBar.setOnLongClickListener(v -> { confirmForgetLogin(); return true; });"));
+        assertTrue(login.contains("loginBar.setOnClickListener(v -> loginFlow.fillSavedLoginAsync());"));
+        assertTrue(login.contains("loginBar.setOnLongClickListener(v -> { loginFlow.confirmForgetLogin(); return true; });"));
+        assertTrue(login.contains("loginFlow.bindBar(loginBar);"));
         assertTrue(login.contains("glp.setMargins(dp(60), 0, dp(60), dp(16));"));
     }
 
     @Test
     public void fillMainOnlyOrchestrates() {
-        List<String> b = bodyAt(sourceLines(), signatureAt(sourceLines(), SIG_FILL));
+        List<String> b = bodyAt(flowLines(), signatureAt(flowLines(), SIG_FILL));
         assertTrue("fillSavedLogin must stay small (was 59 lines): " + b.size(), b.size() <= 20);
         assertEquals("fill statement list changed", Arrays.asList(FILL_MAIN), statements(b));
     }
 
     @Test
     public void fillNoLongerCarriesTheScriptOrDbWrites() {
-        String all = String.join("\n", bodyAt(sourceLines(), signatureAt(sourceLines(), SIG_FILL)));
+        String all = String.join("\n", bodyAt(flowLines(), signatureAt(flowLines(), SIG_FILL)));
         assertFalse("main must not inline js", all.contains("getComputedStyle"));
         assertFalse("main must not query the db", all.contains("findWebLoginByHost("));
         assertFalse("main must not bump usage", all.contains("bumpWebLoginUse("));
@@ -202,7 +225,7 @@ public class BrowserPanelOverlayAndLoginStructureTest {
 
     @Test
     public void fillHelpersFollowInPipelineOrder() {
-        List<String> lines = sourceLines();
+        List<String> lines = flowLines();
         int prev = signatureAt(lines, SIG_FILL);
         for (String sig : FILL_HELPERS) {
             int at = signatureAt(lines, sig);
@@ -213,29 +236,31 @@ public class BrowserPanelOverlayAndLoginStructureTest {
 
     @Test
     public void scriptKeepsVisiblePasswordAndNativeSetter() {
-        String js = bodyText(FILL_HELPERS[1]);
+        String js = flowBodyText(FILL_HELPERS[1]);
         assertTrue(js.contains("function vis(el){"));
         assertTrue(js.contains("if(!pw)return JSON.stringify({ok:false,why:'nopw'});"));
         assertTrue(js.contains("Object.getOwnPropertyDescriptor(proto,'value')"));
         assertTrue(js.contains("el.dispatchEvent(new Event('input',{bubbles:true}));"));
         assertTrue(js.contains("el.dispatchEvent(new Event('change',{bubbles:true}));"));
-        assertTrue(js.contains("\"if(\" + (ju.isEmpty() ? \"false\" : \"true\") + \"&&u)set(u,\" + jsString(ju) + \");\""));
-        assertTrue(js.contains("\"set(pw,\" + jsString(jp) + \");\""));
+        assertTrue(js.contains("\"if(\" + (ju.isEmpty() ? \"false\" : \"true\") + \"&&u)set(u,\" + BrowserJs.jsString(ju) + \");\""));
+        assertTrue(js.contains("\"set(pw,\" + BrowserJs.jsString(jp) + \");\""));
         assertTrue(js.contains("window.__vcLoginUser"));
         assertFalse("never auto submit", js.contains(".submit()"));
     }
 
     @Test
     public void lookupSucceededAndUsageKeepTheirContracts() {
-        String lookup = bodyText(FILL_HELPERS[0]);
+        String lookup = flowBodyText(FILL_HELPERS[0]);
         assertTrue(lookup.contains("AppDatabase d = loginDb();"));
-        assertTrue(lookup.contains("if (d != null) w = d.findWebLoginByHost(host);"));
+        assertTrue(lookup.contains("if (d != null) {"));
+        assertTrue(lookup.contains("w = d.findWebLoginByHost(host);"));
         assertTrue(lookup.contains("return w;"));
-        String ok = bodyText(FILL_HELPERS[2]);
+        String ok = flowBodyText(FILL_HELPERS[2]);
         assertTrue(ok.contains("ok = new org.json.JSONObject(raw).optBoolean(\"ok\");"));
         assertTrue(ok.contains("return ok;"));
-        String use = bodyText(FILL_HELPERS[3]);
-        assertTrue(use.contains("if (d != null) d.bumpWebLoginUse(host);"));
+        String use = flowBodyText(FILL_HELPERS[3]);
+        assertTrue(use.contains("if (d != null) {"));
+        assertTrue(use.contains("d.bumpWebLoginUse(host);"));
     }
 
     @Test

@@ -14,6 +14,9 @@ import org.junit.Test;
 public class WebLinkTextStructureTest {
 
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** r637/r638 起打开链接失败提示在 IslandBridge，网页标签页在 PlusWebLinksPage。 */
+    private static final Path PAGE = Path.of("src/main/java/com/linyuan/app/ui/PlusWebLinksPage.java");
+    private static final Path BRIDGE = Path.of("src/main/java/com/linyuan/app/ui/IslandBridge.java");
     private static final Path HELPER = Path.of("src/main/java/com/linyuan/app/core/WebLinkText.java");
 
     private static String read(Path path) throws IOException {
@@ -23,10 +26,11 @@ public class WebLinkTextStructureTest {
     @Test
     public void activityDelegatesWebLinkTexts() throws IOException {
         String src = read(ACTIVITY);
-        assertTrue(src.contains("empty.setText(com.linyuan.app.core.WebLinkText.emptyHint());"));
-        assertTrue(src.contains("row.setText(com.linyuan.app.core.WebLinkText.row(w.title));"));
-        assertTrue(src.contains("hint.setText(com.linyuan.app.core.WebLinkText.footerHint());"));
-        assertTrue(src.contains("toast(com.linyuan.app.core.WebLinkText.openFailed(e.getMessage()));"));
+        String page = read(PAGE);
+        assertTrue(page.contains("empty.setText(WebLinkText.emptyHint());"));
+        assertTrue(page.contains("row.setText(WebLinkText.row(w.title));"));
+        assertTrue(page.contains("hint.setText(WebLinkText.footerHint());"));
+        assertTrue(read(BRIDGE).contains("host.toast(WebLinkText.openFailed(e.getMessage()));"));
         assertFalse(src.contains("\"还没有。把你的网页地址发给我，我就加到这里。\""));
         assertFalse(src.contains("🌐 \" + w.title"));
         assertFalse(src.contains("\"长按可改名或删除 · 发给助手就能继续加\""));

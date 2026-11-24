@@ -19,6 +19,9 @@ public class TaskScheduleTextStructureTest {
 
     private static final String PANEL = "src/main/java/com/linyuan/app/ui/TaskPanel.java";
 
+    /** r629 起自动回复的规则编辑器外提，时间/星期文案的消费方随之分居两处。 */
+    private static final String EDITOR = "src/main/java/com/linyuan/app/ui/AutoReplyEditor.java";
+
     private static final String HELPER = "src/main/java/com/linyuan/app/core/TaskScheduleText.java";
 
     private static File find(String rel) {
@@ -42,7 +45,7 @@ public class TaskScheduleTextStructureTest {
 
     @Test
     public void panelDelegatesEveryScheduleText() {
-        String src = read(PANEL);
+        String src = read(PANEL) + "\n" + read(EDITOR);
         assertEquals(21, count(src, "TaskScheduleText."));
         String[] gone = {
             "只执行一次：",
@@ -63,7 +66,7 @@ public class TaskScheduleTextStructureTest {
             "\"（分钟）\"",
         };
         for (String text : gone) {
-            assertFalse("TaskPanel must delegate: " + text, src.contains(text));
+            assertFalse("TaskPanel/AutoReplyEditor must delegate: " + text, src.contains(text));
         }
     }
 

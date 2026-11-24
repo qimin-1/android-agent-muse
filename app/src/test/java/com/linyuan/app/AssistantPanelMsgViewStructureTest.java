@@ -24,13 +24,13 @@ import org.junit.Test;
  */
 public class AssistantPanelMsgViewStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/AssistantPanel.java";
+    private static final String REL = "src/main/java/com/linyuan/app/AsstMsgView.java";
 
-    private static final String SIG = "    private View buildMsgView(ChatMsg m) {";
+    private static final String SIG = "    private View buildMsgView(AsstMsg m) {";
 
     private static final String[] MAIN = {
             "boolean isUser = \"user\".equals(m.role);",
-            "boolean live = (m == streamingMsg);",
+            "boolean live = host.isStreaming(m);",
             "LinearLayout row = buildMsgRow(isUser);",
             "MaxWidthLinearLayout bubble = buildMsgBubble(isUser);",
             "final String tagBase = \"asst\" + m.seq + \"_\";",
@@ -38,13 +38,13 @@ public class AssistantPanelMsgViewStructureTest {
             "final String timeText = timeTextOf(m);",
             "LinearLayout headerInfoCard = null;",
             "if (!isUser && hasThinking) {",
-            "headerInfoCard = act.buildInfoCard(timeText, tokenTextOf(m));",
+            "headerInfoCard = act().buildInfoCard(timeText, tokenTextOf(m));",
             "}",
             "addMsgSections(bubble, m, tagBase, isUser, live, headerInfoCard);",
             "addMsgBody(bubble, m, tagBase, isUser, live);",
             "makeToolLogClickable(bubble, tagBase + \"tools\");",
-            "if (isUser && m.dbId > 0 && m.dbId == lastUserMsgIdForEdit) {",
-            "bubble.setOnClickListener(v -> showEditAndResendDialog(m));",
+            "if (isUser && m.dbId > 0 && m.dbId == host.lastUserMsgIdForEdit()) {",
+            "bubble.setOnClickListener(v -> host.showEditAndResend(m));",
             "}",
             "row.addView(bubble);",
             "addMsgFooter(bubble, m, isUser, live, hasThinking, timeText);",
@@ -63,7 +63,7 @@ public class AssistantPanelMsgViewStructureTest {
             if (f.isFile()) return cache = readLines(f);
             dir = dir.getParentFile();
         }
-        fail("AssistantPanel.java not found from " + new File("").getAbsolutePath());
+        fail("AsstMsgView.java not found from " + new File("").getAbsolutePath());
         return null;
     }
 
@@ -184,11 +184,11 @@ public class AssistantPanelMsgViewStructureTest {
     @Test
     public void bubbleKeepsWidthBackgroundAndPadding() {
         String b = bodyText("buildMsgBubble");
-        assertTrue(b.contains("bubble.setMaxWidthPx(bubbleMaxWidthPx());"));
+        assertTrue(b.contains("bubble.setMaxWidthPx(host.bubbleMaxWidthPx());"));
         assertTrue(b.contains("bubble.setOrientation(LinearLayout.VERTICAL);"));
         assertTrue(b.contains("bubble.setBackgroundResource(isUser ? R.drawable.bubble_user : R.drawable.bubble_ai);"));
-        assertTrue(b.contains("bubble.setElevation(act.dp(1));"));
-        assertTrue(b.contains("bubble.setPadding(act.dp(15), act.dp(11), act.dp(15), act.dp(11));"));
+        assertTrue(b.contains("bubble.setElevation(act().dp(1));"));
+        assertTrue(b.contains("bubble.setPadding(act().dp(15), act().dp(11), act().dp(15), act().dp(11));"));
         assertTrue(b.contains("return bubble;"));
     }
 
@@ -196,22 +196,23 @@ public class AssistantPanelMsgViewStructureTest {
     public void wrapperKeepsBottomGap() {
         String b = bodyText("wrapMsgRow");
         assertTrue(b.contains("wrapper.setOrientation(LinearLayout.VERTICAL);"));
-        assertTrue(b.contains("wlp.setMargins(0, 0, 0, act.dp(10));"));
+        assertTrue(b.contains("wlp.setMargins(0, 0, 0, act().dp(10));"));
         assertTrue(b.contains("wrapper.addView(row);"));
         assertTrue(b.contains("return wrapper;"));
     }
 
     @Test
-    public void fileStaysCrlf() {
+    public void fileStaysOneConsistentLineEnding() {
         File dir = new File("").getAbsoluteFile();
         for (int i = 0; i < 10 && dir != null; i++) {
             File f = new File(dir, REL);
             if (f.isFile()) {
                 try {
                     String text = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
-                    assertTrue("AssistantPanel.java must stay CRLF", text.contains("\r\n"));
-                    assertEquals("no bare LF lines allowed in this file",
-                            text.split("\r\n", -1).length - 1, text.split("\n", -1).length - 1);
+                    int crlf = text.split("\r\n", -1).length - 1;
+                    int lf = text.split("\n", -1).length - 1;
+                    if (crlf > 0) assertEquals("no bare LF lines allowed when CRLF is used", crlf, lf);
+                    else assertEquals("no stray CR when LF is used", 0, text.split("\r", -1).length - 1);
                 } catch (Exception e) {
                     throw new RuntimeException(e);
                 }
@@ -219,6 +220,6 @@ public class AssistantPanelMsgViewStructureTest {
             }
             dir = dir.getParentFile();
         }
-        fail("AssistantPanel.java not found");
+        fail("AsstMsgView.java not found");
     }
 }

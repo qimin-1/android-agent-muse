@@ -41,7 +41,7 @@ public class GmToolRepliesStructureTest {
 
     @Test
     public void clientDelegatesAllToolReplies() {
-        String src = read("AiClient.java");
+        String src = read("AiClient.java") + "\n" + read("GmSpeakSupport.java");
         assertEquals(16, count(src, "GmToolReplies."));
         String[] gone = {
             "name 参数不能为空",

@@ -25,11 +25,14 @@ public class BrowserPanelClickByTextStructureTest {
 
     private static final String REL = "src/main/java/com/linyuan/app/ui/BrowserPanel.java";
 
+    /** r630 起纯 JS 片段与失败文案搬到 BrowserJs。 */
+    private static final String REL_JS = "src/main/java/com/linyuan/app/ui/BrowserJs.java";
+
     private static final String SIG = "    public String clickByText(String text) {";
 
-    private static final String SIG_JS = "    private static String clickByTextJs(String text) {";
+    private static final String SIG_JS = "    static String clickByTextJs(String text) {";
 
-    private static final String SIG_FAIL = "    private static String clickFailureText(org.json.JSONObject o, String text) {";
+    private static final String SIG_FAIL = "    static String clickFailureText(org.json.JSONObject o, String text) {";
 
     private static final String SIG_NAV = "    private String postClickNavigation(String beforeUrl, String href) {";
 
@@ -37,12 +40,12 @@ public class BrowserPanelClickByTextStructureTest {
             "if (web == null || TextUtils.isEmpty(text)) return null;",
             "paceGate();",
             "final String beforeUrl = lastUrl == null ? \"\" : lastUrl;",
-            "final String js = clickByTextJs(text);",
+            "final String js = BrowserJs.clickByTextJs(text);",
             "String raw = evalSync(js, 5000);",
             "if (raw == null) return null;",
             "try {",
             "org.json.JSONObject o = new org.json.JSONObject(raw);",
-            "if (!o.optBoolean(\"ok\")) return clickFailureText(o, text);",
+            "if (!o.optBoolean(\"ok\")) return BrowserJs.clickFailureText(o, text);",
             "String href = o.optString(\"href\", \"\");",
             "String hit = o.optString(\"hit\", text);",
             "String nav = postClickNavigation(beforeUrl, href);",
@@ -54,15 +57,26 @@ public class BrowserPanelClickByTextStructureTest {
 
     private static List<String> cache;
 
+    private static List<String> jsCache;
+
     private static synchronized List<String> sourceLines() {
         if (cache != null) return cache;
+        return cache = readFrom(REL, "BrowserPanel.java");
+    }
+
+    private static synchronized List<String> jsLines() {
+        if (jsCache != null) return jsCache;
+        return jsCache = readFrom(REL_JS, "BrowserJs.java");
+    }
+
+    private static List<String> readFrom(String rel, String name) {
         File dir = new File("").getAbsoluteFile();
         for (int i = 0; i < 10 && dir != null; i++) {
-            File f = new File(dir, REL);
-            if (f.isFile()) return cache = readLines(f);
+            File f = new File(dir, rel);
+            if (f.isFile()) return readLines(f);
             dir = dir.getParentFile();
         }
-        fail("BrowserPanel.java not found from " + new File("").getAbsolutePath());
+        fail(name + " not found from " + new File("").getAbsolutePath());
         return null;
     }
 
@@ -119,6 +133,11 @@ public class BrowserPanelClickByTextStructureTest {
         return String.join("\n", bodyAt(lines, signatureAt(lines, sig)));
     }
 
+    private static String jsBodyText(String sig) {
+        List<String> lines = jsLines();
+        return String.join("\n", bodyAt(lines, signatureAt(lines, sig)));
+    }
+
     @Test
     public void mainOnlyEvalsOnceAndDispatches() {
         List<String> b = bodyAt(sourceLines(), signatureAt(sourceLines(), SIG));
@@ -137,18 +156,18 @@ public class BrowserPanelClickByTextStructureTest {
 
     @Test
     public void helpersFollowTheMainMethodInPipelineOrder() {
-        List<String> lines = sourceLines();
-        int prev = signatureAt(lines, SIG);
-        for (String sig : new String[]{SIG_JS, SIG_FAIL, SIG_NAV}) {
-            int at = signatureAt(lines, sig);
-            assertTrue("helper must follow the previous step: " + sig.trim(), at > prev);
-            prev = at;
-        }
+        // 面板内：主方法 → 跳转兜底；BrowserJs 内：脚本 → 失败文案
+        List<String> panel = sourceLines();
+        assertTrue("postClickNavigation must follow clickByText",
+                signatureAt(panel, SIG_NAV) > signatureAt(panel, SIG));
+        List<String> js = jsLines();
+        assertTrue("clickFailureText must follow clickByTextJs",
+                signatureAt(js, SIG_FAIL) > signatureAt(js, SIG_JS));
     }
 
     @Test
     public void jsKeepsCandidateScanAndScoring() {
-        String b = bodyText(SIG_JS);
+        String b = jsBodyText(SIG_JS);
         assertTrue(b.contains("var all=document.querySelectorAll('a,button,input[type=submit],input[type=button],"));
         assertTrue(b.contains("if(!visible(el))continue;"));
         assertTrue(b.contains("var t=(el.innerText||el.value||el.getAttribute('aria-label')||el.title||'').trim();"));
@@ -164,8 +183,9 @@ public class BrowserPanelClickByTextStructureTest {
 
     @Test
     public void failureTextKeepsTwoReasons() {
-        String b = bodyText(SIG_FAIL);
-        assertTrue(b.contains("if (o.has(\"err\")) return BrowserText.clickFailed(o.optString(\"err\"));"));
+        String b = jsBodyText(SIG_FAIL);
+        assertTrue(b.contains("if (o.has(\"err\")) {"));
+        assertTrue(b.contains("return BrowserText.clickFailed(o.optString(\"err\"));"));
         assertTrue(b.contains("return BrowserText.clickNotFound(text, o.optInt(\"n\"));"));
     }
 

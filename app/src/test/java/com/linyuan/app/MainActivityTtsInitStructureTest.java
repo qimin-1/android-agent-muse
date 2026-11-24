@@ -24,9 +24,9 @@ import org.junit.Test;
  */
 public class MainActivityTtsInitStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/MainActivity.java";
+    private static final String REL = "src/main/java/com/linyuan/app/voice/VoiceInputFlow.java";
 
-    private static final String SIG = "    private void initTts() {";
+    private static final String SIG = "    public void initTts() {";
 
     private static final String SIG_INIT = "    private void handleTtsInit(int status) {";
 
@@ -39,7 +39,7 @@ public class MainActivityTtsInitStructureTest {
     private static final String SIG_ERROR = "    private void handleTtsError(String utteranceId) {";
 
     private static final String[] MAIN = {
-            "tts = new TextToSpeech(this, this::handleTtsInit);",
+            "tts = new TextToSpeech(host.activity(), this::handleTtsInit);",
     };
 
     private static List<String> cache;
@@ -153,11 +153,11 @@ public class MainActivityTtsInitStructureTest {
         assertTrue(b.contains("int result = tts.setLanguage(Locale.CHINESE);"));
         assertTrue(b.contains("if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {"));
         assertTrue(b.contains("ttsReady = false;"));
-        assertTrue(b.contains("toast(com.linyuan.app.core.FeatureGateText.noChineseVoice());"));
+        assertTrue(b.contains("host.toast(FeatureGateText.noChineseVoice());"));
         assertTrue(b.contains("ttsReady = true;"));
         assertTrue(b.contains("applyTtsRate();"));
         assertTrue(b.contains("tts.setOnUtteranceProgressListener(createTtsProgressListener());"));
-        assertTrue(b.contains("toast(com.linyuan.app.core.FeatureGateText.ttsInitFailed());"));
+        assertTrue(b.contains("host.toast(FeatureGateText.ttsInitFailed());"));
     }
 
     @Test
@@ -173,48 +173,52 @@ public class MainActivityTtsInitStructureTest {
     @Test
     public void startShowsPlayingAndLightsWaveform() {
         String b = bodyText(SIG_START);
-        assertTrue(b.contains("statusText.setText(com.linyuan.app.core.TtsStatusText.playing());"));
-        assertTrue(b.contains("if (waveform != null) waveform.setActive(true);"));
+        assertTrue(b.contains("host.status().setText(TtsStatusText.playing());"));
+        assertTrue(b.contains("if (host.waveform() != null) {"));
+        assertTrue(b.contains("host.waveform().setActive(true);"));
     }
 
     @Test
     public void doneKeepsSaveReplayAndDefaultBranches() {
         String b = bodyText(SIG_DONE);
-        assertTrue(b.contains("if (isFinishing() || isDestroyed()) return;"));
-        assertTrue(b.contains("if (waveform != null) waveform.setActive(false);"));
+        assertTrue(b.contains("if (!host.alive()) {"));
+        assertTrue(b.contains("if (host.waveform() != null) {"));
+        assertTrue(b.contains("host.waveform().setActive(false);"));
         assertTrue(b.contains("TtsUtterance.isSave(utteranceId)"));
         assertTrue(b.contains("TtsUtterance.messageId(utteranceId)"));
         assertTrue(b.contains("String path = pendingAudio.remove(messageId);"));
-        assertTrue(b.contains("db.updateAudioPath(messageId, path);"));
-        assertTrue(b.contains("renderAllMessages();"));
-        assertTrue(b.contains("statusText.setText(com.linyuan.app.core.TtsStatusText.saveDone());"));
+        assertTrue(b.contains("host.db().updateAudioPath(messageId, path);"));
+        assertTrue(b.contains("host.renderAllMessages();"));
+        assertTrue(b.contains("host.status().setText(TtsStatusText.saveDone());"));
         assertTrue(b.contains("TtsUtterance.isReplay(utteranceId)"));
-        assertTrue(b.contains("playback().markIdle();"));
-        assertTrue(b.contains("statusText.setText(com.linyuan.app.core.TtsStatusText.replayDone());"));
-        assertTrue(b.contains("statusText.setText(com.linyuan.app.core.TtsStatusText.answerDone());"));
-        assertTrue(b.contains("maybeAutoContinue();"));
+        assertTrue(b.contains("host.markPlaybackIdle();"));
+        assertTrue(b.contains("host.status().setText(TtsStatusText.replayDone());"));
+        assertTrue(b.contains("host.status().setText(TtsStatusText.answerDone());"));
+        assertTrue(b.contains("host.maybeAutoContinue();"));
     }
 
     @Test
     public void errorKeepsSaveCleanup() {
         String b = bodyText(SIG_ERROR);
-        assertTrue(b.contains("if (waveform != null) waveform.setActive(false);"));
-        assertTrue(b.contains("pendingAudio.remove(com.linyuan.app.core.TtsUtterance.messageId(utteranceId));"));
-        assertTrue(b.contains("statusText.setText(com.linyuan.app.core.TtsStatusText.error(true));"));
-        assertTrue(b.contains("statusText.setText(com.linyuan.app.core.TtsStatusText.error(false));"));
+        assertTrue(b.contains("if (host.waveform() != null) {"));
+        assertTrue(b.contains("host.waveform().setActive(false);"));
+        assertTrue(b.contains("pendingAudio.remove(TtsUtterance.messageId(utteranceId));"));
+        assertTrue(b.contains("host.status().setText(TtsStatusText.error(true));"));
+        assertTrue(b.contains("host.status().setText(TtsStatusText.error(false));"));
     }
 
     @Test
-    public void fileStaysCrlf() {
+    public void fileKeepsOneConsistentLineEnding() {
         File dir = new File("").getAbsoluteFile();
         for (int i = 0; i < 10 && dir != null; i++) {
             File f = new File(dir, REL);
             if (f.isFile()) {
                 try {
                     String text = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
-                    assertTrue("MainActivity.java must stay CRLF", text.contains("\r\n"));
-                    assertEquals("no bare LF lines allowed in this file",
-                            text.split("\r\n", -1).length - 1, text.split("\n", -1).length - 1);
+                    int crlf = text.split("\r\n", -1).length - 1;
+                    int lf = text.split("\n", -1).length - 1;
+                    if (crlf > 0) assertEquals("no bare LF lines allowed when CRLF is used", crlf, lf);
+                    else assertEquals("no stray CR when LF is used", 0, text.split("\r", -1).length - 1);
                 } catch (Exception e) {
                     throw new RuntimeException(e);
                 }
@@ -222,6 +226,6 @@ public class MainActivityTtsInitStructureTest {
             }
             dir = dir.getParentFile();
         }
-        fail("MainActivity.java not found");
+        fail("VoiceInputFlow.java not found");
     }
 }

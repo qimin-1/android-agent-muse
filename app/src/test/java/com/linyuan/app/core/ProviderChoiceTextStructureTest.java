@@ -20,6 +20,9 @@ public class ProviderChoiceTextStructureTest {
             Path.of("src/main/java/com/linyuan/app/MainActivity.java");
     private static final Path HELPER =
             Path.of("src/main/java/com/linyuan/app/core/ProviderChoiceText.java");
+    /** r635 起服务商行的副标题在 ChatModelPicker。 */
+    private static final Path PICKER =
+            Path.of("src/main/java/com/linyuan/app/ChatModelPicker.java");
 
     private static String read(Path path) throws IOException {
         return new String(Files.readAllBytes(path), StandardCharsets.UTF_8);
@@ -28,9 +31,10 @@ public class ProviderChoiceTextStructureTest {
     @Test
     public void activityDelegatesAndKeepsNoInlineFormat() throws IOException {
         String src = read(ACTIVITY);
+        String picker = read(PICKER);
         assertTrue(src.contains("ProviderChoiceText.name(p.name, p.id)"));
         assertTrue(src.contains("ProviderChoiceText.subtitle(p.baseUrl, p.modelList().size())"));
-        assertTrue(src.contains("ProviderChoiceText.plainSubtitle(p.baseUrl, "
+        assertTrue(picker.contains("ProviderChoiceText.plainSubtitle(p.baseUrl, "
                 + "p.modelList().size())"));
         assertTrue(src.contains("? com.linyuan.app.core.ProviderChoiceText.genericName() "
                 + ": p.name"));
