@@ -1220,6 +1220,10 @@ MainActivity（应用壳，9,327 行；工具执行已拆到 tools/，提示词�
 
 对公开树 `app/src/main/java` 做了一次全量中文字面量审计：含中文字面量的文件 321 个、共 6,420 条；按持有类后缀（`Text`/`Log`/`Notices`/`Prompts`/`Rules`/`Labels`/`Catalog`/`Library`/`Schema`/`Registry` 等）排除后，只剩 62 个文件 / 439 条，且全部落在提示词持有者（`GmSpeakPrompt`、`GmPhantomClaim`、`GmContextBuilder`、`GmClarifyPrompt`、`MemoryConsolidatePrompt`、`AdminSystemPrompt`、`VisionUserPrompt`、`InterruptedReplyContext`）、通知/回执持有者（`GmToolReplies`、`GmQuestionBoard`、`GmPhaseNotice`、`GmMinorityNotice`、`TapRecordingNotes`、`DocImportNote`、`DocImportSummary`）、映射表（`AppNameResolver`、`MemoryStore` 分类键）与协议标记（`MarkerStripper`、`ChatSendPipeline`、`SettingsValues`）——即收集阶段定义的豁免类别，没有新的业务类文案。据此新增永久守卫 `TextHelperPurityStructureTest`（3 例）：按后缀遍历全树（≥200 个持有类），除三个写明理由的例外（`core/SpeechErrorText` 用 `SpeechRecognizer` 错误码常量、`groupchat/AutoReplyNotice` 本身是通知构建器、`ui/SubAgentLog` 是 SharedPreferences 存储）外，文案持有类不得 `import android.`，保证它们能在 JVM 上直接跑；例外清单固定为 3 条，新增必须改测试并在评审里说明。公开树 685 类 / 4,125 用例，0 失败；Checkstyle 4,996 不变。
 
+### 4.268 第 616 轮：开源就绪文档收尾
+
+本轮只改文档，不动代码。修正 README 首段的体量数字（旧写「约 7.9 万行 Java / 96 个源文件」，实测 571 个主源码文件 / 116,906 行，另有 687 个测试文件 / 78,866 行）；补明文 CI 现状——仓库里只有 `.github/workflows/ci.yml`（GitHub Actions），而公开仓库托管在 Gitee、个人公开仓库没有默认托管 CI，因此 PR 的合并依据是本地 `scripts/verify.sh` 全绿（`docs/CI.md` 已有同一说明，本轮把它补进 README 与 CONTRIBUTING）；并在 CONTRIBUTING 写明覆盖率口径：`coverageGate` 只统计 JVM 单测可跑的纯 Java 部分，framework 类在 JVM 下返回默认值，该百分比不代表设备集成覆盖率。测试数与 Checkstyle 均不变（公开树 685 类 / 4,125 用例，Checkstyle 4,996）。验证时还发现 `verify.sh` 的 lint 门禁报出 2 个「新增」错误：r607 的 `TabletSettingsLayout` 与 r608 的 `ImeChannelDialog` 把代码搬走后，`app/lint-baseline.xml` 仍指向 `MainActivity` 的旧位置；已把两条基线条目的文件、行号与 `errorLine` 改指新位置（问题总数仍 1,016），无代码或行为改动。
+
 ## 5. 不能碰的边界（重构时强制执行）
 
 1. **applicationId / namespace / 数据库 schema / 权限声明 / 现有组件的完整类名**，不改。

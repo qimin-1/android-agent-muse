@@ -3,6 +3,20 @@
 This is the public, user-facing changelog. It is separate from the maintainer's
 private development log, which is not distributed with this repository.
 
+## Unreleased
+
+- Corrected the repository size figures in the README: 571 main Java files /
+  116,906 lines, plus 687 test files / 78,866 lines.
+- Documented that the only hosted CI configuration is `.github/workflows/ci.yml`
+  (GitHub Actions); the public Gitee repository has no default hosted CI, so
+  `scripts/verify.sh` is the merge gate.
+- Documented what the JaCoCo coverage floor measures: JVM-testable pure Java
+  only. Android framework classes return defaults under JVM tests, so the
+  percentage is not a device-integration coverage figure.
+- Repointed two existing lint baseline entries at their new files after earlier
+  refactors moved the code (`ImeChannelDialog`, `TabletSettingsLayout`); the
+  issue count is unchanged and no behavior changed.
+
 ## 0.1.0 — 2026-11-22
 
 First public collaboration snapshot.

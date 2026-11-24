@@ -8,7 +8,7 @@
 > 工程文件夹、工程名、代码包名（`com.linyuan.app`）、应用显示名已全部同步；
 > 仅 `applicationId` 与数据库/偏好文件名因**数据兼容**保留旧值，见下方「关于内部标识」。
 
-当前版本：`0.1.0`（minSdk 26 / targetSdk 35，约 7.9 万行 Java / 96 个源文件，**不使用 androidx**）。
+当前版本：`0.1.0`（minSdk 26 / targetSdk 35，571 个主源码文件 / 116,906 行 Java，另有 687 个测试文件 / 78,866 行；**不使用 androidx**）。
 
 ## 界面预览
 
@@ -212,7 +212,7 @@ API Key 只写在手机 App 私有的偏好文件里（应用沙箱内，**没�
 - **纯框架工程**：`android.useAndroidX=false`，不能引 androidx 依赖（Markdown 用 commonmark 自己 span 化，FileProvider 是自研的）。
 - **依赖两类**：本地 jar/aar（高德 SDK、sherpa-onnx）+ 少量**不拖 androidx 的 Maven 包**——`kotlin-stdlib`（sherpa-onnx 需要）、`commonmark`（Markdown 渲染）、`okhttp`（电脑联动 dsh 的 WebSocket）、`zxing core`（配对二维码解码）。加 Maven 依赖前务必先确认它不会把 androidx 带进来。
 - **语音合成不随仓库实现**：只提供 `Tts.Provider` 插座，任何第三方语音接口的地址/凭据/签名算法都不入库。
-- **测试与门禁**：`./gradlew :app:testDebugUnitTest`（4,125 个用例）+ `./gradlew :app:lintDebug` + `./gradlew :app:checkstyleGate` + `./gradlew :app:coverageGate`；一条命令 `bash scripts/verify.sh`；CI 配置见 `.github/workflows/ci.yml`。
+- **测试与门禁**：`./gradlew :app:testDebugUnitTest`（4,125 个用例）+ `./gradlew :app:lintDebug` + `./gradlew :app:checkstyleGate` + `./gradlew :app:coverageGate`；一条命令 `bash scripts/verify.sh`。CI 配置在 `.github/workflows/ci.yml`（GitHub Actions）；公开仓库托管在 Gitee，个人公开仓库没有默认托管 CI，因此 PR 的合并依据是本地 `bash scripts/verify.sh` 全绿（详见 `docs/CI.md`）。
 - **开发记录不进仓库**：内部的开发日志与问题手册属于作者私有文档，不随仓库分发；代码改动留痕看 commit 历史。
 
 界面上的两条硬约定（改按钮 / 弹窗前先读）：

@@ -42,6 +42,8 @@ bash scripts/verify.sh
 bash scripts/check-repo.sh
 ```
 
+覆盖率只统计 JVM 单测能跑到的纯 Java 部分：Android framework 类在 JVM 下返回默认值，所以这个百分比不代表设备集成覆盖率；相机、无障碍、输入法、通知监听、电话/短信、地图、dsh 配对仍以真机回归为准（见 [docs/REGRESSION.md](docs/REGRESSION.md)）。
+
 Windows 下可以用 Git Bash 跑 `./gradlew`，或直接 `gradlew.bat`。APK 在 `app/build/outputs/apk/debug/app-debug.apk`。
 
 Windows 工程路径含中文时，Gradle 8.x 的 test worker 用 `@argfile` 传 classpath、JVM 按本地编码读取，测试类会报 `ClassNotFoundException`（[gradle/gradle#30304](https://github.com/gradle/gradle/issues/30304)，官方计划 9.7 修复）。`verify.sh` 会自动加 `-PasciiBuildDir`，把测试构建输出临时放到按工程路径哈希命名的 `~/.gradle/linyuan-ascii-build-<hash>`；`app/build.gradle` 还会把 `app/libs/` 下的本地 jar/aar 复制到 `~/.gradle/linyuan-local-libs`，避免中文项目路径进入 classpath。手动跑测试时加 `-PasciiBuildDir` 即可；在 IDE 里跑测试建议把仓库放到纯 ASCII 路径。
