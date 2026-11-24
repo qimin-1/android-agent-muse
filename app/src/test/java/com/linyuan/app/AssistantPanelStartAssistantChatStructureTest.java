@@ -44,7 +44,7 @@ public class AssistantPanelStartAssistantChatStructureTest {
     private static final String[] MAIN = {
             "new Thread(() -> {",
             "AiClient.bindGenerationToken(stopFlag);",
-            "final PanelStreamListener listener = new PanelStreamListener(am);",
+            "final AsstTurnKit.StreamPainter listener = turnKit.new StreamPainter(am);",
             "try {",
             "runAssistantTurn(am, sendText, promptText, hist, imgB64, listener);",
             "} catch (Throwable t) {",

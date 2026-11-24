@@ -17,6 +17,8 @@ public class GuideTextStructureTest {
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
     private static final Path IME_DIALOG =
             Path.of("src/main/java/com/linyuan/app/ui/ImeChannelDialog.java");
+    /** L-011：窗口层（横幅/信息卡/提示词预览）外提到 UiChromePanel。 */
+    private static final Path CHROME = Path.of("src/main/java/com/linyuan/app/UiChromePanel.java");
     private static final Path HELPER = Path.of("src/main/java/com/linyuan/app/core/GuideText.java");
 
     private static String read(Path path) throws IOException {
@@ -25,7 +27,7 @@ public class GuideTextStructureTest {
 
     @Test
     public void activityDelegatesGuideTexts() throws IOException {
-        String src = read(ACTIVITY);
+        String src = read(ACTIVITY) + read(CHROME);
         assertEquals(1, count(src, "return com.linyuan.app.core.GuideText.sha1Unavailable();"));
         assertEquals(1, count(src,
                 "return com.linyuan.app.core.GuideText.previewFailed(e.getMessage());"));

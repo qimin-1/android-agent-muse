@@ -50,10 +50,8 @@ public class TimerTimePickerStructureTest {
     @Test
     public void pickerKeepsTwentyFourHoursAndSixtyMinutes() {
         String src = read(PICKER);
-        assertTrue(src.contains("for (int i = 0; i < 24; i++) {"));
-        assertTrue(src.contains("hours[i] = TimerText.hourLabel(i);"));
-        assertTrue(src.contains("for (int i = 0; i < 60; i++) {"));
-        assertTrue(src.contains("mins[i] = TimerText.minuteLabel(i);"));
+        assertTrue(src.contains("for (int i = 0; i < 24; i++) hours[i] = TimerText.hourLabel(i);"));
+        assertTrue(src.contains("for (int i = 0; i < 60; i++) mins[i] = TimerText.minuteLabel(i);"));
         assertTrue(src.contains("Math.max(0, Math.min(23, initH))"));
         assertTrue(src.contains("Math.max(0, Math.min(59, initM))"));
     }

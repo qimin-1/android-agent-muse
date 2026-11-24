@@ -15,6 +15,8 @@ public class VoiceprintTextStructureTest {
 
     private static final Path ACTIVITY =
             Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    private static final Path PANEL =
+            Path.of("src/main/java/com/linyuan/app/VoiceprintPanel.java");
     private static final Path HELPER =
             Path.of("src/main/java/com/linyuan/app/core/VoiceprintText.java");
 
@@ -24,8 +26,9 @@ public class VoiceprintTextStructureTest {
 
     @Test
     public void activityDelegatesVoiceprintText() throws IOException {
-        String src = read(ACTIVITY);
-        assertTrue(src.contains("VoiceprintText.statusLabel(en, settings.voiceprintThreshold)"));
+        // L-011：采集流程外提到 VoiceprintPanel，两处合起来看。
+        String src = read(ACTIVITY) + read(PANEL);
+        assertTrue(src.contains("VoiceprintText.statusLabel(en, a.settings.voiceprintThreshold)"));
         assertTrue(src.contains("VoiceprintText.recordingButton()"));
         assertTrue(src.contains("VoiceprintText.capturePrompt(enroll)"));
         assertTrue(src.contains("VoiceprintText.qualityHint(minSim)"));

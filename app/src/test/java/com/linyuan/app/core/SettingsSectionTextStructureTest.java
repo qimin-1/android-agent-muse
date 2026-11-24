@@ -14,6 +14,8 @@ import org.junit.Test;
 public class SettingsSectionTextStructureTest {
 
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** L-011：设置页折叠区初始化在 UiChromePanel。 */
+    private static final Path CHROME = Path.of("src/main/java/com/linyuan/app/UiChromePanel.java");
     private static final Path HELPER =
             Path.of("src/main/java/com/linyuan/app/core/SettingsSectionText.java");
     private static final Path TABLET =
@@ -25,7 +27,7 @@ public class SettingsSectionTextStructureTest {
 
     @Test
     public void activityDelegatesSettingsSectionTexts() throws IOException {
-        String src = read(ACTIVITY);
+        String src = read(ACTIVITY) + read(CHROME);
         assertTrue(src.contains("String[][] sections = "
                 + "com.linyuan.app.core.SettingsSectionText.sections();"));
         assertTrue(read(TABLET).contains("String[] titles = "

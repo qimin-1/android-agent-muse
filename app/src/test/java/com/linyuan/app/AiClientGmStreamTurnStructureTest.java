@@ -50,9 +50,7 @@ public class AiClientGmStreamTurnStructureTest {
             "int code = connection.getResponseCode();",
             "if (code >= 400) {",
             "String err = AiClient.readAll(connection.getErrorStream());",
-            "if (handleGmHttpError(code, err, usageWanted, sendTools, turn)) {",
-            "return turn;",
-            "}",
+            "if (handleGmHttpError(code, err, usageWanted, sendTools, turn)) return turn;",
             "}",
             "java.io.BufferedReader sseReader = new java.io.BufferedReader(",
             "new java.io.InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8));",
@@ -194,61 +192,35 @@ public class AiClientGmStreamTurnStructureTest {
     @Test
     public void pumpKeepsStopDoneErrorAndDispatch() {
         String b = bodyText(SIG_PUMP);
-        assertTrue(b.contains("if ((stopFlag != null && stopFlag.get()) || repeatAbort.get()) {"));
-        assertTrue(b.contains("break"));
-        assertTrue(b.contains("}"));
-        assertTrue(b.contains("if (SseLine.isDone(payload)) {"));
-        assertTrue(b.contains("break"));
-        assertTrue(b.contains("}"));
-        assertTrue(b.contains("try {"));
-        assertTrue(b.contains("chunk = new JSONObject(payload);"));
-        assertTrue(b.contains("} catch (Exception ignore) {"));
-        assertTrue(b.contains("continue;"));
-        assertTrue(b.contains("}"));
+        assertTrue(b.contains("if ((stopFlag != null && stopFlag.get()) || repeatAbort.get()) break;"));
+        assertTrue(b.contains("if (SseLine.isDone(payload)) break;"));
+        assertTrue(b.contains("try { chunk = new JSONObject(payload); } catch (Exception ignore) { continue; }"));
         assertTrue(b.contains("throw new RuntimeException(AiResponseErrors.upstreamError(em));"));
         assertTrue(b.contains("applyGmDelta(turn, delta, reasoningAll, repeatGuard, repeatAbort, listener);"));
-        assertTrue(b.contains("if (usageChunk != null) {"));
-        assertTrue(b.contains("applyGmUsage(turn, usageChunk)"));
-        assertTrue(b.contains("}"));
+        assertTrue(b.contains("if (usageChunk != null) applyGmUsage(turn, usageChunk);"));
     }
 
     @Test
     public void deltaKeepsRepeatGuardAndTimestamps() {
         String b = bodyText(SIG_DELTA);
-        assertTrue(b.contains("if (rd.isEmpty()) {"));
-        assertTrue(b.contains("rd = AiClient.safeOptString(delta, \"reasoning\")"));
-        assertTrue(b.contains("}"));
-        assertTrue(b.contains("if (!rd.isEmpty()) {"));
-        assertTrue(b.contains("justTripped = repeatGuard.append(rd)"));
-        assertTrue(b.contains("}"));
-        assertTrue(b.contains("if (!justTripped && !cd.isEmpty()) {"));
-        assertTrue(b.contains("justTripped = repeatGuard.append(cd)"));
-        assertTrue(b.contains("}"));
+        assertTrue(b.contains("if (rd.isEmpty()) rd = AiClient.safeOptString(delta, \"reasoning\");"));
+        assertTrue(b.contains("if (!rd.isEmpty()) justTripped = repeatGuard.append(rd);"));
+        assertTrue(b.contains("if (!justTripped && !cd.isEmpty()) justTripped = repeatGuard.append(cd);"));
         assertTrue(b.contains("turn.repeatTripped = true;"));
         assertTrue(b.contains("repeatAbort.set(true);"));
-        assertTrue(b.contains("if (turn.firstTokenAt < 0L) {"));
-        assertTrue(b.contains("turn.firstTokenAt = nowMs"));
-        assertTrue(b.contains("}"));
+        assertTrue(b.contains("if (turn.firstTokenAt < 0L) turn.firstTokenAt = nowMs;"));
         assertTrue(b.contains("turn.lastTokenAt = nowMs;"));
-        assertTrue(b.contains("if (tcs != null) {"));
-        assertTrue(b.contains("turn.tools.acceptAll(tcs)"));
-        assertTrue(b.contains("}"));
+        assertTrue(b.contains("if (tcs != null) turn.tools.acceptAll(tcs);"));
     }
 
     @Test
     public void usageKeepsTotalFallback() {
         String b = bodyText(SIG_USAGE);
-        assertTrue(b.contains("if (pt > 0) {"));
-        assertTrue(b.contains("turn.promptTokens = pt"));
-        assertTrue(b.contains("}"));
-        assertTrue(b.contains("if (ct > 0) {"));
-        assertTrue(b.contains("turn.completionTokens = ct"));
-        assertTrue(b.contains("}"));
+        assertTrue(b.contains("if (pt > 0) turn.promptTokens = pt;"));
+        assertTrue(b.contains("if (ct > 0) turn.completionTokens = ct;"));
         assertTrue(b.contains("turn.totalTokens = tt;"));
         assertTrue(b.contains("turn.totalTokens = pt + ct;"));
-        assertTrue(b.contains("if (pt > 0 || ct > 0 || tt > 0) {"));
-        assertTrue(b.contains("turn.sawUsage = true"));
-        assertTrue(b.contains("}"));
+        assertTrue(b.contains("if (pt > 0 || ct > 0 || tt > 0) turn.sawUsage = true;"));
     }
 
     @Test

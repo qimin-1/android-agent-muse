@@ -76,25 +76,19 @@ final class BrowserLoginFlow {
         public void save(String json) {
             host.dbg(BrowserText.bridgeSaveCalled(json == null ? -1 : json.length()));
             try {
-                if (json == null || json.length() > 4000) {
-                    return;
-                }
+                if (json == null || json.length() > 4000) return;
                 org.json.JSONObject o = new org.json.JSONObject(json);
                 final String u0 = o.optString("u", "");
                 final String p0 = o.optString("p", "");
                 host.dbg(BrowserText.parseLengths(u0.length(), p0.length()));
-                if (p0.isEmpty() || p0.length() > 512) {
-                    return;
-                }
+                if (p0.isEmpty() || p0.length() > 512) return;
                 final String u = u0.length() > 256 ? u0.substring(0, 256) : u0;
 
                 // host 由原生取（不信页面报的），且必须回到主线程读 WebView 的当前地址
                 ui().post(() -> {
                     final String host = AppDatabase.hostOf(currentUrlSafe());
                     BrowserLoginFlow.this.host.dbg(BrowserText.currentAddress(currentUrlSafe(), host));
-                    if (host.isEmpty()) {
-                        return;
-                    }
+                    if (host.isEmpty()) return;
                     Thread t = new Thread(() -> {
                         try {
                             AppDatabase d = loginDb();
@@ -139,18 +133,12 @@ final class BrowserLoginFlow {
     }
 
     void hideLoginBar() {
-        ui().post(() -> {
-            if (loginBar != null) {
-                loginBar.setVisibility(android.view.View.GONE);
-            }
-        });
+        ui().post(() -> { if (loginBar != null) loginBar.setVisibility(android.view.View.GONE); });
     }
 
     private void showLoginBar(final String who) {
         ui().post(() -> {
-            if (loginBar == null) {
-                return;
-            }
+            if (loginBar == null) return;
             loginBar.setText(BrowserText.loginBar(who));
             loginBar.setVisibility(android.view.View.VISIBLE);
         });
@@ -161,9 +149,7 @@ final class BrowserLoginFlow {
      * 有表单 + 这个站点存过账号 → 浮出预填条。**必须在非主线程调用**（evalSync 会阻塞）。
      */
     private void detectLoginForm() {
-        if (host.web() == null) {
-            return;
-        }
+        if (host.web() == null) return;
         final String host = AppDatabase.hostOf(this.host.lastUrl() == null ? "" : this.host.lastUrl());
         final String js = "(function(){try{"
                 + "function vis(el){var r=el.getBoundingClientRect();"
@@ -195,33 +181,23 @@ final class BrowserLoginFlow {
         String raw = this.host.evalSync(js, 4000);
         String bridge = this.host.evalSync("(typeof window.vcLogin)", 3000);
         this.host.dbg(BrowserText.detectResult(host, raw, bridge));
-        if (raw == null || raw.startsWith("none")) {
-            hideLoginBar();
-            return;
-        }
+        if (raw == null || raw.startsWith("none")) { hideLoginBar(); return; }
 
         AppDatabase.WebLogin w = null;
         try {
             AppDatabase d = loginDb();
-            if (d != null) {
-                w = d.findWebLoginByHost(host);
-            }
+            if (d != null) w = d.findWebLoginByHost(host);
         } catch (Throwable ignored) { }
         boolean usable = w != null && ((w.username != null && !w.username.isEmpty())
                 || (w.password != null && !w.password.isEmpty()));
-        if (!usable) {
-            hideLoginBar();
-            return;
-        }
+        if (!usable) { hideLoginBar(); return; }
         loginHost = host;
         showLoginBar(w.username == null || w.username.isEmpty() ? BrowserText.savedAccountLabel() : w.username);
     }
 
     void fillSavedLoginAsync() {
         final String host = loginHost;
-        if (host.isEmpty()) {
-            return;
-        }
+        if (host.isEmpty()) return;
         try {
             Thread t = new Thread(() -> fillSavedLogin(host), "vc-login-fill");
             t.setDaemon(true);
@@ -232,10 +208,7 @@ final class BrowserLoginFlow {
     /** 把已存的账号密码填进当前页面的登录表单。**不自动提交**。非主线程调用。 */
     private void fillSavedLogin(String host) {
         AppDatabase.WebLogin w = lookupSavedLogin(host);
-        if (w == null || w.password == null || w.password.isEmpty()) {
-            hideLoginBar();
-            return;
-        }
+        if (w == null || w.password == null || w.password.isEmpty()) { hideLoginBar(); return; }
         final String ju = w.username == null ? "" : w.username;
         final String jp = w.password;
 
@@ -258,9 +231,7 @@ final class BrowserLoginFlow {
         AppDatabase.WebLogin w = null;
         try {
             AppDatabase d = loginDb();
-            if (d != null) {
-                w = d.findWebLoginByHost(host);
-            }
+            if (d != null) w = d.findWebLoginByHost(host);
         } catch (Throwable ignored) { }
         return w;
     }
@@ -311,9 +282,7 @@ final class BrowserLoginFlow {
     private void markLoginUsed(String host) {
         try {
             AppDatabase d = loginDb();
-            if (d != null) {
-                d.bumpWebLoginUse(host);
-            }
+            if (d != null) d.bumpWebLoginUse(host);
         } catch (Throwable ignored) { }
     }
 
@@ -321,18 +290,14 @@ final class BrowserLoginFlow {
     void confirmForgetLogin() {
         final String target = loginHost.isEmpty()
                 ? AppDatabase.hostOf(host.lastUrl() == null ? "" : host.lastUrl()) : loginHost;
-        if (target.isEmpty()) {
-            return;
-        }
+        if (target.isEmpty()) return;
         try {
             StyledDialog.confirm(ctx(), BrowserText.forgetLoginTitle(),
                     BrowserText.forgetLoginMessage(target),
                     CommonLabels.delete(), true, () -> {
                         try {
                             AppDatabase d = loginDb();
-                            if (d != null) {
-                                d.deleteWebLoginByHost(target);
-                            }
+                            if (d != null) d.deleteWebLoginByHost(target);
                         } catch (Throwable ignored) { }
                         loginHost = "";
                         hideLoginBar();

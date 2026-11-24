@@ -50,8 +50,7 @@ public class UserDocCardViewStructureTest {
     @Test
     public void cardKeepsPreviewAndFourActions() {
         String card = read(CARD);
-        assertTrue(card.contains("if (pv.length() > 72) {"));
-        assertTrue(card.contains("pv = pv.substring(0, 72) + \"…\";"));
+        assertTrue(card.contains("if (pv.length() > 72) pv = pv.substring(0, 72) + \"…\";"));
         for (String call : new String[]{"row.addView(deleteButton(d));", "row.addView(peekButton(d)",
                 "row.addView(saveButton(d)", "row.addView(shareButton(d)"}) {
             assertTrue(call + " missing", card.contains(call));

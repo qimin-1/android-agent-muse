@@ -282,7 +282,7 @@ final class GmBatchPanel {
 
          this.showToast(GmBatchText.assignedToast(n, model, picked.size()));
          render[0].run();
-         status.setText(this.hintForBatch(checked.size(), modelChanges.size()));
+         status.setText(GmBatchText.hint(checked.size(), modelChanges.size()));
       });
    }
 
@@ -312,7 +312,7 @@ final class GmBatchPanel {
 
                addBatchMemberCards(list, members, checked, modelChanges, render);
 
-               status.setText(this.hintForBatch(checked.size(), modelChanges.size()));
+               status.setText(GmBatchText.hint(checked.size(), modelChanges.size()));
             };
             render[0].run();
             wireBatchSelectTools(selAll, selActive, selInactive, checked, members, render);
@@ -796,7 +796,4 @@ final class GmBatchPanel {
       });
    }
 
-   private String hintForBatch(int checkedCount, int changedCount) {
-      return GmBatchText.hint(checkedCount, changedCount);
-   }
 }

@@ -18,9 +18,7 @@ final class PhoneStatus {
     private PhoneStatus() { }
 
     static String statusText(Context c, AppDatabase d) {
-        if (c == null || d == null) {
-            return "Phone awareness is unavailable.";
-        }
+        if (c == null || d == null) return "Phone awareness is unavailable.";
         StringBuilder sb = new StringBuilder();
         sb.append("[Phone awareness self-check] ").append(AiClient.nowText()).append("\n");
         sb.append("· Master switch: ").append(PhoneAwareness.enabled(c) ? "on" : "off")
@@ -107,18 +105,13 @@ final class PhoneStatus {
         if (st >= 0) {
             stepText = st + " steps today";
             String since = PhoneAwareness.stepsSinceText(c);
-            if (since != null) {
-                stepText += since;
-            }
+            if (since != null) stepText += since;
             stepText += " (counting basis: the sensor reports a total since boot and we take the difference for the day; "
                     + "time before a phone reboot or before the app was first opened today cannot be counted)";
-        } else if (st == PhoneAwareness.STEP_NO_PERM) {
-            stepText = PhoneAwarenessText.stepPermissionMissing();
-        } else if (st == PhoneAwareness.STEP_PENDING) {
-            stepText = "sensor present but no reading yet; try again shortly";
-        } else {
-            stepText = "this device has no step sensor";
         }
+        else if (st == PhoneAwareness.STEP_NO_PERM) stepText = PhoneAwarenessText.stepPermissionMissing();
+        else if (st == PhoneAwareness.STEP_PENDING) stepText = "sensor present but no reading yet; try again shortly";
+        else stepText = "this device has no step sensor";
         sb.append("· Steps/network: ").append(stepText)
                 .append(" · ").append(nt == null ? "network unreadable" : nt).append("\n");
     }

@@ -209,8 +209,7 @@ public class BrowserPanelTypeIntoStructureTest {
         assertTrue(b.contains("return BrowserText.typePasswordOnly();"));
         assertTrue(b.contains("if (\"ambiguous\".equals(why)) {"));
         assertTrue(b.contains("return BrowserText.typeAmbiguous(o.optInt(\"n\"));"));
-        assertTrue(b.contains("if (\"no_field\".equals(why)) {"));
-        assertTrue(b.contains("return BrowserText.typeNoField();"));
+        assertTrue(b.contains("if (\"no_field\".equals(why)) return BrowserText.typeNoField();"));
         assertTrue(b.contains("return BrowserText.typeFailed(o.optString(\"msg\", why));"));
     }
 

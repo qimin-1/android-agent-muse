@@ -186,7 +186,7 @@ public class MessageListRendererStructureTest {
         assertTrue(factory.contains("if (renderer == null) renderer = new MessageListRenderer(messageListHost());"));
         assertTrue(factory.contains("return renderer;"));
         assertTrue(String.join("\n", body(ls,
-                "    private void renderAllMessages() {")).contains("renderer().renderAllMessages();"));
+                "    void renderAllMessages() {")).contains("renderer().renderAllMessages();"));
         assertTrue(String.join("\n", body(ls,
                 "    private void appendMessageBubble(long id) {")).contains("renderer().appendMessageBubble(id);"));
         assertTrue(act().contains("renderer().setKeepScrollOnNextRender(true);"));

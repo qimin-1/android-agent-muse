@@ -6,7 +6,7 @@ The open-source edition of **lin渊** ("lin-yuan"): a native Android AI assistan
 > The public release uses the name **linyuan-muse**; the app's display name on the phone stays **lin渊**.
 > The project folder, project name, source package (`com.linyuan.app`) and display name are all renamed. Only `applicationId` and the database/preferences file names keep their historical values, for **data compatibility** — see "Internal identifiers" below.
 
-Current version: `0.1.0` (minSdk 26 / targetSdk 35, ~79k lines of Java across 96 source files, **no androidx**).
+Current version: `0.2.0` (minSdk 26 / targetSdk 35, 642 main source files / 120,455 lines of Java, plus 700 test files / 4,192 JVM tests, **no androidx in production**).
 
 [中文说明 → README.md](README.md)
 

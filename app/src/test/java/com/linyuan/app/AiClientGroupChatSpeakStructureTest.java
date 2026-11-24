@@ -250,18 +250,12 @@ public class AiClientGroupChatSpeakStructureTest {
     @Test
     public void usageKeepsAccumulationRules() {
         String b = supportBodyText(SIG_USAGE);
-        assertTrue(b.contains("if (turn.sawUsage) {"));
-        assertTrue(b.contains("acc.sawUsage = true"));
-        assertTrue(b.contains("}"));
-        assertTrue(b.contains("if (turn.repeatTripped) {"));
-        assertTrue(b.contains("acc.repeatTripped = true"));
-        assertTrue(b.contains("}"));
+        assertTrue(b.contains("if (turn.sawUsage) acc.sawUsage = true;"));
+        assertTrue(b.contains("if (turn.repeatTripped) acc.repeatTripped = true;"));
         assertTrue(b.contains("acc.accPromptTokens += turn.promptTokens;"));
         assertTrue(b.contains("acc.accCompletionTokens += turn.completionTokens;"));
         assertTrue(b.contains("acc.accTotalTokens += turn.totalTokens;"));
-        assertTrue(b.contains("if (turn.promptTokens > 0) {"));
-        assertTrue(b.contains("acc.lastPromptTokens = turn.promptTokens"));
-        assertTrue(b.contains("}"));
+        assertTrue(b.contains("if (turn.promptTokens > 0) acc.lastPromptTokens = turn.promptTokens;"));
         assertTrue(b.contains("acc.accGenMs += (turn.lastTokenAt - turn.startedAt);"));
     }
 

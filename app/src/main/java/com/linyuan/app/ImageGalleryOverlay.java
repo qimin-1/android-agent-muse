@@ -56,24 +56,16 @@ final class ImageGalleryOverlay {
 
     /** 单张查看：黑色全屏，点任意处关闭。 */
     void showSingle(final String path) {
-        if (path == null || path.isEmpty()) {
-            return;
-        }
+        if (path == null || path.isEmpty()) return;
         File f = new File(path);
-        if (!f.exists()) {
-            host.toast(MediaEntryText.imageMissing());
-            return;
-        }
+        if (!f.exists()) { host.toast(MediaEntryText.imageMissing()); return; }
 
         final Dialog d = new Dialog(host.activity(), android.R.style.Theme_Black_NoTitleBar_Fullscreen);
         FrameLayout box = new FrameLayout(host.activity());
         box.setBackgroundColor(0xFF000000);
         ImageView iv = new ImageView(host.activity());
         Bitmap bm = BitmapFactory.decodeFile(path);
-        if (bm == null) {
-            host.toast(MediaEntryText.imageUnopenable());
-            return;
-        }
+        if (bm == null) { host.toast(MediaEntryText.imageUnopenable()); return; }
         iv.setImageBitmap(bm);
         iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
         iv.setLayoutParams(new FrameLayout.LayoutParams(
@@ -88,9 +80,7 @@ final class ImageGalleryOverlay {
     /** 当前会话的图片相册：从 {@code currentPath} 这一张开始，左右滑动翻页。 */
     void show(long currentMsgId, String currentPath) {
         final FullscreenGallery gallery = collect(currentMsgId, currentPath);
-        if (gallery == null) {
-            return;
-        }
+        if (gallery == null) return;
         final int screenW = host.activity().getResources().getDisplayMetrics().widthPixels;
         final int screenH = host.activity().getResources().getDisplayMetrics().heightPixels;
         OverlayShell shell = buildOverlay();
@@ -146,16 +136,11 @@ final class ImageGalleryOverlay {
                 imgPaths.add(p);
             }
         }
-        if (imgPaths.isEmpty()) {
-            return null;
-        }
+        if (imgPaths.isEmpty()) return null;
 
         int startIdx = 0;
         for (int i = 0; i < imgPaths.size(); i++) {
-            if (imgMsgIds.get(i) == currentMsgId && imgPaths.get(i).equals(currentPath)) {
-                startIdx = i;
-                break;
-            }
+            if (imgMsgIds.get(i) == currentMsgId && imgPaths.get(i).equals(currentPath)) { startIdx = i; break; }
         }
         return new FullscreenGallery(imgMsgIds, imgPaths, startIdx);
     }
@@ -192,9 +177,7 @@ final class ImageGalleryOverlay {
             final int idx = i;
             try {
                 Bitmap bmp = host.decodeScaled(gallery.paths.get(i), decodeSide);
-                if (bmp == null) {
-                    continue;
-                }
+                if (bmp == null) continue;
                 ImageView iv = new ImageView(host.activity());
                 iv.setImageBitmap(bmp);
                 iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -224,13 +207,9 @@ final class ImageGalleryOverlay {
     }
 
     private static String extractImagePath(String content) {
-        if (content == null) {
-            return null;
-        }
+        if (content == null) return null;
         int idx = content.indexOf("@@IMG:");
-        if (idx < 0) {
-            return null;
-        }
+        if (idx < 0) return null;
         String after = content.substring(idx + "@@IMG:".length()).trim();
         int nl = after.indexOf('\n');
         return (nl >= 0 ? after.substring(0, nl) : after).trim();

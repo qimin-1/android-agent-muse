@@ -8,7 +8,7 @@
         errorLine2="                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/PhoneAwareness.java"
-            line="427"
+            line="428"
             column="34"/>
     </issue>
 
@@ -41,7 +41,7 @@
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/LinYuanImeService.java"
-            line="190"
+            line="192"
             column="20"/>
     </issue>
 
@@ -84,8 +84,8 @@
         errorLine1="                pendingMode = mode == null ? &quot;drive&quot; : mode.toLowerCase();"
         errorLine2="                                                            ~~~~~~~~~~~">
         <location
-            file="src/main/java/com/linyuan/app/ui/AmapMapPanel.java"
-            line="1152"
+            file="src/main/java/com/linyuan/app/ui/AmapNaviFlow.java"
+            line="164"
             column="61"/>
     </issue>
 
@@ -95,8 +95,8 @@
         errorLine1="                pendingMode = mode == null ? &quot;drive&quot; : mode.toLowerCase();"
         errorLine2="                                                            ~~~~~~~~~~~">
         <location
-            file="src/main/java/com/linyuan/app/ui/AmapMapPanel.java"
-            line="1174"
+            file="src/main/java/com/linyuan/app/ui/AmapNaviFlow.java"
+            line="186"
             column="61"/>
     </issue>
 
@@ -107,7 +107,7 @@
         errorLine2="                              ~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/data/AppDatabase.java"
-            line="922"
+            line="682"
             column="31"/>
     </issue>
 
@@ -125,12 +125,12 @@
     <issue
         id="DefaultLocale"
         message="Implicitly using the default locale is a common source of bugs: Use `toLowerCase(Locale)` instead. For strings meant to be internal use `Locale.ROOT`, otherwise `Locale.getDefault()`."
-        errorLine1="        String low = m.toLowerCase();"
-        errorLine2="                       ~~~~~~~~~~~">
+        errorLine1="    String low = m.toLowerCase();"
+        errorLine2="                   ~~~~~~~~~~~">
         <location
-            file="src/main/java/com/linyuan/app/AssistantPanel.java"
-            line="1135"
-            column="24"/>
+            file="src/main/java/com/linyuan/app/AssistantText.java"
+            line="353"
+            column="20"/>
     </issue>
 
     <issue
@@ -140,7 +140,7 @@
         errorLine2="                                  ~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/ui/AsstProviderPanel.java"
-            line="357"
+            line="358"
             column="35"/>
     </issue>
 
@@ -151,7 +151,7 @@
         errorLine2="                                   ~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/ui/AsstProviderPanel.java"
-            line="360"
+            line="361"
             column="36"/>
     </issue>
 
@@ -162,7 +162,7 @@
         errorLine2="                                      ~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/ui/AsstProviderPanel.java"
-            line="426"
+            line="427"
             column="39"/>
     </issue>
 
@@ -173,7 +173,7 @@
         errorLine2="                                       ~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/ui/AsstProviderPanel.java"
-            line="428"
+            line="429"
             column="40"/>
     </issue>
 
@@ -184,7 +184,7 @@
         errorLine2="                                                                          ~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/AutoReplyService.java"
-            line="799"
+            line="639"
             column="75"/>
     </issue>
 
@@ -195,7 +195,7 @@
         errorLine2="                              ~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/AutoReplyService.java"
-            line="872"
+            line="712"
             column="31"/>
     </issue>
 
@@ -217,7 +217,7 @@
         errorLine2="                              ~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="596"
+            line="595"
             column="31"/>
     </issue>
 
@@ -228,7 +228,7 @@
         errorLine2="                                 ~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="600"
+            line="599"
             column="34"/>
     </issue>
 
@@ -239,7 +239,7 @@
         errorLine2="                              ~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="668"
+            line="667"
             column="31"/>
     </issue>
 
@@ -250,7 +250,7 @@
         errorLine2="                                 ~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="671"
+            line="670"
             column="34"/>
     </issue>
 
@@ -272,41 +272,8 @@
         errorLine2="                              ~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="5742"
+            line="3789"
             column="31"/>
-    </issue>
-
-    <issue
-        id="DefaultLocale"
-        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
-        errorLine1="                    ? &quot;已注册 ✅（阈值 &quot; + String.format(&quot;%.2f&quot;, settings.voiceprintThreshold) + &quot;）&quot;"
-        errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="8141"
-            column="37"/>
-    </issue>
-
-    <issue
-        id="DefaultLocale"
-        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
-        errorLine1="                + (ok ? &quot;✅ 是主人的声音&quot; : &quot;❌ 不像主人（低于阈值 &quot; + String.format(&quot;%.2f&quot;, settings.voiceprintThreshold) + &quot;）&quot;));"
-        errorLine2="                                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="8269"
-            column="55"/>
-    </issue>
-
-    <issue
-        id="DefaultLocale"
-        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
-        errorLine1="        onVrDone(true, &quot;已注册 ✅（&quot; + n + &quot; 句平均，阈值自动 &quot; + String.format(&quot;%.2f&quot;, thr) + &quot;，&quot; + quality + &quot;）。请点「✔️ 测试」验证&quot;);"
-        errorLine2="                                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="8324"
-            column="54"/>
     </issue>
 
     <issue
@@ -327,7 +294,7 @@
         errorLine2="                                                                  ~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/tools/ScreenshotToolHandler.java"
-            line="162"
+            line="157"
             column="67"/>
     </issue>
 
@@ -404,7 +371,7 @@
         errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/SystemIslandService.java"
-            line="621"
+            line="612"
             column="22"/>
     </issue>
 
@@ -558,19 +525,8 @@
         errorLine2="                                                          ~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="2994"
+            line="2603"
             column="59"/>
-    </issue>
-
-    <issue
-        id="OldTargetApi"
-        message="Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the `android.os.Build.VERSION_CODES` javadoc for details."
-        errorLine1="        targetSdk 35"
-        errorLine2="        ~~~~~~~~~~~~">
-        <location
-            file="build.gradle"
-            line="19"
-            column="9"/>
     </issue>
 
     <issue
@@ -811,7 +767,7 @@
         errorLine2="                                        ~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="7457"
+            line="5082"
             column="41"/>
     </issue>
 
@@ -910,7 +866,7 @@
         errorLine2="                              ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmAdminModelPanel.java"
-            line="195"
+            line="196"
             column="31"/>
     </issue>
 
@@ -921,7 +877,7 @@
         errorLine2="                              ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmAdminModelPanel.java"
-            line="222"
+            line="224"
             column="31"/>
     </issue>
 
@@ -932,7 +888,7 @@
         errorLine2="                         ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmAdminModelPanel.java"
-            line="322"
+            line="324"
             column="26"/>
     </issue>
 
@@ -965,7 +921,7 @@
         errorLine2="                                         ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmAdminPagePanel.java"
-            line="201"
+            line="200"
             column="42"/>
     </issue>
 
@@ -976,7 +932,7 @@
         errorLine2="                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmAdminPagePanel.java"
-            line="230"
+            line="229"
             column="27"/>
     </issue>
 
@@ -987,7 +943,7 @@
         errorLine2="                             ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmAdminPagePanel.java"
-            line="541"
+            line="539"
             column="30"/>
     </issue>
 
@@ -998,7 +954,7 @@
         errorLine2="                                      ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmAdminPagePanel.java"
-            line="556"
+            line="554"
             column="39"/>
     </issue>
 
@@ -1009,7 +965,7 @@
         errorLine2="                              ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmAdminPagePanel.java"
-            line="571"
+            line="569"
             column="31"/>
     </issue>
 
@@ -1020,7 +976,7 @@
         errorLine2="                             ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmAdminPagePanel.java"
-            line="639"
+            line="637"
             column="30"/>
     </issue>
 
@@ -1031,7 +987,7 @@
         errorLine2="                           ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmAdminPagePanel.java"
-            line="679"
+            line="677"
             column="28"/>
     </issue>
 
@@ -1042,7 +998,7 @@
         errorLine2="                              ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmAdminPagePanel.java"
-            line="712"
+            line="710"
             column="31"/>
     </issue>
 
@@ -1130,7 +1086,7 @@
         errorLine2="                            ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmBatchPanel.java"
-            line="346"
+            line="343"
             column="29"/>
     </issue>
 
@@ -1141,7 +1097,7 @@
         errorLine2="                                       ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmBatchPanel.java"
-            line="361"
+            line="358"
             column="40"/>
     </issue>
 
@@ -1152,7 +1108,7 @@
         errorLine2="                             ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmBatchPanel.java"
-            line="383"
+            line="380"
             column="30"/>
     </issue>
 
@@ -1163,7 +1119,7 @@
         errorLine2="                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmBatchPanel.java"
-            line="419"
+            line="416"
             column="27"/>
     </issue>
 
@@ -1174,7 +1130,7 @@
         errorLine2="                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmBatchPanel.java"
-            line="434"
+            line="431"
             column="27"/>
     </issue>
 
@@ -1185,7 +1141,7 @@
         errorLine2="                                       ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmBatchPanel.java"
-            line="452"
+            line="449"
             column="40"/>
     </issue>
 
@@ -1196,7 +1152,7 @@
         errorLine2="                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmBatchPanel.java"
-            line="479"
+            line="476"
             column="27"/>
     </issue>
 
@@ -1207,7 +1163,7 @@
         errorLine2="                               ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmBatchPanel.java"
-            line="631"
+            line="629"
             column="32"/>
     </issue>
 
@@ -1218,7 +1174,7 @@
         errorLine2="                         ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmExportFlow.java"
-            line="210"
+            line="209"
             column="26"/>
     </issue>
 
@@ -1229,7 +1185,7 @@
         errorLine2="                                    ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmExportFlow.java"
-            line="221"
+            line="220"
             column="37"/>
     </issue>
 
@@ -1240,7 +1196,7 @@
         errorLine2="                              ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmExportFlow.java"
-            line="265"
+            line="261"
             column="31"/>
     </issue>
 
@@ -1273,7 +1229,7 @@
         errorLine2="                                         ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmFeedbackPanel.java"
-            line="99"
+            line="98"
             column="42"/>
     </issue>
 
@@ -1284,7 +1240,7 @@
         errorLine2="                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmFeedbackPanel.java"
-            line="118"
+            line="117"
             column="27"/>
     </issue>
 
@@ -1295,7 +1251,7 @@
         errorLine2="                             ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmFeedbackPanel.java"
-            line="155"
+            line="154"
             column="30"/>
     </issue>
 
@@ -1306,7 +1262,7 @@
         errorLine2="                             ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmFeedbackPanel.java"
-            line="169"
+            line="168"
             column="30"/>
     </issue>
 
@@ -1317,7 +1273,7 @@
         errorLine2="                                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmFeedbackPanel.java"
-            line="177"
+            line="176"
             column="43"/>
     </issue>
 
@@ -1328,7 +1284,7 @@
         errorLine2="                                        ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmFeedbackPanel.java"
-            line="201"
+            line="200"
             column="41"/>
     </issue>
 
@@ -1405,7 +1361,7 @@
         errorLine2="                                ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmInquiryPanel.java"
-            line="295"
+            line="291"
             column="33"/>
     </issue>
 
@@ -1416,7 +1372,7 @@
         errorLine2="                                   ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmInquiryPanel.java"
-            line="298"
+            line="294"
             column="36"/>
     </issue>
 
@@ -1427,7 +1383,7 @@
         errorLine2="                              ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmInquiryPanel.java"
-            line="337"
+            line="333"
             column="31"/>
     </issue>
 
@@ -1438,7 +1394,7 @@
         errorLine2="                             ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmInquiryPanel.java"
-            line="338"
+            line="334"
             column="30"/>
     </issue>
 
@@ -1449,7 +1405,7 @@
         errorLine2="                              ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmInquiryPanel.java"
-            line="353"
+            line="349"
             column="31"/>
     </issue>
 
@@ -1460,7 +1416,7 @@
         errorLine2="                                                     ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmInquiryPanel.java"
-            line="370"
+            line="366"
             column="54"/>
     </issue>
 
@@ -1471,7 +1427,7 @@
         errorLine2="                                        ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmInquiryPanel.java"
-            line="371"
+            line="367"
             column="41"/>
     </issue>
 
@@ -1482,7 +1438,7 @@
         errorLine2="                                            ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmInquiryPanel.java"
-            line="371"
+            line="367"
             column="45"/>
     </issue>
 
@@ -1493,7 +1449,7 @@
         errorLine2="                                      ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmInquiryPanel.java"
-            line="387"
+            line="383"
             column="39"/>
     </issue>
 
@@ -1504,7 +1460,7 @@
         errorLine2="                                         ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmInquiryPanel.java"
-            line="396"
+            line="392"
             column="42"/>
     </issue>
 
@@ -1515,7 +1471,7 @@
         errorLine2="                                      ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmInquiryPanel.java"
-            line="407"
+            line="402"
             column="39"/>
     </issue>
 
@@ -1889,7 +1845,7 @@
         errorLine2="                         ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMemberPanel.java"
-            line="377"
+            line="373"
             column="26"/>
     </issue>
 
@@ -1900,7 +1856,7 @@
         errorLine2="                                    ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMemberPanel.java"
-            line="388"
+            line="384"
             column="37"/>
     </issue>
 
@@ -1911,7 +1867,7 @@
         errorLine2="                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMemberPanel.java"
-            line="392"
+            line="388"
             column="27"/>
     </issue>
 
@@ -1922,7 +1878,7 @@
         errorLine2="                             ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMemberPanel.java"
-            line="418"
+            line="419"
             column="30"/>
     </issue>
 
@@ -1933,7 +1889,7 @@
         errorLine2="                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="105"
+            line="109"
             column="27"/>
     </issue>
 
@@ -1944,7 +1900,7 @@
         errorLine2="                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="127"
+            line="131"
             column="27"/>
     </issue>
 
@@ -1955,7 +1911,7 @@
         errorLine2="                                            ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="136"
+            line="140"
             column="45"/>
     </issue>
 
@@ -1966,7 +1922,7 @@
         errorLine2="                                       ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="145"
+            line="149"
             column="40"/>
     </issue>
 
@@ -1977,7 +1933,7 @@
         errorLine2="                                ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="214"
+            line="219"
             column="33"/>
     </issue>
 
@@ -1988,7 +1944,7 @@
         errorLine2="                                     ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="222"
+            line="227"
             column="38"/>
     </issue>
 
@@ -1999,7 +1955,7 @@
         errorLine2="                                                      ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="254"
+            line="259"
             column="55"/>
     </issue>
 
@@ -2010,7 +1966,7 @@
         errorLine2="                                     ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="261"
+            line="266"
             column="38"/>
     </issue>
 
@@ -2021,7 +1977,7 @@
         errorLine2="                                   ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="270"
+            line="275"
             column="36"/>
     </issue>
 
@@ -2032,7 +1988,7 @@
         errorLine2="                                       ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="270"
+            line="275"
             column="40"/>
     </issue>
 
@@ -2043,7 +1999,7 @@
         errorLine2="                               ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="297"
+            line="302"
             column="32"/>
     </issue>
 
@@ -2054,7 +2010,7 @@
         errorLine2="                                ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="330"
+            line="335"
             column="33"/>
     </issue>
 
@@ -2065,7 +2021,7 @@
         errorLine2="                                         ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="346"
+            line="351"
             column="42"/>
     </issue>
 
@@ -2076,7 +2032,7 @@
         errorLine2="                                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="383"
+            line="388"
             column="43"/>
     </issue>
 
@@ -2087,7 +2043,7 @@
         errorLine2="                             ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="394"
+            line="399"
             column="30"/>
     </issue>
 
@@ -2098,7 +2054,7 @@
         errorLine2="                                     ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="399"
+            line="404"
             column="38"/>
     </issue>
 
@@ -2109,7 +2065,7 @@
         errorLine2="                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="446"
+            line="451"
             column="27"/>
     </issue>
 
@@ -2120,7 +2076,7 @@
         errorLine2="                         ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="477"
+            line="482"
             column="26"/>
     </issue>
 
@@ -2131,7 +2087,7 @@
         errorLine2="                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="489"
+            line="494"
             column="27"/>
     </issue>
 
@@ -2142,7 +2098,7 @@
         errorLine2="                                            ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="500"
+            line="505"
             column="45"/>
     </issue>
 
@@ -2153,7 +2109,7 @@
         errorLine2="                                 ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="541"
+            line="546"
             column="34"/>
     </issue>
 
@@ -2164,7 +2120,7 @@
         errorLine2="                                     ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="541"
+            line="546"
             column="38"/>
     </issue>
 
@@ -2175,7 +2131,7 @@
         errorLine2="                                    ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="545"
+            line="550"
             column="37"/>
     </issue>
 
@@ -2186,106 +2142,7 @@
         errorLine2="                                        ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="545"
-            column="41"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      wrap.setOrientation(1);"
-        errorLine2="                          ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="599"
-            column="27"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      box.setOrientation(1);"
-        errorLine2="                         ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="601"
-            column="26"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      head.setOrientation(0);"
-        errorLine2="                          ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="610"
-            column="27"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: Typeface.NORMAL, Typeface.BOLD, Typeface.ITALIC, Typeface.BOLD_ITALIC"
-        errorLine1="      titleView.setTypeface((Typeface) null, 1);"
-        errorLine2="                                             ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="622"
-            column="46"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      lines.setOrientation(1);"
-        errorLine2="                           ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="630"
-            column="28"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: View.VISIBLE, View.INVISIBLE, View.GONE"
-        errorLine1="      sv.setVisibility(open[0] ? 0 : 8);"
-        errorLine2="                                 ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="655"
-            column="34"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: View.VISIBLE, View.INVISIBLE, View.GONE"
-        errorLine1="      sv.setVisibility(open[0] ? 0 : 8);"
-        errorLine2="                                     ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="655"
-            column="38"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: View.VISIBLE, View.INVISIBLE, View.GONE"
-        errorLine1="         sv.setVisibility(open[0] ? 0 : 8);"
-        errorLine2="                                    ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="659"
-            column="37"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: View.VISIBLE, View.INVISIBLE, View.GONE"
-        errorLine1="         sv.setVisibility(open[0] ? 0 : 8);"
-        errorLine2="                                        ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="659"
+            line="550"
             column="41"/>
     </issue>
 
@@ -2296,7 +2153,7 @@
         errorLine2="                             ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="733"
+            line="605"
             column="30"/>
     </issue>
 
@@ -2307,7 +2164,7 @@
         errorLine2="                                            ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="745"
+            line="617"
             column="45"/>
     </issue>
 
@@ -2318,7 +2175,7 @@
         errorLine2="                            ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="774"
+            line="644"
             column="29"/>
     </issue>
 
@@ -2329,7 +2186,7 @@
         errorLine2="                             ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="795"
+            line="706"
             column="30"/>
     </issue>
 
@@ -2340,7 +2197,7 @@
         errorLine2="                                            ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="807"
+            line="726"
             column="45"/>
     </issue>
 
@@ -2351,40 +2208,7 @@
         errorLine2="                            ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="826"
-            column="29"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="         card.setOrientation(1);"
-        errorLine2="                             ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="887"
-            column="30"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: Typeface.NORMAL, Typeface.BOLD, Typeface.ITALIC, Typeface.BOLD_ITALIC"
-        errorLine1="         title.setTypeface((Typeface) null, 1);"
-        errorLine2="                                            ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="907"
-            column="45"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="         row.setOrientation(0);"
-        errorLine2="                            ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="945"
+            line="763"
             column="29"/>
     </issue>
 
@@ -2461,7 +2285,7 @@
         errorLine2="                         ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmPlanPanel.java"
-            line="258"
+            line="257"
             column="26"/>
     </issue>
 
@@ -2472,7 +2296,7 @@
         errorLine2="                                    ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmPlanPanel.java"
-            line="269"
+            line="268"
             column="37"/>
     </issue>
 
@@ -2483,7 +2307,7 @@
         errorLine2="                         ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmPlanPanel.java"
-            line="323"
+            line="322"
             column="26"/>
     </issue>
 
@@ -2494,7 +2318,7 @@
         errorLine2="                                    ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmPlanPanel.java"
-            line="338"
+            line="337"
             column="37"/>
     </issue>
 
@@ -2703,7 +2527,7 @@
         errorLine2="                            ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmProviderPanel.java"
-            line="626"
+            line="624"
             column="29"/>
     </issue>
 
@@ -2769,7 +2593,7 @@
         errorLine2="                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="180"
+            line="179"
             column="27"/>
     </issue>
 
@@ -2780,7 +2604,7 @@
         errorLine2="                             ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="201"
+            line="200"
             column="30"/>
     </issue>
 
@@ -2791,7 +2615,7 @@
         errorLine2="                         ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="241"
+            line="240"
             column="26"/>
     </issue>
 
@@ -2802,7 +2626,7 @@
         errorLine2="                            ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="261"
+            line="260"
             column="29"/>
     </issue>
 
@@ -2813,7 +2637,7 @@
         errorLine2="                                     ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="281"
+            line="280"
             column="38"/>
     </issue>
 
@@ -2824,7 +2648,7 @@
         errorLine2="                         ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="358"
+            line="356"
             column="26"/>
     </issue>
 
@@ -2835,7 +2659,7 @@
         errorLine2="                                     ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="373"
+            line="371"
             column="38"/>
     </issue>
 
@@ -2846,7 +2670,7 @@
         errorLine2="                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="393"
+            line="388"
             column="27"/>
     </issue>
 
@@ -2857,7 +2681,7 @@
         errorLine2="                               ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="417"
+            line="412"
             column="32"/>
     </issue>
 
@@ -2868,7 +2692,7 @@
         errorLine2="                                      ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="422"
+            line="417"
             column="39"/>
     </issue>
 
@@ -2879,7 +2703,7 @@
         errorLine2="                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="441"
+            line="436"
             column="27"/>
     </issue>
 
@@ -2890,7 +2714,7 @@
         errorLine2="                         ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="535"
+            line="529"
             column="26"/>
     </issue>
 
@@ -2901,7 +2725,7 @@
         errorLine2="                                     ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="551"
+            line="545"
             column="38"/>
     </issue>
 
@@ -2912,7 +2736,7 @@
         errorLine2="                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="571"
+            line="562"
             column="27"/>
     </issue>
 
@@ -2923,7 +2747,7 @@
         errorLine2="                            ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="601"
+            line="592"
             column="29"/>
     </issue>
 
@@ -2934,7 +2758,7 @@
         errorLine2="                                      ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="618"
+            line="609"
             column="39"/>
     </issue>
 
@@ -2945,7 +2769,7 @@
         errorLine2="                                ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="639"
+            line="630"
             column="33"/>
     </issue>
 
@@ -2956,7 +2780,7 @@
         errorLine2="                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="649"
+            line="640"
             column="27"/>
     </issue>
 
@@ -3512,6 +3336,105 @@
 
     <issue
         id="WrongConstant"
+        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
+        errorLine1="      wrap.setOrientation(1);"
+        errorLine2="                          ~">
+        <location
+            file="src/main/java/com/linyuan/app/groupchat/GmToolCardView.java"
+            line="75"
+            column="27"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
+        errorLine1="      box.setOrientation(1);"
+        errorLine2="                         ~">
+        <location
+            file="src/main/java/com/linyuan/app/groupchat/GmToolCardView.java"
+            line="77"
+            column="26"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
+        errorLine1="      head.setOrientation(0);"
+        errorLine2="                          ~">
+        <location
+            file="src/main/java/com/linyuan/app/groupchat/GmToolCardView.java"
+            line="86"
+            column="27"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: Typeface.NORMAL, Typeface.BOLD, Typeface.ITALIC, Typeface.BOLD_ITALIC"
+        errorLine1="      titleView.setTypeface((Typeface) null, 1);"
+        errorLine2="                                             ~">
+        <location
+            file="src/main/java/com/linyuan/app/groupchat/GmToolCardView.java"
+            line="98"
+            column="46"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
+        errorLine1="      lines.setOrientation(1);"
+        errorLine2="                           ~">
+        <location
+            file="src/main/java/com/linyuan/app/groupchat/GmToolCardView.java"
+            line="106"
+            column="28"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: View.VISIBLE, View.INVISIBLE, View.GONE"
+        errorLine1="      sv.setVisibility(open[0] ? 0 : 8);"
+        errorLine2="                                 ~">
+        <location
+            file="src/main/java/com/linyuan/app/groupchat/GmToolCardView.java"
+            line="131"
+            column="34"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: View.VISIBLE, View.INVISIBLE, View.GONE"
+        errorLine1="      sv.setVisibility(open[0] ? 0 : 8);"
+        errorLine2="                                     ~">
+        <location
+            file="src/main/java/com/linyuan/app/groupchat/GmToolCardView.java"
+            line="131"
+            column="38"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: View.VISIBLE, View.INVISIBLE, View.GONE"
+        errorLine1="         sv.setVisibility(open[0] ? 0 : 8);"
+        errorLine2="                                    ~">
+        <location
+            file="src/main/java/com/linyuan/app/groupchat/GmToolCardView.java"
+            line="135"
+            column="37"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: View.VISIBLE, View.INVISIBLE, View.GONE"
+        errorLine1="         sv.setVisibility(open[0] ? 0 : 8);"
+        errorLine2="                                        ~">
+        <location
+            file="src/main/java/com/linyuan/app/groupchat/GmToolCardView.java"
+            line="135"
+            column="41"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
         message="Must be one of: Toast.LENGTH_SHORT, Toast.LENGTH_LONG"
         errorLine1="            this.activity.runOnUiThread(() -> Toast.makeText(this.activity, s, 0).show());"
         errorLine2="                                                                               ~">
@@ -3616,7 +3539,7 @@
         errorLine2="                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="368"
+            line="367"
             column="27"/>
     </issue>
 
@@ -3627,7 +3550,7 @@
         errorLine2="                            ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="412"
+            line="411"
             column="29"/>
     </issue>
 
@@ -3638,7 +3561,7 @@
         errorLine2="                              ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="425"
+            line="424"
             column="31"/>
     </issue>
 
@@ -3649,7 +3572,7 @@
         errorLine2="                                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="433"
+            line="432"
             column="43"/>
     </issue>
 
@@ -3660,7 +3583,7 @@
         errorLine2="                                              ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="450"
+            line="449"
             column="47"/>
     </issue>
 
@@ -3671,7 +3594,7 @@
         errorLine2="                                                             ~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="471"
+            line="470"
             column="62"/>
     </issue>
 
@@ -3682,7 +3605,7 @@
         errorLine2="                                                                                                         ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="471"
+            line="470"
             column="106"/>
     </issue>
 
@@ -3693,7 +3616,7 @@
         errorLine2="                         ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="521"
+            line="520"
             column="26"/>
     </issue>
 
@@ -3704,7 +3627,7 @@
         errorLine2="                                    ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="536"
+            line="535"
             column="37"/>
     </issue>
 
@@ -3715,7 +3638,7 @@
         errorLine2="                           ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="565"
+            line="564"
             column="28"/>
     </issue>
 
@@ -3726,7 +3649,7 @@
         errorLine2="                             ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="582"
+            line="581"
             column="30"/>
     </issue>
 
@@ -3737,7 +3660,7 @@
         errorLine2="                                  ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="604"
+            line="603"
             column="35"/>
     </issue>
 
@@ -3803,7 +3726,7 @@
         errorLine2="                                      ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUsagePanel.java"
-            line="201"
+            line="200"
             column="39"/>
     </issue>
 
@@ -3814,7 +3737,7 @@
         errorLine2="                             ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUsagePanel.java"
-            line="233"
+            line="231"
             column="30"/>
     </issue>
 
@@ -3825,7 +3748,7 @@
         errorLine2="                                         ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUsagePanel.java"
-            line="245"
+            line="243"
             column="42"/>
     </issue>
 
@@ -3836,7 +3759,7 @@
         errorLine2="                                ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUsagePanel.java"
-            line="271"
+            line="268"
             column="33"/>
     </issue>
 
@@ -3847,7 +3770,7 @@
         errorLine2="                               ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUsagePanel.java"
-            line="272"
+            line="269"
             column="32"/>
     </issue>
 
@@ -3858,7 +3781,7 @@
         errorLine2="                                               ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUsagePanel.java"
-            line="277"
+            line="274"
             column="48"/>
     </issue>
 
@@ -3869,7 +3792,7 @@
         errorLine2="                                                      ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUsagePanel.java"
-            line="280"
+            line="277"
             column="55"/>
     </issue>
 
@@ -3880,7 +3803,7 @@
         errorLine2="                                         ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUsagePanel.java"
-            line="287"
+            line="284"
             column="42"/>
     </issue>
 
@@ -3891,7 +3814,7 @@
         errorLine2="                                             ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUsagePanel.java"
-            line="287"
+            line="284"
             column="46"/>
     </issue>
 
@@ -3902,7 +3825,7 @@
         errorLine2="                                 ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUsagePanel.java"
-            line="316"
+            line="313"
             column="34"/>
     </issue>
 
@@ -3913,7 +3836,7 @@
         errorLine2="                                            ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUsagePanel.java"
-            line="333"
+            line="330"
             column="45"/>
     </issue>
 
@@ -3924,7 +3847,7 @@
         errorLine2="                                        ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUsagePanel.java"
-            line="367"
+            line="363"
             column="41"/>
     </issue>
 
@@ -3935,7 +3858,7 @@
         errorLine2="                         ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUsagePanel.java"
-            line="462"
+            line="457"
             column="26"/>
     </issue>
 
@@ -3946,8 +3869,41 @@
         errorLine2="                                         ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUsagePanel.java"
-            line="483"
+            line="478"
             column="42"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
+        errorLine1="         card.setOrientation(1);"
+        errorLine2="                             ~">
+        <location
+            file="src/main/java/com/linyuan/app/groupchat/GmVisionRetryCardView.java"
+            line="31"
+            column="30"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: Typeface.NORMAL, Typeface.BOLD, Typeface.ITALIC, Typeface.BOLD_ITALIC"
+        errorLine1="         title.setTypeface((Typeface) null, 1);"
+        errorLine2="                                            ~">
+        <location
+            file="src/main/java/com/linyuan/app/groupchat/GmVisionRetryCardView.java"
+            line="43"
+            column="45"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
+        errorLine1="         row.setOrientation(0);"
+        errorLine2="                            ~">
+        <location
+            file="src/main/java/com/linyuan/app/groupchat/GmVisionRetryCardView.java"
+            line="62"
+            column="29"/>
     </issue>
 
     <issue
@@ -3957,7 +3913,7 @@
         errorLine2="                                    ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="511"
+            line="482"
             column="37"/>
     </issue>
 
@@ -3968,7 +3924,7 @@
         errorLine2="                                     ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="521"
+            line="492"
             column="38"/>
     </issue>
 
@@ -3979,7 +3935,7 @@
         errorLine2="                                         ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="521"
+            line="492"
             column="42"/>
     </issue>
 
@@ -3990,7 +3946,7 @@
         errorLine2="                                    ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="581"
+            line="552"
             column="37"/>
     </issue>
 
@@ -4001,7 +3957,7 @@
         errorLine2="                                    ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="883"
+            line="854"
             column="37"/>
     </issue>
 
@@ -4012,7 +3968,7 @@
         errorLine2="                      ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="885"
+            line="856"
             column="23"/>
     </issue>
 
@@ -4023,7 +3979,7 @@
         errorLine2="                                             ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="1009"
+            line="980"
             column="46"/>
     </issue>
 
@@ -4034,7 +3990,7 @@
         errorLine2="                                                 ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="1012"
+            line="983"
             column="50"/>
     </issue>
 
@@ -4045,7 +4001,7 @@
         errorLine2="                                                        ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="1018"
+            line="989"
             column="57"/>
     </issue>
 
@@ -4056,7 +4012,7 @@
         errorLine2="                                                            ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="1018"
+            line="989"
             column="61"/>
     </issue>
 
@@ -4067,7 +4023,7 @@
         errorLine2="                                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="1019"
+            line="990"
             column="43"/>
     </issue>
 
@@ -4078,7 +4034,7 @@
         errorLine2="                                           ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="1912"
+            line="1812"
             column="44"/>
     </issue>
 
@@ -4089,7 +4045,7 @@
         errorLine2="                                               ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="1912"
+            line="1812"
             column="48"/>
     </issue>
 
@@ -4100,7 +4056,7 @@
         errorLine2="                                                                                        ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="1966"
+            line="1865"
             column="89"/>
     </issue>
 
@@ -4111,7 +4067,7 @@
         errorLine2="                                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="1972"
+            line="1871"
             column="43"/>
     </issue>
 
@@ -4122,7 +4078,7 @@
         errorLine2="                                                 ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="1977"
+            line="1876"
             column="50"/>
     </issue>
 
@@ -4133,7 +4089,7 @@
         errorLine2="                                                     ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="1977"
+            line="1876"
             column="54"/>
     </issue>
 
@@ -4144,7 +4100,7 @@
         errorLine2="                                                    ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="1982"
+            line="1881"
             column="53"/>
     </issue>
 
@@ -4155,7 +4111,7 @@
         errorLine2="                                                        ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="1982"
+            line="1881"
             column="57"/>
     </issue>
 
@@ -4166,7 +4122,7 @@
         errorLine2="                         ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="2175"
+            line="2047"
             column="26"/>
     </issue>
 
@@ -4177,7 +4133,7 @@
         errorLine2="                                        ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="2187"
+            line="2059"
             column="41"/>
     </issue>
 
@@ -4188,7 +4144,7 @@
         errorLine2="                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="2197"
+            line="2069"
             column="27"/>
     </issue>
 
@@ -4199,7 +4155,7 @@
         errorLine2="                                                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="2358"
+            line="2207"
             column="59"/>
     </issue>
 
@@ -4210,7 +4166,7 @@
         errorLine2="                                                              ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="2358"
+            line="2207"
             column="63"/>
     </issue>
 
@@ -4221,7 +4177,7 @@
         errorLine2="                           ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="3784"
+            line="3613"
             column="28"/>
     </issue>
 
@@ -4232,7 +4188,7 @@
         errorLine2="                            ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="3788"
+            line="3617"
             column="29"/>
     </issue>
 
@@ -4298,7 +4254,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/dsh/DshControl.java"
-            line="598"
+            line="578"
             column="17"/>
     </issue>
 
@@ -4309,7 +4265,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/LinYuanImeService.java"
-            line="153"
+            line="155"
             column="13"/>
     </issue>
 
@@ -4353,41 +4309,19 @@
         errorLine2="                                  ~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/ChatNotifier.java"
-            line="135"
+            line="126"
             column="35"/>
     </issue>
 
     <issue
         id="DiscouragedApi"
         message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`)."
-        errorLine1="            View header = findViewById(getResources().getIdentifier(&quot;collapseHeader_&quot; + key, &quot;id&quot;, getPackageName()));"
-        errorLine2="                                                      ~~~~~~~~~~~~~">
+        errorLine1="            int id = ctx.getResources().getIdentifier(&quot;status_bar_height&quot;, &quot;dimen&quot;, &quot;android&quot;);"
+        errorLine2="                                        ~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="1844"
-            column="55"/>
-    </issue>
-
-    <issue
-        id="DiscouragedApi"
-        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`)."
-        errorLine1="            View content = findViewById(getResources().getIdentifier(&quot;collapseContent_&quot; + key, &quot;id&quot;, getPackageName()));"
-        errorLine2="                                                       ~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="1845"
-            column="56"/>
-    </issue>
-
-    <issue
-        id="DiscouragedApi"
-        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`)."
-        errorLine1="            TextView arrow = findViewById(getResources().getIdentifier(&quot;collapseArrow_&quot; + key, &quot;id&quot;, getPackageName()));"
-        errorLine2="                                                         ~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="1846"
-            column="58"/>
+            file="src/main/java/com/linyuan/app/SystemIslandService.java"
+            line="612"
+            column="41"/>
     </issue>
 
     <issue
@@ -4404,12 +4338,34 @@
     <issue
         id="DiscouragedApi"
         message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`)."
-        errorLine1="            int id = ctx.getResources().getIdentifier(&quot;status_bar_height&quot;, &quot;dimen&quot;, &quot;android&quot;);"
-        errorLine2="                                        ~~~~~~~~~~~~~">
+        errorLine1="            View header = a.findViewById(a.getResources().getIdentifier(&quot;collapseHeader_&quot; + key, &quot;id&quot;, a.getPackageName()));"
+        errorLine2="                                                          ~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/linyuan/app/SystemIslandService.java"
-            line="621"
-            column="41"/>
+            file="src/main/java/com/linyuan/app/UiChromePanel.java"
+            line="37"
+            column="59"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`)."
+        errorLine1="            View content = a.findViewById(a.getResources().getIdentifier(&quot;collapseContent_&quot; + key, &quot;id&quot;, a.getPackageName()));"
+        errorLine2="                                                           ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/linyuan/app/UiChromePanel.java"
+            line="38"
+            column="60"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`)."
+        errorLine1="            TextView arrow = a.findViewById(a.getResources().getIdentifier(&quot;collapseArrow_&quot; + key, &quot;id&quot;, a.getPackageName()));"
+        errorLine2="                                                             ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/linyuan/app/UiChromePanel.java"
+            line="39"
+            column="62"/>
     </issue>
 
     <issue
@@ -4457,14 +4413,14 @@
     </issue>
 
     <issue
-        id="SetJavaScriptEnabled"
-        message="Using `setJavaScriptEnabled` can introduce XSS vulnerabilities into your application, review carefully"
-        errorLine1="        ws.setJavaScriptEnabled(true);"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        id="JavascriptInterface"
+        message="None of the methods in the added interface (Object) have been annotated with `@android.webkit.JavascriptInterface`; they will not be visible in API 17"
+        errorLine1="            web.addJavascriptInterface(loginBridge, &quot;vcLogin&quot;);"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/linyuan/app/ui/BrowserPanel.java"
-            line="174"
-            column="9"/>
+            file="src/main/java/com/linyuan/app/ui/BrowserWebFactory.java"
+            line="57"
+            column="17"/>
     </issue>
 
     <issue
@@ -4562,7 +4518,7 @@
         errorLine2="                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/ui/TokenUsagePanel.java"
-            line="671"
+            line="672"
             column="29"/>
     </issue>
 
@@ -4639,7 +4595,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/AutoReplyService.java"
-            line="40"
+            line="43"
             column="13"/>
     </issue>
 
@@ -4650,7 +4606,7 @@
         errorLine2="                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/AutoReplyService.java"
-            line="892"
+            line="733"
             column="31"/>
     </issue>
 
@@ -4661,7 +4617,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/AutoReplyService.java"
-            line="901"
+            line="742"
             column="17"/>
     </issue>
 
@@ -4672,7 +4628,7 @@
         errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/AutoReplyService.java"
-            line="903"
+            line="744"
             column="38"/>
     </issue>
 
@@ -4694,7 +4650,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/ChatNotifier.java"
-            line="207"
+            line="197"
             column="17"/>
     </issue>
 
@@ -4705,7 +4661,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/ChatNotifier.java"
-            line="222"
+            line="212"
             column="17"/>
     </issue>
 
@@ -4716,7 +4672,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/ChatNotifier.java"
-            line="249"
+            line="239"
             column="17"/>
     </issue>
 
@@ -4727,7 +4683,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/ChatNotifier.java"
-            line="276"
+            line="266"
             column="17"/>
     </issue>
 
@@ -4738,7 +4694,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/ChatNotifier.java"
-            line="290"
+            line="280"
             column="17"/>
     </issue>
 
@@ -4749,7 +4705,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/DshCompanionService.java"
-            line="28"
+            line="29"
             column="17"/>
     </issue>
 
@@ -4903,52 +4859,8 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="2517"
+            line="2244"
             column="13"/>
-    </issue>
-
-    <issue
-        id="ObsoleteSdkInt"
-        message="Unnecessary; SDK_INT is never &lt; 26"
-        errorLine1="        if (Build.VERSION.SDK_INT &lt; Build.VERSION_CODES.M) return;"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="3524"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="ObsoleteSdkInt"
-        message="Unnecessary; SDK_INT is always >= 26"
-        errorLine1="        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="3593"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="ObsoleteSdkInt"
-        message="Unnecessary; SDK_INT is always >= 26"
-        errorLine1="        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="8149"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="ObsoleteSdkInt"
-        message="Unnecessary; SDK_INT is always >= 26"
-        errorLine1="            if (Build.VERSION.SDK_INT >= 26) {"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="9337"
-            column="17"/>
     </issue>
 
     <issue
@@ -4958,7 +4870,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/SystemIslandService.java"
-            line="467"
+            line="459"
             column="13"/>
     </issue>
 
@@ -4969,7 +4881,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/SystemIslandService.java"
-            line="511"
+            line="502"
             column="13"/>
     </issue>
 
@@ -4991,7 +4903,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/assistant/TaskRunner.java"
-            line="333"
+            line="332"
             column="17"/>
     </issue>
 
@@ -5002,7 +4914,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/assistant/TaskRunner.java"
-            line="342"
+            line="341"
             column="17"/>
     </issue>
 
@@ -5063,6 +4975,17 @@
 
     <issue
         id="ObsoleteSdkInt"
+        message="Unnecessary; SDK_INT is always >= 26"
+        errorLine1="        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/linyuan/app/VoiceprintPanel.java"
+            line="78"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
         message="This folder configuration (`v26`) is unnecessary; `minSdkVersion` is 26. Merge all the resources in this folder into `mipmap-anydpi`.">
         <location
             file="src/main/res/mipmap-anydpi-v26"/>
@@ -5097,7 +5020,7 @@
         errorLine2="            ~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/ai/ReasoningNegotiator.java"
-            line="343"
+            line="342"
             column="13"/>
     </issue>
 
@@ -6189,34 +6112,12 @@
 
     <issue
         id="ClickableViewAccessibility"
-        message="Custom view ``ScrollView`` has `setOnTouchListener` called on it but does not override `performClick`"
-        errorLine1="        scroll.setOnTouchListener((v, e) -> {"
-        errorLine2="        ^">
-        <location
-            file="src/main/java/com/linyuan/app/AssistantPanel.java"
-            line="681"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="ClickableViewAccessibility"
-        message="`onTouch` lambda should call `View#performClick` when a click is detected"
-        errorLine1="        scroll.setOnTouchListener((v, e) -> {"
-        errorLine2="                                  ^">
-        <location
-            file="src/main/java/com/linyuan/app/AssistantPanel.java"
-            line="681"
-            column="35"/>
-    </issue>
-
-    <issue
-        id="ClickableViewAccessibility"
         message="Custom view `BrowserIslandView` overrides `onTouchEvent` but not `performClick`"
         errorLine1="    public boolean onTouchEvent(android.view.MotionEvent ev) {"
         errorLine2="                   ~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/ui/BrowserIslandView.java"
-            line="511"
+            line="406"
             column="20"/>
     </issue>
 
@@ -6227,7 +6128,7 @@
         errorLine2="      ^">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmAdminPagePanel.java"
-            line="238"
+            line="237"
             column="7"/>
     </issue>
 
@@ -6238,7 +6139,7 @@
         errorLine2="                            ^">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmAdminPagePanel.java"
-            line="238"
+            line="237"
             column="29"/>
     </issue>
 
@@ -6288,67 +6189,12 @@
 
     <issue
         id="ClickableViewAccessibility"
-        message="Custom view ``EditText`` has `setOnTouchListener` called on it but does not override `performClick`"
-        errorLine1="        settingsSystemPrompt.setOnTouchListener((v, ev) -> {"
-        errorLine2="        ^">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="1413"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="ClickableViewAccessibility"
-        message="`onTouch` lambda should call `View#performClick` when a click is detected"
-        errorLine1="        settingsSystemPrompt.setOnTouchListener((v, ev) -> {"
-        errorLine2="                                                ^">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="1413"
-            column="49"/>
-    </issue>
-
-    <issue
-        id="ClickableViewAccessibility"
-        message="`onTouch` should call `View#performClick` when a click is detected"
-        errorLine1="            public boolean onTouch(View v, MotionEvent event) {"
-        errorLine2="                           ~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="6902"
-            column="28"/>
-    </issue>
-
-    <issue
-        id="ClickableViewAccessibility"
-        message="Custom view ``ScrollView`` has `setOnTouchListener` called on it but does not override `performClick`"
-        errorLine1="            callScroll.setOnTouchListener(touch);"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="6929"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="ClickableViewAccessibility"
-        message="Custom view ``ScrollView`` has `setOnTouchListener` called on it but does not override `performClick`"
-        errorLine1="            messageScroll.setOnTouchListener(touch);"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="6934"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="ClickableViewAccessibility"
         message="Custom view ``LinearLayout`` has `setOnTouchListener` called on it but does not override `performClick`"
         errorLine1="        card.setOnTouchListener((v, ev) -> {"
         errorLine2="        ^">
         <location
             file="src/main/java/com/linyuan/app/ui/MemoryPanel.java"
-            line="513"
+            line="514"
             column="9"/>
     </issue>
 
@@ -6359,7 +6205,7 @@
         errorLine2="                                ^">
         <location
             file="src/main/java/com/linyuan/app/ui/MemoryPanel.java"
-            line="513"
+            line="514"
             column="33"/>
     </issue>
 
@@ -6372,6 +6218,28 @@
             file="src/main/java/com/linyuan/app/perception/PerceptionMapView.java"
             line="404"
             column="20"/>
+    </issue>
+
+    <issue
+        id="ClickableViewAccessibility"
+        message="Custom view ``EditText`` has `setOnTouchListener` called on it but does not override `performClick`"
+        errorLine1="        a.settingsSystemPrompt.setOnTouchListener((v, ev) -> {"
+        errorLine2="        ^">
+        <location
+            file="src/main/java/com/linyuan/app/SettingsFormPanel.java"
+            line="57"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="ClickableViewAccessibility"
+        message="`onTouch` lambda should call `View#performClick` when a click is detected"
+        errorLine1="        a.settingsSystemPrompt.setOnTouchListener((v, ev) -> {"
+        errorLine2="                                                  ^">
+        <location
+            file="src/main/java/com/linyuan/app/SettingsFormPanel.java"
+            line="57"
+            column="51"/>
     </issue>
 
     <issue
@@ -6409,6 +6277,39 @@
 
     <issue
         id="ClickableViewAccessibility"
+        message="`onTouch` should call `View#performClick` when a click is detected"
+        errorLine1="            public boolean onTouch(View v, MotionEvent event) {"
+        errorLine2="                           ~~~~~~~">
+        <location
+            file="src/main/java/com/linyuan/app/UiChromePanel.java"
+            line="143"
+            column="28"/>
+    </issue>
+
+    <issue
+        id="ClickableViewAccessibility"
+        message="Custom view ``ScrollView`` has `setOnTouchListener` called on it but does not override `performClick`"
+        errorLine1="            a.callScroll.setOnTouchListener(touch);"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/linyuan/app/UiChromePanel.java"
+            line="170"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="ClickableViewAccessibility"
+        message="Custom view ``ScrollView`` has `setOnTouchListener` called on it but does not override `performClick`"
+        errorLine1="            a.messageScroll.setOnTouchListener(touch);"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/linyuan/app/UiChromePanel.java"
+            line="175"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="ClickableViewAccessibility"
         message="Custom view `WheelView` overrides `onTouchEvent` but not `performClick`"
         errorLine1="    public boolean onTouchEvent(MotionEvent e) {"
         errorLine2="                   ~~~~~~~~~~~~">
@@ -6432,89 +6333,12 @@
     <issue
         id="SetTextI18n"
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="            mu.setText(&quot;🧠 用了 &quot; + m.memUse + &quot; 条记忆&quot;);"
-        errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/AssistantPanel.java"
-            line="828"
-            column="24"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="            toggle.setText(&quot;💬 回复（&quot; + raw.length() + &quot; 字）  ▾&quot;);"
-        errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/AssistantPanel.java"
-            line="890"
-            column="28"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="                toggle.setText(&quot;💬 回复（&quot; + raw.length() + &quot; 字）  &quot; + (show ? &quot;▴&quot; : &quot;▾&quot;));"
-        errorLine2="                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/AssistantPanel.java"
-            line="912"
-            column="32"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        v.setText(&quot;⏳ &quot; + s);"
-        errorLine2="                  ~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/AssistantPanel.java"
-            line="1049"
-            column="19"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        title.setText(&quot;🎭 角色提示词 · &quot; + agentName);"
-        errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/AsstDialogs.java"
-            line="314"
-            column="23"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        tip.setText(&quot;只对&quot; + agentName + &quot;生效，不影响主对话。&quot;);"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/AsstDialogs.java"
-            line="321"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
         errorLine1="        sub.setText(time + &quot;   &quot; + preview);"
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/ui/AsstHistoryDialog.java"
-            line="185"
+            line="186"
             column="21"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        head.setText(&quot;对话&quot; + no + (current ? &quot;（当前）&quot; : &quot;&quot;) + &quot;  ·  &quot; + sum.count + &quot; 条&quot;);"
-        errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/AsstHistoryDialog.java"
-            line="219"
-            column="22"/>
     </issue>
 
     <issue
@@ -6524,7 +6348,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/ui/AsstPlusSheet.java"
-            line="58"
+            line="59"
             column="17"/>
     </issue>
 
@@ -6535,7 +6359,7 @@
         errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/ui/AsstPlusSheet.java"
-            line="58"
+            line="59"
             column="18"/>
     </issue>
 
@@ -6546,29 +6370,7 @@
         errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/ui/AsstPlusSheet.java"
-            line="59"
-            column="26"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="                &quot;🕘 历史对话（&quot; + Math.max(1, host.assistantConversationCount()) + &quot;）&quot;));"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/AsstPlusSheet.java"
-            line="138"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        histConv.setText(&quot;🕘 历史对话（&quot; + Math.max(1, host.assistantConversationCount()) + &quot;）&quot;);"
-        errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/AsstPlusSheet.java"
-            line="139"
+            line="60"
             column="26"/>
     </issue>
 
@@ -6579,140 +6381,8 @@
         errorLine2="                   ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/ui/AsstProviderPanel.java"
-            line="166"
+            line="167"
             column="20"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        meta.setText(shortUrl(p.baseUrl) + &quot;　·　&quot; + mc + &quot; 个模型&quot;);"
-        errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/AsstProviderPanel.java"
-            line="175"
-            column="22"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="                modelCount.setText(&quot;已选 &quot; + modelSel.size() + &quot; / 共 &quot; + modelPool.size() + &quot; 个&quot;);"
-        errorLine2="                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/AsstProviderPanel.java"
-            line="389"
-            column="36"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        modelCount.setText(&quot;已选 &quot; + modelSel.size() + &quot; / 共 &quot; + modelPool.size() + &quot; 个&quot;);"
-        errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/AsstProviderPanel.java"
-            line="405"
-            column="28"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="                    btn.setText(&quot;🧪 &quot; + fOk + &quot; 通 / &quot; + fFail + &quot; 不通&quot;);"
-        errorLine2="                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/AsstProviderPanel.java"
-            line="543"
-            column="33"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="                label.setText(&quot;💭 正在思考&quot; + dots(now, 3));"
-        errorLine2="                              ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/BrowserIslandView.java"
-            line="703"
-            column="31"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="                statusText.setText(&quot;正在加载 &quot; + url + &quot; …&quot;);"
-        errorLine2="                                   ~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/BrowserPanel.java"
-            line="258"
-            column="36"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="                    statusText.setText(&quot;打不开这个网页（&quot; + d + &quot;）。&quot;);"
-        errorLine2="                                       ~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/BrowserPanel.java"
-            line="276"
-            column="40"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="            loginBar.setText(&quot;🔑 用「&quot; + who + &quot;」登录&quot;);"
-        errorLine2="                             ~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/BrowserPanel.java"
-            line="496"
-            column="30"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="                statusText.setText(&quot;正在打开 &quot; + u + &quot; …&quot;);"
-        errorLine2="                                   ~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/BrowserPanel.java"
-            line="741"
-            column="36"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        errorLine1="            statusText.setText(&quot;还没有打开网页 —— 跟我说「搜一下 xxx」或「打开 xxx.com」就行。&quot;);"
-        errorLine2="                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/BrowserPanel.java"
-            line="829"
-            column="32"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        titleView.setText(&quot;📄 &quot; + title);"
-        errorLine2="                          ~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/DocsPanel.java"
-            line="192"
-            column="27"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        meta.setText(when + &quot; · 分成 &quot; + chunkCount + &quot; 块供检索&quot;);"
-        errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/DocsPanel.java"
-            line="203"
-            column="22"/>
     </issue>
 
     <issue
@@ -6722,290 +6392,48 @@
         errorLine2="                  ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/ui/DocsPanel.java"
-            line="322"
+            line="271"
             column="19"/>
     </issue>
 
     <issue
         id="SetTextI18n"
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        title.setText(&quot;📄 &quot; + (isBlank(d.title) ? &quot;未命名方案&quot; : d.title));"
-        errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/DocsPanel.java"
-            line="768"
-            column="23"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        title.setText(&quot;📄 &quot; + (isBlank(d.title) ? &quot;未命名文档&quot; : d.title));"
-        errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/DocsPanel.java"
-            line="937"
-            column="23"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        meta.setText(when + &quot; · &quot; + d.contentLength + &quot; 字&quot;);"
-        errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/DocsPanel.java"
-            line="948"
-            column="22"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        tool.setText(&quot;操作：&quot; + approval.optString(&quot;toolName&quot;, &quot;未知&quot;));"
-        errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/DshApprovalActivity.java"
-            line="96"
-            column="22"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        countdown.setText(&quot;剩余 &quot; + (sec / 60) + &quot; 分 &quot; + (sec % 60) + &quot; 秒（超时视为拒绝）&quot;);"
-        errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/DshApprovalActivity.java"
-            line="222"
-            column="27"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="                body.setText(&quot;读取失败：&quot; + (error == null || error.isEmpty() ? &quot;电脑端没有响应&quot; : error));"
-        errorLine2="                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        errorLine1="            pt.setText(DshControlText.promptHead() + t.prompt.trim());"
+        errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/dsh/DshControl.java"
-            line="238"
-            column="30"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="            pt.setText(&quot;发给电脑的指令\n&quot; + t.prompt.trim());"
-        errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/dsh/DshControl.java"
-            line="438"
+            line="420"
             column="24"/>
     </issue>
 
     <issue
         id="SetTextI18n"
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="                header.setText(host.jsonText(group, &quot;name&quot;) + &quot;（&quot; + host.jsonText(group, &quot;id&quot;) + &quot;）&quot;);"
-        errorLine2="                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/DshPickers.java"
-            line="104"
-            column="32"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        session.setText(&quot;电脑会话 &quot; + host.shortSession(t.sessionId)"
+        errorLine1="        session.setText(DshTaskCardText.sessionPrefix() + host.shortSession(t.sessionId)"
         errorLine2="                        ^">
         <location
             file="src/main/java/com/linyuan/app/ui/DshTaskCard.java"
-            line="163"
+            line="165"
             column="25"/>
     </issue>
 
     <issue
         id="SetTextI18n"
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        warn.setText(&quot;重发后，这条消息和它之后的 AI 回复会被删除。&quot;"
-        errorLine2="                     ^">
-        <location
-            file="src/main/java/com/linyuan/app/ui/EditResendDialog.java"
-            line="89"
-            column="22"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        errorLine1="        warn.setText(&quot;重发后，这条消息和它之后的 AI 回复会被删除。&quot;"
-        errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/EditResendDialog.java"
-            line="89"
-            column="22"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="         thinkBtn.setText(&quot;\ud83e\udde0 &quot; + nm + &quot;  ▾&quot;);"
-        errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmAdminModelPanel.java"
-            line="218"
-            column="27"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="               modelSub.setText(&quot;服务商：&quot; + p.name + &quot;\n&quot; + p.baseUrl);"
-        errorLine2="                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmAdminModelPanel.java"
-            line="289"
-            column="33"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="               modelSub.setText(&quot;服务商：&quot; + p.name + &quot;\n&quot; + p.baseUrl);"
-        errorLine2="                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmAdminModelPanel.java"
-            line="302"
-            column="33"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="         modelVal.setText(&quot;跟随主对话：&quot; + (this.h.settings().model == null ? &quot;-&quot; : this.h.settings().model));"
-        errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmAdminModelPanel.java"
-            line="315"
-            column="27"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="      title.setText(&quot;\ud83e\uddd1\u200d\u2708\ufe0f 群管理员 · &quot;"
-        errorLine2="                    ^">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmAdminPagePanel.java"
-            line="197"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="         pd.setText(seq + &quot;. 【&quot; + GroupChatRules.kindNameOf(p.kind) + &quot;】&quot; + (p.summary == null ? &quot;&quot; : p.summary)"
-        errorLine2="                    ^">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmAdminPagePanel.java"
-            line="520"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="      pt.setText(&quot;\u26a0\ufe0f 有 &quot; + pend.size() + &quot; 项改动等你确认&quot;);"
-        errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmAdminPagePanel.java"
-            line="553"
-            column="18"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="      nameTv.setText(&quot;\ud83c\udfe2 &quot; + p.name);"
-        errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmBatchPanel.java"
-            line="151"
-            column="22"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="      metaTv.setText(p.modelList().size() + &quot; 个模型  ·  &quot; + p.baseUrl);"
-        errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmBatchPanel.java"
-            line="158"
-            column="22"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="      name.setText((m.avatar == null ? &quot;&quot; : m.avatar) + &quot; &quot; + m.name + (m.active ? &quot;　✅参与讨论中&quot; : &quot;　⏸待命&quot;));"
-        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmBatchPanel.java"
-            line="449"
-            column="20"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="      cur.setText(&quot;当前：&quot; + (curModel != null &amp;&amp; !curModel.isEmpty() ? curModel : &quot;未设置&quot;) + (pending != null ? &quot;　（已改，未保存）&quot; : &quot;&quot;));"
-        errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmBatchPanel.java"
-            line="468"
-            column="19"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="      tip.setText(&quot;用「&quot; + model + &quot;」把本群全部讨论提炼成一份实施方案（保留需求、技术方案、界面与交互明细、风险、验收标准等核心内容，去掉寒暄与重复）。\n\n方案会保存到本群设置里，可随时查看、删除或重新导出。&quot; + replaceWarn + sizeWarn);"
-        errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmExportFlow.java"
-            line="235"
-            column="19"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="      title.setText(&quot;\ud83d\udcac 角色反馈 · &quot; + (room == null || room.title == null ? &quot;群聊&quot; : room.title)"
-        errorLine2="                    ^">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmFeedbackPanel.java"
-            line="95"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="         who.setText((f.avatar == null ? &quot;&quot; : f.avatar) + (f.author == null ? &quot;成员&quot; : f.author)"
+        errorLine1="         who.setText((f.avatar == null ? &quot;&quot; : f.avatar) + (f.author == null ? GmFeedbackPanelText.memberFallback() : f.author)"
         errorLine2="                     ^">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmFeedbackPanel.java"
-            line="186"
+            line="185"
             column="22"/>
     </issue>
 
     <issue
         id="SetTextI18n"
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="      title.setText(&quot;\u2753 &quot; + (q.title == null ? &quot;需要你确认的问题&quot; : q.title));"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        errorLine1="      title.setText(&quot;\u2753 &quot; + (q.title == null ? GmDiscussionText.inquiryFallbackTitle() : q.title));"
+        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmInquiryPanel.java"
             line="110"
@@ -7015,40 +6443,7 @@
     <issue
         id="SetTextI18n"
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="      chip.setText((char)(&apos;A&apos; + oi) + &quot;、&quot; + optText);"
-        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmInquiryPanel.java"
-            line="209"
-            column="20"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="         clarify.status.setText(&quot;\u23f3 \u6b63\u5728\u8bf7 &quot; + (askerName == null ? &quot;\u5bf9\u65b9&quot; : askerName) + &quot; \u89e3\u91ca\u2026&quot;);"
-        errorLine2="                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmInquiryPanel.java"
-            line="386"
-            column="33"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="               clarify.status.setText(&quot;\u274c \u53cd\u95ee\u5931\u8d25\uff1a&quot; + err);"
-        errorLine2="                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmInquiryPanel.java"
-            line="393"
-            column="39"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="      this.toolTag.setText(&quot;\ud83d\udd27 工具调用&quot;"
+        errorLine1="      this.toolTag.setText(GmLiveMemberCardText.toolTag()"
         errorLine2="                           ^">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmLiveAdminCard.java"
@@ -7059,8 +6454,8 @@
     <issue
         id="SetTextI18n"
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="         head.setText((avatar == null ? &quot;\ud83e\udd16&quot; : avatar) + &quot; &quot; + name + &quot;  ✍️ 正在输入…&quot;);"
-        errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        errorLine1="         head.setText((avatar == null ? &quot;\ud83e\udd16&quot; : avatar) + &quot; &quot; + name + GmLiveMemberCardText.typingSuffix());"
+        errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmLiveMemberCard.java"
             line="75"
@@ -7070,7 +6465,7 @@
     <issue
         id="SetTextI18n"
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="            this.toolTag.setText(&quot;\ud83d\udd27 工具调用&quot;"
+        errorLine1="            this.toolTag.setText(GmLiveMemberCardText.toolTag()"
         errorLine2="                                 ^">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmLiveMemberCard.java"
@@ -7081,100 +6476,12 @@
     <issue
         id="SetTextI18n"
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="            n.setText((m.avatar == null ? &quot;\ud83e\udd16&quot; : m.avatar) + &quot; &quot; + m.name);"
-        errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMemberPanel.java"
-            line="184"
-            column="23"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="            d.setText((m.roleDesc == null ? &quot;&quot; : m.roleDesc) + phTag + &quot;\n模型：&quot; + (m.model == null ? &quot;-&quot; : m.model)"
-        errorLine2="                      ^">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMemberPanel.java"
-            line="196"
-            column="23"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="               u.setText(&quot;\ud83d\udcca 已发言 &quot; + quota + &quot; · 本人累计 &quot; + this.fmtTokens(ownTok) + &quot; tok\n&quot;"
-        errorLine2="                         ^">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMemberPanel.java"
-            line="219"
-            column="26"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        errorLine1="                       + &quot;\ud83e\udde0 上次读入上下文 &quot; + this.fmtTokens(ctxNow) + &quot; / &quot; + this.fmtTokens(ctxLimit) + &quot; tok&quot;"
-        errorLine2="                                                                                                               ~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMemberPanel.java"
-            line="220"
-            column="112"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="               u.setText(&quot;\ud83d\udcca 已发言 &quot; + quota + &quot; · 本人累计 &quot; + this.fmtTokens(ownTok) + &quot; tok\n&quot;"
-        errorLine2="                         ^">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMemberPanel.java"
-            line="224"
-            column="26"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="            thinkBtn.setText(&quot;\ud83e\udde0 &quot; + ReasoningNegotiator.levelName(chosen));"
-        errorLine2="                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMemberPanel.java"
-            line="284"
-            column="30"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="         thinkBtn.setText(&quot;\ud83e\udde0 思考档位：&quot; + names[ReasoningNegotiator.clampLevel(thinkLevel[0])] + &quot;  ▾&quot;);"
-        errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMemberPanel.java"
-            line="467"
-            column="27"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
         errorLine1="         seqTag.setText(&quot;#&quot; + m.seq);"
         errorLine2="                        ~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="133"
+            line="137"
             column="25"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="      name.setText((m.avatar == null ? &quot;\ud83e\udd16&quot; : m.avatar) + &quot; &quot; + (m.speaker == null ? &quot;成员&quot; : m.speaker));"
-        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="142"
-            column="20"/>
     </issue>
 
     <issue
@@ -7184,7 +6491,7 @@
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="158"
+            line="162"
             column="20"/>
     </issue>
 
@@ -7195,7 +6502,7 @@
         errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="230"
+            line="235"
             column="26"/>
     </issue>
 
@@ -7206,7 +6513,7 @@
         errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="255"
+            line="260"
             column="23"/>
     </issue>
 
@@ -7217,7 +6524,7 @@
         errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="280"
+            line="285"
             column="23"/>
     </issue>
 
@@ -7228,7 +6535,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="362"
+            line="367"
             column="21"/>
     </issue>
 
@@ -7239,7 +6546,7 @@
         errorLine2="                                      ~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="362"
+            line="367"
             column="39"/>
     </issue>
 
@@ -7250,7 +6557,7 @@
         errorLine2="                        ~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="497"
+            line="502"
             column="25"/>
     </issue>
 
@@ -7261,7 +6568,7 @@
         errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="542"
+            line="547"
             column="24"/>
     </issue>
 
@@ -7272,305 +6579,8 @@
         errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="546"
+            line="551"
             column="27"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="      titleView.setText(toolTitle + &quot;  ▾&quot;);"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="619"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="      titleView.setText(toolTitle + (open[0] ? &quot;  ▴&quot; : &quot;  ▾&quot;));"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="656"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="         titleView.setText(toolTitle + (open[0] ? &quot;  ▴&quot; : &quot;  ▾&quot;));"
-        errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="660"
-            column="28"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="         title.setText(&quot;\ud83d\udcdd 等你回复 · &quot; + (q.title == null ? &quot;需要你确认的问题&quot; : q.title));"
-        errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="742"
-            column="24"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="         body.setText(&quot;共 &quot; + total + &quot; 个问题&quot;"
-        errorLine2="                      ^">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="749"
-            column="23"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="         title.setText(&quot;\ud83d\udcf7 有 &quot; + imgCount + &quot; 张图片没识别成功&quot;);"
-        errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="804"
-            column="24"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="         title.setText(&quot;\u26a0\ufe0f &quot; + failedName + &quot; 请求失败&quot;);"
-        errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="904"
-            column="24"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="               t.setText(&quot;\ud83d\udcc4 &quot; + (d.title == null ? &quot;实施方案&quot; : d.title));"
-        errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmPlanPanel.java"
-            line="196"
-            column="26"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="               sub.setText(fmt.format(new Date(d.createdAt))"
-        errorLine2="                           ^">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmPlanPanel.java"
-            line="207"
-            column="28"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        errorLine1="                       + &quot; · &quot; + d.contentLength + &quot; 字 · 完整内容见 Download 里的 TXT&quot;);"
-        errorLine2="                                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmPlanPanel.java"
-            line="209"
-            column="52"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="      tip.setText((d.title == null ? &quot;实施方案&quot; : d.title) + &quot;\n删除后无法恢复（手机 Download 里已导出的 TXT 文件不受影响）。&quot;);"
-        errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmPlanPanel.java"
-            line="272"
-            column="19"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="      h.setText(&quot;\ud83d\udcc4 &quot; + (d.title == null ? &quot;实施方案&quot; : d.title));"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmPlanPanel.java"
-            line="335"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="      meta.setText(kind + &quot; · &quot; + d.contentLength + &quot; 字\n&quot;"
-        errorLine2="                   ^">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmPlanPanel.java"
-            line="350"
-            column="20"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        errorLine1="              + &quot;已保存为 TXT（手机 Download）。&quot;);"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmPlanPanel.java"
-            line="351"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="         n.setText(&quot;\ud83c\udfe2 &quot; + p.name);"
-        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmProviderPanel.java"
-            line="142"
-            column="20"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="         d.setText(p.baseUrl + &quot;\n模型：&quot; + String.join(&quot;、&quot;, p.modelList()));"
-        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmProviderPanel.java"
-            line="148"
-            column="20"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="      n.setText(&quot;\ud83c\udfe2 &quot; + p.name);"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmProviderPanel.java"
-            line="278"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="      d.setText(p.baseUrl + &quot;\n模型（&quot; + mlist.size() + &quot;）：&quot; + (mlist.isEmpty() ? &quot;（暂无，点编辑一键获取）&quot; : String.join(&quot;、&quot;, mlist.subList(0, Math.min(6, mlist.size()))) + (mlist.size() > 6 ? &quot;…&quot; : &quot;&quot;)));"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmProviderPanel.java"
-            line="285"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="      name.setText(&quot;• &quot; + mName);"
-        errorLine2="                   ~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmProviderPanel.java"
-            line="534"
-            column="20"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="      gt.setText(&quot;\ud83d\udcac &quot; + title);"
-        errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="419"
-            column="18"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="      q.setText(&quot;\ud83d\udc64 &quot; + (p.asker == null || p.asker.trim().isEmpty() ? &quot;成员&quot; : p.asker.trim())"
-        errorLine2="                ^">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="453"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="         a.setText(&quot;\u2705 我的回答：&quot; + (p.answer == null ? &quot;&quot; : p.answer.trim()));"
-        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="462"
-            column="20"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="      dt.setText(&quot;\ud83d\udccc 需求：\u300c&quot; + t + &quot;\u300d&quot;);"
-        errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="615"
-            column="18"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="      who.setText(&quot;\ud83d\udc64 &quot; + asker + &quot; 提问　·　&quot; + by + &quot; 引用了这组&quot;);"
-        errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="671"
-            column="19"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="      q.setText(&quot;❓ 问题：&quot; + (x.question == null ? &quot;&quot; : x.question.trim()));"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="685"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="         a.setText(&quot;✅ 用户当时的回答：&quot; + x.answer.trim());"
-        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="706"
-            column="20"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="      note.setText(&quot;\ud83d\udca1 这些是用户在过去某个时间点的回答，只能作为参考，不是当前事实——&quot;"
-        errorLine2="                   ^">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="734"
-            column="20"/>
     </issue>
 
     <issue
@@ -7582,61 +6592,6 @@
             file="src/main/java/com/linyuan/app/groupchat/GmRefineLivePanel.java"
             line="132"
             column="19"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="      t.setText(c[1] + &quot; &quot; + c[0] + &quot;　&quot; + c[5]);"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmRolePickerPanel.java"
-            line="219"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="      sub.setText(c[2] + &quot;　\ud83d\udd0d可联网&quot;);"
-        errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmRolePickerPanel.java"
-            line="226"
-            column="19"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="      chip.setText(&quot;\ud83e\udde9 含当前 &quot; + members.size() + &quot; 位角色&quot;);"
-        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmRoomCreatePanel.java"
-            line="229"
-            column="20"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="      input.setText(baseTitle + &quot;-副本&quot;);"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmRoomCreatePanel.java"
-            line="343"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="      loadMore.setText(&quot;⬆ 加载更早的消息（还有 &quot; + remaining + &quot; 条）&quot;);"
-        errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmRoomPagePanel.java"
-            line="511"
-            column="24"/>
     </issue>
 
     <issue
@@ -7664,8 +6619,8 @@
     <issue
         id="SetTextI18n"
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="         ftitle.setText(&quot;\u7ec8\u7a3f \u00b7 &quot; + (latest.title == null ? &quot;实施方案&quot; : latest.title));"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        errorLine1="         ftitle.setText(&quot;\u7ec8\u7a3f \u00b7 &quot; + (latest.title == null ? GmRoomPagePanelText.planFallbackTitle() : latest.title));"
+        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmRoomPagePanel.java"
             line="604"
@@ -7697,17 +6652,6 @@
     <issue
         id="SetTextI18n"
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="         langBtn.setText(&quot;当前：&quot; + langNames[which]);"
-        errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmRoomSettingsPanel.java"
-            line="193"
-            column="26"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
         errorLine1="         t.setText(tpl[1] + &quot; &quot; + tpl[0]);"
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~">
         <location
@@ -7730,89 +6674,45 @@
     <issue
         id="SetTextI18n"
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="            csub.setText(&quot;\ud83d\udc65 &quot; + cnt + &quot; 个角色 · 我自己保存的模板（点卡片建群）&quot;);"
-        errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        errorLine1="      titleView.setText(toolTitle + &quot;  ▾&quot;);"
+        errorLine2="                        ~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/linyuan/app/groupchat/GmTemplatePanel.java"
-            line="247"
-            column="26"/>
+            file="src/main/java/com/linyuan/app/groupchat/GmToolCardView.java"
+            line="95"
+            column="25"/>
     </issue>
 
     <issue
         id="SetTextI18n"
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="      h.setText(&quot;选择要保存的模型（共 &quot; + all.size() + &quot; 个）&quot;);"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        errorLine1="      titleView.setText(toolTitle + (open[0] ? &quot;  ▴&quot; : &quot;  ▾&quot;));"
+        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="533"
-            column="17"/>
+            file="src/main/java/com/linyuan/app/groupchat/GmToolCardView.java"
+            line="132"
+            column="25"/>
     </issue>
 
     <issue
         id="SetTextI18n"
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="               nm.setText(m + (target.contains(m) ? &quot;  （已添加）&quot; : &quot;&quot;));"
-        errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        errorLine1="         titleView.setText(toolTitle + (open[0] ? &quot;  ▴&quot; : &quot;  ▾&quot;));"
+        errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/linyuan/app/groupchat/GmToolCardView.java"
+            line="136"
+            column="28"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        errorLine1="               nm.setText(m + (target.contains(m) ? GmUiKitText.addedSuffix() : &quot;&quot;));"
+        errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="613"
+            line="612"
             column="27"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="                  countTv.setText(&quot;已选 &quot; + checked.size() + &quot; 个&quot;);"
-        errorLine2="                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="628"
-            column="35"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="         countTv.setText(&quot;已选 &quot; + checked.size() + &quot; 个（显示 &quot; + shown + &quot; 个）&quot;);"
-        errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="642"
-            column="26"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="      title.setText(&quot;\ud83d\udcca 用量统计 · &quot; + (room.title == null ? &quot;群聊&quot; : room.title));"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmUsagePanel.java"
-            line="119"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="      st.setText(&quot;本群累计消耗 &quot; + GmUsagePanel.this.fmtTokens(totalTokens)"
-        errorLine2="                 ^">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmUsagePanel.java"
-            line="197"
-            column="18"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="         pool.setText(&quot;\ud83d\udcda 共享讨论 &quot; + GmUsagePanel.this.fmtTokens(poolTok)"
-        errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmUsagePanel.java"
-            line="207"
-            column="23"/>
     </issue>
 
     <issue
@@ -7822,52 +6722,8 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUsagePanel.java"
-            line="242"
+            line="240"
             column="21"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="         ms.setText(&quot;消耗 &quot; + GmUsagePanel.this.fmtTokens(v[0]) + &quot;  ·  发言 &quot; + v[1] + &quot; 次  ·  &quot;"
-        errorLine2="                    ^">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmUsagePanel.java"
-            line="248"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="            roleHead.setText(&quot;👥 各角色明细  &quot; + (show ? &quot;▴&quot; : &quot;▾&quot;));"
-        errorLine2="                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmUsagePanel.java"
-            line="288"
-            column="30"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="            rn.setText((m.avatar == null ? &quot;&quot; : m.avatar) + &quot; &quot; + m.name + (m.active ? &quot;&quot; : &quot;（待命）&quot;));"
-        errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmUsagePanel.java"
-            line="330"
-            column="24"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="      rctx.setText(&quot;\ud83d\udcca 实时上下文占用 &quot; + GmUsagePanel.this.fmtTokens(realtime)"
-        errorLine2="                   ^">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmUsagePanel.java"
-            line="362"
-            column="20"/>
     </issue>
 
     <issue
@@ -7877,7 +6733,7 @@
         errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUsagePanel.java"
-            line="420"
+            line="415"
             column="26"/>
     </issue>
 
@@ -7888,41 +6744,8 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="787"
+            line="758"
             column="25"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="         this.confirmButton.setText(&quot;定稿 &quot; + cf + &quot;/&quot; + a);"
-        errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="1016"
-            column="37"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="               this.titleText.setText(&quot;群聊（&quot; + mem.name + &quot; &quot; + paceWaitMs / 1000L + &quot; 秒后发言）&quot;);"
-        errorLine2="                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="2558"
-            column="39"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="            this.titleText.setText(&quot;群聊（&quot; + mName + (retrying ? &quot; 重试中…&quot; : &quot; 思考中…&quot;));"
-        errorLine2="                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="2615"
-            column="36"/>
     </issue>
 
     <issue
@@ -7932,63 +6755,8 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/ui/HistoryPanel.java"
-            line="134"
+            line="135"
             column="21"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        head.setText(&quot;对话&quot; + no + (current ? &quot;（当前）&quot; : &quot;&quot;) + &quot;  ·  &quot; + sum.count + &quot; 条&quot;);"
-        errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/HistoryPanel.java"
-            line="165"
-            column="22"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="            failBadge.setText(&quot;失败 &quot; + failN);"
-        errorLine2="                              ~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/HistoryPanel.java"
-            line="197"
-            column="31"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        subTitle.setText(&quot;给「对话&quot; + no + &quot;」打个标签&quot;);"
-        errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/HistoryPanel.java"
-            line="345"
-            column="26"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="            pageIndicator.setText(&quot;← 第 &quot; + (idx + 1) + &quot; / &quot; + pages.size() + &quot; 张，左右滑动切换 →&quot;);"
-        errorLine2="                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/ImageGenSectionView.java"
-            line="173"
-            column="35"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="            pageIndicator.setText(&quot;← 第 &quot; + (idx + 1) + &quot; / &quot; + pages.size() + &quot; 张，左右滑动切换 →&quot;);"
-        errorLine2="                                            ~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/ImageGenSectionView.java"
-            line="173"
-            column="45"/>
     </issue>
 
     <issue
@@ -8027,210 +6795,12 @@
     <issue
         id="SetTextI18n"
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="                liveProcessStatusText.setText(&quot;⏳ &quot; + (reason == null ? &quot;正在重新生成…&quot; : reason));"
-        errorLine2="                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        errorLine1="                label.setText(BrowserIslandText.thinking() + IslandMarqueeText.dots(now, 3));"
+        errorLine2="                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/linyuan/app/ui/LiveProcessBubble.java"
-            line="253"
-            column="47"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="                tv.setText(&quot;🔧 调用工具：&quot; + name + (argSummary == null || argSummary.isEmpty() ? &quot;&quot; : &quot;（&quot; + argSummary + &quot;）&quot;));"
-        errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/LiveProcessBubble.java"
-            line="406"
-            column="28"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="                tv.setText(&quot;✅ &quot; + name + &quot; 返回&quot; + (argSummary == null || argSummary.isEmpty() ? &quot;&quot; : &quot;：&quot; + argSummary)"
-        errorLine2="                           ^">
-        <location
-            file="src/main/java/com/linyuan/app/ui/LiveProcessBubble.java"
-            line="408"
-            column="28"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="                    if (vrStatusText != null) vrStatusText.setText(&quot;自检 &quot; + r);"
-        errorLine2="                                                                   ~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="640"
-            column="68"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        row.setText(&quot;🌐 &quot; + w.title);"
-        errorLine2="                    ~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="1045"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="                sha.setText(&quot;本机签名 SHA1：\n&quot; + fp"
-        errorLine2="                            ^">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="1598"
-            column="29"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="                    memoryScanStatus.setText(&quot;开始扫描 &quot; + convs.size() + &quot; 个对话（按顺序逐个处理）…&quot;);"
-        errorLine2="                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="1790"
-            column="46"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        v.setText(&quot;上次整理失败（&quot; + when + &quot;）：&quot; + err"
-        errorLine2="                  ^">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="1835"
-            column="19"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        statusText.setText(&quot;正在读取&quot; + label + &quot;…&quot;);"
-        errorLine2="                           ~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="2639"
-            column="28"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="                        statusText.setText(label + &quot;已加入输入框，点发送让群里 AI 讨论&quot;);"
-        errorLine2="                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="2652"
-            column="44"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        errorLine1="                        statusText.setText(label + &quot;已加入输入框，点发送让群里 AI 讨论&quot;);"
-        errorLine2="                                                   ~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="2652"
-            column="52"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="                        statusText.setText(label + &quot;已加入待发送&quot;);"
-        errorLine2="                                           ~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="2659"
-            column="44"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        errorLine1="                            statusText.setText(&quot;文档已加入输入框，点发送让群里 AI 讨论&quot;);"
-        errorLine2="                                               ~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="2700"
-            column="48"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="                            settingsGroupSoundButton.setText(&quot;群聊提示音：&quot; + ChatNotifier.toneName(this, true) + &quot; ▶&quot;);"
-        errorLine2="                                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="3928"
-            column="62"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="                            settingsChatSoundButton.setText(&quot;单聊提示音：&quot; + ChatNotifier.toneName(this, false) + &quot; ▶&quot;);"
-        errorLine2="                                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="3932"
-            column="61"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="            settingsGroupSoundButton.setText(&quot;群聊提示音：&quot;"
-        errorLine2="                                             ^">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="4053"
-            column="46"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="            settingsChatSoundButton.setText(&quot;单聊提示音：&quot;"
-        errorLine2="                                            ^">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="4058"
-            column="45"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="            if (settingsGroupSoundButton != null) settingsGroupSoundButton.setText(&quot;群聊提示音：&quot; + name + &quot; ▶&quot;);"
-        errorLine2="                                                                                   ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="4075"
-            column="84"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="            if (settingsChatSoundButton != null) settingsChatSoundButton.setText(&quot;单聊提示音：&quot; + name + &quot; ▶&quot;);"
-        errorLine2="                                                                                 ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="4077"
-            column="82"/>
+            file="src/main/java/com/linyuan/app/ui/IslandViewCore.java"
+            line="266"
+            column="31"/>
     </issue>
 
     <issue
@@ -8240,7 +6810,7 @@
         errorLine2="                          ~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="4607"
+            line="3354"
             column="27"/>
     </issue>
 
@@ -8251,7 +6821,7 @@
         errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="4641"
+            line="3388"
             column="27"/>
     </issue>
 
@@ -8262,140 +6832,8 @@
         errorLine2="                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="4645"
+            line="3392"
             column="31"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        t.setText(&quot;🏢 &quot; + p.name + (current ? &quot;（当前）&quot; : &quot;&quot;));"
-        errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="4879"
-            column="19"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        d.setText(p.baseUrl + &quot; · &quot; + p.modelList().size() + &quot; 个模型&quot;);"
-        errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="4886"
-            column="19"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        statusText.setText(&quot;对话&quot; + no);"
-        errorLine2="                           ~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="5296"
-            column="28"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="                if (vrStatusText != null) vrStatusText.setText(&quot;第 &quot; + have + &quot; 句已录好 ✅ 请说第 &quot; + (have + 1) + &quot;/&quot; + VR_ENROLL_SAMPLES + &quot; 句…&quot;);"
-        errorLine2="                                                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="8254"
-            column="64"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="                if (vrStatusText != null) vrStatusText.setText(&quot;第 &quot; + have + &quot; 句已录好 ✅ 请说第 &quot; + (have + 1) + &quot;/&quot; + VR_ENROLL_SAMPLES + &quot; 句…&quot;);"
-        errorLine2="                                                                                               ~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="8254"
-            column="96"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        if (vrStatusText != null) vrStatusText.setText(reason + &quot; 请再试一次&quot;);"
-        errorLine2="                                                       ~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="8276"
-            column="56"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="            btn.setText(&quot;🧠 思考档位：&quot; + ReasoningNegotiator.levelName(lv));"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="8531"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        h.setText(&quot;📦 已归档的记忆（&quot; + totalArchived + &quot; 条）&quot;);"
-        errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/MemoryPanel.java"
-            line="174"
-            column="19"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="            archivedMore.setText(&quot;列表显示最近 &quot; + shown + &quot; 条，共 &quot; + totalArchived + &quot; 条&quot;);"
-        errorLine2="                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/MemoryPanel.java"
-            line="224"
-            column="34"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        meta.setText((isAsstRow ? &quot;🤖 助手·&quot; : &quot;👤 用户·&quot;)"
-        errorLine2="                     ^">
-        <location
-            file="src/main/java/com/linyuan/app/ui/MemoryPanel.java"
-            line="354"
-            column="22"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="            pickCount.setText(&quot;已选 &quot; + pickedIds.size() + &quot; / 共 &quot; + items.size());"
-        errorLine2="                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/MemoryPanel.java"
-            line="403"
-            column="31"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        meta.setText(storeTag + (item.category == null ? &quot;其他&quot; : item.category) + &quot; · &quot; + date"
-        errorLine2="                     ^">
-        <location
-            file="src/main/java/com/linyuan/app/ui/MemoryPanel.java"
-            line="554"
-            column="22"/>
     </issue>
 
     <issue
@@ -8434,28 +6872,6 @@
     <issue
         id="SetTextI18n"
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        expand.setText(&quot;↑ 展开更早的消息（还有 &quot; + olderCount + &quot; 条）&quot;);"
-        errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/MessageListRenderer.java"
-            line="184"
-            column="24"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        docToggle.setText(&quot;📄 &quot; + docTitle + &quot;（&quot; + docCharCount + &quot; 字）&quot;);"
-        errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/MessageMediaViews.java"
-            line="120"
-            column="27"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
         errorLine1="            progressText.setText(host.formatDuration(pos) + &quot; / &quot; + host.formatDuration(dur));"
         errorLine2="                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
@@ -8467,165 +6883,22 @@
     <issue
         id="SetTextI18n"
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="                h.setText(&quot;新建子级 → &quot; + PerceptionStore.pathOfId(db, parentId));"
-        errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/perception/PerceptionView.java"
-            line="262"
-            column="27"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="            h.setText(&quot;修改：&quot; + initTitle);"
-        errorLine2="                      ~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/perception/PerceptionView.java"
-            line="267"
-            column="23"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        pathView.setText(&quot;🗂 &quot; + PerceptionStore.pathOfId(db, id));"
-        errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/perception/PerceptionView.java"
-            line="416"
-            column="26"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        meta.setText(&quot;节点 #&quot; + n.id + &quot; · 建于 &quot; + fmt(n.createdAt)"
-        errorLine2="                     ^">
-        <location
-            file="src/main/java/com/linyuan/app/perception/PerceptionView.java"
-            line="454"
-            column="22"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        t.setText(&quot;🗂 &quot; + (a.path == null || a.path.isEmpty()"
-        errorLine2="                  ^">
-        <location
-            file="src/main/java/com/linyuan/app/perception/PerceptionView.java"
-            line="671"
-            column="19"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        meta.setText(&quot;删除于 &quot; + fmt(a.deletedAt) + &quot; · 含 &quot; + nodes + &quot; 个节点&quot;);"
-        errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/perception/PerceptionView.java"
-            line="682"
-            column="22"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="            more.setText(&quot;⟳ 载入更早的 &quot; + Math.min(500, total - itemCount) + &quot; 项&quot;"
-        errorLine2="                         ^">
-        <location
-            file="src/main/java/com/linyuan/app/perception/PerceptionView.java"
-            line="770"
-            column="26"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="            all.setText(&quot;已全部列出 &quot; + total + &quot; 项。&quot;);"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/perception/PerceptionView.java"
-            line="787"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        desc.setText(&quot;让主对话的 AI 每一轮都知道手机在发生什么：电量、今天各 App 用了多久、最近 1 小时/&quot;"
-        errorLine2="                     ^">
-        <location
-            file="src/main/java/com/linyuan/app/ui/PhoneAwarenessSection.java"
-            line="196"
-            column="22"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        errorLine1="        desc.setText(&quot;让主对话的 AI 每一轮都知道手机在发生什么：电量、今天各 App 用了多久、最近 1 小时/&quot;"
-        errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/PhoneAwarenessSection.java"
-            line="196"
-            column="22"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        errorLine1="                + &quot;保存：5 分钟粒度留 7 天，7 天以前自动滚成「每天每 App 一行」归档保留 1 年 ——&quot;"
-        errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/PhoneAwarenessSection.java"
-            line="199"
-            column="19"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        statusText.setText(&quot;状态：&quot; + (on ? &quot;已开启&quot; : &quot;已关闭&quot;)"
+        errorLine1="        statusText.setText(PhoneAwarenessText.statusHead(on)"
         errorLine2="                           ^">
         <location
             file="src/main/java/com/linyuan/app/ui/PhoneAwarenessSection.java"
-            line="388"
+            line="376"
             column="28"/>
     </issue>
 
     <issue
         id="SetTextI18n"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        errorLine1="                + &quot;每轮随提示词注入约 &quot; + tok + &quot; token（上限 &quot; + PhoneAwareness.PROMPT_TOKEN_CAP + &quot;）&quot;"
-        errorLine2="                                       ~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/PhoneAwarenessSection.java"
-            line="402"
-            column="40"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        errorLine1="        title.setText(&quot;最终发给 AI 的提示词&quot;);"
-        errorLine2="                      ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/PromptPreviewPanel.java"
-            line="87"
-            column="23"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        info.setText(w.host + &quot;\n&quot; + who + (w.useCount > 0 ? &quot; · 用过 &quot; + w.useCount + &quot; 次&quot; : &quot;&quot;));"
-        errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        errorLine1="        info.setText(w.host + &quot;\n&quot; + who + (w.useCount > 0 ? SavedLoginsText.usedCount(w.useCount) : &quot;&quot;));"
+        errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/ui/SavedLoginsDialog.java"
-            line="132"
+            line="133"
             column="22"/>
     </issue>
 
@@ -8636,146 +6909,25 @@
         errorLine2="                                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/voice/SpeechPlayback.java"
-            line="736"
+            line="749"
             column="52"/>
     </issue>
 
     <issue
         id="SetTextI18n"
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="                    if (text != null) text.setText(formatDuration(pos) + &quot; / &quot; + formatDuration(dur));"
-        errorLine2="                                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        errorLine1="                    if (text != null) text.setText(host.durationText(pos) + &quot; / &quot; + host.durationText(dur));"
+        errorLine2="                                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/linyuan/app/voice/SpeechPlayback.java"
-            line="829"
+            file="src/main/java/com/linyuan/app/voice/SpeechPlaybackUi.java"
+            line="106"
             column="52"/>
     </issue>
 
     <issue
         id="SetTextI18n"
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        v.setText(label + &quot;：&quot; + (body == null ? &quot;&quot; : body));"
-        errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/SubAgentManagerPanel.java"
-            line="139"
-            column="19"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        name.setText(&quot;🤖 &quot; + s.name + (s.usable() ? &quot;&quot; : &quot;（还没配好）&quot;));"
-        errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/SubAgentManagerPanel.java"
-            line="273"
-            column="22"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="            thinkPick.setText(cur0 + &quot;  ▾&quot;);"
-        errorLine2="                              ~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/SubAgentManagerPanel.java"
-            line="520"
-            column="31"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        cnt.setText(big.getText().length() + &quot; 字&quot;);"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/SubAgentManagerPanel.java"
-            line="706"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="                cnt.setText(s.length() + &quot; 字&quot;);"
-        errorLine2="                            ~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/SubAgentManagerPanel.java"
-            line="779"
-            column="29"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        t.setText(&quot;📒 &quot; + s.name);"
-        errorLine2="                  ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/SubAgentManagerPanel.java"
-            line="1014"
-            column="19"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        title.setText(mark + &quot; &quot; + briefText(r.task, 30));"
-        errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/SubAgentManagerPanel.java"
-            line="1139"
-            column="23"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        when.setText(SubAgentLog.fmtTime(r.at)"
-        errorLine2="                     ^">
-        <location
-            file="src/main/java/com/linyuan/app/ui/SubAgentManagerPanel.java"
-            line="1149"
-            column="22"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        counter.setText(cur.length() + &quot; 字&quot;);"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/SystemPromptEditorDialog.java"
-            line="79"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        errorLine1="        hint.setText(&quot;决定 AI 的角色与回答风格。可上下滑动查看和编辑全文。&quot;);"
-        errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/SystemPromptEditorDialog.java"
-            line="87"
-            column="22"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="            @Override public void afterTextChanged(android.text.Editable s) { counter.setText(s.length() + &quot; 字&quot;); }"
-        errorLine2="                                                                                              ~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/SystemPromptEditorDialog.java"
-            line="119"
-            column="95"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        hint.setText(&quot;● 正在录制点击步骤（在任意界面都有效）&quot;"
+        errorLine1="        hint.setText(com.linyuan.app.core.TapRecordingText.overlayHintHead()"
         errorLine2="                     ^">
         <location
             file="src/main/java/com/linyuan/app/ui/TapRecorderOverlay.java"
@@ -8786,188 +6938,12 @@
     <issue
         id="SetTextI18n"
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        tv.setText(&quot;最近一次：&quot; + s);"
-        errorLine2="                   ~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/TaskPanel.java"
-            line="336"
-            column="20"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="                startRef[0].setText(&quot;从　&quot; + AutoReplyRule.fmtMinute(startMin[0]) + &quot;　▾&quot;);"
-        errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/TaskPanel.java"
-            line="635"
-            column="37"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="                endRef[0].setText(&quot;到　&quot; + AutoReplyRule.fmtMinute(endMin[0]) + &quot;　▾&quot;);"
-        errorLine2="                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/TaskPanel.java"
-            line="638"
-            column="35"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="                previewRef[0].setText(&quot;这段期间收到微信消息会自动回复：\n&quot; + tmp.describe());"
-        errorLine2="                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/TaskPanel.java"
-            line="645"
-            column="39"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="            modelBtn.setText(&quot;模型：&quot; + show + &quot;  ▾&quot;);"
-        errorLine2="                             ~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/TaskPanel.java"
-            line="666"
-            column="30"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="            thinkBtn.setText(&quot;思考深度：&quot; + show + &quot;  ▾&quot;);"
-        errorLine2="                             ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/TaskPanel.java"
-            line="677"
-            column="30"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="            typeBtn.setText(&quot;频率：&quot; + names[Math.max(0, Math.min(2, type[0]))] + &quot;  ▾&quot;);"
-        errorLine2="                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/TaskPanel.java"
-            line="1029"
-            column="29"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        final Runnable refreshDow = () -> dowBtn.setText(&quot;星期：&quot; + wdNames[Math.max(0, Math.min(6, dow[0] - 1))] + &quot;  ▾&quot;);"
-        errorLine2="                                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/TaskPanel.java"
-            line="1053"
-            column="58"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="            modelBtn.setText(&quot;模型：&quot; + show + &quot;  ▾&quot;);"
-        errorLine2="                             ~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/TaskPanel.java"
-            line="1076"
-            column="30"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="            thinkBtn.setText(&quot;思考深度：&quot; + show + &quot;  ▾&quot;);"
-        errorLine2="                             ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/TaskPanel.java"
-            line="1086"
-            column="30"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        title.setText(&quot;📱 &quot; + nm + (r.enabled ? &quot;&quot; : &quot;（已暂停）&quot;)"
-        errorLine2="                      ^">
-        <location
-            file="src/main/java/com/linyuan/app/ui/TaskPanel.java"
-            line="1174"
-            column="23"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        when.setText(&quot;时段：&quot; + r.describe()"
+        errorLine1="        when.setText(scheduleText(t) + (next > 0"
         errorLine2="                     ^">
         <location
             file="src/main/java/com/linyuan/app/ui/TaskPanel.java"
-            line="1186"
+            line="713"
             column="22"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        title.setText(&quot;⏰ &quot; + (t.title == null || t.title.isEmpty() ? &quot;定时任务&quot; : t.title)"
-        errorLine2="                      ^">
-        <location
-            file="src/main/java/com/linyuan/app/ui/TaskPanel.java"
-            line="1263"
-            column="23"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        when.setText(scheduleText(t) + (next > 0 ? &quot;　·　下次：&quot; + fmt.format(new Date(next)) : &quot;&quot;));"
-        errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/TaskPanel.java"
-            line="1272"
-            column="22"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        prompt.setText(&quot;要做的事：&quot; + (t.prompt == null ? &quot;&quot; : t.prompt));"
-        errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/TaskPanel.java"
-            line="1279"
-            column="24"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        stat.setText(&quot;已执行 &quot; + t.runCount + &quot; 次&quot;"
-        errorLine2="                     ^">
-        <location
-            file="src/main/java/com/linyuan/app/ui/TaskPanel.java"
-            line="1287"
-            column="22"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        errorLine1="            e.setText(&quot;还没有。点下面「＋ 添加时间」加一个，比如 00:00、03:00。&quot;);"
-        errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/TimerSheet.java"
-            line="229"
-            column="23"/>
     </issue>
 
     <issue
@@ -8977,7 +6953,7 @@
         errorLine2="                   ~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/ui/TimerSheet.java"
-            line="295"
+            line="296"
             column="20"/>
     </issue>
 
@@ -8988,18 +6964,7 @@
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/ui/TimerSheet.java"
-            line="392"
-            column="20"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        tv.setText(&quot;🧩 &quot; + who + &quot; · &quot; + when);"
-        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/ui/TimerSheet.java"
-            line="486"
+            line="393"
             column="20"/>
     </issue>
 
@@ -9010,7 +6975,7 @@
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/ui/TimerSheet.java"
-            line="496"
+            line="497"
             column="20"/>
     </issue>
 
@@ -9021,19 +6986,8 @@
         errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/ui/TimerSheet.java"
-            line="642"
+            line="568"
             column="28"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        final Runnable refreshTime = () -> timeBtn.setText(&quot;🕐 &quot;"
-        errorLine2="                                                           ^">
-        <location
-            file="src/main/java/com/linyuan/app/ui/TimerSheet.java"
-            line="810"
-            column="60"/>
     </issue>
 
     <issue
@@ -9043,7 +6997,7 @@
         errorLine2="                   ~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/ui/WebLinkDialogs.java"
-            line="80"
+            line="81"
             column="20"/>
     </issue>
 
@@ -11089,7 +9043,7 @@
         errorLine2="                                                           ~~~~~">
         <location
             file="src/main/java/com/linyuan/app/ui/BrowserIslandView.java"
-            line="181"
+            line="130"
             column="60"/>
     </issue>
 
@@ -11100,7 +9054,7 @@
         errorLine2="                                                                ~~~~">
         <location
             file="src/main/java/com/linyuan/app/ui/BrowserIslandView.java"
-            line="191"
+            line="140"
             column="65"/>
     </issue>
 

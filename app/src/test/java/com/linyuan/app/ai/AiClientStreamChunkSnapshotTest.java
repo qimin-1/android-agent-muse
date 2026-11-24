@@ -41,7 +41,7 @@ public class AiClientStreamChunkSnapshotTest {
         Object st = stClass.getDeclaredConstructor().newInstance();
         ToolCallAssembler tools = new ToolCallAssembler();
         StringBuilder deltas = new StringBuilder();
-        Method parse = AiClient.class.getDeclaredMethod("parseStreamChunk",
+        Method parse = Class.forName("com.linyuan.app.ai.AiStreamIo").getDeclaredMethod("parseStreamChunk",
                 JSONObject.class, stClass, ToolCallAssembler.class, AiClient.StreamListener.class);
         parse.setAccessible(true);
 

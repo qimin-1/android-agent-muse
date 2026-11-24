@@ -44,8 +44,8 @@ android {
         applicationId 'com.voicecompanion.app'
         minSdk 26
         targetSdk 35
-        versionCode 1
-        versionName '0.1.0'
+        versionCode 2
+        versionName '0.2.0'
         // No androidx.  Instrumentation tests use the platform JUnit 3 runner;
         // they are compiled in CI but executed only on an ARM device.
         testInstrumentationRunner "android.test.InstrumentationTestRunner"
@@ -65,8 +65,18 @@ android {
     sourceSets {
         main {
             if (noAmap) {
-                // Replace the two AMAP-coupled classes with the prebuilt stubs.
+                // Replace the AMAP-coupled classes with the prebuilt stubs.
+                // Every source that imports com.amap.* must be excluded; the
+                // noamap-stub jar provides AmapHolder/AmapMapPanel instead.
                 java.exclude '**/ui/AmapMapPanel.java'
+                java.exclude '**/ui/AmapHosts.java'
+                java.exclude '**/ui/AmapChrome.java'
+                java.exclude '**/ui/AmapBusFlow.java'
+                java.exclude '**/ui/AmapForecastFlow.java'
+                java.exclude '**/ui/AmapGeocodeFlow.java'
+                java.exclude '**/ui/AmapLocateFlow.java'
+                java.exclude '**/ui/AmapNaviFlow.java'
+                java.exclude '**/ui/AmapPoiCardView.java'
                 java.exclude '**/core/AmapHolder.java'
             }
         }

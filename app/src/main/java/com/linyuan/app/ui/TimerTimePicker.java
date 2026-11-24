@@ -88,13 +88,9 @@ public class TimerTimePicker {
                     ui.col(R.color.accentSoft), ui.col(R.color.border), ui.col(R.color.surface));
         }
         String[] hours = new String[24];
-        for (int i = 0; i < 24; i++) {
-            hours[i] = TimerText.hourLabel(i);
-        }
+        for (int i = 0; i < 24; i++) hours[i] = TimerText.hourLabel(i);
         String[] mins = new String[60];
-        for (int i = 0; i < 60; i++) {
-            mins[i] = TimerText.minuteLabel(i);
-        }
+        for (int i = 0; i < 60; i++) mins[i] = TimerText.minuteLabel(i);
 
         final Runnable refreshPreview = buildWheelPreviewRefresher(preview, hourPick, minPick);
         hourPick.setUp(hours, Math.max(0, Math.min(23, initH)), refreshPreview);

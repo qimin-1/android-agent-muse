@@ -5,6 +5,7 @@ import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ScrollView;
 
+import com.linyuan.app.R;
 
 /** 助手面板的贴底与「↓」悬浮按钮（r627 从 AssistantPanel 外提）。 */
 final class AsstScrollWatcher {
@@ -36,9 +37,7 @@ final class AsstScrollWatcher {
 
     void scrollToBottom() {
         scroll.post(() -> {
-            if (userTouching) {
-                return;
-            }
+            if (userTouching) return;
             scroll.fullScroll(View.FOCUS_DOWN);
         });
     }
@@ -47,9 +46,8 @@ final class AsstScrollWatcher {
     @android.annotation.SuppressLint("ClickableViewAccessibility")
     private void attachTouchWatcher() {
         scroll.setOnTouchListener((v, e) -> {
-            if (e.getAction() == android.view.MotionEvent.ACTION_DOWN) {
-                userTouching = true;
-            } else if (e.getAction() == android.view.MotionEvent.ACTION_UP
+            if (e.getAction() == android.view.MotionEvent.ACTION_DOWN) userTouching = true;
+            else if (e.getAction() == android.view.MotionEvent.ACTION_UP
                     || e.getAction() == android.view.MotionEvent.ACTION_CANCEL) {
                 scroll.postDelayed(() -> { userTouching = false; }, 1200);
             }
@@ -84,13 +82,9 @@ final class AsstScrollWatcher {
     /** 滚离底部超过 80dp 才显示「↓」，回到附近就收起。 */
     private void attachVisibilityWatcher() {
         scroll.getViewTreeObserver().addOnScrollChangedListener(() -> {
-            if (scrollDownBtn == null) {
-                return;
-            }
+            if (scrollDownBtn == null) return;
             View child = scroll.getChildAt(0);
-            if (child == null) {
-                return;
-            }
+            if (child == null) return;
             int diff = child.getBottom() - (scroll.getHeight() + scroll.getScrollY());
             scrollDownBtn.setVisibility(diff > act().dp(80) ? View.VISIBLE : View.GONE);
         });

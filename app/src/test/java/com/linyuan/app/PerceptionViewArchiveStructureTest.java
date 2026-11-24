@@ -15,17 +15,19 @@ import java.util.List;
 import org.junit.Test;
 
 /**
- * 锁住第 250 轮对 PerceptionView.showArchive 的拆分：原来 69 行里「弹窗外壳（22dp 圆角）→ 📦标题 →
- * 滚动列表 → 关闭行 → refresh 闭包（读库/空态/铺卡片/页脚）→ 接线与显示」连写，现在 refresh 只有一句委托。
+ * 锁住第 250 轮对归档弹窗的拆分（L-010 起整体外提到 PerceptionArchiveDialog）：原来 69 行里
+ * 「弹窗外壳（22dp 圆角）→ 📦标题 → 滚动列表 → 关闭行 → refresh 闭包（读库/空态/铺卡片/页脚）→ 接线与显示」连写，
+ * 现在 refresh 只有一句委托。
  *
  * <p>归档弹窗是感知历史的唯一出口：展示上限从 500 起、刷新要先清空再读总数、空库要明说、
  * 否则逐卡铺设并补页脚（页脚负责「再显示更多」）。任何一处走动都会让用户看不到或重复看到归档。
  */
 public class PerceptionViewArchiveStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/perception/PerceptionView.java";
+    private static final String REL =
+            "src/main/java/com/linyuan/app/perception/PerceptionArchiveDialog.java";
 
-    private static final String SIG = "    private void showArchive(Runnable onChanged) {";
+    private static final String SIG = "    void show(Runnable onChanged) {";
 
     private static final String SIG_BOX = "    private LinearLayout buildArchiveBox() {";
 
@@ -66,7 +68,7 @@ public class PerceptionViewArchiveStructureTest {
             if (f.isFile()) return cache = readLines(f);
             dir = dir.getParentFile();
         }
-        fail("PerceptionView.java not found from " + new File("").getAbsolutePath());
+        fail("PerceptionArchiveDialog.java not found from " + new File("").getAbsolutePath());
         return null;
     }
 
@@ -229,6 +231,6 @@ public class PerceptionViewArchiveStructureTest {
             }
             dir = dir.getParentFile();
         }
-        fail("PerceptionView.java not found");
+        fail("PerceptionArchiveDialog.java not found");
     }
 }

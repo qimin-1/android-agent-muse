@@ -125,7 +125,7 @@ public class CallSessionStructureTest {
         List<String> ls = lines(act());
         assertEquals("    private CallSession callSession;",
                 ls.get(bodyStart(ls, "    private CallSession callSession;")));
-        assertTrue(String.join("\n", body(ls, "    private CallSession callSession() {"))
+        assertTrue(String.join("\n", body(ls, "    CallSession callSession() {"))
                 .contains("if (callSession == null) callSession = new CallSession(callSessionHost());"));
         assertTrue("Activity source must contain the one-line pause binding",
                 act().contains("callSession().bindPauseButton(findViewById(R.id.pauseCallButton));"));
@@ -157,7 +157,8 @@ public class CallSessionStructureTest {
 
     @Test
     public void allCallSitesGoThroughSession() {
-        String src = act();
+        // L-011：navigateBackOneLevel 外提到 UiChromePanel，站点总数不变。
+        String src = act() + "\n" + read("src/main/java/com/linyuan/app/UiChromePanel.java") + "\n" + read("src/main/java/com/linyuan/app/ToolDispatchPanel.java");
         assertEquals("生命周期判定必须全部改写", 16, occurrences(src, "callSession().isActive()"));
         assertEquals("开关通话只有四个入口", 4, occurrences(src, "callSession().toggle()"));
         assertEquals("继续收音两个入口", 2, occurrences(src, "callSession().startListening()"));

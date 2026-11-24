@@ -37,7 +37,7 @@ public class TaskPanelEditorAndSaveStructureTest {
 
     private static final String SIG_SCHED = "    private void wireSchedule(LinearLayout form, final int[] mask, final int[] startMin,";
 
-    private static final String SIG_SAVE = "    private void saveScheduledTask(boolean isNew, AppDatabase.ScheduledTask existing, EditText titleEt,";
+    private static final String SIG_SAVE = "    void saveScheduledTask(boolean isNew, AppDatabase.ScheduledTask existing, EditText titleEt,";
 
     private static final String SIG_PARSE = "    private static int[] parseTimeFields(EditText hourEt, EditText minEt, EditText delayEt) {";
 
@@ -70,10 +70,7 @@ public class TaskPanelEditorAndSaveStructureTest {
             "dlg.setContentView(root);",
             "host.applyWindow(dlg, 0.86f);",
             "dlg.show();",
-            "cancel.setOnClickListener(v -> {",
-            "dlg.dismiss();",
-            "host.openManager();",
-            "});",
+            "cancel.setOnClickListener(v -> { dlg.dismiss(); host.openManager(); });",
             "okBtn.setOnClickListener(v -> saveRule(isNew, r, nameEt, mask, startMin, endMin,",
             "ruleModel, ruleBase, ruleKey, ruleThink, dlg));",
     };

@@ -102,9 +102,7 @@ public final class VoiceInputFlow {
     public void initRecognizer() {
         recognizer = SpeechRecognizer.createSpeechRecognizer(host.activity());
 
-        if (recognizer == null) {
-            return;
-        }
+        if (recognizer == null) return;
         recognizer.setRecognitionListener(createRecognitionListener());
     }
 
@@ -158,9 +156,7 @@ public final class VoiceInputFlow {
     private void handleSpeechReady() {
         host.runUi(() -> {
             host.status().setText(VoiceInputText.listening());
-            if (host.waveform() != null) {
-                host.waveform().setActive(true);
-            }
+            if (host.waveform() != null) host.waveform().setActive(true);
             host.liveTranscript().setText(VoiceInputText.listening());
         });
     }
@@ -168,17 +164,13 @@ public final class VoiceInputFlow {
     /** 收音结束：清监听标志并熄灭波形（结果/错误分支也会各自再清一次）。 */
     private void handleSpeechEnd() {
         isListening = false;
-        if (host.waveform() != null) {
-            host.waveform().setActive(false);
-        }
+        if (host.waveform() != null) host.waveform().setActive(false);
     }
 
     /** 识别出错：除「没匹配到」之外都弹提示，状态行统一改成「语音已停止」。 */
     private void handleSpeechError(int error) {
         isListening = false;
-        if (host.waveform() != null) {
-            host.waveform().setActive(false);
-        }
+        if (host.waveform() != null) host.waveform().setActive(false);
         String message = speechErrorText(error);
         host.liveTranscript().setText(message);
         host.status().setText(VoiceInputText.stopped());
@@ -190,9 +182,7 @@ public final class VoiceInputFlow {
     /** 最终结果：有文字就送进主对话，空白则提示重试。 */
     private void handleSpeechResults(Bundle results) {
         isListening = false;
-        if (host.waveform() != null) {
-            host.waveform().setActive(false);
-        }
+        if (host.waveform() != null) host.waveform().setActive(false);
         String text = bestText(results);
         if (!text.trim().isEmpty()) {
             host.liveTranscript().setText("");
@@ -256,21 +246,15 @@ public final class VoiceInputFlow {
     private void handleTtsStart() {
         host.runUi(() -> {
             host.status().setText(TtsStatusText.playing());
-            if (host.waveform() != null) {
-                host.waveform().setActive(true);
-            }
+            if (host.waveform() != null) host.waveform().setActive(true);
         });
     }
 
     /** 播报完成：save_ 落音频路径并重渲染，replay_ 回放结束，其余按「回答完成」收尾。 */
     private void handleTtsDone(String utteranceId) {
         host.runUi(() -> {
-            if (!host.alive()) {
-                return;
-            }
-            if (host.waveform() != null) {
-                host.waveform().setActive(false);
-            }
+            if (!host.alive()) return;
+            if (host.waveform() != null) host.waveform().setActive(false);
             if (TtsUtterance.isSave(utteranceId)) {
                 long messageId = TtsUtterance.messageId(utteranceId);
                 String path = pendingAudio.remove(messageId);
@@ -292,9 +276,7 @@ public final class VoiceInputFlow {
     /** 播报失败：熄波形，save_ 清掉待存音频并提示仍可看文字。 */
     private void handleTtsError(String utteranceId) {
         host.runUi(() -> {
-            if (host.waveform() != null) {
-                host.waveform().setActive(false);
-            }
+            if (host.waveform() != null) host.waveform().setActive(false);
             if (TtsUtterance.isSave(utteranceId)) {
                 pendingAudio.remove(TtsUtterance.messageId(utteranceId));
                 host.status().setText(TtsStatusText.error(true));
@@ -305,16 +287,12 @@ public final class VoiceInputFlow {
     }
 
     public void applyTtsRate() {
-        if (tts == null) {
-            return;
-        }
+        if (tts == null) return;
         tts.setSpeechRate(TtsRate.of(host.settings().rate));
     }
 
     public void stopTts() {
-        if (tts != null) {
-            tts.stop();
-        }
+        if (tts != null) tts.stop();
     }
 
     public void requestAudioPermissionIfNeeded() {
@@ -334,16 +312,12 @@ public final class VoiceInputFlow {
 
     /** 宿主把录音权限的结果转进来：拿到就接着听，拒绝就提示。 */
     public void handleRecordAudioPermission(String[] permissions, int[] grantResults) {
-        if (permissions == null) {
-            return;
-        }
+        if (permissions == null) return;
         for (int i = 0; i < permissions.length; i++) {
             if (Manifest.permission.RECORD_AUDIO.equals(permissions[i])) {
                 if (grantResults.length > i && grantResults[i] == PackageManager.PERMISSION_GRANTED) {
 
-                    if (host.callSessionActive()) {
-                        host.callSessionStartListening();
-                    }
+                    if (host.callSessionActive()) host.callSessionStartListening();
                 } else {
                     host.toast(FeatureGateText.micPermission());
                 }
@@ -368,9 +342,7 @@ public final class VoiceInputFlow {
             host.toast(FeatureGateText.busyCannotSpeak());
             return;
         }
-        if (isListening) {
-            return;
-        }
+        if (isListening) return;
         if (host.checkPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             requestAudioPermissionIfNeeded();
             return;
@@ -383,22 +355,16 @@ public final class VoiceInputFlow {
     }
 
     private void startSystemListening() {
-        if (recognizer == null) {
-            return;
-        }
+        if (recognizer == null) return;
         try {
             isListening = true;
             cloudAsrEnabled = false;
-            if (host.waveform() != null) {
-                host.waveform().setActive(true);
-            }
+            if (host.waveform() != null) host.waveform().setActive(true);
             host.liveTranscript().setText(VoiceInputText.listening());
             recognizer.startListening(buildRecognizerIntent());
         } catch (Exception e) {
             isListening = false;
-            if (host.waveform() != null) {
-                host.waveform().setActive(false);
-            }
+            if (host.waveform() != null) host.waveform().setActive(false);
             host.toast(VoiceInputText.startFailed(e.getMessage()));
         }
     }
@@ -413,13 +379,9 @@ public final class VoiceInputFlow {
             stopCloudRecordingAndTranscribe();
             return;
         }
-        if (!isListening) {
-            return;
-        }
+        if (!isListening) return;
         isListening = false;
-        if (host.waveform() != null) {
-            host.waveform().setActive(false);
-        }
+        if (host.waveform() != null) host.waveform().setActive(false);
         try {
             recognizer.stopListening();
         } catch (Exception ignored) {
@@ -429,12 +391,8 @@ public final class VoiceInputFlow {
     private void stopCloudRecordingAndTranscribe() {
         cloudAsrEnabled = false;
         isListening = false;
-        if (host.waveform() != null) {
-            host.waveform().setActive(false);
-        }
-        if (recorder == null) {
-            return;
-        }
+        if (host.waveform() != null) host.waveform().setActive(false);
+        if (recorder == null) return;
         try {
             recorder.stop();
         } catch (Exception ignored) {
@@ -443,9 +401,7 @@ public final class VoiceInputFlow {
         recorder = null;
         final File audioFile = pendingRecording;
         pendingRecording = null;
-        if (audioFile == null || !audioFile.exists()) {
-            return;
-        }
+        if (audioFile == null || !audioFile.exists()) return;
         host.liveTranscript().setText(VoiceInputText.transcribing());
         host.bg(() -> {
             try {
@@ -471,9 +427,7 @@ public final class VoiceInputFlow {
 
         cloudAsrEnabled = false;
         isListening = false;
-        if (host.waveform() != null) {
-            host.waveform().setActive(false);
-        }
+        if (host.waveform() != null) host.waveform().setActive(false);
         if (recorder != null) {
             try { recorder.stop(); } catch (Exception ignored) {}
             try { recorder.release(); } catch (Exception ignored) {}
@@ -483,9 +437,7 @@ public final class VoiceInputFlow {
             pendingRecording.delete();
             pendingRecording = null;
         }
-        if (host.liveTranscript() != null) {
-            host.liveTranscript().setText("");
-        }
+        if (host.liveTranscript() != null) host.liveTranscript().setText("");
     }
 
     private String bestText(Bundle results) {
@@ -503,9 +455,7 @@ public final class VoiceInputFlow {
             cancelCloudRecording();
         } else if (isListening && recognizer != null) {
             isListening = false;
-            if (host.waveform() != null) {
-                host.waveform().setActive(false);
-            }
+            if (host.waveform() != null) host.waveform().setActive(false);
             try { recognizer.cancel(); } catch (Exception ignored) {}
         }
     }

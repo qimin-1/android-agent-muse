@@ -61,10 +61,7 @@ public class BrowserPanelOverlayAndLoginStructureTest {
 
     private static final String[] FILL_MAIN = {
             "AppDatabase.WebLogin w = lookupSavedLogin(host);",
-            "if (w == null || w.password == null || w.password.isEmpty()) {",
-            "hideLoginBar();",
-            "return;",
-            "}",
+            "if (w == null || w.password == null || w.password.isEmpty()) { hideLoginBar(); return; }",
             "final String ju = w.username == null ? \"\" : w.username;",
             "final String jp = w.password;",
             "String raw = this.host.evalSync(buildLoginFillJs(ju, jp), 5000);",
@@ -252,15 +249,13 @@ public class BrowserPanelOverlayAndLoginStructureTest {
     public void lookupSucceededAndUsageKeepTheirContracts() {
         String lookup = flowBodyText(FILL_HELPERS[0]);
         assertTrue(lookup.contains("AppDatabase d = loginDb();"));
-        assertTrue(lookup.contains("if (d != null) {"));
-        assertTrue(lookup.contains("w = d.findWebLoginByHost(host);"));
+        assertTrue(lookup.contains("if (d != null) w = d.findWebLoginByHost(host);"));
         assertTrue(lookup.contains("return w;"));
         String ok = flowBodyText(FILL_HELPERS[2]);
         assertTrue(ok.contains("ok = new org.json.JSONObject(raw).optBoolean(\"ok\");"));
         assertTrue(ok.contains("return ok;"));
         String use = flowBodyText(FILL_HELPERS[3]);
-        assertTrue(use.contains("if (d != null) {"));
-        assertTrue(use.contains("d.bumpWebLoginUse(host);"));
+        assertTrue(use.contains("if (d != null) d.bumpWebLoginUse(host);"));
     }
 
     @Test

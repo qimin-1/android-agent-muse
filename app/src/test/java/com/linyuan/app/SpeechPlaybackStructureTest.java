@@ -361,7 +361,7 @@ public class SpeechPlaybackStructureTest {
             "startPlaybackProgress();",
             "mediaPlayer.setOnCompletionListener(mp -> {",
             "host.setStatus(SpeechPlaybackText.statusReplayDone());",
-            "finishPlaybackUi(item.id);",
+            "ui.finish(item.id);",
             "host.resumeCallListening();",
             "mediaPlayer.setOnErrorListener((mp, what, extra) -> {",
             "mediaPlayer.prepareAsync();",
@@ -389,7 +389,7 @@ public class SpeechPlaybackStructureTest {
         String file = String.join("\n", bodyAt(l,
                 "    private final Runnable playbackProgressRunnable = new Runnable() {"));
         assertTrue("file progress must tick", file.contains("mainHandler.postDelayed(this, 200);"));
-        assertTrue("file progress must paint", file.contains("setProgressFillByView(fill, track, pos, dur);"));
+        assertTrue("file progress must paint", file.contains("ui.fill(fill, track, pos, dur);"));
         assertTrue("file progress must show clock", file.contains("formatDuration(pos) + \" / \" + formatDuration(dur)"));
     }
 
@@ -437,7 +437,9 @@ public class SpeechPlaybackStructureTest {
     @Test
     public void newFileIsLfOnly() {
         List<String> ignored = sourceLines();
-        assertTrue(ignored.size() > 800);
+        // L-010：文件已降到 800 行以内；这里守住 v2 上限，而不是旧的「必须 >800」。
+        assertTrue("SpeechPlayback.java must stay within 800 lines", ignored.size() <= 800);
+        assertTrue(ignored.size() > 100);
         File dir = new File("").getAbsoluteFile();
         for (int i = 0; i < 10 && dir != null; i++) {
             File f = new File(dir, REL);

@@ -42,7 +42,10 @@ public class TailTextStructureTest {
 
     @Test
     public void mainNoLongerFormatsTheseTexts() {
-        String src = read(MAIN);
+        // L-011：声纹采集、人格蒸馏、设置页表单外提到三个同包类，合起来看。
+        String src = read(MAIN) + "\n" + read("src/main/java/com/linyuan/app/VoiceprintPanel.java")
+                + "\n" + read("src/main/java/com/linyuan/app/PersonaPanel.java")
+                + "\n" + read("src/main/java/com/linyuan/app/SettingsFormPanel.java");
         String[] gone = {
             "你是lin渊。回答自然、口语化",
             "[实体:",

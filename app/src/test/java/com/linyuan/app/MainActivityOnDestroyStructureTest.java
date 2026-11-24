@@ -181,11 +181,31 @@ public class MainActivityOnDestroyStructureTest {
     public void callAndCaptureAreStopped() {
         String b = bodyText(SIG_CALL);
         assertTrue("通话状态机由 CallSession 统一收口", b.contains("callSession().forceStop();"));
-        assertTrue(b.contains("vrCapturing = false;"));
-        assertTrue(b.contains("mainHandler.removeCallbacks(vrTimeoutRunnable);"));
-        assertTrue(b.contains("vrTimeoutRunnable = null;"));
-        assertTrue(b.contains("vrCaptureVad.stop();"));
-        assertTrue(b.contains("vrCaptureVad = null;"));
+        // L-011：声纹采集状态外提到 VoiceprintPanel，主类只留一句委托，细节在面板里。
+        assertTrue(b.contains("if (vrPanel != null) vrPanel.cancelForCall();"));
+        String panel = readPanel();
+        assertTrue("vrCapturing = false;", panel.contains("vrCapturing = false;"));
+        assertTrue("mainHandler.removeCallbacks(vrTimeoutRunnable);", panel.contains("mainHandler.removeCallbacks(vrTimeoutRunnable);"));
+        assertTrue("vrTimeoutRunnable = null;", panel.contains("vrTimeoutRunnable = null;"));
+        assertTrue("vrCaptureVad.stop();", panel.contains("vrCaptureVad.stop();"));
+        assertTrue("vrCaptureVad = null;", panel.contains("vrCaptureVad = null;"));
+    }
+
+    private static String readPanel() {
+        File dir = new File("").getAbsoluteFile();
+        for (int i = 0; i < 10 && dir != null; i++) {
+            File f = new File(dir, "src/main/java/com/linyuan/app/VoiceprintPanel.java");
+            if (f.isFile()) {
+                try {
+                    return new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            }
+            dir = dir.getParentFile();
+        }
+        fail("VoiceprintPanel.java not found");
+        return "";
     }
 
     @Test

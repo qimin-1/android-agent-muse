@@ -5,6 +5,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.text.InputType;
 import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
@@ -12,6 +13,7 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 
+import com.linyuan.app.R;
 
 /** 助手面板的输入条与发送/＋ 圆钮（r627 从 AssistantPanel 外提）。 */
 final class AsstInputBar {
@@ -103,17 +105,13 @@ final class AsstInputBar {
         input.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void afterTextChanged(android.text.Editable e) {
                 host.updateSendBtnMode();
-                if (!input.getText().toString().trim().isEmpty()) {
-                    host.hidePlusPanel();
-                }
+                if (!input.getText().toString().trim().isEmpty()) host.hidePlusPanel();
             }
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
         });
         input.setOnFocusChangeListener((v, hasFocus) -> {
-            if (hasFocus) {
-                host.hidePlusPanel();
-            }
+            if (hasFocus) host.hidePlusPanel();
         });
     }
 
@@ -129,13 +127,9 @@ final class AsstInputBar {
         send.setMinHeight(0);
         send.setPadding(0, 0, 0, 0);
         send.setOnClickListener(v -> {
-            if (host.busy()) {
-                host.stopGenerating();
-            } else if (input.getText().toString().trim().isEmpty()) {
-                host.togglePlusPanel();
-            } else {
-                host.onSend();
-            }
+            if (host.busy()) host.stopGenerating();
+            else if (input.getText().toString().trim().isEmpty()) host.togglePlusPanel();
+            else host.onSend();
         });
         return send;
     }

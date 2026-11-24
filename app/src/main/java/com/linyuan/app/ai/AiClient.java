@@ -102,12 +102,12 @@ public class AiClient {
         return com.linyuan.app.core.ToolCallSummary.count(toolLog, toolName);
     }
 
-    private static int connTimeoutMs(AppSettings s, int def) {
+    static int connTimeoutMs(AppSettings s, int def) {
         int v = s == null ? 0 : s.connectTimeout;
         return v > 0 ? v : def;
     }
 
-    private static int readTimeoutMs(AppSettings s, int def) {
+    static int readTimeoutMs(AppSettings s, int def) {
         int v = s == null ? 0 : s.readTimeout;
         return v > 0 ? v : def;
     }
@@ -141,7 +141,7 @@ public class AiClient {
         ReasoningNegotiator.applyReasoning(body, chatBase(settings), chatModel(settings),
                 thinkingLevelOf(settings), 0);
 
-        return postChatHttp(settings, endpoint, body);
+        return AiStreamIo.postChatHttp(settings, endpoint, body);
     }
 
     /** 把长期记忆与常驻指示拼成提示词里的记忆段（记忆关闭时为空）。 */
@@ -198,53 +198,6 @@ public class AiClient {
     }
 
     /** 发请求并解析本轮结果：4xx 抛 RuntimeException，缺 choices / message / 空正文都算失败。 */
-    private static ChatResult postChatHttp(AppSettings settings, String endpoint, JSONObject body)
-            throws Exception {
-        HttpURLConnection connection = (HttpURLConnection) new URL(endpoint).openConnection();
-        registerActiveConn(connection);
-        try {
-            connection.setRequestMethod("POST");
-            connection.setConnectTimeout(settings != null ? settings.connectTimeout : 20000);
-            connection.setReadTimeout(settings != null ? settings.readTimeout : 120000);
-            connection.setDoOutput(true);
-            connection.setRequestProperty("Content-Type", "application/json");
-            connection.setRequestProperty("Authorization", "Bearer " + chatKey(settings).trim());
-
-            byte[] payload = body.toString().getBytes(StandardCharsets.UTF_8);
-            OutputStream output = connection.getOutputStream();
-            output.write(payload);
-            output.flush();
-            output.close();
-
-            int code = connection.getResponseCode();
-            InputStream input = code >= 400 ? connection.getErrorStream() : connection.getInputStream();
-            String responseText = readAll(input);
-            if (code >= 400) {
-                throw new RuntimeException(AiResponseErrors.httpError(code, safeSnippet(responseText)));
-            }
-            JSONObject root = new JSONObject(responseText);
-            JSONArray choices = root.optJSONArray("choices");
-            if (choices == null || choices.length() == 0) {
-                throw new RuntimeException(AiResponseErrors.missingChoices());
-            }
-            JSONObject message = choices.getJSONObject(0).optJSONObject("message");
-            if (message == null) {
-                throw new RuntimeException(AiResponseErrors.missingMessage());
-            }
-            String content = safeOptString(message, "content").trim();
-            String reasoning = safeOptString(message, "reasoning_content").trim();
-            if (reasoning.isEmpty()) {
-                reasoning = safeOptString(message, "reasoning").trim();
-            }
-            if (content.isEmpty()) {
-                throw new RuntimeException(AiResponseErrors.emptyReply());
-            }
-            return new ChatResult(content, reasoning);
-        } finally {
-            clearActiveConn(connection);
-            connection.disconnect();
-        }
-    }
 
     public static String transcribeWav(AppSettings settings, File wavFile) throws Exception {
         return VoiceGateway.transcribeWav(settings, wavFile);
@@ -258,7 +211,7 @@ public class AiClient {
         return isBlank(value) ? fallback : value;
     }
 
-    private static final ThreadLocal<Object> GEN_TOKEN = new ThreadLocal<>();
+    static final ThreadLocal<Object> GEN_TOKEN = new ThreadLocal<>();
 
     public static void bindGenerationToken(Object token) {
         if (token == null) GEN_TOKEN.remove();
@@ -269,41 +222,13 @@ public class AiClient {
         GEN_TOKEN.remove();
     }
 
-    private static final java.util.Map<Object, java.util.Set<HttpURLConnection>> ACTIVE_CONNS =
+    static final java.util.Map<Object, java.util.Set<HttpURLConnection>> ACTIVE_CONNS =
             java.util.Collections.synchronizedMap(
                     new java.util.IdentityHashMap<Object, java.util.Set<HttpURLConnection>>());
 
-    public static void registerActiveConn(HttpURLConnection conn) {
-        registerActiveConn(GEN_TOKEN.get(), conn);
-    }
 
-    public static void registerActiveConn(Object token, HttpURLConnection conn) {
-        if (token == null || conn == null) return;
-        synchronized (ACTIVE_CONNS) {
-            java.util.Set<HttpURLConnection> set = ACTIVE_CONNS.get(token);
-            if (set == null) {
-                set = java.util.Collections.newSetFromMap(
-                        new java.util.IdentityHashMap<HttpURLConnection, Boolean>());
-                ACTIVE_CONNS.put(token, set);
-            }
-            set.add(conn);
-        }
-    }
 
-    public static void clearActiveConn(HttpURLConnection conn) {
-        clearActiveConn(GEN_TOKEN.get(), conn);
-    }
 
-    public static void clearActiveConn(Object token, HttpURLConnection conn) {
-        if (token == null || conn == null) return;
-        synchronized (ACTIVE_CONNS) {
-            java.util.Set<HttpURLConnection> set = ACTIVE_CONNS.get(token);
-            if (set != null) {
-                set.remove(conn);
-                if (set.isEmpty()) ACTIVE_CONNS.remove(token);
-            }
-        }
-    }
 
     public static void abortGeneration(Object token) {
         if (token == null) return;
@@ -808,9 +733,9 @@ public class AiClient {
             floatStyle = floatApplied == null ? null : floatApplied.style;
             floatValueIndex = floatApplied == null ? 0 : floatApplied.valueIndex;
 
-            StreamTurn turn = streamTurn(settings, endpoint, body, listener, stopFlag, iter, sendTools);
+            StreamTurn turn = AiStreamIo.streamTurn(settings, endpoint, body, listener, stopFlag, iter, sendTools);
             if (turn.stopped) {
-                appendStoppedContent(contentAll, turn);
+                AiStreamIo.appendStoppedContent(contentAll, turn);
                 android.util.Log.i("VC_STREAM", StreamDiagText.pausedKept(turn.content.length()));
                 break;
             }
@@ -840,7 +765,7 @@ public class AiClient {
                 continue;
             }
             probeMissingReasoning(settings, contentBuf, reasoning);
-            lastReasoning = appendStreamReasoning(reasoningAll, reasoning, lastReasoning,
+            lastReasoning = AiStreamIo.appendStreamReasoning(reasoningAll, reasoning, lastReasoning,
                     floatStyle, floatValueIndex, settings, listener);
 
             if (sendTools && handler != null && !toolAcc.isEmpty()) {
@@ -851,7 +776,7 @@ public class AiClient {
 
             String content = contentBuf.toString().trim();
 
-            content = mergeCarriedContent(carry, contentBuf, completeConfirmed, content);
+            content = AiStreamIo.mergeCarriedContent(carry, contentBuf, completeConfirmed, content);
 
             // 上游说"我说完了"（DONE/finish_reason），不代表内容真的说完了 ——
             // 实测遇到过正文停在「…还是你有」这种半句话上，上游却正常收尾。
@@ -860,25 +785,25 @@ public class AiClient {
                     stopFlag != null && stopFlag.get(), finishReason[0], sawDone[0], sawFinish[0]);
 
             boolean producedNew = contentBuf.length() > 0;
-            if (startContinuation(content, roundCut, producedNew, continueRounds, maxContinues,
+            if (AiStreamIo.startContinuation(content, roundCut, producedNew, continueRounds, maxContinues,
                     carry, messages, finishReason, sawDone, listener)) {
                 continue;
             }
 
-            if (nudgeReplyIfNeeded(content, toolLog, sendTools, handler != null, !toolAcc.isEmpty(),
+            if (AiStreamIo.nudgeReplyIfNeeded(content, toolLog, sendTools, handler != null, !toolAcc.isEmpty(),
                     nudgedThisTurn, contentAll, messages, listener)) {
                 continue;
             }
 
             if (!content.isEmpty()) {
-                String fullReasoning = resolveFullReasoning(reasoningAll, reasoning, lastReasoning);
+                String fullReasoning = AiStreamIo.resolveFullReasoning(reasoningAll, reasoning, lastReasoning);
 
                 if ("length".equals(finishReason[0])) {
                     android.util.Log.w("VC_AGENT", StreamDiagText.maxTokensCut());
                 }
 
                 String full = sanitizeFullContent(contentAll, content, toolLog);
-                return buildChatStreamResult(full, fullReasoning, toolLog, accPrompt, lastPromptTok,
+                return AiStreamIo.buildChatStreamResult(full, fullReasoning, toolLog, accPrompt, lastPromptTok,
                         accCompletion, finishReason, continueRounds, roundCut, maxContinues);
             }
             messages.put(new JSONObject().put("role", "user").put("content", "Give your final answer in Chinese."));
@@ -887,30 +812,13 @@ public class AiClient {
         // 最后一道保险（2026-10-17 加）：整轮跑完还是没写正文，就撤掉工具、
         // 把已经查到的结果带上，再要一次结论。子智能体那条路早有同样的兜底
         //（"去掉工具，带着资料要一次结论"），主助手/唤醒轮一直缺这一个。
-        applyNoContentFallback(settings, systemPrompt, userText, toolLog, contentAll, tools, handler, stopFlag);
+        AiStreamIo.applyNoContentFallback(settings, systemPrompt, userText, toolLog, contentAll, tools, handler, stopFlag);
 
-        return buildChatStreamFallback(contentAll, reasoningAll, lastReasoning, toolLog, accPrompt,
+        return AiStreamIo.buildChatStreamFallback(contentAll, reasoningAll, lastReasoning, toolLog, accPrompt,
                 lastPromptTok, accCompletion, continueRounds);
     }
 
     /** 回复被截断：排一次续写；返回 true 表示本轮要继续。 */
-    private static boolean startContinuation(String content, boolean roundCut, boolean producedNew,
-            int[] continueRounds, int maxContinues, StringBuilder carry, JSONArray messages,
-            String[] finishReason, boolean[] sawDone, StreamListener listener) throws Exception {
-        if (!(roundCut && continueRounds[0] < maxContinues
-                && (producedNew || continueRounds[0] == 0))) {
-            return false;
-        }
-        continueRounds[0]++;
-        android.util.Log.w("VC_STREAM", StreamDiagText.truncated(finishReason[0], sawDone[0],
-                content.length(), continueRounds[0]));
-        if (listener != null) {
-            listener.onContinue(com.linyuan.app.core.StreamRunText.continueNotice(continueRounds[0]));
-        }
-        carry.append(content);
-        addContinueMessages(messages, content);
-        return true;
-    }
 
     /** 空思考且无正文 → 换参数风格再试；返回下一次要用的风格，null 表示不重试。 */
     private static ReasoningNegotiator.Applied retryReasoningStyle(AppSettings settings, JSONObject body,
@@ -942,40 +850,8 @@ public class AiClient {
     }
 
     /** 只说不做/该收敛等纠正：返回 true 表示本轮已作废并继续下一轮。 */
-    private static boolean nudgeReplyIfNeeded(String content, String toolLog, boolean sendTools,
-            boolean hasHandler, boolean toolsEmpty, int[] nudgedThisTurn, StringBuilder contentAll,
-            JSONArray messages, StreamListener listener) throws Exception {
-        ReplyNudge.Kind nudge = ReplyNudge.decide(content, toolLog, sendTools,
-                hasHandler, toolsEmpty, nudgedThisTurn[0]);
-        if (nudge == ReplyNudge.Kind.NONE) return false;
-        nudgedThisTurn[0]++;
-        String msg = ReplyNudge.logMessage(nudge, content, nudgedThisTurn[0]);
-        if (ReplyNudge.logsAsWarning(nudge)) {
-            android.util.Log.w("VC_AGENT", msg);
-        } else {
-            android.util.Log.i("VC_AGENT", msg);
-        }
-        String note = ReplyNudge.discardNote(nudge);
-        if (note != null && listener != null) listener.onRoundDiscarded(note);
-        addNudgeMessages(messages, nudge, content);
-        if (ReplyNudge.countsTowardAnswer(nudge)) {
-            if (contentAll.length() > 0) contentAll.append("\n\n");
-            contentAll.append(content);
-        }
-        return true;
-    }
 
     /** 整轮没写正文时：撤掉工具、带上已查到的结果再要一次结论。 */
-    private static void applyNoContentFallback(AppSettings settings, String systemPrompt, String userText,
-            String toolLog, StringBuilder contentAll, JSONArray tools, ToolHandler handler,
-            java.util.concurrent.atomic.AtomicBoolean stopFlag) throws Exception {
-        if (contentAll.toString().trim().isEmpty()
-                && tools != null && tools.length() > 0 && handler != null
-                && (stopFlag == null || !stopFlag.get())) {
-            String forced = concludeWithoutTools(settings, systemPrompt, userText, toolLog);
-            if (!forced.isEmpty()) contentAll.append(forced);
-        }
-    }
 
     /** 主助手这一轮的请求体：模型、采样参数、工具清单、流式选项。 */
     private static JSONObject buildChatStreamBody(AppSettings settings, JSONArray messages,
@@ -1018,79 +894,19 @@ public class AiClient {
     }
 
     /** 用户暂停：已经生成的那段要留下。 */
-    private static void appendStoppedContent(StringBuilder contentAll, StreamTurn turn) {
-        if (turn.content.length() > 0) {
-            if (contentAll.length() > 0) contentAll.append("\n\n");
-            contentAll.append(turn.content);
-        }
-    }
 
     /** 本轮思考：累计进 reasoningAll，并回传最新的 lastReasoning。 */
-    private static String appendStreamReasoning(StringBuilder reasoningAll, String reasoning,
-            String lastReasoning, ReasoningNegotiator.Style floatStyle, int floatValueIndex,
-            AppSettings settings, StreamListener listener) {
-        if (!reasoning.isEmpty()) {
-            lastReasoning = reasoning;
-
-            if (floatStyle != null) {
-                ReasoningNegotiator.rememberSuccess(chatBase(settings), chatModel(settings),
-                        floatStyle, floatValueIndex);
-            }
-
-            if (reasoningAll.length() > 0) reasoningAll.append("\n\n");
-            reasoningAll.append(reasoning);
-
-            if (listener != null) listener.onReasoningDelta("\n\n");
-        }
-        return lastReasoning;
-    }
 
     /** 续写：上一段被上游掐断时，把它拼回本段开头。 */
-    private static String mergeCarriedContent(StringBuilder carry, StringBuilder contentBuf,
-            boolean[] completeConfirmed, String content) {
-        if (carry.length() > 0) {
-            String held = carry.toString();
-            carry.setLength(0);
-            if (content.isEmpty() || ReplyGuard.isContinueDone(content)) {
-                content = held;
-            } else {
-                content = held + ReplyGuard.stripContinueMarkers(ReplyGuard.stripOverlapPrefix(held, content));
-            }
-            if (ReplyGuard.isContinueDone(contentBuf.toString())) completeConfirmed[0] = true;
-        }
-        return content;
-    }
 
     /** 续写回灌：把上一段和「接着写」的追问塞回 messages。 */
-    private static void addContinueMessages(JSONArray messages, String content) throws Exception {
-        messages.put(new JSONObject().put("role", "assistant").put("content", content));
-        messages.put(new JSONObject().put("role", "user").put("content",
-                "Your previous reply broke off at “" + ReplyGuard.tailForPrompt(content) + "” — that was not you finishing; "
-                        + "the upstream/network cut this output short.\n"
-                        + "If that passage was in fact already a complete reply, **reply with just the single token " + ReplyGuard.CONTINUE_DONE
-                        + "** and nothing else.\n"
-                        + "Otherwise keep writing from exactly where it broke off: do not repeat what you already wrote, do not start over, "
-                        + "do not explain or apologize — just pick up mid-sentence with the very next words."));
-    }
 
     /** 纠正回灌：这一轮被判「只说不做」时，把纠正语塞回 messages。 */
-    private static void addNudgeMessages(JSONArray messages, ReplyNudge.Kind nudge, String content) throws Exception {
-        messages.put(new JSONObject().put("role", "assistant")
-                .put("content", ReplyNudge.assistantContent(nudge, content)));
-        messages.put(new JSONObject().put("role", "user")
-                .put("content", ReplyNudge.followUpPrompt(nudge, content)));
-    }
 
     /** 最终答复里的思考：优先用累计的思考，没有就用本轮的。 */
-    private static String resolveFullReasoning(StringBuilder reasoningAll, String reasoning,
-            String lastReasoning) {
-        String fullReasoning = reasoningAll.length() > 0 ? reasoningAll.toString()
-                : (reasoning.isEmpty() ? lastReasoning : reasoning);
-        return fullReasoning;
-    }
 
     /** 最终答复正文：接上之前的内容，并清掉伪造的工具记录行。 */
-    private static String sanitizeFullContent(StringBuilder contentAll, String content, String toolLog) {
+    static String sanitizeFullContent(StringBuilder contentAll, String content, String toolLog) {
         String full = content;
         if (contentAll.length() > 0) full = contentAll + "\n\n" + content;
 
@@ -1104,38 +920,11 @@ public class AiClient {
     }
 
     /** 本轮拿到正文：拼成最终结果。 */
-    private static ChatResult buildChatStreamResult(String full, String fullReasoning, String toolLog,
-            int accPrompt, int[] lastPromptTok, int accCompletion, String[] finishReason,
-            int[] continueRounds, boolean roundCut, int maxContinues) {
-        ChatResult r = new ChatResult(full, fullReasoning);
-        r.toolLog = toolLog;
-        r.promptTokens = accPrompt;
-        r.contextTokens = lastPromptTok[0];
-        r.completionTokens = accCompletion;
-        r.totalTokens = accPrompt + accCompletion;
-        r.finishReason = finishReason[0];
-        r.continueRounds = continueRounds[0];
-        r.truncated = roundCut && continueRounds[0] >= maxContinues;
-        return r;
-    }
 
     /** 轮数用尽也没正文时的兜底结果。 */
-    private static ChatResult buildChatStreamFallback(StringBuilder contentAll, StringBuilder reasoningAll,
-            String lastReasoning, String toolLog, int accPrompt, int[] lastPromptTok,
-            int accCompletion, int[] continueRounds) {
-        ChatResult fallback = new ChatResult(contentAll.toString().trim(),
-                reasoningAll.length() > 0 ? reasoningAll.toString() : lastReasoning);
-        fallback.toolLog = toolLog;
-        fallback.promptTokens = accPrompt;
-        fallback.contextTokens = lastPromptTok[0];
-        fallback.completionTokens = accCompletion;
-        fallback.totalTokens = accPrompt + accCompletion;
-        fallback.continueRounds = continueRounds[0];
-        return fallback;
-    }
 
     /** 一轮流式请求的全部产物；HTTP 建连、SSE 解析、用量统计都收在这里。 */
-    private static final class StreamTurn {
+    static final class StreamTurn {
         String content = "";
         String reasoning = "";
         ToolCallAssembler tools = new ToolCallAssembler();
@@ -1194,261 +983,26 @@ public class AiClient {
     }
 
     /** 轮数用光仍无正文：撤掉工具、把已查到的资料带上再要一次结论；失败返回空串。 */
-    private static String concludeWithoutTools(AppSettings settings, String systemPrompt,
-            String userText, String toolLog) {
-        try {
-            String digest = toolLog == null ? "" : toolLog.trim();
-            android.util.Log.w("VC_AGENT", UpstreamCompatText.noContentFallback());
-            String ask = "[Tool rounds are used up - write the conclusion now, call no tool]\n\n"
-                    + "[Data already gathered]\n" + (digest.isEmpty() ? "(nothing)" : digest)
-                    + "\n\n[Original request]\n" + (userText == null ? "" : userText);
-            ChatResult forced = chatDirect(chatBase(settings), chatKey(settings), chatModel(settings),
-                    systemPrompt, null, ask, null, 2, null, thinkingLevelOf(settings));
-            if (forced != null && forced.content != null && !forced.content.trim().isEmpty()) {
-                return forced.content.trim();
-            }
-        } catch (Throwable t) {
-            android.util.Log.w("VC_AGENT", UpstreamCompatText.retryWithoutToolsFailed(t.getMessage()));
-        }
-        return "";
-    }
 
-    private static void configureStreamPost(HttpURLConnection conn, AppSettings settings, JSONObject body)
-            throws Exception {
-        conn.setRequestMethod("POST");
-        conn.setConnectTimeout(connTimeoutMs(settings, 20000));
-        conn.setReadTimeout(readTimeoutMs(settings, 120000));
-        conn.setDoOutput(true);
-        conn.setRequestProperty("Content-Type", "application/json");
-        conn.setRequestProperty("Accept", "text/event-stream");
-        conn.setRequestProperty("Authorization", "Bearer " + chatKey(settings).trim());
-        OutputStream output = conn.getOutputStream();
-        output.write(body.toString().getBytes(StandardCharsets.UTF_8));
-        output.flush();
-        output.close();
-    }
 
-    private static final class StreamUsage {
+    static final class StreamUsage {
         int prompt;
         int completion;
         boolean sawUsage;
     }
 
-    private static StreamTurn streamTurn(AppSettings settings, String endpoint, JSONObject body,
-            StreamListener listener, final java.util.concurrent.atomic.AtomicBoolean stopFlag,
-            int iter, boolean sendTools) throws Exception {
-        StreamTurn turn = new StreamTurn();
-        StreamState st = new StreamState();
-        final StringBuilder contentBuf = st.contentBuf;
-        final StringBuilder reasoningBuf = st.reasoningBuf;
-        final String[] finishReason = st.finishReason;
-        final boolean[] sawDone = st.sawDone;
-        final boolean[] sawFinish = st.sawFinish;
-        final long sseStartAt = st.sseStartAt;
-        final int[] cdCount = st.cdCount, cdMaxLen = st.cdMaxLen;
-        final long[] cdFirstAt = st.cdFirstAt, cdLastAt = st.cdLastAt;
-        final int[] rdCount = st.rdCount;
-        StreamUsage usage = new StreamUsage();
-
-        android.util.Log.i("VC_SDIAG", StreamDiagText.iterationStart(iter, body.optString("model"),
-                body.opt("max_tokens"), sendTools));
-
-        HttpURLConnection connection = (HttpURLConnection) new URL(endpoint).openConnection();
-        registerActiveConn(stopFlag, connection);
-        try {
-            configureStreamPost(connection, settings, body);
-            int code = connection.getResponseCode();
-            if (code >= 400) {
-                String err = readAll(connection.getErrorStream());
-                connection = resolveStreamError(err, code, settings, endpoint, body, connection,
-                        stopFlag, iter, sendTools);
-            }
-
-            usage = readStreamResponse(connection, st, turn.tools, listener, stopFlag);
-        } catch (Exception e) {
-            handleStreamFailure(e, stopFlag, turn, contentBuf);
-        } finally {
-            clearActiveConn(stopFlag, connection);
-            connection.disconnect();
-        }
-
-        fillTurnFromState(turn, contentBuf, reasoningBuf, finishReason, sawDone, sawFinish, usage);
-
-        if (!turn.stopped) {
-            logStreamDiag(st, iter, contentBuf);
-        }
-        return turn;
-    }
 
     /** 流中断的处理：用户主动停 → stopped；否则只有「已收到内容 + IO 异常」才算截断，其他照旧抛。 */
-    private static void handleStreamFailure(Exception e, final java.util.concurrent.atomic.AtomicBoolean stopFlag,
-                                            StreamTurn turn, StringBuilder contentBuf) throws Exception {
-        if (stopFlag != null && stopFlag.get()) {
-            turn.stopped = true;
-        } else {
-            boolean stalledMidStream = contentBuf.length() > 0
-                    && (e instanceof java.io.IOException);
-            if (!stalledMidStream) throw e;
-            android.util.Log.w("VC_STREAM", StreamDiagText.streamBroke(e.getClass().getSimpleName(),
-                    safeSnippet(String.valueOf(e.getMessage())), contentBuf.length()));
-        }
-    }
 
     /** 把流式状态照抄进返回值（含中断/截断时已经收到的部分）。 */
-    private static void fillTurnFromState(StreamTurn turn, StringBuilder contentBuf, StringBuilder reasoningBuf,
-                                          String[] finishReason, boolean[] sawDone, boolean[] sawFinish,
-                                          StreamUsage usage) {
-        turn.content = contentBuf.toString();
-        turn.reasoning = reasoningBuf.toString();
-        turn.finishReason = finishReason[0];
-        turn.sawDone = sawDone[0];
-        turn.sawFinish = sawFinish[0];
-        turn.sawUsage = usage.sawUsage;
-        turn.prompt = usage.prompt;
-        turn.completion = usage.completion;
-    }
 
-    private static StreamUsage readStreamResponse(HttpURLConnection connection, StreamState st,
-            ToolCallAssembler tools, StreamListener listener,
-            final java.util.concurrent.atomic.AtomicBoolean stopFlag) throws Exception {
-        java.io.BufferedReader reader = new java.io.BufferedReader(
-                new java.io.InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8));
-        StreamUsage usage = new StreamUsage();
-        pumpStreamChunks(reader, st, tools, listener, stopFlag, usage);
-        return usage;
-    }
 
-    private static void pumpStreamChunks(java.io.BufferedReader reader, StreamState st, ToolCallAssembler tools,
-            StreamListener listener, final java.util.concurrent.atomic.AtomicBoolean stopFlag,
-            StreamUsage usage) throws Exception {
-        String line;
-        while ((line = reader.readLine()) != null) {
-            if (stopFlag != null && stopFlag.get()) break;
-            String payload = SseLine.payload(line);
-            if (payload == null) continue;
-            if (SseLine.isDone(payload)) { st.sawDone[0] = true; break; }
-            JSONObject chunk;
-            try { chunk = new JSONObject(payload); } catch (Exception e) { continue; }
-
-            JSONObject usageChunk = chunk.optJSONObject("usage");
-            if (usageChunk != null) {
-                int upt = usageChunk.optInt("prompt_tokens", 0);
-                int uct = usageChunk.optInt("completion_tokens", 0);
-                int utt = usageChunk.optInt("total_tokens", 0);
-                if (upt > 0) usage.prompt = upt;
-                if (uct > 0) usage.completion = uct;
-                if (utt > 0 || upt > 0 || uct > 0) usage.sawUsage = true;
-            }
-            parseStreamChunk(chunk, st, tools, listener);
-        }
-    }
 
     /** 上游 4xx 的处理：摘掉 stream_options 重发、工具被拒、其它 4xx 直接抛。 */
-    private static HttpURLConnection resolveStreamError(String err, int code, AppSettings settings,
-            String endpoint, JSONObject body, HttpURLConnection connection,
-            final java.util.concurrent.atomic.AtomicBoolean stopFlag, int iter, boolean sendTools)
-            throws Exception {
-        if (code == 400 && !HttpErrorRules.isRateLimited(code, err)) {
-            android.util.Log.w("VC_USAGE", UpstreamCompatText.streamOptionsRejected(safeSnippet(err)));
-            body.remove("stream_options");
-
-            HttpURLConnection retry = (HttpURLConnection) new URL(endpoint).openConnection();
-            registerActiveConn(stopFlag, retry);
-            configureStreamPost(retry, settings, body);
-            code = retry.getResponseCode();
-            if (code >= 400) {
-                String err2 = readAll(retry.getErrorStream());
-                clearActiveConn(stopFlag, retry);
-                retry.disconnect();
-                if (iter == 0 && sendTools && !HttpErrorRules.isRateLimited(code, err2)) {
-                    throw new ToolsUnsupportedException("HTTP " + code + " " + safeSnippet(err2));
-                }
-                throw new RuntimeException("HTTP " + code + " " + safeSnippet(err2));
-            }
-            clearActiveConn(stopFlag, connection);
-            connection.disconnect();
-            return retry;
-        }
-        if (iter == 0 && sendTools && !HttpErrorRules.isRateLimited(code, err)) {
-            throw new ToolsUnsupportedException("HTTP " + code + " " + safeSnippet(err));
-        } else {
-            throw new RuntimeException(AiResponseErrors.httpError(code, safeSnippet(err)));
-        }
-    }
 
     /** 解析一个 SSE chunk：choices / finish_reason / 思考增量 / 正文增量 / tool_calls。 */
-    static void parseStreamChunk(JSONObject chunk, StreamState st, ToolCallAssembler tools,
-            StreamListener listener) throws org.json.JSONException {
-        final StringBuilder contentBuf = st.contentBuf;
-        final StringBuilder reasoningBuf = st.reasoningBuf;
-        final String[] finishReason = st.finishReason;
-        final boolean[] sawFinish = st.sawFinish;
-        final long sseStartAt = st.sseStartAt;
-        final int[] cdCount = st.cdCount, cdMaxLen = st.cdMaxLen;
-        final long[] cdFirstAt = st.cdFirstAt, cdLastAt = st.cdLastAt;
-        final int[] rdCount = st.rdCount;
-
-        JSONArray chs = chunk.optJSONArray("choices");
-        if (chs == null || chs.length() == 0) return;
-        String fr0 = chs.getJSONObject(0).optString("finish_reason", "");
-        if (!fr0.isEmpty() && !"null".equals(fr0)) {
-            finishReason[0] = fr0;
-            sawFinish[0] = true;
-        }
-        JSONObject delta = chs.getJSONObject(0).optJSONObject("delta");
-        if (delta == null) return;
-
-        String rd = safeOptString(delta, "reasoning_content");
-        if (rd.isEmpty()) rd = safeOptString(delta, "reasoning");
-        if (!rd.isEmpty()) {
-            reasoningBuf.append(rd);
-            ++rdCount[0];
-            if (listener != null) listener.onReasoningDelta(rd);
-        }
-
-        String cd = safeOptString(delta, "content");
-        if (!cd.isEmpty()) {
-            contentBuf.append(cd);
-            ++cdCount[0];
-            if (cd.length() > cdMaxLen[0]) cdMaxLen[0] = cd.length();
-            long nowMs = System.currentTimeMillis();
-            if (cdFirstAt[0] < 0) {
-                cdFirstAt[0] = nowMs;
-                android.util.Log.i("VC_SDIAG", StreamDiagText.firstContent(
-                        nowMs - sseStartAt, cd.length(), safeSnippet(cd)));
-            }
-            cdLastAt[0] = nowMs;
-            if (listener != null) {
-                // 续写协议标记不能漏到界面上：模型可能回 <END 或 <END>，
-                // 两种形态都要剥（只 replace 完整形态会漏掉缺右括号的）。
-                String forUi = ReplyGuard.stripContinueMarkers(cd);
-                if (!forUi.isEmpty()) listener.onContentDelta(forUi);
-            }
-        }
-
-        JSONArray tcs = delta.optJSONArray("tool_calls");
-        if (tcs != null) tools.acceptAll(tcs);
-    }
 
     /** 一轮流结束后的诊断日志（正文增量条数、首末条时间、是否真是流式）。 */
-    private static void logStreamDiag(StreamState st, int iter, StringBuilder contentBuf) {
-        final long sseStartAt = st.sseStartAt;
-        final int[] cdCount = st.cdCount, cdMaxLen = st.cdMaxLen;
-        final long[] cdFirstAt = st.cdFirstAt, cdLastAt = st.cdLastAt;
-        final int[] rdCount = st.rdCount;
-
-        long dur = System.currentTimeMillis() - sseStartAt;
-        long cdSpan = (cdFirstAt[0] > 0 && cdLastAt[0] > 0) ? (cdLastAt[0] - cdFirstAt[0]) : 0;
-        android.util.Log.i("VC_SDIAG", StreamDiagText.summary(iter, dur, rdCount[0],
-                cdCount[0], cdFirstAt[0] < 0 ? -1L : cdFirstAt[0] - sseStartAt,
-                cdLastAt[0] < 0 ? -1L : cdLastAt[0] - sseStartAt, cdSpan,
-                cdMaxLen[0], contentBuf.length()));
-        if (cdCount[0] > 0 && cdCount[0] <= 3) {
-            android.util.Log.w("VC_SDIAG", StreamDiagText.fewDeltas(cdCount[0]));
-        } else if (cdCount[0] > 0 && cdSpan < 300 && cdCount[0] > 10) {
-            android.util.Log.w("VC_SDIAG", StreamDiagText.burstDeltas(cdCount[0], cdSpan));
-        }
-    }
 
     /** 一轮流式请求里的可变状态（原来是一堆平行局部变量）。 */
     static final class StreamState {
@@ -1493,7 +1047,7 @@ public class AiClient {
             boolean sendTools = tools != null && tools.length() > 0 && !lastRound;
             JSONObject body = buildChatBody(settings, messages, tools, sendTools);
 
-            JSONObject message = postChatForMessage(settings, endpoint, body, iter, sendTools);
+            JSONObject message = AiStreamIo.postChatForMessage(settings, endpoint, body, iter, sendTools);
 
             JSONArray toolCalls = message.optJSONArray("tool_calls");
             if (sendTools && handler != null && toolCalls != null && toolCalls.length() > 0) {
@@ -1512,18 +1066,18 @@ public class AiClient {
 
             if (!content.isEmpty() && handler != null
                     && nudgedThisTurn < 2 && ReplyGuard.looksLikeAnnouncement(content)) {
-                nudgedThisTurn = nudgeAnnouncement(messages, contentAll, content, nudgedThisTurn);
+                nudgedThisTurn = AiStreamIo.nudgeAnnouncement(messages, contentAll, content, nudgedThisTurn);
                 continue;
             }
 
             if (!content.isEmpty()) {
 
-                return buildChatResult(content, contentAll, reasoning, lastReasoning, toolLog);
+                return AiStreamIo.buildChatResult(content, contentAll, reasoning, lastReasoning, toolLog);
             }
             messages.put(new JSONObject().put("role", "user").put("content", "Give your final answer in Chinese."));
         }
 
-        return buildChatFallback(contentAll, lastReasoning, toolLog);
+        return AiStreamIo.buildChatFallback(contentAll, lastReasoning, toolLog);
     }
 
     /** 请求体：模型、采样参数、工具清单、思考参数。 */
@@ -1544,44 +1098,6 @@ public class AiClient {
     }
 
     /** 一轮非流式请求：建连、发 body、读回包，按原语义抛错并取出 assistant 消息。 */
-    private static JSONObject postChatForMessage(AppSettings settings, String endpoint,
-            JSONObject body, int iter, boolean sendTools) throws Exception {
-        HttpURLConnection connection = (HttpURLConnection) new URL(endpoint).openConnection();
-        registerActiveConn(connection);
-        String responseText;
-        int code;
-        try {
-            connection.setRequestMethod("POST");
-            connection.setConnectTimeout(connTimeoutMs(settings, 20000));
-            connection.setReadTimeout(readTimeoutMs(settings, 120000));
-            connection.setDoOutput(true);
-            connection.setRequestProperty("Content-Type", "application/json");
-            connection.setRequestProperty("Authorization", "Bearer " + chatKey(settings).trim());
-            OutputStream output = connection.getOutputStream();
-            output.write(body.toString().getBytes(StandardCharsets.UTF_8));
-            output.flush();
-            output.close();
-            code = connection.getResponseCode();
-            InputStream input = code >= 400 ? connection.getErrorStream() : connection.getInputStream();
-            responseText = readAll(input);
-        } finally {
-            clearActiveConn(connection);
-            connection.disconnect();
-        }
-        if (code >= 400) {
-
-            if (iter == 0 && sendTools && !HttpErrorRules.isRateLimited(code, responseText)) {
-                throw new ToolsUnsupportedException("HTTP " + code + " " + safeSnippet(responseText));
-            }
-            throw new RuntimeException(AiResponseErrors.httpError(code, safeSnippet(responseText)));
-        }
-        JSONObject root = new JSONObject(responseText);
-        JSONArray choices = root.optJSONArray("choices");
-        if (choices == null || choices.length() == 0) throw new RuntimeException(AiResponseErrors.missingChoices());
-        JSONObject message = choices.getJSONObject(0).optJSONObject("message");
-        if (message == null) throw new RuntimeException(AiResponseErrors.missingMessage());
-        return message;
-    }
 
     /** 一轮工具调用：回灌 assistant/tool 消息、执行 tool_calls、累积工具日志。 */
     private static SyncToolRound runToolRoundSync(AppSettings settings, JSONArray messages,
@@ -1631,39 +1147,10 @@ public class AiClient {
     }
 
     /** 「只说不做」的纠正回灌：把执行提醒塞回 messages。 */
-    private static int nudgeAnnouncement(JSONArray messages, StringBuilder contentAll,
-            String content, int nudgedThisTurn) throws Exception {
-        nudgedThisTurn++;
-        android.util.Log.i("VC_AGENT", UpstreamCompatText.lazyNudge(nudgedThisTurn,
-                content.substring(0, Math.min(40, content.length()))));
-        messages.put(new JSONObject().put("role", "assistant").put("content", content));
-        messages.put(new JSONObject().put("role", "user").put("content",
-                "The action you announced is still not actually finished — describing it in words does not count as doing it. "
-                        + "**Call the appropriate tool immediately** and carry it through (use open_app/accessibility to get into the app, "
-                        + "take_screenshot to see the screen); no more narrating in words, and no more asking for permission. "
-                        + "When everything is done, report the result **in Chinese**."));
-
-        if (contentAll.length() > 0) contentAll.append("\n\n");
-        contentAll.append(content);
-        return nudgedThisTurn;
-    }
 
     /** 最终答复：拼正文、清伪造工具记录行、装结果。 */
-    private static ChatResult buildChatResult(String content, StringBuilder contentAll,
-            String reasoning, String lastReasoning, String toolLog) {
-        String full = sanitizeFullContent(contentAll, content, toolLog);
-        ChatResult r = new ChatResult(full, reasoning.isEmpty() ? lastReasoning : reasoning);
-        r.toolLog = toolLog;
-        return r;
-    }
 
     /** 轮数用尽也没正文时的兜底结果。 */
-    private static ChatResult buildChatFallback(StringBuilder contentAll, String lastReasoning,
-            String toolLog) {
-        ChatResult fallback = new ChatResult(contentAll.toString().trim(), lastReasoning);
-        fallback.toolLog = toolLog;
-        return fallback;
-    }
 
     /** 一轮工具调用后的可变状态。 */
     private static final class SyncToolRound {
@@ -1788,119 +1275,25 @@ public class AiClient {
                                                 int thinkLevel, StreamListener streamListener) throws Exception {
         String base = isBlank(baseUrl) ? "https://dashscope.aliyuncs.com/compatible-mode/v1" : baseUrl.trim();
         String endpoint = endpointFor(base, "/chat/completions");
-        JSONObject body = buildDocRequestBody(model, baseUrl, roomTitle, docRoleSpeech, discussion,
+        JSONObject body = AiDocIo.buildDocRequestBody(model, baseUrl, roomTitle, docRoleSpeech, discussion,
                 thinkLevel, streamListener != null);
 
         HttpURLConnection connection = (HttpURLConnection) new URL(endpoint).openConnection();
         try {
-            prepareDocConnection(connection, apiKey, body);
-            throwIfDocHttpError(connection, apiKey, endpoint);
-            if (streamListener == null) return readDocOnce(connection);
-            return readDocStream(connection, stopFlag, streamListener);
+            AiDocIo.prepareDocConnection(connection, apiKey, body);
+            AiDocIo.throwIfDocHttpError(connection, apiKey, endpoint);
+            if (streamListener == null) return AiDocIo.readDocOnce(connection);
+            return AiDocIo.readDocStream(connection, stopFlag, streamListener);
         } finally {
             connection.disconnect();
         }
     }
 
-    private static JSONObject buildDocRequestBody(String model, String baseUrl, String roomTitle,
-                                                  String docRoleSpeech, String discussion,
-                                                  int thinkLevel, boolean stream) throws Exception {
-        final String sysText = ImplementationDocPrompt.build(timeLineForPrompt(), roomTitle, docRoleSpeech);
 
-        JSONArray messages = new JSONArray();
-        messages.put(new JSONObject().put("role", "system").put("content", sysText));
-        messages.put(new JSONObject().put("role", "user").put("content",
-                discussion == null ? "" : discussion));
 
-        JSONObject body = new JSONObject();
-        body.put("model", isBlank(model) ? "deepseek-v4-flash-0731" : model.trim());
-        body.put("messages", messages);
-        body.put("stream", stream);
-        body.put("temperature", 0.3);
 
-        body.put("max_tokens", 110000);
 
-        ReasoningNegotiator.applyReasoning(body, baseUrl, model, thinkLevel, 0);
-        return body;
-    }
 
-    private static void prepareDocConnection(HttpURLConnection connection, String apiKey, JSONObject body)
-            throws Exception {
-        connection.setRequestMethod("POST");
-        connection.setConnectTimeout(60000);
-        connection.setReadTimeout(600000);
-        connection.setDoOutput(true);
-        connection.setRequestProperty("Content-Type", "application/json");
-        connection.setRequestProperty("Authorization", "Bearer " + (isBlank(apiKey) ? "" : apiKey.trim()));
-        OutputStream output = connection.getOutputStream();
-        output.write(body.toString().getBytes(StandardCharsets.UTF_8));
-        output.flush();
-        output.close();
-    }
-
-    private static void throwIfDocHttpError(HttpURLConnection connection, String apiKey, String endpoint)
-            throws Exception {
-        int code = connection.getResponseCode();
-        if (code < 400) return;
-        String err = readAll(connection.getErrorStream());
-
-        if (code == 401 || code == 403) {
-            boolean emptyKey = isBlank(apiKey);
-            throw new RuntimeException(AiResponseErrors.authError(code, emptyKey, endpoint));
-        }
-        throw new RuntimeException(AiResponseErrors.httpError(code, safeSnippet(err)));
-    }
-
-    private static String readDocOnce(HttpURLConnection connection) throws Exception {
-        String responseText = readAll(connection.getInputStream());
-        JSONObject root = new JSONObject(responseText);
-        JSONArray choices = root.optJSONArray("choices");
-        if (choices == null || choices.length() == 0) throw new RuntimeException(AiResponseErrors.missingChoices());
-        JSONObject message = choices.getJSONObject(0).optJSONObject("message");
-        if (message == null) throw new RuntimeException(AiResponseErrors.missingMessage());
-        String content = safeOptString(message, "content").trim();
-        if (content.isEmpty()) throw new RuntimeException(AiResponseErrors.docEmpty());
-        return content;
-    }
-
-    private static String readDocStream(HttpURLConnection connection,
-                                        java.util.concurrent.atomic.AtomicBoolean stopFlag,
-                                        StreamListener streamListener) throws Exception {
-        StringBuilder contentAll = new StringBuilder();
-        StringBuilder reasoningAll = new StringBuilder();
-        java.io.BufferedReader sseReader = new java.io.BufferedReader(
-                new java.io.InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8));
-        String sseLine;
-        while ((sseLine = sseReader.readLine()) != null) {
-            if (stopFlag != null && stopFlag.get()) break;
-            String payload = SseLine.payload(sseLine);
-            if (payload == null) continue;
-            if (SseLine.isDone(payload)) break;
-            JSONObject chunk;
-            try { chunk = new JSONObject(payload); } catch (Exception ignore) { continue; }
-
-            JSONObject errObj = chunk.optJSONObject("error");
-            if (errObj != null) throwIfDocStreamError(errObj);
-            JSONArray chs = chunk.optJSONArray("choices");
-            if (chs == null || chs.length() == 0) continue;
-            JSONObject delta = chs.getJSONObject(0).optJSONObject("delta");
-            if (delta == null) continue;
-            String rd = safeOptString(delta, "reasoning_content");
-            if (rd.isEmpty()) rd = safeOptString(delta, "reasoning");
-            if (!rd.isEmpty()) { reasoningAll.append(rd); streamListener.onReasoningDelta(rd); }
-            String cd = safeOptString(delta, "content");
-            if (!cd.isEmpty()) { contentAll.append(cd); streamListener.onContentDelta(cd); }
-        }
-        String content = contentAll.toString().trim();
-        if (content.isEmpty()) throw new RuntimeException(AiResponseErrors.docEmpty());
-        return content;
-    }
-
-    private static void throwIfDocStreamError(JSONObject errObj) {
-        String em = safeOptString(errObj, "message");
-        if (em.isEmpty()) em = errObj.toString();
-        throw new RuntimeException(AiResponseErrors.upstreamErrorWithAdvice(em));
-    }
 
     public static String distillUserPersona(String personaModel, String personaBaseUrl, String personaApiKey,
                                            String previousPersona, String dialogueText,

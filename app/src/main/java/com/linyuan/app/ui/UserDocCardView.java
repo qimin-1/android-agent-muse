@@ -89,9 +89,7 @@ final class UserDocCardView {
 
     private void addPreview(LinearLayout card, AppDatabase.UserDoc d) {
         String pv = d.preview == null ? "" : d.preview.trim().replace("\n", " ");
-        if (pv.length() > 72) {
-            pv = pv.substring(0, 72) + "…";
-        }
+        if (pv.length() > 72) pv = pv.substring(0, 72) + "…";
         if (!pv.isEmpty()) {
             TextView preview = new TextView(host.context());
             preview.setText(pv);
@@ -192,9 +190,7 @@ final class UserDocCardView {
                 String fileName = safe + "_" + stamp + ".txt";
                 File out = host.saveTextToDownloads(fileName, content);
                 act.runOnUiThread(() -> {
-                    if (act.isFinishing() || act.isDestroyed()) {
-                        return;
-                    }
+                    if (act.isFinishing() || act.isDestroyed()) return;
                     if (out == null) {
                         host.toast(DocsText.saveFailedStorage());
                     } else {
@@ -219,9 +215,7 @@ final class UserDocCardView {
                 String safe = title.replaceAll("[\\\\/:*?\"<>|#]", "_");
                 final String fileName = safe + "_" + stamp + ".txt";
                 File dir = new File(act.getCacheDir(), "shared_plans");
-                if (!dir.exists()) {
-                    dir.mkdirs();
-                }
+                if (!dir.exists()) dir.mkdirs();
                 File f = new File(dir, fileName);
                 java.io.FileOutputStream fos = new java.io.FileOutputStream(f);
                 fos.write(content.getBytes(java.nio.charset.StandardCharsets.UTF_8));
@@ -229,9 +223,7 @@ final class UserDocCardView {
                 fos.close();
                 final android.net.Uri uri = FileProvider.getUriForFile(host.context(), FileProvider.AUTHORITY, f);
                 act.runOnUiThread(() -> {
-                    if (act.isFinishing() || act.isDestroyed()) {
-                        return;
-                    }
+                    if (act.isFinishing() || act.isDestroyed()) return;
                     Intent it = new Intent(Intent.ACTION_SEND);
                     it.setType("text/plain");
                     it.putExtra(Intent.EXTRA_STREAM, uri);

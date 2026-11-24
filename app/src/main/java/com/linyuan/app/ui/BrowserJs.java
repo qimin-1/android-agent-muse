@@ -13,44 +13,29 @@ final class BrowserJs {
 
     /** JSON 字符串转义（返回带引号的字面量）。 */
     static String jsonStr(String v) {
-        if (v == null) {
-            return "\"\"";
-        }
+        if (v == null) return "\"\"";
         StringBuilder b = new StringBuilder("\"");
         for (int i = 0; i < v.length(); i++) {
             char c = v.charAt(i);
-            if (c == '"' || c == '\\') {
-                b.append('\\').append(c);
-            } else if (c == '\n') {
-                b.append("\\n");
-            } else if (c == '\r') {
-                b.append("\\r");
-            } else if (c == '\t') {
-                b.append("\\t");
-            } else if (c < 0x20) {
-                b.append(String.format("\\u%04x", (int) c));
-            } else {
-                b.append(c);
-            }
+            if (c == '"' || c == '\\') b.append('\\').append(c);
+            else if (c == '\n') b.append("\\n");
+            else if (c == '\r') b.append("\\r");
+            else if (c == '\t') b.append("\\t");
+            else if (c < 0x20) b.append(String.format("\\u%04x", (int) c));
+            else b.append(c);
         }
         return b.append('"').toString();
     }
 
     /** URL 编码；编码失败时原样返回。 */
     static String enc(String s) {
-        try {
-            return java.net.URLEncoder.encode(s, "UTF-8");
-        } catch (Throwable t) {
-            return s;
-        }
+        try { return java.net.URLEncoder.encode(s, "UTF-8"); } catch (Throwable t) { return s; }
     }
 
     /** 没写协议就补 https://。 */
     static String normalizeUrl(String url) {
         String u = url.trim();
-        if (!u.matches("(?i)^[a-z][a-z0-9+.-]*://.*")) {
-            u = "https://" + u;
-        }
+        if (!u.matches("(?i)^[a-z][a-z0-9+.-]*://.*")) u = "https://" + u;
         return u;
     }
 
@@ -95,9 +80,7 @@ final class BrowserJs {
 
     /** 点击失败的两条文案：脚本异常直说，找不到元素则报可点元素数量并指向 browser_read。 */
     static String clickFailureText(org.json.JSONObject o, String text) {
-        if (o.has("err")) {
-            return BrowserText.clickFailed(o.optString("err"));
-        }
+        if (o.has("err")) return BrowserText.clickFailed(o.optString("err"));
         return BrowserText.clickNotFound(text, o.optInt("n"));
     }
 
@@ -161,9 +144,7 @@ final class BrowserJs {
         if ("ambiguous".equals(why)) {
             return BrowserText.typeAmbiguous(o.optInt("n"));
         }
-        if ("no_field".equals(why)) {
-            return BrowserText.typeNoField();
-        }
+        if ("no_field".equals(why)) return BrowserText.typeNoField();
         return BrowserText.typeFailed(o.optString("msg", why));
     }
 
@@ -172,24 +153,12 @@ final class BrowserJs {
         for (int i = 0; i < s.length(); i++) {
             char c = s.charAt(i);
             switch (c) {
-                case '\\':
-                    sb.append("\\\\");
-                    break;
-                case '\'':
-                    sb.append("\\'");
-                    break;
-                case '\n':
-                    sb.append("\\n");
-                    break;
-                case '\r':
-                    sb.append("\\r");
-                    break;
-                case '<':
-                    sb.append("\\u003c");
-                    break;
-                case '>':
-                    sb.append("\\u003e");
-                    break;
+                case '\\': sb.append("\\\\"); break;
+                case '\'': sb.append("\\'"); break;
+                case '\n': sb.append("\\n"); break;
+                case '\r': sb.append("\\r"); break;
+                case '<': sb.append("\\u003c"); break;
+                case '>': sb.append("\\u003e"); break;
                 default: sb.append(c);
             }
         }

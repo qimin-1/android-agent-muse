@@ -24,16 +24,12 @@ final class AsstToolGrants {
         {
             List<String> cleaned = new ArrayList<>();
             for (String t : SubAgentStore.subList(raw)) {
-                if (!SubAgentToolCatalog.isMainChatOnly(t)) {
-                    cleaned.add(t);
-                }
+                if (!SubAgentToolCatalog.isMainChatOnly(t)) cleaned.add(t);
             }
             if (cleaned.size() != SubAgentStore.subList(raw).size()) {
                 StringBuilder sb = new StringBuilder();
                 for (String t : cleaned) {
-                    if (sb.length() > 0) {
-                        sb.append(",");
-                    }
+                    if (sb.length() > 0) sb.append(",");
                     sb.append(t);
                 }
                 prefs(c).edit().putString("mainTools", sb.toString()).apply();
@@ -49,9 +45,7 @@ final class AsstToolGrants {
             // 用户在工具授权里**主动取消勾选**的则尊重他的选择（记在 mainToolsOff）。
             List<String> off = SubAgentStore.subList(prefs(c).getString("mainToolsOff", ""));
             for (String t : defaults()) {
-                if (!l.contains(t) && !off.contains(t)) {
-                    l.add(t);
-                }
+                if (!l.contains(t) && !off.contains(t)) l.add(t);
             }
         }
         return l;
@@ -61,17 +55,13 @@ final class AsstToolGrants {
     static void saveGranted(Context c, List<String> sel) {
         StringBuilder sb = new StringBuilder();
         for (String t : sel) {
-            if (sb.length() > 0) {
-                sb.append(",");
-            }
+            if (sb.length() > 0) sb.append(",");
             sb.append(t);
         }
         StringBuilder off = new StringBuilder();
         for (String t : defaults()) {
             if (!sel.contains(t)) {
-                if (off.length() > 0) {
-                    off.append(",");
-                }
+                if (off.length() > 0) off.append(",");
                 off.append(t);
             }
         }

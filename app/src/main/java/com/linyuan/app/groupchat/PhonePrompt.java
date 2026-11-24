@@ -21,9 +21,7 @@ final class PhonePrompt {
 
     /** assistant=true（助手侧，确有 manage_memory 工具）时保留原说法；主对话侧没有该工具，改成"在回复里说出来"。 */
     static String promptBlock(Context c, AppDatabase d, boolean assistant) {
-        if (c == null || d == null || !PhoneAwareness.enabled(c)) {
-            return "";
-        }
+        if (c == null || d == null || !PhoneAwareness.enabled(c)) return "";
         try {
             synchronized (PhoneAwareness.class) {
                 PhoneAwareness.resumeIfNeeded(c);
@@ -66,14 +64,8 @@ final class PhonePrompt {
         if (PhoneAwareness.locationOn(c)) {
             String place = d.latestPhonePlace();
             double[] last = d.latestPhoneCoords();
-            if (!TextUtils.isEmpty(place)) {
-                sb.append(" · Location ").append(place);
-            }
-            else {
-                if (last != null) {
-                    sb.append(" · Location ").append(String.format(Locale.US, "%.4f,%.4f", last[0], last[1]));
-                }
-            }
+            if (!TextUtils.isEmpty(place)) sb.append(" · Location ").append(place);
+            else if (last != null) sb.append(" · Location ").append(String.format(Locale.US, "%.4f,%.4f", last[0], last[1]));
         }
         sb.append("\n");
     }
@@ -84,23 +76,13 @@ final class PhonePrompt {
         String net = PhoneAwareness.networkText(c);
         StringBuilder extra = new StringBuilder();
 
-        if (steps >= 0) {
-            extra.append("Steps today ").append(steps);
-        }
-        else {
-            if (steps == PhoneAwareness.STEP_NO_PERM) {
-                extra.append("Steps: missing activity permission");
-            }
-        }
+        if (steps >= 0) extra.append("Steps today ").append(steps);
+        else if (steps == PhoneAwareness.STEP_NO_PERM) extra.append("Steps: missing activity permission");
         if (!TextUtils.isEmpty(net)) {
-            if (extra.length() > 0) {
-                extra.append(" · ");
-            }
+            if (extra.length() > 0) extra.append(" · ");
             extra.append("Network ").append(net);
         }
-        if (extra.length() > 0) {
-            sb.append("· ").append(extra).append("\n");
-        }
+        if (extra.length() > 0) sb.append("· ").append(extra).append("\n");
     }
 
     /** 即将到来的日程。 */
@@ -109,9 +91,7 @@ final class PhonePrompt {
         if (cal != null && !cal.isEmpty()) {
             sb.append("· Upcoming events: ");
             for (int i = 0; i < cal.size(); i++) {
-                if (i > 0) {
-                    sb.append(" · ");
-                }
+                if (i > 0) sb.append(" · ");
                 sb.append(cal.get(i));
             }
             sb.append("\n");
@@ -148,9 +128,7 @@ final class PhonePrompt {
             sb.append("· Apps today (system-stats basis, includes foreground services; not the same as time spent looking at the screen): total ")
                     .append(PhoneText.durationText(total < 0 ? 0 : total)).append("; ");
             for (int i = 0; i < u.size(); i++) {
-                if (i > 0) {
-                    sb.append(", ");
-                }
+                if (i > 0) sb.append(", ");
                 sb.append(u.get(i)[0]).append(" ").append(u.get(i)[1]);
             }
             sb.append("\n");
@@ -163,9 +141,7 @@ final class PhonePrompt {
         if (sms != null && !sms.isEmpty()) {
             sb.append("· SMS today: ");
             for (int i = 0; i < sms.size(); i++) {
-                if (i > 0) {
-                    sb.append(" · ");
-                }
+                if (i > 0) sb.append(" · ");
                 sb.append(sms.get(i));
             }
             sb.append("\n");
@@ -175,9 +151,7 @@ final class PhonePrompt {
     /** 当前媒体播放（通知监听侧）。 */
     private static void appendNowPlaying(StringBuilder sb, Context c) {
         String playing = PhoneNotificationListener.nowPlaying(c);
-        if (playing != null) {
-            sb.append("· Now playing: ").append(playing).append("\n");
-        }
+        if (playing != null) sb.append("· Now playing: ").append(playing).append("\n");
     }
 
     /** 最近 12 小时通知（最多 8 条）。 */
@@ -188,23 +162,15 @@ final class PhonePrompt {
                 sb.append("· Recent notifications (new -> old): ");
                 for (int i = 0; i < ns.size(); i++) {
                     AppDatabase.PhoneNotification n = ns.get(i);
-                    if (i > 0) {
-                        sb.append(" · ");
-                    }
+                    if (i > 0) sb.append(" · ");
                     sb.append(PhoneText.hhmm(n.ts)).append(" ").append(n.app);
                     StringBuilder body = new StringBuilder();
-                    if (!TextUtils.isEmpty(n.title)) {
-                        body.append(n.title);
-                    }
+                    if (!TextUtils.isEmpty(n.title)) body.append(n.title);
                     if (!TextUtils.isEmpty(n.text)) {
-                        if (body.length() > 0) {
-                            body.append(": ");
-                        }
+                        if (body.length() > 0) body.append(": ");
                         body.append(n.text);
                     }
-                    if (body.length() > 0) {
-                        sb.append(" · ").append(body);
-                    }
+                    if (body.length() > 0) sb.append(" · ").append(body);
                 }
                 sb.append("\n");
             }
@@ -218,12 +184,8 @@ final class PhonePrompt {
             for (AppDatabase.PhoneNotification n : media) {
                 if (n.ongoing && ("transport".equals(n.category) || "media".equals(n.category))) {
                     sb.append("· Now playing: ").append(n.app);
-                    if (!TextUtils.isEmpty(n.title)) {
-                        sb.append(" · ").append(n.title);
-                    }
-                    if (!TextUtils.isEmpty(n.text)) {
-                        sb.append(": ").append(n.text);
-                    }
+                    if (!TextUtils.isEmpty(n.title)) sb.append(" · ").append(n.title);
+                    if (!TextUtils.isEmpty(n.text)) sb.append(": ").append(n.text);
                     sb.append("\n");
                     break;
                 }
@@ -239,13 +201,9 @@ final class PhonePrompt {
                 sb.append("· Calls today: ");
                 for (int i = 0; i < calls.size(); i++) {
                     AppDatabase.PhoneCall cl = calls.get(i);
-                    if (i > 0) {
-                        sb.append(" · ");
-                    }
+                    if (i > 0) sb.append(" · ");
                     sb.append(PhoneAwareness.callTypeText(cl.type)).append(PhoneText.callWho(cl));
-                    if (cl.dur > 0) {
-                        sb.append(" (").append(cl.dur).append("s)");
-                    }
+                    if (cl.dur > 0) sb.append(" (").append(cl.dur).append("s)");
                     sb.append(" ").append(PhoneText.hhmm(cl.ts));
                 }
                 sb.append("\n");
@@ -262,28 +220,18 @@ final class PhonePrompt {
             for (AppDatabase.PhoneEvent e : evs) {
                 if ("inapp".equals(e.kind)) {
                     if (inApp.length() < 400) {
-                        if (inApp.length() > 0) {
-                            inApp.append(" · ");
-                        }
+                        if (inApp.length() > 0) inApp.append(" · ");
                         inApp.append(PhoneText.hhmm(e.ts)).append(" ").append(e.detail);
                     }
                 } else if (PhoneAwareness.accessibilityOn() && other.length() < 400) {
-                    if (other.length() > 0) {
-                        other.append(" · ");
-                    }
+                    if (other.length() > 0) other.append(" · ");
                     other.append(PhoneText.hhmm(e.ts)).append(" ").append(e.app).append(" ")
                             .append(PhoneText.kindText(e.kind));
-                    if (!TextUtils.isEmpty(e.detail)) {
-                        other.append(" \"").append(e.detail).append("\"");
-                    }
+                    if (!TextUtils.isEmpty(e.detail)) other.append(" \"").append(e.detail).append("\"");
                 }
             }
-            if (inApp.length() > 0) {
-                sb.append("· Inside this app (new -> old): ").append(inApp).append("\n");
-            }
-            if (other.length() > 0) {
-                sb.append("· Actions in other apps (new -> old): ").append(other).append("\n");
-            }
+            if (inApp.length() > 0) sb.append("· Inside this app (new -> old): ").append(inApp).append("\n");
+            if (other.length() > 0) sb.append("· Actions in other apps (new -> old): ").append(other).append("\n");
         }
     }
 

@@ -147,7 +147,7 @@ public class MainActivityTapRecorderListenerStructureTest {
     public void moveAndDeleteGuardTheIndex() {
         String b = bodyText(SIG_CLASS);
         assertEquals("both move and delete must range-check", 2,
-                b.split("if \\(index < 0 \\|\\| index >= tapRecorderIds.size\\(\\)\\)", -1).length - 1);
+                b.split("if \\(index < 0 \\|\\| index >= tapRecorderIds.size\\(\\)\\) return;", -1).length - 1);
         assertTrue(b.contains("host.db().updateTapScriptPos(id, xPercent, yPercent);"));
         assertTrue(b.contains("long id = tapRecorderIds.remove(index);"));
         assertTrue(b.contains("host.db().deleteTapScript(id);"));
@@ -163,8 +163,7 @@ public class MainActivityTapRecorderListenerStructureTest {
         assertTrue(b.contains("stopTapRecordingFlow("
                 + "TapRecordingText.clearConfirmReason());"));
         assertTrue(b.contains("TapRecorderOverlay rec = tapRecorder;"));
-        assertTrue(b.contains("if (rec != null) {"));
-        assertTrue(b.contains("rec.clearAll();"));
+        assertTrue(b.contains("if (rec != null) rec.clearAll();"));
         assertTrue(b.contains("stop(true);"));
     }
 

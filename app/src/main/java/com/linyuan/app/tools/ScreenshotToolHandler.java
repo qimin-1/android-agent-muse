@@ -72,7 +72,7 @@ public final class ScreenshotToolHandler {
             pruneTemp(done.getParentFile(), TEMP_KEEP_MAX);
         }
 
-        String note = keep ? ScreenshotToolText.keptNote()
+String note = keep ? ScreenshotToolText.keptNote()
                 : ScreenshotToolText.tempNote(TEMP_KEEP_MAX);
         return new JSONObject().put("saved", true).put("path", done.getAbsolutePath())
                 .put(AiClient.KEY_VISION_IMAGE, done.getAbsolutePath())

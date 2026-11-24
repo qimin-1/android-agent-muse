@@ -18,6 +18,8 @@ public class AssistantBudgetStructureTest {
 
     private static final Path ACTIVITY =
             Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** L-011：工具派发里的 assistantPartitionBudget 调用在 ToolDispatchPanel。 */
+    private static final Path TOOLS = Path.of("src/main/java/com/linyuan/app/ToolDispatchPanel.java");
     private static final Path BUDGET =
             Path.of("src/main/java/com/linyuan/app/core/AssistantBudget.java");
 
@@ -27,8 +29,8 @@ public class AssistantBudgetStructureTest {
 
     @Test
     public void activityDelegatesWithTheSelfStoreSetting() throws IOException {
-        String src = read(ACTIVITY);
-        assertTrue(src.contains("private int assistantPartitionBudget() {"));
+        String src = read(ACTIVITY) + read(TOOLS);
+        assertTrue(src.contains("int assistantPartitionBudget() {"));
         assertTrue(src.contains("AssistantBudget.partition("));
         assertTrue(src.contains("settings == null ? 0 : settings.selfStoreBudgetTokens"));
         assertFalse(src.contains("Math.max(1, (mm + s) / 3)"));

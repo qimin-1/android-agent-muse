@@ -52,8 +52,8 @@ public class SubAgentManagerPanel {
         int defaultCtxTokens();
     }
 
-    private final Activity act;
-    private final Host host;
+    final Activity act;
+    final Host host;
 
     public SubAgentManagerPanel(Activity act, Host host) {
         this.act = act;
@@ -96,7 +96,7 @@ public class SubAgentManagerPanel {
         }
     }
 
-    private TextView mkSheetBtn(String text) {
+    TextView mkSheetBtn(String text) {
         return AsstFormKit.sheetButton(act, host, text);
     }
 
@@ -107,7 +107,7 @@ public class SubAgentManagerPanel {
         return b;
     }
 
-    private Button mkRowBtn(String text, int color) {
+    Button mkRowBtn(String text, int color) {
         return AsstFormKit.rowButton(act, host, text, color);
     }
 
@@ -199,111 +199,12 @@ public class SubAgentManagerPanel {
 
     private void buildSubAgentList(LinearLayout list, final String agentId,
                                    final Runnable refresh, final Runnable onChanged) {
-        list.removeAllViews();
-        SubAgentStore.ensureBuiltins(act, agentId);
-        List<SubAgentStore.Sub> subs = SubAgentStore.list(act, agentId);
-        if (subs.isEmpty()) {
-            addEmptySubList(list);
-            return;
-        }
-        for (SubAgentStore.Sub s : subs) {
-            LinearLayout card = buildSubCard(agentId, s, refresh, onChanged);
-            list.addView(card);
-        }
+        SubAgentListView.build(this, list, agentId, refresh, onChanged);
     }
 
-    private void addEmptySubList(LinearLayout list) {
-        TextView empty = new TextView(act);
-        empty.setText(SubAgentManagerText.empty());
-        empty.setTextColor(host.col(R.color.faint));
-        empty.setTextSize(12);
-        empty.setPadding(host.dp(4), host.dp(6), host.dp(4), host.dp(10));
-        list.addView(empty);
-    }
-
-    private LinearLayout buildSubCard(final String agentId, SubAgentStore.Sub s,
-                                      final Runnable refresh, final Runnable onChanged) {
-        LinearLayout card = buildSubCardShell();
-        addSubName(card, s);
-        addSubLogButton(card, agentId, s);
-        addSubEditButton(card, agentId, s, refresh);
-        addSubDeleteButton(card, s, agentId, refresh, onChanged);
-        return card;
-    }
-
-    private LinearLayout buildSubCardShell() {
-        LinearLayout card = new LinearLayout(act);
-        card.setOrientation(LinearLayout.HORIZONTAL);
-        card.setGravity(Gravity.CENTER_VERTICAL);
-        GradientDrawable cb = new GradientDrawable();
-        cb.setColor(host.col(R.color.bg));
-        cb.setCornerRadius(host.dp(12));
-        cb.setStroke(host.dp(1), host.col(R.color.border));
-        card.setBackground(cb);
-        card.setPadding(host.dp(10), host.dp(8), host.dp(6), host.dp(8));
-        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cp.setMargins(0, 0, 0, host.dp(6));
-        card.setLayoutParams(cp);
-        return card;
-    }
-
-    private void addSubName(LinearLayout card, SubAgentStore.Sub s) {
-        LinearLayout body = new LinearLayout(act);
-        body.setOrientation(LinearLayout.VERTICAL);
-        body.setLayoutParams(new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        TextView name = new TextView(act);
-        name.setText(SubAgentManagerText.cardName(s.name, s.usable()));
-        name.setTextColor(s.usable() ? host.col(R.color.text) : host.col(R.color.danger));
-        name.setTextSize(13);
-        name.setTypeface(null, Typeface.BOLD);
-        name.setSingleLine(true);
-        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        body.addView(name);
-        card.addView(body);
-    }
-
-    private void addSubLogButton(LinearLayout card, final String agentId, SubAgentStore.Sub s) {
-        Button log = mkRowBtn(SubAgentManagerText.logButton(), host.col(R.color.searchAccent));
-        log.setOnClickListener(v -> showSubAgentLog(agentId, s));
-        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        llp.setMarginStart(host.dp(4));
-        card.addView(log, llp);
-    }
-
-    private void addSubEditButton(LinearLayout card, final String agentId, SubAgentStore.Sub s,
-                                  final Runnable refresh) {
-        Button edit = mkRowBtn(CommonLabels.edit(), host.col(R.color.accent));
-        edit.setOnClickListener(v -> showSubAgentEditor(agentId, s, refresh));
-        LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        elp.setMarginStart(host.dp(4));
-        card.addView(edit, elp);
-    }
-
-    private void addSubDeleteButton(LinearLayout card, SubAgentStore.Sub s,
-                                    final String agentId, final Runnable refresh,
-                                    final Runnable onChanged) {
-        Button del = mkRowBtn(CommonLabels.delete(), host.col(R.color.danger));
-        if (s.fixed) {
-            del.setVisibility(View.GONE);
-        } else {
-            del.setOnClickListener(v -> host.showStyledConfirm(SubAgentManagerText.deleteTitle(),
-                    SubAgentManagerText.deleteMessage(s.name, host.agentName(agentId)),
-                    CommonLabels.delete(), true, () -> {
-                        SubAgentStore.delete(act, agentId, s.id);
-                        host.toast(SubAgentManagerText.deletedToast());
-                        refresh.run();
-                        if (onChanged != null) onChanged.run();
-                    }));
-        }
-        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        dlp.setMarginStart(host.dp(2));
-        card.addView(del, dlp);
+    void editSubAgent(final String agentId, final SubAgentStore.Sub existing,
+                      final Runnable onSaved) {
+        showSubAgentEditor(agentId, existing, onSaved);
     }
 
     private void showSubAgentEditor(final String agentId, final SubAgentStore.Sub existing,
@@ -800,170 +701,10 @@ public class SubAgentManagerPanel {
 
     public void showToolPicker(final List<String> sel, final boolean forSubAgent,
                                 final Runnable onDone) {
-        final Dialog d = new Dialog(act);
-        LinearLayout root = new LinearLayout(act);
-        root.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(host.col(R.color.surface));
-        bg.setCornerRadius(host.dp(18));
-        bg.setStroke(host.dp(1), host.col(R.color.border));
-        root.setBackground(bg);
-        root.setPadding(host.dp(14), host.dp(12), host.dp(14), host.dp(10));
-
-        TextView title = new TextView(act);
-        title.setText(SubAgentManagerText.toolsTitle());
-        title.setTextColor(host.col(R.color.text));
-        title.setTextSize(15);
-        title.setTypeface(null, Typeface.BOLD);
-        root.addView(title);
-
-        MaxHeightScrollView sc = new MaxHeightScrollView(act);
-        sc.setMaxHeightPx((int) (act.getResources().getDisplayMetrics().heightPixels * 0.52f));
-        LinearLayout list = new LinearLayout(act);
-        list.setOrientation(LinearLayout.VERTICAL);
-        sc.addView(list, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(sc, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        final List<android.widget.CheckBox> boxes = new ArrayList<>();
-        final List<String> shown = new ArrayList<>();
-        buildToolRows(list, sel, forSubAgent, boxes, shown);
-        wireToolChecks(sel, boxes, shown);
-
-        addToolFooter(root, sel, boxes, shown, d, onDone);
-
-        d.setContentView(root);
-        applyToolWindow(d);
-        d.show();
+        SubAgentToolPickerView.show(this, sel, forSubAgent, onDone);
     }
 
-    private void buildToolRows(LinearLayout list, final List<String> sel, boolean forSubAgent,
-                               List<android.widget.CheckBox> boxes, List<String> shown) {
-        String lastGroup = null;
-        for (final String[] row : host.toolCatalog()) {
-            if (forSubAgent && host.asstOnly(row[0])) continue;
-            if (!forSubAgent && host.isMainChatOnly(row[0])) continue;
-            shown.add(row[0]);
-            if (!row[2].equals(lastGroup)) {
-                lastGroup = row[2];
-                addToolGroupHeader(list, lastGroup);
-            }
-            addToolCard(list, row, sel, boxes);
-        }
-    }
-
-    private void addToolGroupHeader(LinearLayout list, String group) {
-        TextView gl = new TextView(act);
-        gl.setText(group);
-        gl.setTextColor(host.col(R.color.accent));
-        gl.setTextSize(11);
-        gl.setTypeface(null, Typeface.BOLD);
-        gl.setPadding(host.dp(2), host.dp(10), 0, host.dp(4));
-        list.addView(gl);
-    }
-
-    private void addToolCard(LinearLayout list, final String[] row, final List<String> sel,
-                             List<android.widget.CheckBox> boxes) {
-        LinearLayout card = new LinearLayout(act);
-        card.setOrientation(LinearLayout.HORIZONTAL);
-        card.setGravity(Gravity.CENTER_VERTICAL);
-        GradientDrawable cb = new GradientDrawable();
-        cb.setColor(host.col(R.color.bg));
-        cb.setCornerRadius(host.dp(10));
-        cb.setStroke(host.dp(1), sel.contains(row[0])
-                ? host.col(R.color.accent) : host.col(R.color.border));
-        card.setBackground(cb);
-        card.setPadding(host.dp(10), host.dp(7), host.dp(10), host.dp(7));
-        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cp.setMargins(0, 0, 0, host.dp(5));
-        card.setLayoutParams(cp);
-
-        final android.widget.CheckBox cbx = new android.widget.CheckBox(act);
-        cbx.setText(row[1]);
-        cbx.setTextColor(host.col(R.color.text));
-        cbx.setTextSize(12.5f);
-        cbx.setChecked(sel.contains(row[0]));
-        cbx.setLayoutParams(new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        boxes.add(cbx);
-
-        card.setOnClickListener(v -> cbx.setChecked(!cbx.isChecked()));
-        card.addView(cbx);
-        list.addView(card);
-    }
-
-    private void wireToolChecks(final List<String> sel, List<android.widget.CheckBox> boxes,
-                                List<String> shown) {
-        for (int i = 0; i < boxes.size(); i++) {
-            final android.widget.CheckBox cb = boxes.get(i);
-            final String name = shown.get(i);
-            final View parent = (View) cb.getParent();
-            Runnable sync = () -> {
-                GradientDrawable bg2 = new GradientDrawable();
-                bg2.setColor(host.col(R.color.bg));
-                bg2.setCornerRadius(host.dp(10));
-                bg2.setStroke(host.dp(1), sel.contains(name)
-                        ? host.col(R.color.accent) : host.col(R.color.border));
-                parent.setBackground(bg2);
-            };
-            cb.setOnCheckedChangeListener((b, checked) -> {
-                if (checked) {
-                    if (!sel.contains(name)) sel.add(name);
-                } else {
-                    sel.remove(name);
-                }
-                sync.run();
-            });
-        }
-    }
-
-    private void addToolFooter(final LinearLayout root, final List<String> sel,
-                               final List<android.widget.CheckBox> boxes,
-                               final List<String> shown, final Dialog d,
-                               final Runnable onDone) {
-        LinearLayout row = new LinearLayout(act);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rlp.setMargins(0, host.dp(10), 0, 0);
-        row.setLayoutParams(rlp);
-        TextView onlyWeb = mkSheetBtn(SubAgentManagerText.onlyWeb());
-        onlyWeb.setOnClickListener(v -> {
-            final List<String> web = SubAgentStore.subList(SubAgentStore.DEFAULT_TOOLS);
-            sel.clear();
-            for (int i = 0; i < boxes.size(); i++) {
-                boolean want = web.contains(shown.get(i));
-                if (boxes.get(i).isChecked() != want) boxes.get(i).setChecked(want);
-                else if (want) sel.add(shown.get(i));
-            }
-        });
-        row.addView(onlyWeb);
-        row.addView(new View(act), new LinearLayout.LayoutParams(0, 1, 1f));
-        TextView done = mkSheetBtn(CommonLabels.done());
-        done.setTextColor(host.col(R.color.onAccent));
-        done.setBackgroundResource(R.drawable.btn_primary);
-        done.setPadding(host.dp(18), host.dp(6), host.dp(18), host.dp(6));
-        done.setOnClickListener(v -> {
-            d.dismiss();
-            if (onDone != null) onDone.run();
-        });
-        row.addView(done);
-        root.addView(row);
-    }
-
-    private void applyToolWindow(final Dialog d) {
-        if (d.getWindow() != null) {
-            d.getWindow().setBackgroundDrawable(new ColorDrawable(0));
-            WindowManager.LayoutParams lp = d.getWindow().getAttributes();
-            lp.width = host.dialogWidthPx(0.92F);
-            lp.height = WindowManager.LayoutParams.WRAP_CONTENT;
-            d.getWindow().setAttributes(lp);
-        }
-    }
-
-    private void showSubAgentLog(final String agentId, final SubAgentStore.Sub s) {
+    void showSubAgentLog(final String agentId, final SubAgentStore.Sub s) {
         new SubAgentLogSheet(act, logSheetHost).show(agentId, s);
     }
 

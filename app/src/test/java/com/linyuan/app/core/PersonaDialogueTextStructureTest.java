@@ -18,6 +18,8 @@ public class PersonaDialogueTextStructureTest {
 
     private static final Path ACTIVITY =
             Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** L-011：人格蒸馏区外提到 PersonaPanel。 */
+    private static final Path PANEL = Path.of("src/main/java/com/linyuan/app/PersonaPanel.java");
     private static final Path HELPER =
             Path.of("src/main/java/com/linyuan/app/core/PersonaDialogueText.java");
 
@@ -27,7 +29,7 @@ public class PersonaDialogueTextStructureTest {
 
     @Test
     public void activityDelegatesAndKeepsNoInlineRule() throws IOException {
-        String src = read(ACTIVITY);
+        String src = read(ACTIVITY) + read(PANEL);
         assertTrue(src.contains("PersonaDialogueText.stripInternalMarkers("));
         assertTrue(src.contains("PersonaDialogueText.hasEnough("));
         assertTrue(src.contains("PersonaDialogueText.cap("));

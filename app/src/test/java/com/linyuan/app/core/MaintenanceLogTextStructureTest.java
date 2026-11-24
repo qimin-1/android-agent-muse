@@ -15,6 +15,8 @@ import org.junit.Test;
 public class MaintenanceLogTextStructureTest {
 
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** L-011：设置页表单外提到 SettingsFormPanel。 */
+    private static final Path PANEL = Path.of("src/main/java/com/linyuan/app/SettingsFormPanel.java");
     private static final Path HELPER =
             Path.of("src/main/java/com/linyuan/app/core/MaintenanceLogText.java");
 
@@ -24,7 +26,7 @@ public class MaintenanceLogTextStructureTest {
 
     @Test
     public void activityDelegatesMaintenanceLogTexts() throws IOException {
-        String src = read(ACTIVITY);
+        String src = read(ACTIVITY) + read(PANEL).replace("a.settings.", "settings.");
         assertEquals(1, count(src,
                 "android.util.Log.i(\"VC_MEM\", "
                         + "com.linyuan.app.core.MaintenanceLogText.memoryRestored(n));"));

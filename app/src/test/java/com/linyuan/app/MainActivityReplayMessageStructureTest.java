@@ -61,13 +61,13 @@ public class MainActivityReplayMessageStructureTest {
             "mediaPlayer.pause();",
             "playbackPaused = true;",
             "statusText.setText(SpeechPlaybackText.statusPaused());",
-            "refreshReplayButtons();",
+            "ui.refresh();",
         },
         {
             "mediaPlayer.start();",
             "playbackPaused = false;",
             "statusText.setText(SpeechPlaybackText.statusResume());",
-            "refreshReplayButtons();",
+            "ui.refresh();",
             "startPlaybackProgress();",
             "if (currentSpeakingText == null) refreshSpeakingText(item);",
         },
@@ -86,7 +86,7 @@ public class MainActivityReplayMessageStructureTest {
             "startPlaybackProgress();",
             "mediaPlayer.setOnCompletionListener(mp -> {",
             "statusText.setText(SpeechPlaybackText.statusReplayDone());",
-            "finishPlaybackUi(item.id);",
+            "ui.finish(item.id);",
             "resumeCallListeningThreshold();",
             "mediaPlayer.setOnErrorListener((mp, what, extra) -> {",
             "statusText.setText(SpeechPlaybackText.audioFileUnplayable());",
@@ -253,7 +253,7 @@ public class MainActivityReplayMessageStructureTest {
         int pause = indexOfFrom(b, "mediaPlayer.pause();", 0);
         int flag = indexOfFrom(b, "playbackPaused = true;", 0);
         int status = indexOfFrom(b, "statusText.setText(SpeechPlaybackText.statusPaused());", 0);
-        int ui = indexOfFrom(b, "refreshReplayButtons();", 0);
+        int ui = indexOfFrom(b, "ui.refresh();", 0);
         assertTrue("先记进度再暂停", pos >= 0 && pause > pos);
         assertTrue("暂停后置标记", flag > pause);
         assertTrue("再写状态与刷新按钮", status > flag && ui > status);

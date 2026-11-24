@@ -79,9 +79,7 @@ final class AutoReplyEditor {
     }
 
     void refreshLastEvent(TextView tv) {
-        if (tv == null) {
-            return;
-        }
+        if (tv == null) return;
         String s = AutoReply.lastEventText(ctx);
         if (s == null) {
             tv.setText(com.linyuan.app.core.AutoReplyText.neverTriggered());
@@ -95,9 +93,7 @@ final class AutoReplyEditor {
     }
 
     void refreshPermHint(TextView tv) {
-        if (tv == null) {
-            return;
-        }
+        if (tv == null) return;
         boolean n = AutoReply.notifGranted(ctx);
         boolean a = AutoReply.accessibilityGranted(ctx);
         if (n && a) {
@@ -140,16 +136,10 @@ final class AutoReplyEditor {
 
     void maybeShowBlockedNotice() {
         try {
-            if (!AutoReply.enabled(ctx)) {
-                return;
-            }
-            if (!AutoReplyNotice.hasPendingBlocked(ctx)) {
-                return;
-            }
+            if (!AutoReply.enabled(ctx)) return;
+            if (!AutoReplyNotice.hasPendingBlocked(ctx)) return;
             String reason = AutoReplyNotice.pendingReason(ctx);
-            if (reason == null) {
-                return;
-            }
+            if (reason == null) return;
 
             if (AutoReply.ready(ctx)) {
                 AutoReplyNotice.clearBlocked(ctx);
@@ -159,12 +149,8 @@ final class AutoReplyEditor {
             host.showStyledConfirm(com.linyuan.app.core.AutoReplyText.blockedTitle(),
                     com.linyuan.app.core.AutoReplyText.blockedBody(reason, AutoReply.missingPermissionHint(ctx)),
                     com.linyuan.app.core.AutoReplyText.openSettings(), false, () -> {
-                        if (!AutoReply.notifGranted(ctx)) {
-                            PhoneNotificationListener.openSettings(ctx);
-                        }
-                        else {
-                            openAccessibilitySettings();
-                        }
+                        if (!AutoReply.notifGranted(ctx)) PhoneNotificationListener.openSettings(ctx);
+                        else openAccessibilitySettings();
                     });
         } catch (Throwable t) {
             android.util.Log.w("VC_AUTOREPLY", com.linyuan.app.core.AutoReplyText.reminderFailed() + t);
@@ -205,10 +191,7 @@ final class AutoReplyEditor {
         host.applyWindow(dlg, 0.86f);
         dlg.show();
 
-        cancel.setOnClickListener(v -> {
-            dlg.dismiss();
-            host.openManager();
-        });
+        cancel.setOnClickListener(v -> { dlg.dismiss(); host.openManager(); });
         okBtn.setOnClickListener(v -> saveRule(isNew, r, nameEt, mask, startMin, endMin,
                 ruleModel, ruleBase, ruleKey, ruleThink, dlg));
     }
@@ -217,14 +200,9 @@ final class AutoReplyEditor {
                           int[] mask, int[] startMin, int[] endMin,
                           String[] ruleModel, String[] ruleBase, String[] ruleKey,
                           int[] ruleThink, final Dialog dlg) {
-        if (mask[0] == 0) {
-            host.toast(com.linyuan.app.core.TaskFormText.atLeastOneDay());
-            return;
-        }
+        if (mask[0] == 0) { host.toast(com.linyuan.app.core.TaskFormText.atLeastOneDay()); return; }
         r.name = nameEt.getText().toString().trim();
-        if (r.name.isEmpty()) {
-            r.name = com.linyuan.app.core.TaskFormText.defaultRuleName();
-        }
+        if (r.name.isEmpty()) r.name = com.linyuan.app.core.TaskFormText.defaultRuleName();
         r.dayMask = mask[0];
         r.startMinute = startMin[0];
         r.endMinute = endMin[0];
@@ -233,9 +211,7 @@ final class AutoReplyEditor {
         r.baseUrl = ruleBase[0] == null ? "" : ruleBase[0];
         r.apiKey = ruleKey[0] == null ? "" : ruleKey[0];
         r.thinkLevel = ruleThink[0];
-        if (isNew) {
-            r.enabled = true;
-        }
+        if (isNew) r.enabled = true;
         AutoReplyRule.upsert(ctx, r);
         dlg.dismiss();
         host.toast(isNew ? com.linyuan.app.core.TaskFormText.ruleCreated(r.describe())
@@ -323,11 +299,7 @@ final class AutoReplyEditor {
             });
             LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(DAY_BTN, DAY_BTN);
             blp.setMargins(i % 4 == 0 ? 0 : host.dp(8), 0, 0, 0);
-            if (i < 4) {
-                dayRow1.addView(b, blp);
-            } else {
-                dayRow2.addView(b, blp);
-            }
+            if (i < 4) dayRow1.addView(b, blp); else dayRow2.addView(b, blp);
         }
         form.addView(dayRow1);
         LinearLayout.LayoutParams r2lp = new LinearLayout.LayoutParams(
@@ -346,24 +318,15 @@ final class AutoReplyEditor {
         Button qNone = host.smallButton(com.linyuan.app.core.AutoReplyText.quickClear());
         qNone.setTextColor(host.col(R.color.muted));
         qNone.setBackgroundResource(R.drawable.btn_day_off);
-        qNone.setOnClickListener(v -> {
-            mask[0] = 0;
-            refreshAll[0].run();
-        });
+        qNone.setOnClickListener(v -> { mask[0] = 0; refreshAll[0].run(); });
         Button qAll = host.smallButton(com.linyuan.app.core.AutoReplyText.quickEveryDay());
         qAll.setTextColor(host.col(R.color.accent));
         qAll.setBackgroundResource(R.drawable.btn_day_off);
-        qAll.setOnClickListener(v -> {
-            mask[0] = 0x7F;
-            refreshAll[0].run();
-        });
+        qAll.setOnClickListener(v -> { mask[0] = 0x7F; refreshAll[0].run(); });
         Button qWork = host.smallButton(com.linyuan.app.core.AutoReplyText.quickWorkday());
         qWork.setTextColor(host.col(R.color.accent));
         qWork.setBackgroundResource(R.drawable.btn_day_off);
-        qWork.setOnClickListener(v -> {
-            mask[0] = 0x1F;
-            refreshAll[0].run();
-        });
+        qWork.setOnClickListener(v -> { mask[0] = 0x1F; refreshAll[0].run(); });
 
         LinearLayout.LayoutParams qb1 = new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
@@ -394,10 +357,7 @@ final class AutoReplyEditor {
         sl.setPadding(0, host.dp(12), 0, host.dp(4));
         form.addView(sl);
         startBtn.setOnClickListener(v -> pickTime(pickTitle, minutes[0],
-                m -> {
-                    minutes[0] = m;
-                    refreshAll[0].run();
-                }));
+                m -> { minutes[0] = m; refreshAll[0].run(); }));
         form.addView(startBtn);
     }
 

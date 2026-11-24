@@ -1,11 +1,13 @@
 package com.linyuan.app.ui;
 
 import com.linyuan.app.R;
+import com.linyuan.app.core.DestructiveConfirmText;
 import com.linyuan.app.core.LoginMgmtText;
 import com.linyuan.app.core.WebLinkText;
 import com.linyuan.app.data.AppDatabase;
 
 import android.app.Activity;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -77,9 +79,7 @@ public final class PlusWebLinksPage {
      */
     public void renderPlusWebLinks() {
         LinearLayout host = plusWebLinksHost;
-        if (host == null) {
-            return;
-        }
+        if (host == null) return;
         host.removeAllViews();
 
         java.util.List<AppDatabase.WebLink> list = new java.util.ArrayList<>();
@@ -152,9 +152,7 @@ public final class PlusWebLinksPage {
     /** 刷新那一行的文案：没存过就写"没有"，存过就把站点数写出来。 */
     public void refreshLoginMgmtRow() {
         TextView v = loginMgmtRow;
-        if (v == null) {
-            return;
-        }
+        if (v == null) return;
         int n = 0;
         try {
             n = host.db().listWebLogins().size();

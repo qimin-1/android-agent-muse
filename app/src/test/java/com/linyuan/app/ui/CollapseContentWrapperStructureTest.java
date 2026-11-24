@@ -27,7 +27,7 @@ public class CollapseContentWrapperStructureTest {
 
     private static final String WRAP = "    public static View wrap(Context ctx, View content) {";
 
-    private static final String ACTIVITY_METHOD = "    private View wrapCollapseContent(View content) {";
+    private static final String ACTIVITY_METHOD = "    View wrapCollapseContent(View content) {";
 
     private static List<String> cache;
 
@@ -159,6 +159,7 @@ public class CollapseContentWrapperStructureTest {
         assertEquals(Arrays.asList(
                         "return com.linyuan.app.ui.CollapseContentWrapper.wrap(this, content);"),
                 statements(b));
+        // L-011：折叠区初始化外提到 UiChromePanel，宿主适配器仍在 MainActivity。
         String src = read(MAIN_REL);
         assertTrue(src.contains("@Override public View wrapCollapseContent(View content) { return MainActivity.this.wrapCollapseContent(content); }"));
     }

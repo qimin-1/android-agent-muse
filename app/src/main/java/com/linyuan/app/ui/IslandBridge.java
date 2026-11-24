@@ -49,59 +49,43 @@ public final class IslandBridge {
 
     public void pushStatus(String status) {
         BrowserIslandView v = host.island();
-        if (v == null) {
-            return;
-        }
+        if (v == null) return;
         v.pushStatus(IslandStatusText.normalize(status));
     }
 
     public void pushThink() {
         BrowserIslandView v = host.island();
-        if (v != null) {
-            v.pushThink();
-        }
+        if (v != null) v.pushThink();
     }
 
     public void pushTool(String name, String argSummary) {
         BrowserIslandView v = host.island();
-        if (v != null) {
-            v.pushTool(name, argSummary);
-        }
+        if (v != null) v.pushTool(name, argSummary);
     }
 
     public void pushToolDone(String name) {
         BrowserIslandView v = host.island();
-        if (v != null) {
-            v.pushToolDone(name);
-        }
+        if (v != null) v.pushToolDone(name);
     }
 
     public void pushStream(String delta) {
         BrowserIslandView v = host.island();
-        if (v != null) {
-            v.pushStream(delta);
-        }
+        if (v != null) v.pushStream(delta);
     }
 
     public void pushReset() {
         BrowserIslandView v = host.island();
-        if (v != null) {
-            v.pushReset();
-        }
+        if (v != null) v.pushReset();
     }
 
     public void pushDone() {
         BrowserIslandView v = host.island();
-        if (v != null) {
-            v.pushDone();
-        }
+        if (v != null) v.pushDone();
     }
 
     public void primeBrowserIsland() {
         BrowserIslandView v = host.island();
-        if (v == null) {
-            return;
-        }
+        if (v == null) return;
         try {
             String c = host.liveContent();
             if (!c.isEmpty()) {
@@ -119,9 +103,7 @@ public final class IslandBridge {
         for (int i = 0; i < lines.length; i++) {
             String line = lines[i];
             boolean isNew = line.startsWith("[WS] ");
-            if (isNew) {
-                line = line.substring(5);
-            }
+            if (isNew) line = line.substring(5);
             int start = sb.length();
             sb.append(line);
             if (isNew) {
@@ -130,9 +112,7 @@ public final class IslandBridge {
             }
 
             applyClickableLinks(sb, start, sb.length(), isNew ? host.col(R.color.searchAccent) : host.col(R.color.accent));
-            if (i < lines.length - 1) {
-                sb.append("\n");
-            }
+            if (i < lines.length - 1) sb.append("\n");
         }
         return sb;
     }

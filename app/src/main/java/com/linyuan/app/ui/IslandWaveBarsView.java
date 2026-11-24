@@ -30,11 +30,8 @@ final class IslandWaveBarsView extends View {
     @Override
     protected void onDraw(Canvas cv) {
         int n = 5;
-        float w = getWidth();
-        float h = getHeight();
-        if (w <= 0 || h <= 0) {
-            return;
-        }
+        float w = getWidth(), h = getHeight();
+        if (w <= 0 || h <= 0) return;
         float bw = w / (n * 2f - 1f);
         long now = System.currentTimeMillis();
         for (int i = 0; i < n; i++) {

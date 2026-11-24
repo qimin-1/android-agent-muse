@@ -184,8 +184,7 @@ public class BrowserPanelClickByTextStructureTest {
     @Test
     public void failureTextKeepsTwoReasons() {
         String b = jsBodyText(SIG_FAIL);
-        assertTrue(b.contains("if (o.has(\"err\")) {"));
-        assertTrue(b.contains("return BrowserText.clickFailed(o.optString(\"err\"));"));
+        assertTrue(b.contains("if (o.has(\"err\")) return BrowserText.clickFailed(o.optString(\"err\"));"));
         assertTrue(b.contains("return BrowserText.clickNotFound(text, o.optInt(\"n\"));"));
     }
 

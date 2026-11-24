@@ -1,6 +1,7 @@
 package com.linyuan.app;
 
 import android.app.Dialog;
+import android.view.View;
 import android.widget.EditText;
 import android.widget.TextView;
 
@@ -45,13 +46,8 @@ final class AsstConversationOps {
     private MainActivity act() { return host.activity(); }
 
     void showEditAndResend(final AsstMsg target) {
-        if (target == null) {
-            return;
-        }
-        if (host.busy()) {
-            act().toast(AssistantText.busyToast());
-            return;
-        }
+        if (target == null) return;
+        if (host.busy()) { act().toast(AssistantText.busyToast()); return; }
         AsstDialogs.showEditAndResend(dialogUi(), target.text, host::busy,
                 newText -> deleteFromAndResend(target, newText));
     }
@@ -158,29 +154,19 @@ final class AsstConversationOps {
                                 ? host.db().getFreshAssistantConversationId()
                                 : rest.get(0).conversationId);
                     }
-                    if (onSaved != null) {
-                        onSaved.run();
-                    }
-                    if (host.db().listAssistantConversations().isEmpty() && dlg != null) {
-                        dlg.dismiss();
-                    }
+                    if (onSaved != null) onSaved.run();
+                    if (host.db().listAssistantConversations().isEmpty() && dlg != null) dlg.dismiss();
                 });
     }
 
     /** ＋ 面板里的拍照 / 相册 / 文件：把当前输入框设为附件目标后转交系统入口。 */
     void pickAttachment(int kind) {
         EditText input = host.input();
-        if (input == null) {
-            return;
-        }
+        if (input == null) return;
 
         act().setAttachmentTarget(input);
-        if (kind == 0) {
-            act().launchCameraForAttachment();
-        } else if (kind == 1) {
-            act().openGalleryForAttachment();
-        } else {
-            act().pickDocumentForAttachment();
-        }
+        if (kind == 0) act().launchCameraForAttachment();
+        else if (kind == 1) act().openGalleryForAttachment();
+        else act().pickDocumentForAttachment();
     }
 }

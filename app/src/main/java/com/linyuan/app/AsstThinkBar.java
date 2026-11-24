@@ -8,6 +8,7 @@ import android.widget.TextView;
 
 import com.linyuan.app.ai.ReasoningNegotiator;
 import com.linyuan.app.ui.ThinkLevelPicker;
+import com.linyuan.app.R;
 
 /** 输入框上方的模型名按钮与思考档位滑杆（r627 从 AssistantPanel 外提）。 */
 final class AsstThinkBar {
@@ -75,9 +76,7 @@ final class AsstThinkBar {
 
     /** 按钮上显示当前模型名；面板没单独设过就显示主对话在用的那个（与发送时一致）。 */
     void refreshLabel(TextView thinkBtn) {
-        if (thinkBtn == null) {
-            return;
-        }
+        if (thinkBtn == null) return;
         String m = notBlank(host.model()) ? host.model() : act().currentChatModelLabel();
         thinkBtn.setText(notBlank(m) ? AsstHubPanel.shortModel(m) : AssistantText.pickModel());
     }

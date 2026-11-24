@@ -42,9 +42,7 @@ public class PhoneAwarenessStatusTextStructureTest {
     };
 
     private static final String[] MAIN = {
-            "if (c == null || d == null) {",
-            "return \"Phone awareness is unavailable.\";",
-            "}",
+            "if (c == null || d == null) return \"Phone awareness is unavailable.\";",
             "StringBuilder sb = new StringBuilder();",
             "sb.append(\"[Phone awareness self-check] \").append(AiClient.nowText()).append(\"\\n\");",
             "sb.append(\"· Master switch: \").append(PhoneAwareness.enabled(c) ? \"on\" : \"off\")",
@@ -204,15 +202,11 @@ public class PhoneAwarenessStatusTextStructureTest {
         String b = bodyText(HELPERS[7]);
         assertTrue(b.contains("if (st >= 0) {"));
         assertTrue(b.contains("stepText = st + \" steps today\";"));
-        assertTrue(b.contains("if (since != null) {"));
-        assertTrue(b.contains("stepText += since;"));
+        assertTrue(b.contains("if (since != null) stepText += since;"));
         assertTrue(b.contains("(counting basis: the sensor reports a total since boot and we take the difference for the day; "));
-        assertTrue(b.contains("else if (st == PhoneAwareness.STEP_NO_PERM) {"));
-        assertTrue(b.contains("stepText = PhoneAwarenessText.stepPermissionMissing();"));
-        assertTrue(b.contains("else if (st == PhoneAwareness.STEP_PENDING) {"));
-        assertTrue(b.contains("stepText = \"sensor present but no reading yet; try again shortly\";"));
-        assertTrue(b.contains("else {"));
-        assertTrue(b.contains("stepText = \"this device has no step sensor\";"));
+        assertTrue(b.contains("else if (st == PhoneAwareness.STEP_NO_PERM) stepText = PhoneAwarenessText.stepPermissionMissing();"));
+        assertTrue(b.contains("else if (st == PhoneAwareness.STEP_PENDING) stepText = \"sensor present but no reading yet; try again shortly\";"));
+        assertTrue(b.contains("else stepText = \"this device has no step sensor\";"));
         assertTrue(b.contains("nt == null ? \"network unreadable\" : nt"));
     }
 

@@ -28,6 +28,10 @@ public class BrowserPanelSplitStructureTest {
 
     private static final String JS = "src/main/java/com/linyuan/app/ui/BrowserJs.java";
 
+    private static final String NAV = "src/main/java/com/linyuan/app/ui/BrowserNavigator.java";
+
+    private static final String FACTORY = "src/main/java/com/linyuan/app/ui/BrowserWebFactory.java";
+
     private static List<String> lines(String rel) {
         File dir = new File("").getAbsoluteFile();
         for (int i = 0; i < 10 && dir != null; i++) {
@@ -108,10 +112,13 @@ public class BrowserPanelSplitStructureTest {
 
     @Test
     public void panelOnlyKeepsWiring() {
-        String all = String.join("\n", lines(PANEL));
+        String panel = String.join("\n", lines(PANEL));
+        // 打开网址与 WebView 构造已外提；接线允许落在面板或新类里，但必须在三者之一。
+        String all = panel + "\n" + String.join("\n", lines(NAV))
+                + "\n" + String.join("\n", lines(FACTORY));
         for (String call : new String[]{
                 "this.loginFlow = new BrowserLoginFlow(makeLoginHost());",
-                "web.addJavascriptInterface(loginFlow.bridge(), \"vcLogin\");",
+                "web.addJavascriptInterface(loginBridge, \"vcLogin\");",
                 "loginFlow.bindBar(loginBar);",
                 "loginFlow.hideLoginBar();",
                 "loginFlow.startLoginDetect();",
@@ -129,7 +136,7 @@ public class BrowserPanelSplitStructureTest {
                 "private static String typeIntoJs(",
                 "private static String clickByTextJs(",
                 "private static String jsonStr("}) {
-            assertFalse(gone + " must not be back in BrowserPanel", all.contains(gone));
+            assertFalse(gone + " must not be back in BrowserPanel", panel.contains(gone));
         }
     }
 
@@ -140,7 +147,7 @@ public class BrowserPanelSplitStructureTest {
         assertTrue(flow.contains("public void save(String json) {"));
         assertFalse("bridge must not expose reads", flow.contains("@JavascriptInterface\n        public String"));
         assertFalse("flow must not read stored passwords back to JS", flow.contains("return p0;"));
-        assertTrue(flow.contains("if (p0.isEmpty() || p0.length() > 512) {"));
+        assertTrue(flow.contains("if (p0.isEmpty() || p0.length() > 512) return;"));
         assertTrue(flow.contains("AppDatabase.hostOf(currentUrlSafe())"));
     }
 

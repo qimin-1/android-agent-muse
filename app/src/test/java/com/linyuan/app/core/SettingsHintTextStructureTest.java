@@ -15,6 +15,8 @@ public class SettingsHintTextStructureTest {
 
     private static final Path ACTIVITY =
             Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** L-011：设置页表单外提到 SettingsFormPanel。 */
+    private static final Path PANEL = Path.of("src/main/java/com/linyuan/app/SettingsFormPanel.java");
     private static final Path HELPER =
             Path.of("src/main/java/com/linyuan/app/core/SettingsHintText.java");
 
@@ -24,7 +26,7 @@ public class SettingsHintTextStructureTest {
 
     @Test
     public void activityDelegatesAndKeepsNoInlineCopy() throws IOException {
-        String src = read(ACTIVITY);
+        String src = read(ACTIVITY) + read(PANEL).replace("a.settings.", "settings.");
         assertTrue(src.contains("SettingsHintText.build("));
         assertTrue(src.contains("settings.visionUseMainModel, settings.chatModel, settings.model, settings.visionModel"));
         assertFalse(src.contains("OpenAI 兼容服务：填写"));

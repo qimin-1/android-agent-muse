@@ -4,6 +4,7 @@ import com.linyuan.app.AssistantAccessibilityService;
 import com.linyuan.app.core.DestructiveConfirmText;
 import com.linyuan.app.core.PlatformLogText;
 import com.linyuan.app.core.TapRecordingText;
+import com.linyuan.app.core.ToolReplyText;
 import com.linyuan.app.data.AppDatabase;
 import com.linyuan.app.groupchat.PhoneAwareness;
 import com.linyuan.app.ui.TapRecorderOverlay;
@@ -74,15 +75,9 @@ public final class TapRecordingSession {
         final Dialog[] holder = new Dialog[1];
         host.runUi(() -> {
             try {
-                if (!host.alive()) {
-                    latch.countDown();
-                    return;
-                }
+                if (!host.alive()) { latch.countDown(); return; }
                 holder[0] = host.buildConfirm(title, message, DestructiveConfirmText.deleteButton(), true,
-                        () -> {
-                            ok[0] = true;
-                            latch.countDown();
-                        },
+                        () -> { ok[0] = true; latch.countDown(); },
                         latch::countDown);
             } catch (Throwable t) {
                 android.util.Log.w("VC_TAPSCRIPT", PlatformLogText.confirmDialogFailed(t));
@@ -97,12 +92,7 @@ public final class TapRecordingSession {
         }
         if (!decided) {
             host.runUi(() -> {
-                try {
-                    if (holder[0] != null) {
-                        holder[0].dismiss();
-                    }
-                } catch (Throwable ignored) {
-                }
+                try { if (holder[0] != null) holder[0].dismiss(); } catch (Throwable ignored) { }
             });
         }
         return ok[0];
@@ -116,12 +106,8 @@ public final class TapRecordingSession {
         final boolean axOk = AssistantAccessibilityService.isEnabled();
         final String flow = "flow-" + System.currentTimeMillis();
         final OverlayAttach attach = attachTapRecorderOverlay(flow);
-        if (attach.error != null) {
-            return host.toolErr(TapRecordingText.overlayOpenFailed(attach.error));
-        }
-        if (!attach.attached) {
-            return host.toolErr(TapRecordingText.overlayNotReady());
-        }
+        if (attach.error != null) return host.toolErr(TapRecordingText.overlayOpenFailed(attach.error));
+        if (!attach.attached) return host.toolErr(TapRecordingText.overlayNotReady());
         String note = TapRecordingNotes.startRecordingNote(axOk);
         return new JSONObject().put("ok", true)
                 .put("mode", attach.mode)
@@ -216,9 +202,7 @@ public final class TapRecordingSession {
                     ov = TapRecorderOverlay.attach(host.activity(), TapRecordingText.thisAppLabel(), lis);
                 }
                 tapRecorder = ov;
-                if (ov == null) {
-                    err[0] = TapRecordingText.overlayNotAttached();
-                }
+                if (ov == null) err[0] = TapRecordingText.overlayNotAttached();
             } catch (Throwable t) {
                 err[0] = String.valueOf(t.getMessage());
             }
@@ -227,12 +211,8 @@ public final class TapRecordingSession {
         for (int i = 0; i < 40 && tapRecorder == null && err[0] == null; i++) {
             Thread.sleep(50);
         }
-        if (err[0] != null) {
-            return new OverlayAttach(false, null, err[0]);
-        }
-        if (tapRecorder == null) {
-            return new OverlayAttach(false, null, null);
-        }
+        if (err[0] != null) return new OverlayAttach(false, null, err[0]);
+        if (tapRecorder == null) return new OverlayAttach(false, null, null);
         return new OverlayAttach(true, overlayUsed[0] ? "system_overlay" : "in_app", null);
     }
 
@@ -269,9 +249,7 @@ public final class TapRecordingSession {
         @Override
         public void onTapMoved(int index, double xPercent, double yPercent) {
 
-            if (index < 0 || index >= tapRecorderIds.size()) {
-                return;
-            }
+            if (index < 0 || index >= tapRecorderIds.size()) return;
             long id = tapRecorderIds.get(index);
             host.db().updateTapScriptPos(id, xPercent, yPercent);
             android.util.Log.i("VC_TAPSCRIPT",
@@ -281,9 +259,7 @@ public final class TapRecordingSession {
         @Override
         public void onTapDeleted(int index) {
 
-            if (index < 0 || index >= tapRecorderIds.size()) {
-                return;
-            }
+            if (index < 0 || index >= tapRecorderIds.size()) return;
             long id = tapRecorderIds.remove(index);
             host.db().deleteTapScript(id);
             android.util.Log.i("VC_TAPSCRIPT", "deleted #" + (index + 1) + " id=" + id);
@@ -300,9 +276,7 @@ public final class TapRecordingSession {
                         stopTapRecordingFlow(TapRecordingText.clearConfirmReason());
 
                         TapRecorderOverlay rec = tapRecorder;
-                        if (rec != null) {
-                            rec.clearAll();
-                        }
+                        if (rec != null) rec.clearAll();
                     }, null);
         }
 
@@ -316,18 +290,14 @@ public final class TapRecordingSession {
         final String flow = tapRecorderFlow;
         final int n = tapRecorderIds.size();
         tapRecorderIds.clear();
-        if (flow != null && !flow.isEmpty()) {
-            host.db().deleteTapScriptFlow(flow);
-        }
+        if (flow != null && !flow.isEmpty()) host.db().deleteTapScriptFlow(flow);
         android.util.Log.i("VC_TAPSCRIPT", PlatformLogText.tapPointsCleared(flow, n, reason));
     }
 
     private String currentForegroundPackage() {
         try {
             String pkg = AssistantAccessibilityService.foregroundPackage();
-            if (pkg != null && !pkg.trim().isEmpty()) {
-                return pkg.trim();
-            }
+            if (pkg != null && !pkg.trim().isEmpty()) return pkg.trim();
         } catch (Throwable ignored) { }
         return "";
     }
@@ -343,9 +313,7 @@ public final class TapRecordingSession {
     private String screenTextSnapshot() {
         try {
             String t = AssistantAccessibilityService.getScreenText();
-            if (t == null) {
-                return "";
-            }
+            if (t == null) return "";
             t = t.replace("\n", " ").trim();
             return t.length() > 120 ? t.substring(0, 120) : t;
         } catch (Throwable ignored) {

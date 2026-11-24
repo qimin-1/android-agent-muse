@@ -46,7 +46,9 @@ public class UpstreamCompatTextStructureTest {
     @Test
     public void clientDelegatesEveryCompatLine() {
         String src = read("src/main/java/com/linyuan/app/ai/AiClient.java")
-                + "\n" + read("src/main/java/com/linyuan/app/ai/GmSpeakSupport.java");
+                + "\n" + read("src/main/java/com/linyuan/app/ai/GmSpeakSupport.java")
+                + "\n" + read("src/main/java/com/linyuan/app/ai/AiStreamIo.java")
+                + "\n" + read("src/main/java/com/linyuan/app/ai/AiDocIo.java");
         assertEquals(8, count(src, "UpstreamCompatText."));
         String[] gone = {
             "最终答复里仍有伪造工具记录行",

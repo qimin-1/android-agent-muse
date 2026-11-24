@@ -15,6 +15,7 @@ import org.junit.Test;
 public class VoiceprintFlowTextStructureTest {
 
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    private static final Path PANEL = Path.of("src/main/java/com/linyuan/app/VoiceprintPanel.java");
     private static final Path HELPER = Path.of("src/main/java/com/linyuan/app/core/VoiceprintText.java");
 
     private static String read(Path path) throws IOException {
@@ -23,7 +24,8 @@ public class VoiceprintFlowTextStructureTest {
 
     @Test
     public void activityDelegatesVoiceprintFlowTexts() throws IOException {
-        String src = read(ACTIVITY);
+        // L-011：采集流程外提到 VoiceprintPanel，自检那一行仍在 MainActivity，两处合起来看。
+        String src = read(ACTIVITY) + "\n" + read(PANEL);
         assertTrue(src.contains("toast(com.linyuan.app.core.VoiceprintText.selfCheckToast(r));"));
         assertTrue(src.contains("vrStatusText.setText(com.linyuan.app.core.VoiceprintText.selfCheckStatus(r));"));
         assertEquals(2, count(src, "toast(com.linyuan.app.core.VoiceprintText.busyRecording());"));

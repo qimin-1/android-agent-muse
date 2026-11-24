@@ -14,6 +14,8 @@ import org.junit.Test;
 public class ThinkLevelTextStructureTest {
 
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** L-011：人格蒸馏区外提到 PersonaPanel。 */
+    private static final Path PANEL = Path.of("src/main/java/com/linyuan/app/PersonaPanel.java");
     private static final Path HELPER = Path.of("src/main/java/com/linyuan/app/core/ThinkLevelText.java");
 
     private static String read(Path path) throws IOException {
@@ -22,7 +24,7 @@ public class ThinkLevelTextStructureTest {
 
     @Test
     public void activityDelegatesThinkLevelTexts() throws IOException {
-        String src = read(ACTIVITY);
+        String src = read(ACTIVITY) + read(PANEL);
         assertTrue(src.contains("com.linyuan.app.core.ThinkLevelText.personaLabel()"));
         assertTrue(src.contains("com.linyuan.app.core.ThinkLevelText.compactLabel()"));
         assertTrue(src.contains("com.linyuan.app.core.ThinkLevelText.memoryLabel()"));

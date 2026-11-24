@@ -49,8 +49,8 @@ public class TaskPanel extends ContextWrapper {
     }
 
     private final Activity act;
-    private final Host host;
-    private final AutoReplyEditor autoReplyEditor;
+    final Host host;
+    final AutoReplyEditor autoReplyEditor;
 
     public TaskPanel(Activity act, Host host) {
         super(act);
@@ -410,7 +410,7 @@ public class TaskPanel extends ContextWrapper {
         parent.addView(row, rlp);
     }
 
-    private void addFrequencyRow(LinearLayout form, final TextView typeBtn, final int[] type,
+    void addFrequencyRow(LinearLayout form, final TextView typeBtn, final int[] type,
                                  final Runnable refreshType) {
         refreshType.run();
         typeBtn.setTextColor(host.col(R.color.text));
@@ -427,7 +427,7 @@ public class TaskPanel extends ContextWrapper {
         form.addView(typeBtn, tlp);
     }
 
-    private void addWeekdayRow(LinearLayout form, final TextView dowBtn, String[] wdNames,
+    void addWeekdayRow(LinearLayout form, final TextView dowBtn, String[] wdNames,
                                final int[] dow, final Runnable refreshDow) {
         refreshDow.run();
         dowBtn.setTextColor(host.col(R.color.text));
@@ -443,29 +443,8 @@ public class TaskPanel extends ContextWrapper {
         form.addView(dowBtn, dlp);
     }
 
-    private android.widget.Switch[] addTaskSwitches(LinearLayout form, boolean isNew,
-                                                    AppDatabase.ScheduledTask existing) {
-        android.widget.Switch importantSw = new android.widget.Switch(this);
-        importantSw.setText(com.linyuan.app.core.TaskFormText.importantOnlySwitch());
-        importantSw.setTextColor(host.col(R.color.text));
-        importantSw.setTextSize(12);
-        importantSw.setChecked(!isNew && existing.onlyIfImportant);
-        LinearLayout.LayoutParams swlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        swlp.setMargins(0, host.dp(12), 0, 0);
-        form.addView(importantSw, swlp);
 
-        android.widget.Switch notifySw = new android.widget.Switch(this);
-        notifySw.setText(com.linyuan.app.core.TaskFormText.notifySwitch());
-        notifySw.setTextColor(host.col(R.color.text));
-        notifySw.setTextSize(12);
-        notifySw.setChecked(isNew || existing.notify);
-        form.addView(notifySw);
-
-        return new android.widget.Switch[]{importantSw, notifySw};
-    }
-
-    private void addTaskModelPickerRow(LinearLayout form, final TextView modelBtn, final String[] taskModel,
+    void addTaskModelPickerRow(LinearLayout form, final TextView modelBtn, final String[] taskModel,
                                        final String[] taskBase, final String[] taskKey, Runnable refreshModel) {
         refreshModel.run();
         modelBtn.setTextColor(host.col(R.color.text));
@@ -480,7 +459,7 @@ public class TaskPanel extends ContextWrapper {
         form.addView(modelBtn, mlp);
     }
 
-    private void saveScheduledTask(boolean isNew, AppDatabase.ScheduledTask existing, EditText titleEt,
+    void saveScheduledTask(boolean isNew, AppDatabase.ScheduledTask existing, EditText titleEt,
                                    EditText promptEt, int[] type, EditText hourEt, EditText minEt,
                                    EditText delayEt, int[] dow, android.widget.Switch importantSw,
                                    android.widget.Switch notifySw, String[] taskModel, String[] taskBase,
@@ -566,158 +545,7 @@ public class TaskPanel extends ContextWrapper {
     }
 
     private void showNormalTaskEditor(final AppDatabase.ScheduledTask existing) {
-        final boolean isNew = existing == null;
-        final android.app.Dialog dlg = new android.app.Dialog(act);
-        LinearLayout root = buildTaskEditorRoot();
-        LinearLayout form = addTaskEditorForm(root);
-
-        final EditText titleEt = host.field(form, com.linyuan.app.core.TaskFormText.taskTitleLabel(),
-                isNew ? "" : existing.title, com.linyuan.app.core.TaskFormText.taskTitleHint());
-        final EditText promptEt = host.field(form, com.linyuan.app.core.TaskFormText.taskPromptLabel(),
-                isNew ? "" : existing.prompt, com.linyuan.app.core.TaskFormText.taskPromptHint());
-        promptEt.setMinLines(3);
-        promptEt.setGravity(Gravity.TOP);
-
-        final int[] type = {isNew ? 1 : existing.scheduleType};
-        addTaskFrequencyRow(form, type);
-
-        final EditText[] hm = addTaskHourMinFields(form, isNew, existing);
-        final EditText hourEt = hm[0];
-        final EditText minEt = hm[1];
-
-        final int[] dow = addTaskWeekdayRow(form, isNew, existing);
-
-        final EditText delayEt = addTaskDelayField(form, isNew, existing);
-
-        final android.widget.Switch[] switches = this.addTaskSwitches(form, isNew, existing);
-
-        final String[] taskModel = {isNew ? "" : (existing.model == null ? "" : existing.model)};
-        final String[] taskBase = {isNew ? "" : (existing.baseUrl == null ? "" : existing.baseUrl)};
-        final String[] taskKey = {isNew ? "" : (existing.apiKey == null ? "" : existing.apiKey)};
-        final int[] taskThink = {isNew ? -1 : existing.thinkLevel};
-
-        addTaskModelRow(form, taskModel, taskBase, taskKey);
-        addTaskThinkRow(form, taskThink);
-
-        Button[] btns = addTaskEditorButtons(root, isNew);
-        final Button cancel = btns[0];
-        final Button ok = btns[1];
-
-        dlg.setContentView(root);
-        this.applyDialogWindow(dlg, 0.86f);
-        dlg.show();
-
-        cancel.setOnClickListener(v -> { dlg.dismiss(); showTaskManager(); });
-        ok.setOnClickListener(v -> this.saveScheduledTask(isNew, existing, titleEt, promptEt, type, hourEt,
-                minEt, delayEt, dow, switches[0], switches[1], taskModel, taskBase, taskKey, taskThink));
-    }
-
-    private LinearLayout buildTaskEditorRoot() {
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable ebg = new GradientDrawable();
-        ebg.setColor(host.col(R.color.surface));
-        ebg.setCornerRadius(host.dp(20));
-        ebg.setStroke(host.dp(1), host.col(R.color.border));
-        root.setBackground(ebg);
-        root.setPadding(host.dp(16), host.dp(16), host.dp(16), host.dp(12));
-        return root;
-    }
-
-    private LinearLayout addTaskEditorForm(LinearLayout root) {
-        ScrollView sv = new ScrollView(this);
-        LinearLayout form = new LinearLayout(this);
-        form.setOrientation(LinearLayout.VERTICAL);
-        sv.addView(form);
-        root.addView(sv, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        return form;
-    }
-
-    private void addTaskFrequencyRow(LinearLayout form, final int[] type) {
-        final TextView typeBtn = new TextView(this);
-        final Runnable refreshType = () ->
-                typeBtn.setText(com.linyuan.app.core.TaskScheduleText.frequencyButton(type[0]));
-        this.addFrequencyRow(form, typeBtn, type, refreshType);
-    }
-
-    /** 小时 / 分钟两个输入框；编辑已有定时任务时用 timeMillis 的时、分做初值。 */
-    private EditText[] addTaskHourMinFields(LinearLayout form, boolean isNew,
-                                            AppDatabase.ScheduledTask existing) {
-        int initHour = 8, initMin = 0;
-        if (!isNew && existing.scheduleType != 0) {
-            initHour = (int) (existing.timeMillis / 60);
-            initMin = (int) (existing.timeMillis % 60);
-        }
-        final EditText hourEt = host.field(form, com.linyuan.app.core.TaskScheduleText.hourLabel(),
-                String.valueOf(initHour), com.linyuan.app.core.TaskScheduleText.hourExample());
-        final EditText minEt = host.field(form, com.linyuan.app.core.TaskScheduleText.minuteLabel(),
-                String.valueOf(initMin), com.linyuan.app.core.TaskScheduleText.minuteExample());
-        return new EditText[]{hourEt, minEt};
-    }
-
-    private int[] addTaskWeekdayRow(LinearLayout form, boolean isNew,
-                                    AppDatabase.ScheduledTask existing) {
-        int initDow = (!isNew && existing.scheduleType == 2) ? existing.dayOfWeek : 1;
-        final int[] dow = {initDow};
-        final TextView dowBtn = new TextView(this);
-        String[] wdNames = com.linyuan.app.core.TaskScheduleText.weekdayNames();
-        final Runnable refreshDow = () ->
-                dowBtn.setText(com.linyuan.app.core.TaskScheduleText.weekdayButton(dow[0]));
-        this.addWeekdayRow(form, dowBtn, wdNames, dow, refreshDow);
-        return dow;
-    }
-
-    /** 「只执行一次」的延时（分钟）：编辑时按剩余时间回填，至少 1 分钟。 */
-    private EditText addTaskDelayField(LinearLayout form, boolean isNew,
-                                       AppDatabase.ScheduledTask existing) {
-        int initDelay = 10;
-        if (!isNew && existing.scheduleType == 0 && existing.timeMillis > 0) {
-            long remainMin = (existing.timeMillis - System.currentTimeMillis()) / 60000L;
-            initDelay = (int) Math.max(1L, remainMin);
-        }
-        return host.field(form, com.linyuan.app.core.TaskScheduleText.delayLabel(),
-                String.valueOf(initDelay), com.linyuan.app.core.TaskScheduleText.delayExample());
-    }
-
-    private void addTaskModelRow(LinearLayout form, final String[] taskModel,
-                                 final String[] taskBase, final String[] taskKey) {
-        final TextView modelBtn = new TextView(this);
-        final Runnable refreshModel = () -> {
-            String show = (taskModel[0] == null || taskModel[0].isEmpty())
-                    ? com.linyuan.app.core.TaskFormText.followGlobal() : taskModel[0];
-            modelBtn.setText(com.linyuan.app.core.TaskFormText.modelButton(show));
-        };
-        this.addTaskModelPickerRow(form, modelBtn, taskModel, taskBase, taskKey, refreshModel);
-    }
-
-    private void addTaskThinkRow(LinearLayout form, final int[] taskThink) {
-        final TextView thinkBtn = new TextView(this);
-        final Runnable refreshThink = () -> {
-            String show = taskThink[0] < 0 ? com.linyuan.app.core.TaskFormText.followGlobal()
-                    : ReasoningNegotiator.levelName(taskThink[0]);
-            thinkBtn.setText(com.linyuan.app.core.TaskFormText.thinkButton(show));
-        };
-        this.autoReplyEditor.addThinkPickerRow(form, thinkBtn, taskThink, refreshThink);
-    }
-
-    /** 底部「取消 / 创建(保存)」一行，返回 {取消, 确认}；点击事件由调用方接线。 */
-    private Button[] addTaskEditorButtons(LinearLayout root, boolean isNew) {
-        LinearLayout row = new LinearLayout(this);
-        row.setGravity(Gravity.END);
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rlp.setMargins(0, host.dp(14), 0, 0);
-        row.setLayoutParams(rlp);
-        Button cancel = host.ghostBtn(CommonLabels.cancel());
-        Button ok = host.primaryBtn(isNew ? CommonLabels.create() : CommonLabels.save(), host.col(R.color.onAccent));
-        row.addView(cancel);
-        LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        olp.setMarginStart(host.dp(8));
-        row.addView(ok, olp);
-        root.addView(row);
-        return new Button[]{cancel, ok};
+        TaskEditorViews.show(this, existing);
     }
 
     private void showEmptyTaskManager(android.app.Dialog dlg, LinearLayout root) {
@@ -741,7 +569,7 @@ public class TaskPanel extends ContextWrapper {
         dlg.show();
     }
 
-    private void applyDialogWindow(android.app.Dialog dlg, float heightFactor) {
+    void applyDialogWindow(android.app.Dialog dlg, float heightFactor) {
         if (dlg.getWindow() == null) {
             return;
         }

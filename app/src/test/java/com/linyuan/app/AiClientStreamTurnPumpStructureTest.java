@@ -77,14 +77,38 @@ public class AiClientStreamTurnPumpStructureTest {
 
     private static synchronized List<String> sourceLines() {
         if (cache != null) return cache;
+        return cache = mergedLines();
+    }
+
+    private static List<String> mergedLines() {
+        List<String> out = new ArrayList<String>();
         File dir = new File("").getAbsoluteFile();
         for (int i = 0; i < 10 && dir != null; i++) {
             File f = new File(dir, REL);
-            if (f.isFile()) return cache = readLines(f);
+            if (f.isFile()) {
+                out.addAll(normalized(readLines(f)));
+                out.add("");
+                out.addAll(normalized(readLines(new File(f.getParentFile(), "AiStreamIo.java"))));
+                out.add("");
+                out.addAll(normalized(readLines(new File(f.getParentFile(), "AiDocIo.java"))));
+                return out;
+            }
             dir = dir.getParentFile();
         }
         fail("AiClient.java not found from " + new File("").getAbsolutePath());
-        return null;
+        return out;
+    }
+
+    /** 外提后的机械变换还原成拆分前的文本：去掉 AiClient. 前缀、补回 private。 */
+    private static List<String> normalized(List<String> lines) {
+        List<String> out = new ArrayList<String>();
+        for (String l : lines) {
+            String n = l.replace("AiClient.", "")
+                    .replace("AiStreamIo.", "").replace("AiDocIo.", "");
+            if (n.startsWith("    static ")) n = "    private static " + n.substring(11);
+            out.add(n);
+        }
+        return out;
     }
 
     private static List<String> readLines(File f) {
@@ -155,15 +179,28 @@ public class AiClientStreamTurnPumpStructureTest {
         assertFalse("main must not accumulate usage inline", all.contains("prompt_tokens"));
     }
 
+    private static List<String> panelLines() {
+        File dir = new File("").getAbsoluteFile();
+        for (int i = 0; i < 10 && dir != null; i++) {
+            File f = new File(dir, "src/main/java/com/linyuan/app/ai/AiStreamIo.java");
+            if (f.isFile()) return normalized(readLines(f));
+            dir = dir.getParentFile();
+        }
+        fail("AiStreamIo.java not found");
+        return null;
+    }
+
     @Test
     public void helpersFollowTheMainMethod() {
-        List<String> lines = sourceLines();
-        int main = signatureAt(lines, SIG);
-        int read = signatureAt(lines, SIG_READ);
-        int pump = signatureAt(lines, SIG_PUMP);
+        // L-012：streamTurn/readStreamResponse/pumpStreamChunks 一起外提到 AiStreamIo。
+        List<String> panel = panelLines();
+        int main = panel.indexOf(SIG);
+        int read = panel.indexOf(SIG_READ);
+        int pump = panel.indexOf(SIG_PUMP);
+        assertTrue("streamTurn 必须在外提类里", main >= 0);
         assertTrue("readStreamResponse must follow streamTurn", read > main);
         assertTrue("pumpStreamChunks must follow readStreamResponse", pump > read);
-        assertTrue("StreamUsage carrier must be declared before streamTurn", signatureAt(lines, SIG_USAGE) < main);
+        assertTrue("StreamUsage carrier must stay in AiClient", sourceLines().indexOf(SIG_USAGE) >= 0);
     }
 
     @Test

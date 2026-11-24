@@ -237,9 +237,7 @@ final class SubAgentLogSheet {
             detail.addView(host.makeLogLine(SubAgentManagerText.logNode(i + 1, SubAgentLog.typeName(n.type)),
                     joinNonBlank(n.judge, n.action, n.result, n.remark)));
         }
-        if (notBlank(r.lesson)) {
-            detail.addView(host.makeLogLine(SubAgentManagerText.logLesson(), r.lesson));
-        }
+        if (notBlank(r.lesson)) detail.addView(host.makeLogLine(SubAgentManagerText.logLesson(), r.lesson));
         return detail;
     }
 
@@ -248,21 +246,15 @@ final class SubAgentLogSheet {
     private static String joinNonBlank(String... parts) {
         StringBuilder sb = new StringBuilder();
         for (String p : parts) {
-            if (!notBlank(p)) {
-                continue;
-            }
-            if (sb.length() > 0) {
-                sb.append(" · ");
-            }
+            if (!notBlank(p)) continue;
+            if (sb.length() > 0) sb.append(" · ");
             sb.append(p.trim());
         }
         return sb.toString();
     }
 
     private static String briefText(String s, int max) {
-        if (s == null) {
-            return "";
-        }
+        if (s == null) return "";
         String t = s.replace('\n', ' ').trim();
         return t.length() <= max ? t : t.substring(0, max) + SubAgentManagerText.ellipsis();
     }

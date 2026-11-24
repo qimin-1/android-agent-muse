@@ -18,6 +18,10 @@ public class DestructiveConfirmTextStructureTest {
     /** r636 起点位录制的删除确认在 TapRecordingSession。 */
     private static final Path SESSION =
             Path.of("src/main/java/com/linyuan/app/tools/TapRecordingSession.java");
+    private static final Path PANEL =
+            Path.of("src/main/java/com/linyuan/app/VoiceprintPanel.java");
+    private static final Path PERSONA =
+            Path.of("src/main/java/com/linyuan/app/PersonaPanel.java");
     private static final Path HELPER = Path.of("src/main/java/com/linyuan/app/core/DestructiveConfirmText.java");
 
     private static String read(Path path) throws IOException {
@@ -26,7 +30,8 @@ public class DestructiveConfirmTextStructureTest {
 
     @Test
     public void activityDelegatesDestructiveConfirmTexts() throws IOException {
-        String src = read(ACTIVITY);
+        // L-011：声纹清除确认外提到 VoiceprintPanel，两处合起来看。
+        String src = read(ACTIVITY) + read(PANEL) + read(PERSONA);
         assertTrue(src.contains("com.linyuan.app.core.DestructiveConfirmText.voiceprintClearTitle(),"));
         assertTrue(src.contains("com.linyuan.app.core.DestructiveConfirmText.voiceprintClearBody(),"));
         assertTrue(src.contains("com.linyuan.app.core.DestructiveConfirmText.clearButton(), true, () -> {"));

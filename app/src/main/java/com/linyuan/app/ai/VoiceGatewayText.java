@@ -21,6 +21,6 @@ public final class VoiceGatewayText {
     }
 
     public static String synthFailed(String message) {
-        return "语音合成失败：" + message;
+        return "Edge-TTS 失败：" + message;
     }
 }

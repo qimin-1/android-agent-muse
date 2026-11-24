@@ -14,17 +14,18 @@ import java.util.List;
 import org.junit.Test;
 
 /**
- * 锁住 MainActivity 的声纹录音接线（第 168 轮把 beginVrVad 里匿名 Listener 的回调体搬成
+ * 锁住声纹录音接线（第 168 轮把 beginVrVad 里匿名 Listener 的回调体搬成
  * handleVrSpeechStart / handleVrSpeechEnd / processVrSample / recordVrEnrollment / reportVrMatch /
  * handleVrRejected / handleVrError）。
  *
  * <p>这条链路只在真机/模拟器上点「注册声纹 / 测试声纹」时才跑：回调体一改错就会出现
  * 「录完不说话」「注册永远停在第 1 句」「匹配度不显示」这类只有人耳才发现的退化。
  * 这里钉的是**接线关系、调用顺序与每个 helper 的关键落点**。
+ * L-011 起这组方法住在同包的 {@code VoiceprintPanel}，宿主访问统一带 {@code a.} 前缀。
  */
 public class MainActivityVadCallbackStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/MainActivity.java";
+    private static final String REL = "src/main/java/com/linyuan/app/VoiceprintPanel.java";
     private static final String SIG = "    private void beginVrVad(final boolean enroll) {";
 
     private static final String[] HELPER_SIGS = {
@@ -39,7 +40,7 @@ public class MainActivityVadCallbackStructureTest {
 
     private static final String[] ALLOWED = {
         "final boolean[] handed = {false};",
-        "vrCaptureVad = new VoiceActivityDetector(this, new VoiceActivityDetector.Listener() {",
+        "vrCaptureVad = new VoiceActivityDetector(a, new VoiceActivityDetector.Listener() {",
         "@Override public void onSpeechStart() {",
         "handleVrSpeechStart();",
         "@Override public void onSpeechEnd(File wavFile, long durationMs) {",
@@ -62,18 +63,18 @@ public class MainActivityVadCallbackStructureTest {
         {
             "if (handed[0]) { wavFile.delete(); return; }",
             "handed[0] = true;",
-            "if (isFinishing() || isDestroyed()) {",
+            "if (a.isFinishing() || a.isDestroyed()) {",
             "vrCaptureVad = null;",
             "if (vrCaptureVad != null) vrCaptureVad.stop();",
             "if (durationMs < 1500) {",
             "beginVrVad(true);",
             "onVrDone(false, com.linyuan.app.core.VoiceprintText.tooShort());",
-            "bgExecute(() -> processVrSample(enroll, wavFile));",
+            "a.bgExecute(() -> processVrSample(enroll, wavFile));",
             "} catch (java.util.concurrent.RejectedExecutionException rex) {",
             "try { wavFile.delete(); } catch (Exception ignored) {}",
         },
         {
-            "float[] emb = withTimeout(() -> voiceprint.embedding(wavFile), 20000L,",
+            "float[] emb = a.withTimeout(() -> a.voiceprint.embedding(wavFile), 20000L,",
             "com.linyuan.app.core.VoiceprintText.analyzeTimeoutLabel());",
             "if (emb == null) throw new Exception(com.linyuan.app.core.VoiceprintText.analyzeTimeoutMessage());",
             "wavFile.delete();",
@@ -85,16 +86,16 @@ public class MainActivityVadCallbackStructureTest {
             "vrEnrollSamples.add(emb);",
             "int have = vrEnrollSamples.size();",
             "if (have < VR_ENROLL_SAMPLES) {",
-            "runOnUiThread(() -> {",
-            "if (isFinishing() || isDestroyed()) return;",
+            "a.runOnUiThread(() -> {",
+            "if (a.isFinishing() || a.isDestroyed()) return;",
             "beginVrVad(true);",
             "finalizeEnrollment();",
         },
         {
-            "float[] ref = VoiceprintManager.decode(settings.voiceprintEmbedding);",
+            "float[] ref = VoiceprintManager.decode(a.settings.voiceprintEmbedding);",
             "float sim = ref == null ? 0f : VoiceprintManager.cosine(emb, ref);",
-            "boolean ok = sim >= settings.voiceprintThreshold;",
-            "android.util.Log.i(\"VC_VOICEPRINT\", \"test sim=\" + sim + \" threshold=\" + settings.voiceprintThreshold);",
+            "boolean ok = sim >= a.settings.voiceprintThreshold;",
+            "android.util.Log.i(\"VC_VOICEPRINT\", \"test sim=\" + sim + \" threshold=\" + a.settings.voiceprintThreshold);",
             "com.linyuan.app.core.VoiceprintText.matchResult(",
         },
         {
@@ -119,7 +120,7 @@ public class MainActivityVadCallbackStructureTest {
             if (f2.isFile()) return cache = readLines(f2);
             dir = dir.getParentFile();
         }
-        fail("MainActivity.java not found from " + new File("").getAbsolutePath());
+        fail("VoiceprintPanel.java not found from " + new File("").getAbsolutePath());
         return new ArrayList<String>();
     }
 
@@ -249,10 +250,10 @@ public class MainActivityVadCallbackStructureTest {
     public void speechEndGuardsThenDelegatesBackgroundWork() {
         List<String> b = bodyOf(sourceLines(), HELPER_SIGS[1]);
         int dedupe = indexOfFrom(b, "if (handed[0]) { wavFile.delete(); return; }", 0);
-        int destroyed = indexOfFrom(b, "if (isFinishing() || isDestroyed()) {", 0);
+        int destroyed = indexOfFrom(b, "if (a.isFinishing() || a.isDestroyed()) {", 0);
         int stop = indexOfFrom(b, "if (vrCaptureVad != null) vrCaptureVad.stop();", 0);
         int shortBranch = indexOfFrom(b, "if (durationMs < 1500) {", 0);
-        int bg = indexOfFrom(b, "bgExecute(() -> processVrSample(enroll, wavFile));", 0);
+        int bg = indexOfFrom(b, "a.bgExecute(() -> processVrSample(enroll, wavFile));", 0);
         assertTrue("去重必须在最前", dedupe >= 0);
         assertTrue("退出清理在去重之后", destroyed > dedupe);
         assertTrue("先停 VAD 再判太短", stop > destroyed && shortBranch > stop);
@@ -276,9 +277,9 @@ public class MainActivityVadCallbackStructureTest {
     @Test
     public void testModeComparesAgainstThreshold() {
         List<String> b = bodyOf(sourceLines(), HELPER_SIGS[4]);
-        int decode = indexOfFrom(b, "VoiceprintManager.decode(settings.voiceprintEmbedding)", 0);
+        int decode = indexOfFrom(b, "VoiceprintManager.decode(a.settings.voiceprintEmbedding)", 0);
         int cosine = indexOfFrom(b, "VoiceprintManager.cosine(emb, ref)", 0);
-        int cmp = indexOfFrom(b, "sim >= settings.voiceprintThreshold", 0);
+        int cmp = indexOfFrom(b, "sim >= a.settings.voiceprintThreshold", 0);
         int report = indexOfFrom(b, "onVrDone(false, com.linyuan.app.core.VoiceprintText.matchResult(", 0);
         assertTrue("先取已存声纹", decode >= 0);
         assertTrue("再算余弦", cosine > decode);

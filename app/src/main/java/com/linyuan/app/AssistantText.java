@@ -347,4 +347,22 @@ public final class AssistantText {
     public static String gotIt() {
         return "知道了";
     }
+
+static String friendlyError(Throwable t) {
+    String m = t == null || t.getMessage() == null ? "" : t.getMessage();
+    String low = m.toLowerCase();
+    if (com.linyuan.app.core.AiErrorText.isRateLimited(m)) {
+        return AssistantText.rateLimited();
+    }
+    if (low.contains("timeout") || low.contains("timed out")) {
+        return AssistantText.timeout();
+    }
+    if (low.contains("401") || low.contains("unauthorized") || low.contains("invalid api key")) {
+        return AssistantText.badKey();
+    }
+    if (low.contains("404") || low.contains("model_not_found")) {
+        return AssistantText.modelMissing();
+    }
+    return AssistantText.errorPrefix() + (m.isEmpty() ? t : m);
+}
 }

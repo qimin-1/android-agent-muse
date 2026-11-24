@@ -35,14 +35,38 @@ public class AiClientStreamTurnStructureTest {
 
     private static synchronized List<String> sourceLines() {
         if (cache != null) return cache;
+        return cache = mergedLines();
+    }
+
+    private static List<String> mergedLines() {
+        List<String> out = new ArrayList<String>();
         File dir = new File("").getAbsoluteFile();
         for (int i = 0; i < 10 && dir != null; i++) {
             File f = new File(dir, REL);
-            if (f.isFile()) return cache = readLines(f);
+            if (f.isFile()) {
+                out.addAll(normalized(readLines(f)));
+                out.add("");
+                out.addAll(normalized(readLines(new File(f.getParentFile(), "AiStreamIo.java"))));
+                out.add("");
+                out.addAll(normalized(readLines(new File(f.getParentFile(), "AiDocIo.java"))));
+                return out;
+            }
             dir = dir.getParentFile();
         }
         fail("AiClient.java not found from " + new File("").getAbsolutePath());
-        return null;
+        return out;
+    }
+
+    /** 外提后的机械变换还原成拆分前的文本：去掉 AiClient. 前缀、补回 private。 */
+    private static List<String> normalized(List<String> lines) {
+        List<String> out = new ArrayList<String>();
+        for (String l : lines) {
+            String n = l.replace("AiClient.", "")
+                    .replace("AiStreamIo.", "").replace("AiDocIo.", "");
+            if (n.startsWith("    static ")) n = "    private static " + n.substring(11);
+            out.add(n);
+        }
+        return out;
     }
 
     private static List<String> readLines(File f) {
@@ -121,13 +145,26 @@ public class AiClientStreamTurnStructureTest {
         assertFalse("main must not copy usage", all.contains("turn.prompt = "));
     }
 
+    private static List<String> panelLines() {
+        File dir = new File("").getAbsoluteFile();
+        for (int i = 0; i < 10 && dir != null; i++) {
+            File f = new File(dir, "src/main/java/com/linyuan/app/ai/AiStreamIo.java");
+            if (f.isFile()) return normalized(readLines(f));
+            dir = dir.getParentFile();
+        }
+        fail("AiStreamIo.java not found");
+        return null;
+    }
+
     @Test
     public void helpersFollowTheMainMethodInOrder() {
-        List<String> lines = sourceLines();
-        int prev = signatureAt(lines, SIG);
+        // L-012：三者一起外提到 AiStreamIo，顺序在面板内校验。
+        List<String> panel = panelLines();
+        int prev = panel.indexOf(SIG);
+        assertTrue("streamTurn 必须在外提类里", prev >= 0);
         for (String sig : new String[]{SIG_FAIL, SIG_FILL}) {
-            int at = signatureAt(lines, sig);
-            assertTrue("helper must follow the previous step: " + sig.trim(), at > prev);
+            int at = panel.indexOf(sig);
+            assertTrue("helper order changed: " + sig.trim(), at > prev);
             prev = at;
         }
     }

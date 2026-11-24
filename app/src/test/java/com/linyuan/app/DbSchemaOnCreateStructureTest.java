@@ -39,7 +39,7 @@ public class DbSchemaOnCreateStructureTest {
 
     private static final String[] MAIN = {
             "createMessagesTable(db);",
-            "createDshCompanionTables(db);",
+            "DbAuxTables.createDshCompanionTables(db);",
             "createPhoneEventsTable(db);",
             "createPhoneAggregateTables(db);",
             "createPhoneNotificationsTable(db);",
@@ -48,20 +48,20 @@ public class DbSchemaOnCreateStructureTest {
             "createPerceptionTables(db);",
             "createMemoryTables(db);",
             "createKnowledgeTables(db);",
-            "createDiaryTable(db);",
-            "createWebLinksTable(db);",
-            "createWebLoginsTable(db);",
+            "DbAuxTables.createDiaryTable(db);",
+            "DbAuxTables.createWebLinksTable(db);",
+            "DbAuxTables.createWebLoginsTable(db);",
             "createGroupChatTables(db);",
             "createGmInquiryTable(db);",
             "try { createScheduledTasksTable(db); } catch (Exception e) {",
             "android.util.Log.w(\"VC_DB\", \"建 scheduled_tasks 表失败: \" + e.getMessage());",
             "}",
             "createGmProvidersTable(db);",
-            "createGmBasicInfoTable(db);",
-            "createGmQaArchiveTable(db);",
-            "createGmAgentMemoryTable(db);",
-            "createGmMaterialPoolTable(db);",
-            "createGmCitationsTable(db);",
+            "DbAuxTables.createGmBasicInfoTable(db);",
+            "DbAuxTables.createGmQaArchiveTable(db);",
+            "DbAuxTables.createGmAgentMemoryTable(db);",
+            "DbAuxTables.createGmMaterialPoolTable(db);",
+            "DbAuxTables.createGmCitationsTable(db);",
     };
 
     private static List<String> cache;

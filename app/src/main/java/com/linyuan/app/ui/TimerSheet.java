@@ -541,85 +541,11 @@ public class TimerSheet {
 
     private void addDayToggleRow(LinearLayout box, final String[] days, final boolean everyDay,
                                 final Runnable[] refreshDays) {
-        LinearLayout two = new LinearLayout(act);
-        two.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tlp.setMargins(0, 0, 0, ui.dp(6));
-        two.setLayoutParams(tlp);
-
-        TextView bEvery = mkSheetBtn(TimerText.everyDay());
-        TextView bPick = mkSheetBtn(TimerText.pickDays());
-        LinearLayout.LayoutParams h1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        LinearLayout.LayoutParams h2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        h2.setMarginStart(ui.dp(6));
-        bEvery.setLayoutParams(h1);
-        bPick.setLayoutParams(h2);
-        // 选中的那个用实心（btn_primary），没选中的用描边（btn_ghost）——
-        // 跟 App 里其它"二选一"的按钮同一套样式，不另造。
-        bEvery.setBackgroundResource(everyDay ? R.drawable.btn_primary : R.drawable.btn_ghost);
-        bEvery.setTextColor(ui.col(everyDay ? R.color.onAccent : R.color.muted));
-        bEvery.setTypeface(null, everyDay ? Typeface.BOLD : Typeface.NORMAL);
-        bPick.setBackgroundResource(everyDay ? R.drawable.btn_ghost : R.drawable.btn_primary);
-        bPick.setTextColor(ui.col(everyDay ? R.color.muted : R.color.onAccent));
-        bPick.setTypeface(null, everyDay ? Typeface.NORMAL : Typeface.BOLD);
-        bEvery.setOnClickListener(v -> {
-            days[0] = "";
-            refreshDays[0].run();
-        });
-        bPick.setOnClickListener(v -> {
-            if (days[0].trim().isEmpty()) days[0] = currentIsoDow();
-            refreshDays[0].run();
-        });
-        two.addView(bEvery);
-        two.addView(bPick);
-        box.addView(two);
+        TimerDays.addToggleRow(act, ui, this::mkSheetBtn, box, days, everyDay, refreshDays);
     }
 
     private void addDayChips(LinearLayout box, final String[] days, final Runnable[] refreshDays) {
-        final String[][] DAY_NAMES = TimerText.weekdayLabels();
-        final List<String> sel = new ArrayList<>();
-        for (String s : days[0].split(",")) if (!s.trim().isEmpty()) sel.add(s.trim());
-        LinearLayout chips = new LinearLayout(act);
-        chips.setOrientation(LinearLayout.HORIZONTAL);
-        for (String[] dn : DAY_NAMES) {
-            final String iso = dn[0];
-            final boolean on2 = sel.contains(iso);
-            TextView chip = new TextView(act);
-            chip.setText(dn[1]);
-            chip.setTextSize(11.5f);
-            chip.setGravity(Gravity.CENTER);
-            chip.setPadding(ui.dp(6), ui.dp(6), ui.dp(6), ui.dp(6));
-            GradientDrawable cb = new GradientDrawable();
-            cb.setColor(on2 ? ui.col(R.color.accentSoft) : ui.col(R.color.bg));
-            cb.setCornerRadius(ui.dp(10));
-            cb.setStroke(ui.dp(on2 ? 2 : 1),
-                    on2 ? ui.col(R.color.accent) : ui.col(R.color.border));
-            chip.setBackground(cb);
-            chip.setTextColor(on2 ? ui.col(R.color.accent) : ui.col(R.color.text));
-            chip.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            chip.setOnClickListener(v -> {
-                if (sel.contains(iso)) sel.remove(iso);
-                else sel.add(iso);
-                java.util.Collections.sort(sel);
-                StringBuilder sb = new StringBuilder();
-                for (String s : sel) {
-                    if (sb.length() > 0) sb.append(",");
-                    sb.append(s);
-                }
-                days[0] = sb.toString();
-                refreshDays[0].run();
-            });
-            chips.addView(chip);
-        }
-        box.addView(chips);
-
-        TextView tip = new TextView(act);
-        tip.setText(TimerText.daysTip());
-        tip.setTextColor(ui.col(R.color.faint));
-        tip.setTextSize(10.5f);
-        tip.setPadding(ui.dp(2), ui.dp(5), 0, 0);
-        box.addView(tip);
+        TimerDays.addChips(act, ui, box, days, refreshDays);
     }
 
     private LinearLayout buildFailSection(final Runnable onSaved, final Dialog d) {
@@ -743,11 +669,6 @@ public class TimerSheet {
         return t;
     }
 
-    private static String currentIsoDow() {
-        java.util.Calendar c = java.util.Calendar.getInstance();
-        return String.valueOf((c.get(java.util.Calendar.DAY_OF_WEEK) + 5) % 7 + 1);
-    }
-
     /**
      * 选时间：像系统闹钟那样两个滚轮直接滑（小时 + 分钟），滑完点「确定」。
      *
@@ -768,129 +689,12 @@ public class TimerSheet {
      */
     private void editUserTimeEntry(String initTime, String initNote,
                                    final java.util.function.BiConsumer<String, String> onDone) {
-        final Dialog d = new Dialog(act);
-        LinearLayout root = buildTimeEntryShell();
-        addTimeEntryTitle(root, initTime);
-
-        final String[] cur = {initTime == null ? "" : initTime};
-        TextView timeBtn = addTimeButton(root, cur);
-        addTimeNoteLabel(root);
-        final android.widget.EditText contentEt = addTimeNoteField(root, initNote);
-
-        addTimeEntryButtons(root, d, cur, contentEt, onDone);
-
-        d.setContentView(root);
-        applyTimeEntryWindow(d);
-        d.show();
-    }
-
-    private LinearLayout buildTimeEntryShell() {
-        LinearLayout root = new LinearLayout(act);
-        root.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(ui.col(R.color.surface));
-        bg.setCornerRadius(ui.dp(18));
-        bg.setStroke(ui.dp(1), ui.col(R.color.border));
-        root.setBackground(bg);
-        root.setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(12));
-        return root;
-    }
-
-    private void addTimeEntryTitle(LinearLayout root, String initTime) {
-        TextView title = new TextView(act);
-        title.setText(initTime == null || initTime.isEmpty() ? TimerText.timeEntryAdd() : TimerText.timeEntryEdit());
-        title.setTextColor(ui.col(R.color.text));
-        title.setTextSize(15);
-        title.setTypeface(null, Typeface.BOLD);
-        root.addView(title);
-    }
-
-    private TextView addTimeButton(LinearLayout root, final String[] cur) {
-        final TextView timeBtn = new TextView(act);
-        final Runnable refreshTime = () -> timeBtn.setText(TimerText.pickTimeButton(cur[0]));
-        refreshTime.run();
-        timeBtn.setTextColor(ui.col(R.color.text));
-        timeBtn.setTextSize(13);
-        timeBtn.setBackgroundResource(R.drawable.bg_edit);
-        timeBtn.setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12));
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tlp.setMargins(0, ui.dp(12), 0, 0);
-        timeBtn.setLayoutParams(tlp);
-        timeBtn.setOnClickListener(v -> pickTime(t -> { cur[0] = AssistTimerStore.norm(t); refreshTime.run(); }));
-        root.addView(timeBtn);
-        return timeBtn;
-    }
-
-    private void addTimeNoteLabel(LinearLayout root) {
-        TextView contentLabel = new TextView(act);
-        contentLabel.setText(TimerText.contentLabel());
-        contentLabel.setTextColor(ui.col(R.color.muted));
-        contentLabel.setTextSize(11);
-        LinearLayout.LayoutParams cllp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cllp.setMargins(0, ui.dp(10), 0, ui.dp(2));
-        contentLabel.setLayoutParams(cllp);
-        root.addView(contentLabel);
-    }
-
-    private android.widget.EditText addTimeNoteField(LinearLayout root, String initNote) {
-        android.widget.EditText contentEt = new android.widget.EditText(act);
-        contentEt.setText(initNote == null ? "" : initNote);
-        contentEt.setHint(TimerText.contentHint());
-        contentEt.setHintTextColor(ui.col(R.color.faint));
-        contentEt.setTextColor(ui.col(R.color.text));
-        contentEt.setBackgroundResource(R.drawable.bg_edit);
-        contentEt.setMinLines(2);
-        contentEt.setGravity(Gravity.TOP);
-        contentEt.setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8));
-        root.addView(contentEt, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        return contentEt;
-    }
-
-    private void addTimeEntryButtons(final LinearLayout root, final Dialog d, final String[] cur,
-                                    final android.widget.EditText contentEt,
-                                    final java.util.function.BiConsumer<String, String> onDone) {
-        LinearLayout btnRow = new LinearLayout(act);
-        btnRow.setGravity(Gravity.END);
-        LinearLayout.LayoutParams brlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        brlp.setMargins(0, ui.dp(12), 0, 0);
-        btnRow.setLayoutParams(brlp);
-
-        TextView cancel = mkSheetBtn(CommonLabels.cancel());
-        cancel.setTextColor(ui.col(R.color.muted));
-        cancel.setBackgroundResource(R.drawable.btn_ghost);
-        cancel.setOnClickListener(v -> d.dismiss());
-
-        TextView ok = mkSheetBtn(CommonLabels.confirm());
-        ok.setTextColor(ui.col(R.color.onAccent));
-        ok.setTypeface(null, Typeface.BOLD);
-        ok.setBackgroundResource(R.drawable.btn_primary);
-        LinearLayout.LayoutParams oklp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        oklp.setMarginStart(ui.dp(8));
-        ok.setLayoutParams(oklp);
-        ok.setOnClickListener(v -> {
-            String tm = cur[0];
-            if (tm.isEmpty()) { ui.toast(TimerText.needTime()); return; }
-            String note = contentEt.getText().toString().trim();
-            d.dismiss();
-            onDone.accept(tm, note);
-        });
-        btnRow.addView(cancel);
-        btnRow.addView(ok);
-        root.addView(btnRow);
-    }
-
-    private void applyTimeEntryWindow(final Dialog d) {
-        if (d.getWindow() != null) {
-            d.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
-            WindowManager.LayoutParams lp = d.getWindow().getAttributes();
-            lp.width = ui.dialogWidthPx(0.86F);
-            d.getWindow().setAttributes(lp);
-        }
+        TimerEntryDialog.show(act, ui, new TimerEntryDialog.Buttons() {
+            @Override public TextView sheet(String text) { return mkSheetBtn(text); }
+            @Override public void pickTime(java.util.function.Consumer<String> onPicked) {
+                TimerSheet.this.pickTime(onPicked);
+            }
+        }, initTime, initNote, onDone);
     }
 
     private void pickTime(final java.util.function.Consumer<String> onPicked) {

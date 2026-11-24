@@ -3,6 +3,24 @@
 This is the public, user-facing changelog. It is separate from the maintainer's
 private development log, which is not distributed with this repository.
 
+## 0.2.0 — 2026-11-24
+
+Engineering-hygiene release. No user-facing feature changes.
+
+- Split the 17 files that exceeded 800 lines: MainActivity 7,486 → 5,992,
+  AiClient 2,372 → 1,766 (streaming/document I/O moved to `AiStreamIo` and
+  `AiDocIo`), plus panel/view extractions across `ui/`, `groupchat/`,
+  `voice/` and `tools/`.
+- Added three quality gates to this tree: Android Lint (frozen baseline),
+  Checkstyle (per-file frozen baseline plus an incremental gate) and JaCoCo
+  (`coverageGate`).
+- The public no-AMAP build currently measures 17.07% line / 16.55% branch;
+  the private tree (which also runs Robolectric) reaches 28.42% / 22.09%.
+- Fixed a startup crash introduced by the settings-panel extraction
+  (`settingsForm` was used before it was created).
+- 700 test files / 4,192 JVM tests, 0 failures; no androidx in production
+  dependencies.
+
 ## Unreleased
 
 - Corrected the repository size figures in the README: 571 main Java files /

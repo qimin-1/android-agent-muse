@@ -2,6 +2,7 @@ package com.linyuan.app.ai;
 
 import android.util.Log;
 
+import com.linyuan.app.ai.ReasoningNegotiator;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -69,20 +70,14 @@ final class GmSpeakSupport {
 
     /** 把这一轮的用量与生成耗时累进总账。 */
     static void applySpeakUsage(AiClient.SpeakAccum acc, GmTurn turn) {
-        if (turn.sawUsage) {
-            acc.sawUsage = true;
-        }
-        if (turn.repeatTripped) {
-            acc.repeatTripped = true;
-        }
+        if (turn.sawUsage) acc.sawUsage = true;
+        if (turn.repeatTripped) acc.repeatTripped = true;
 
         acc.accPromptTokens += turn.promptTokens;
         acc.accCompletionTokens += turn.completionTokens;
         acc.accTotalTokens += turn.totalTokens;
 
-        if (turn.promptTokens > 0) {
-            acc.lastPromptTokens = turn.promptTokens;
-        }
+        if (turn.promptTokens > 0) acc.lastPromptTokens = turn.promptTokens;
 
         if (turn.startedAt > 0L && turn.lastTokenAt > turn.startedAt) {
             acc.accGenMs += (turn.lastTokenAt - turn.startedAt);
@@ -196,16 +191,12 @@ final class GmSpeakSupport {
                                 + (r.thought == null ? "" : r.thought));
             }
             r.tokens = r.promptTokens + r.completionTokens;
-            if (r.contextTokens <= 0) {
-                r.contextTokens = r.promptTokens;
-            }
+            if (r.contextTokens <= 0) r.contextTokens = r.promptTokens;
         }
         r.toolLog = acc.toolLog;
         r.viaNewSearch = st.viaNewSearch;
 
-        if (st.confirmed) {
-            r.finalConfirmed = true;
-        }
+        if (st.confirmed) r.finalConfirmed = true;
 
         if (st.passedRound) {
             r.declaredSilent = true;
@@ -255,15 +246,11 @@ final class GmSpeakSupport {
     static void appendParsedRound(StringBuilder allSpeech, StringBuilder allThought, String rawContent) {
         RoundSpeechText.Result rt = RoundSpeechText.parse(rawContent);
         if (rt.speech != null && !rt.speech.trim().isEmpty()) {
-            if (allSpeech.length() > 0) {
-                allSpeech.append("\n\n");
-            }
+            if (allSpeech.length() > 0) allSpeech.append("\n\n");
             allSpeech.append(rt.speech.trim());
         }
         if (rt.thought != null && !rt.thought.trim().isEmpty()) {
-            if (allThought.length() > 0) {
-                allThought.append("\n\n");
-            }
+            if (allThought.length() > 0) allThought.append("\n\n");
             allThought.append(rt.thought.trim());
         }
     }
@@ -286,19 +273,13 @@ final class GmSpeakSupport {
 
     /** 提问列表 → 结果字段。{@code numbered} 只在正常收尾时为 true（多条时加序号）。 */
     static void fillQuestions(AiClient.GmSpeakResult r, List<AiClient.GmQuestion> questions, boolean numbered) {
-        if (questions == null || questions.isEmpty()) {
-            return;
-        }
+        if (questions == null || questions.isEmpty()) return;
         r.questions.clear();
         r.questions.addAll(questions);
         StringBuilder qb = new StringBuilder();
         for (int qi = 0; qi < questions.size(); qi++) {
-            if (qi > 0) {
-                qb.append("\n");
-            }
-            if (numbered && questions.size() > 1) {
-                qb.append(qi + 1).append(". ");
-            }
+            if (qi > 0) qb.append("\n");
+            if (numbered && questions.size() > 1) qb.append(qi + 1).append(". ");
             qb.append(questions.get(qi).text);
         }
         r.question = qb.toString().trim();
@@ -308,9 +289,7 @@ final class GmSpeakSupport {
     }
 
     static void fillFeedback(AiClient.GmSpeakResult r, List<AiClient.GmFeedbackItem> feedback) {
-        if (feedback == null || feedback.isEmpty()) {
-            return;
-        }
+        if (feedback == null || feedback.isEmpty()) return;
         r.feedback.clear();
         r.feedback.addAll(feedback);
     }
@@ -341,9 +320,7 @@ final class GmSpeakSupport {
             if (code >= 400) {
                 String err = AiClient.readAll(connection.getErrorStream());
 
-                if (handleGmHttpError(code, err, usageWanted, sendTools, turn)) {
-                    return turn;
-                }
+                if (handleGmHttpError(code, err, usageWanted, sendTools, turn)) return turn;
             }
 
             java.io.BufferedReader sseReader = new java.io.BufferedReader(
@@ -396,29 +373,17 @@ final class GmSpeakSupport {
             AiClient.StreamListener listener, final java.util.concurrent.atomic.AtomicBoolean stopFlag) throws Exception {
         String sseLine;
         while ((sseLine = sseReader.readLine()) != null) {
-            if ((stopFlag != null && stopFlag.get()) || repeatAbort.get()) {
-                break;
-            }
+            if ((stopFlag != null && stopFlag.get()) || repeatAbort.get()) break;
             String payload = SseLine.payload(sseLine);
-            if (payload == null) {
-                continue;
-            }
-            if (SseLine.isDone(payload)) {
-                break;
-            }
+            if (payload == null) continue;
+            if (SseLine.isDone(payload)) break;
             JSONObject chunk;
-            try {
-                chunk = new JSONObject(payload);
-            } catch (Exception ignore) {
-                continue;
-            }
+            try { chunk = new JSONObject(payload); } catch (Exception ignore) { continue; }
 
             if (chunk.optJSONObject("error") != null) {
                 JSONObject eo = chunk.optJSONObject("error");
                 String em = AiClient.safeOptString(eo, "message");
-                if (em.isEmpty()) {
-                    em = eo.toString();
-                }
+                if (em.isEmpty()) em = eo.toString();
                 throw new RuntimeException(AiResponseErrors.upstreamError(em));
             }
             JSONArray chs = chunk.optJSONArray("choices");
@@ -430,9 +395,7 @@ final class GmSpeakSupport {
             }
 
             JSONObject usageChunk = chunk.optJSONObject("usage");
-            if (usageChunk != null) {
-                applyGmUsage(turn, usageChunk);
-            }
+            if (usageChunk != null) applyGmUsage(turn, usageChunk);
         }
     }
 
@@ -440,31 +403,21 @@ final class GmSpeakSupport {
             RepeatGuard repeatGuard, java.util.concurrent.atomic.AtomicBoolean repeatAbort,
             AiClient.StreamListener listener) {
         String rd = AiClient.safeOptString(delta, "reasoning_content");
-        if (rd.isEmpty()) {
-            rd = AiClient.safeOptString(delta, "reasoning");
-        }
+        if (rd.isEmpty()) rd = AiClient.safeOptString(delta, "reasoning");
         if (!rd.isEmpty()) {
             reasoningAll.append(rd);
-            if (listener != null) {
-                listener.onReasoningDelta(rd);
-            }
+            if (listener != null) listener.onReasoningDelta(rd);
         }
         String cd = AiClient.safeOptString(delta, "content");
         if (!cd.isEmpty()) {
             turn.content.append(cd);
-            if (listener != null) {
-                listener.onContentDelta(cd);
-            }
+            if (listener != null) listener.onContentDelta(cd);
         }
 
         if (repeatGuard != null && !repeatGuard.isTripped()) {
             boolean justTripped = false;
-            if (!rd.isEmpty()) {
-                justTripped = repeatGuard.append(rd);
-            }
-            if (!justTripped && !cd.isEmpty()) {
-                justTripped = repeatGuard.append(cd);
-            }
+            if (!rd.isEmpty()) justTripped = repeatGuard.append(rd);
+            if (!justTripped && !cd.isEmpty()) justTripped = repeatGuard.append(cd);
             if (justTripped) {
                 turn.repeatTripped = true;
                 repeatAbort.set(true);
@@ -475,35 +428,25 @@ final class GmSpeakSupport {
 
         if (!rd.isEmpty() || !cd.isEmpty()) {
             long nowMs = System.currentTimeMillis();
-            if (turn.firstTokenAt < 0L) {
-                turn.firstTokenAt = nowMs;
-            }
+            if (turn.firstTokenAt < 0L) turn.firstTokenAt = nowMs;
             turn.lastTokenAt = nowMs;
         }
         JSONArray tcs = delta.optJSONArray("tool_calls");
-        if (tcs != null) {
-            turn.tools.acceptAll(tcs);
-        }
+        if (tcs != null) turn.tools.acceptAll(tcs);
     }
 
     private static void applyGmUsage(GmTurn turn, JSONObject usageChunk) {
         int pt = usageChunk.optInt("prompt_tokens", 0);
         int ct = usageChunk.optInt("completion_tokens", 0);
         int tt = usageChunk.optInt("total_tokens", 0);
-        if (pt > 0) {
-            turn.promptTokens = pt;
-        }
-        if (ct > 0) {
-            turn.completionTokens = ct;
-        }
+        if (pt > 0) turn.promptTokens = pt;
+        if (ct > 0) turn.completionTokens = ct;
         if (tt > 0) {
             turn.totalTokens = tt;
         } else if (pt > 0 || ct > 0) {
             turn.totalTokens = pt + ct;
         }
-        if (pt > 0 || ct > 0 || tt > 0) {
-            turn.sawUsage = true;
-        }
+        if (pt > 0 || ct > 0 || tt > 0) turn.sawUsage = true;
     }
 
     // ==================== 工具派发 ====================
@@ -513,25 +456,13 @@ final class GmSpeakSupport {
             AiClient.ToolHandler handler, String pullableNames,
             java.util.concurrent.atomic.AtomicBoolean stopFlag) {
         countFetchTool(name, st);
-        if (args.has(AiClient.ARGS_BROKEN_KEY)) {
-            return AiClient.argsBrokenJson(args);
-        }
+        if (args.has(AiClient.ARGS_BROKEN_KEY)) return AiClient.argsBrokenJson(args);
 
-        if ("pull_expert".equals(name)) {
-            return handlePullExpert(args, st, pullableNames);
-        }
-        if ("ask_user".equals(name)) {
-            return handleAskUser(args, st);
-        }
-        if ("confirm_convergence".equals(name)) {
-            return handleConfirmConvergence(name, args, st, handler);
-        }
-        if ("pass_round".equals(name)) {
-            return handlePassRound(args, st);
-        }
-        if ("report_to_user".equals(name)) {
-            return handleReportToUser(args, st);
-        }
+        if ("pull_expert".equals(name)) return handlePullExpert(args, st, pullableNames);
+        if ("ask_user".equals(name)) return handleAskUser(args, st);
+        if ("confirm_convergence".equals(name)) return handleConfirmConvergence(name, args, st, handler);
+        if ("pass_round".equals(name)) return handlePassRound(args, st);
+        if ("report_to_user".equals(name)) return handleReportToUser(args, st);
         return handleWebTool(name, args, st, handler, stopFlag);
     }
 
@@ -563,9 +494,7 @@ final class GmSpeakSupport {
             return GmToolReplies.pullAlready(pName);
         }
         st.pulled.add(pName);
-        if (!pReason.isEmpty()) {
-            st.pullReasons.put(pName, pReason);
-        }
+        if (!pReason.isEmpty()) st.pullReasons.put(pName, pReason);
         return GmToolReplies.pullScheduled(pName);
     }
 
@@ -581,9 +510,7 @@ final class GmSpeakSupport {
             return GmToolReplies.askLimit();
         }
         AiClient.GmQuestion gq = new AiClient.GmQuestion(qText);
-        if (!opts.isEmpty()) {
-            applyOptions(gq, multi, opts);
-        }
+        if (!opts.isEmpty()) applyOptions(gq, multi, opts);
         st.questions.add(gq);
         return GmToolReplies.askRecorded();
     }
@@ -598,14 +525,10 @@ final class GmSpeakSupport {
         } catch (Exception e) {
             rr = AiClient.toolErrorJson(e.getMessage());
         }
-        if (rr == null || rr.trim().isEmpty()) {
-            rr = AiClient.toolErrorJson(GmToolReplies.confirmNoResult());
-        }
+        if (rr == null || rr.trim().isEmpty()) rr = AiClient.toolErrorJson(GmToolReplies.confirmNoResult());
         boolean okConf = false;
         try { okConf = new JSONObject(rr).optBoolean("success", false); } catch (Exception ignored) { }
-        if (okConf) {
-            st.confirmed = true;
-        }
+        if (okConf) st.confirmed = true;
         return rr;
     }
 
@@ -613,9 +536,7 @@ final class GmSpeakSupport {
     private static String handlePassRound(JSONObject args, AiClient.SpeakToolState st) {
         st.passedRound = true;
         String prReason = stripAsides(AiClient.safeOptString(args, "reason")).trim();
-        if (!prReason.isEmpty()) {
-            st.passReason = prReason;
-        }
+        if (!prReason.isEmpty()) st.passReason = prReason;
         return GmToolReplies.passRecorded();
     }
 
@@ -631,9 +552,7 @@ final class GmSpeakSupport {
         if (st.feedback.size() >= 5) {
             return GmToolReplies.reportLimit();
         }
-        if (title.isEmpty()) {
-            title = detail.length() > 30 ? detail.substring(0, 30) + "…" : detail;
-        }
+        if (title.isEmpty()) title = detail.length() > 30 ? detail.substring(0, 30) + "…" : detail;
         st.feedback.add(new AiClient.GmFeedbackItem(cat, title, detail, ctxTag));
         return GmToolReplies.reportRecorded();
     }
@@ -641,9 +560,7 @@ final class GmSpeakSupport {
     /** 联网与档案类工具：交给 handler（带搜索限流）。 */
     private static String handleWebTool(String name, JSONObject args, AiClient.SpeakToolState st,
             AiClient.ToolHandler handler, java.util.concurrent.atomic.AtomicBoolean stopFlag) {
-        if ("websearch".equals(AiClient.toolSource(name))) {
-            st.viaNewSearch = true;
-        }
+        if ("websearch".equals(AiClient.toolSource(name))) st.viaNewSearch = true;
         try {
             String rr = handler == null ? AiClient.toolErrorJson(GmToolReplies.webNotConfigured())
                     : AiWebSearch.withSearchLimit(() -> {
@@ -657,25 +574,17 @@ final class GmSpeakSupport {
     }
 
     private static boolean nameInList(String list, String name) {
-        if (list == null || list.isEmpty() || name == null || name.isEmpty()) {
-            return false;
-        }
+        if (list == null || list.isEmpty() || name == null || name.isEmpty()) return false;
         for (String ln : list.split("\n")) {
-            if (ln.trim().equals(name)) {
-                return true;
-            }
+            if (ln.trim().equals(name)) return true;
         }
         return false;
     }
 
     private static void applyOptions(AiClient.GmQuestion g, boolean multi, String raw) {
-        if (g == null || raw == null) {
-            return;
-        }
+        if (g == null || raw == null) return;
         String body = raw.trim();
-        if (body.isEmpty()) {
-            return;
-        }
+        if (body.isEmpty()) return;
 
         String[] parts = body.contains("|") ? body.split("\\|")
                 : (body.split("[A-Za-z]\\s*[\\u3001\\.]").length >= 3 ? body.split("(?=[A-Za-z]\\s*[\\u3001\\.])")
@@ -685,21 +594,14 @@ final class GmSpeakSupport {
 
             s = s.replaceFirst("^[A-Za-z0-9]\\s*[\\u3001.\\u3002\\)\\uff09]\\s*", "").trim();
             s = s.replaceAll("[\\uff0c,\\uff1b;]+$", "").trim();
-            if (!s.isEmpty() && !g.options.contains(s)) {
-                g.options.add(s);
-            }
+            if (!s.isEmpty() && !g.options.contains(s)) g.options.add(s);
         }
         g.multi = multi;
-        if (g.options.size() < 2) {
-            g.options.clear();
-            g.multi = false;
-        }
+        if (g.options.size() < 2) { g.options.clear(); g.multi = false; }
     }
 
     private static String stripAsides(String text) {
-        if (text == null) {
-            return "";
-        }
+        if (text == null) return "";
         String t = text;
 
         t = t.replaceAll("[（(][^）)\\n]*(?:其他人|其他角色|别让用户|别轮着打扰|一次问清|一并提出|攒一波)[^）)\\n]*[）)]", "");

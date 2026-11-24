@@ -16,6 +16,7 @@ import com.linyuan.app.core.CommonLabels;
 import com.linyuan.app.data.AssistTimerStore;
 import com.linyuan.app.data.SubAgentStore;
 import com.linyuan.app.assistant.AsstProviderStore;
+import com.linyuan.app.R;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -93,9 +94,7 @@ final class AsstHubPanel {
             for (int j = 0; j < n; j++) {
                 LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
                         0, cardH, 1f);
-                if (j < n - 1) {
-                    clp.setMarginEnd(act().dp(6));
-                }
+                if (j < n - 1) clp.setMarginEnd(act().dp(6));
                 row.addView(cells.get(i + j), clp);
             }
             if (n < cols) {
@@ -155,9 +154,7 @@ final class AsstHubPanel {
 
     /** ① 服务商 / 模型（从第一页那个位置搬进来）。 */
     private void addProviderRow(LinearLayout root) {
-        final String[] mo = {host.model()};
-        final String[] bo = {host.baseUrl()};
-        final String[] ko = {host.apiKey()};
+        final String[] mo = {host.model()}, bo = {host.baseUrl()}, ko = {host.apiKey()};
         View provCard = mkAgentCard(AssistantText.providerCardTitle(),
                 notBlank(host.model()) ? shortModel(host.model()) : AssistantText.followMain(), false, true);
         provCard.setOnClickListener(v -> act().showProviderModelPicker(mo, bo, ko, () -> {
@@ -301,9 +298,7 @@ final class AsstHubPanel {
                 s.append(AssistantText.timerDays(days));
             }
             if (selfN > 0) {
-                if (s.length() > 0) {
-                    s.append(" · ");
-                }
+                if (s.length() > 0) s.append(" · ");
                 s.append(AssistantText.timerSelfJobs(selfN));
             }
             sub = s.toString();
@@ -355,14 +350,10 @@ final class AsstHubPanel {
     private static boolean notBlank(String s) { return s != null && !s.trim().isEmpty(); }
 
     static String shortModel(String m) {
-        if (m == null) {
-            return "";
-        }
+        if (m == null) return "";
         String s = m.trim();
         int i = s.lastIndexOf('/');
-        if (i >= 0 && i < s.length() - 1) {
-            s = s.substring(i + 1);
-        }
+        if (i >= 0 && i < s.length() - 1) s = s.substring(i + 1);
         return s.length() > 18 ? s.substring(0, 18) + "…" : s;
     }
 }

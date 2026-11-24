@@ -47,19 +47,12 @@ final class IslandCapsuleBg extends Drawable {
         outer.reset();
         outer.addRoundRect(rect, r, r, Path.Direction.CW);
         cv.drawPath(outer, fill);
-        if (strokeWidth > 0 && strokeColor != 0) {
-            cv.drawPath(outer, stroke);
-        }
+        if (strokeWidth > 0 && strokeColor != 0) cv.drawPath(outer, stroke);
     }
 
-    @Override
-    public void setAlpha(int alpha) {
-        fill.setAlpha(alpha);
-        stroke.setAlpha(alpha);
-    }
+    @Override public void setAlpha(int alpha) { fill.setAlpha(alpha); stroke.setAlpha(alpha); }
     @Override public void setColorFilter(ColorFilter cf) {
-        fill.setColorFilter(cf);
-        stroke.setColorFilter(cf);
+        fill.setColorFilter(cf); stroke.setColorFilter(cf);
     }
     @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
 }

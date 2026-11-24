@@ -58,6 +58,20 @@ public final class SpeechPlayback {
     }
 
     private final Host host;
+
+    private final SpeechPlaybackUi ui = new SpeechPlaybackUi(new SpeechPlaybackUi.Host() {
+        @Override public ViewGroup callMessages() { return host.callMessages(); }
+        @Override public ViewGroup messages() { return host.messages(); }
+        @Override public boolean isUserListInView() { return host.isUserListInView(); }
+        @Override public String playButtonText(long messageId) { return host.playButtonText(messageId); }
+        @Override public int dp(int value) { return host.dp(value); }
+        @Override public MediaPlayer player() { return mediaPlayer; }
+        @Override public long playingMessageId() { return playingMessageId; }
+        @Override public void clearPlayingMessageId(long messageId) {
+            if (playingMessageId == messageId) playingMessageId = -1;
+        }
+        @Override public String durationText(int ms) { return formatDuration(ms); }
+    });
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     private MediaPlayer mediaPlayer;
@@ -144,7 +158,7 @@ public final class SpeechPlayback {
 
     public void setProgress(int posMs, int durMs) {
         if (currentProgressFill != null && currentProgressTrack != null) {
-            setProgressFillByView(currentProgressFill, currentProgressTrack, posMs, durMs);
+            ui.fill(currentProgressFill, currentProgressTrack, posMs, durMs);
         }
     }
 
@@ -350,7 +364,7 @@ public final class SpeechPlayback {
             host.setWaveformActive(true);
             currentSpeakingText = playing.text;
             host.setStatus(com.linyuan.app.core.ChatRunText.speaking());
-            refreshReplayButtons();
+            ui.refresh();
 
             
             host.pushIslandSpoken(playing.text, 0);
@@ -575,7 +589,7 @@ public final class SpeechPlayback {
                 host.setWaveformActive(true);
                 host.setStatus(SpeechPlaybackText.statusSpeaking());
                 playbackPaused = false;
-                refreshReplayButtons();
+                ui.refresh();
                 startPlaybackProgress();
             });
             mediaPlayer.setOnCompletionListener(mp -> {
@@ -584,7 +598,7 @@ public final class SpeechPlayback {
                 currentSpeakingText = null;
                 stopPlaybackProgress();
                 playbackPaused = false;
-                finishPlaybackUi(messageId);
+                ui.finish(messageId);
                 host.resumeCallListening();
                 host.afterPlaybackDone();
             });
@@ -594,13 +608,13 @@ public final class SpeechPlayback {
                 currentSpeakingText = null;
                 stopPlaybackProgress();
                 playbackPaused = false;
-                finishPlaybackUi(messageId);
+                ui.finish(messageId);
                 host.resumeCallListening();
                 host.afterPlaybackDone();
 
                 mainHandler.post(() -> {
                     stopPlayback();
-                    refreshReplayButtons();
+                    ui.refresh();
                 });
                 return true;
             });
@@ -611,7 +625,7 @@ public final class SpeechPlayback {
             host.setStatus(SpeechPlaybackText.voicePlayFailed(e.getMessage()));
 
             stopPlayback();
-            refreshReplayButtons();
+            ui.refresh();
         }
     }
 
@@ -648,7 +662,7 @@ public final class SpeechPlayback {
         mediaPlayer.pause();
         playbackPaused = true;
         host.setStatus(SpeechPlaybackText.statusPaused());
-        refreshReplayButtons();
+        ui.refresh();
     }
 
     /** 暂停后再点：接着放，必要时把朗读文本补回来。 */
@@ -656,7 +670,7 @@ public final class SpeechPlayback {
         mediaPlayer.start();
         playbackPaused = false;
         host.setStatus(SpeechPlaybackText.statusResume());
-        refreshReplayButtons();
+        ui.refresh();
         startPlaybackProgress();
 
         if (currentSpeakingText == null) refreshSpeakingText(item);
@@ -680,7 +694,7 @@ public final class SpeechPlayback {
                 mp.start();
                 host.setWaveformActive(true);
                 host.setStatus(SpeechPlaybackText.statusReplaying());
-                refreshReplayButtons();
+                ui.refresh();
                 startPlaybackProgress();
             });
             mediaPlayer.setOnCompletionListener(mp -> {
@@ -689,7 +703,7 @@ public final class SpeechPlayback {
                 currentSpeakingText = null;
                 stopPlaybackProgress();
                 playbackPaused = false;
-                finishPlaybackUi(item.id);
+                ui.finish(item.id);
                 host.resumeCallListening();
             });
             mediaPlayer.setOnErrorListener((mp, what, extra) -> {
@@ -698,7 +712,7 @@ public final class SpeechPlayback {
                 currentSpeakingText = null;
                 stopPlaybackProgress();
                 playbackPaused = false;
-                finishPlaybackUi(item.id);
+                ui.finish(item.id);
                 host.resumeCallListening();
                 return true;
             });
@@ -725,13 +739,13 @@ public final class SpeechPlayback {
                 if (mediaPlayer.isPlaying()) {
                     int pos = mediaPlayer.getCurrentPosition();
                     int dur = mediaPlayer.getDuration();
-                    View fill = findViewByTag(host.callMessages(), "progressFill_" + playingMessageId);
-                    if (fill == null) fill = findViewByTag(host.messages(), "progressFill_" + playingMessageId);
-                    View track = findViewByTag(host.callMessages(), "progressTrack_" + playingMessageId);
-                    if (track == null) track = findViewByTag(host.messages(), "progressTrack_" + playingMessageId);
-                    TextView text = (TextView) findViewByTag(host.callMessages(), "progressText_" + playingMessageId);
-                    if (text == null) text = (TextView) findViewByTag(host.messages(), "progressText_" + playingMessageId);
-                    if (fill != null && track != null) setProgressFillByView(fill, track, pos, dur);
+                    View fill = SpeechPlaybackUi.findByTag(host.callMessages(), "progressFill_" + playingMessageId);
+                    if (fill == null) fill = SpeechPlaybackUi.findByTag(host.messages(), "progressFill_" + playingMessageId);
+                    View track = SpeechPlaybackUi.findByTag(host.callMessages(), "progressTrack_" + playingMessageId);
+                    if (track == null) track = SpeechPlaybackUi.findByTag(host.messages(), "progressTrack_" + playingMessageId);
+                    TextView text = (TextView) SpeechPlaybackUi.findByTag(host.callMessages(), "progressText_" + playingMessageId);
+                    if (text == null) text = (TextView) SpeechPlaybackUi.findByTag(host.messages(), "progressText_" + playingMessageId);
+                    if (fill != null && track != null) ui.fill(fill, track, pos, dur);
                     if (text != null) text.setText(formatDuration(pos) + " / " + formatDuration(dur));
 
                     if (dur > 0 && currentSpeakingText != null && !currentSpeakingText.isEmpty()) {
@@ -745,40 +759,6 @@ public final class SpeechPlayback {
             }
         }
     };
-    private View findViewByTag(ViewGroup root, String tag) {
-        if (root == null) return null;
-        View direct = root.findViewWithTag(tag);
-        if (direct != null) return direct;
-        for (int i = 0; i < root.getChildCount(); i++) {
-            View child = root.getChildAt(i);
-            if (child instanceof ViewGroup) {
-                View found = findViewByTag((ViewGroup) child, tag);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
-    private void setProgressFillByView(View fill, View track, int posMs, int durMs) {
-        if (fill == null || track == null || durMs <= 0) return;
-        float ratio = Math.min(1f, Math.max(0f, (float) posMs / durMs));
-        int trackWidthPx = track.getWidth();
-        if (trackWidthPx <= 0) trackWidthPx = host.dp(160);
-        int fillWidth = Math.max(0, Math.round(trackWidthPx * ratio));
-
-        int h = track.getHeight() > 0 ? track.getHeight() : host.dp(4);
-        android.widget.FrameLayout.LayoutParams lp =
-                new android.widget.FrameLayout.LayoutParams(fillWidth, h, android.view.Gravity.START);
-        fill.setLayoutParams(lp);
-        fill.requestLayout();
-    }
-
-    private void setProgressFill(int posMs, int durMs) {
-        if (currentProgressFill != null && currentProgressTrack != null) {
-            setProgressFillByView(currentProgressFill, currentProgressTrack, posMs, durMs);
-        }
-    }
-
     private void startPlaybackProgress() {
         mainHandler.removeCallbacks(playbackProgressRunnable);
         mainHandler.post(playbackProgressRunnable);
@@ -790,58 +770,6 @@ public final class SpeechPlayback {
         currentProgressTrack = null;
         currentProgressText = null;
 
-    }
-
-    private void refreshReplayButtons() {
-        if (!host.isUserListInView()) return;
-
-        if (playingMessageId <= 0) return;
-        updatePlaybackUi(playingMessageId);
-    }
-    private void updatePlaybackUi(long msgId) {
-        final String id = String.valueOf(msgId);
-        View btn = findViewByTag(host.callMessages(), "playBtn_" + id);
-        if (btn == null) btn = findViewByTag(host.messages(), "playBtn_" + id);
-        if (btn instanceof Button) {
-            ((Button) btn).setText(host.playButtonText(msgId));
-        }
-        View row = findViewByTag(host.callMessages(), "progressRow_" + id);
-        if (row == null) row = findViewByTag(host.messages(), "progressRow_" + id);
-        View fill = findViewByTag(host.callMessages(), "progressFill_" + id);
-        if (fill == null) fill = findViewByTag(host.messages(), "progressFill_" + id);
-        View track = findViewByTag(host.callMessages(), "progressTrack_" + id);
-        if (track == null) track = findViewByTag(host.messages(), "progressTrack_" + id);
-        TextView text = (TextView) findViewByTag(host.callMessages(), "progressText_" + id);
-        if (text == null) text = (TextView) findViewByTag(host.messages(), "progressText_" + id);
-
-        boolean active = (msgId == playingMessageId);
-        if (row != null) row.setVisibility(active ? View.VISIBLE : View.GONE);
-        if (!active) return;
-
-        if (mediaPlayer != null) {
-            try {
-                int dur = mediaPlayer.getDuration();
-                int pos = mediaPlayer.getCurrentPosition();
-                if (dur > 0) {
-                    if (fill != null && track != null) setProgressFillByView(fill, track, pos, dur);
-
-                    if (text != null) text.setText(formatDuration(pos) + " / " + formatDuration(dur));
-                }
-            } catch (Exception ignored) { }
-        }
-    }
-
-    /** 播放结束/失败后复位这条消息的按钮与进度行；refreshReplayButtons 在 playingMessageId 已清空时会直接返回。 */
-    private void finishPlaybackUi(long msgId) {
-        if (msgId <= 0) return;
-        if (playingMessageId == msgId) playingMessageId = -1;
-        String id = String.valueOf(msgId);
-        View btn = findViewByTag(host.callMessages(), "playBtn_" + id);
-        if (btn == null) btn = findViewByTag(host.messages(), "playBtn_" + id);
-        if (btn instanceof Button) ((Button) btn).setText(SpeechPlaybackText.playButtonLabel());
-        View row = findViewByTag(host.callMessages(), "progressRow_" + id);
-        if (row == null) row = findViewByTag(host.messages(), "progressRow_" + id);
-        if (row != null) row.setVisibility(View.GONE);
     }
 
     public void stopPlayback() {

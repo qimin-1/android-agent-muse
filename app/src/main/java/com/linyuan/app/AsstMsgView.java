@@ -10,6 +10,7 @@ import android.widget.TextView;
 
 import com.linyuan.app.ui.MarkdownRenderer;
 import com.linyuan.app.ui.MaxWidthLinearLayout;
+import com.linyuan.app.R;
 
 import java.util.List;
 
@@ -34,10 +35,7 @@ final class AsstMsgView {
 
     private final Host host;
 
-    TextView liveThinking;
-    TextView liveTools;
-    TextView liveMemory;
-    TextView liveBody;
+    TextView liveThinking, liveTools, liveMemory, liveBody;
     TextView liveStatus;
 
     AsstMsgView(Host host) {
@@ -62,12 +60,8 @@ final class AsstMsgView {
             container.addView(empty);
             return;
         }
-        for (AsstMsg m : msgs) {
-            container.addView(buildMsgView(m));
-        }
-        if (onRendered != null) {
-            onRendered.run();
-        }
+        for (AsstMsg m : msgs) container.addView(buildMsgView(m));
+        if (onRendered != null) onRendered.run();
     }
 
     private View buildMsgView(AsstMsg m) {
@@ -158,23 +152,17 @@ final class AsstMsgView {
             act().addFoldedSection(bubble, tagBase + "think", AssistantText.thinkingSection(),
                     m.thinking, act().col(R.color.accentBright), 0x0F2F6BE6, true, false,
                     headerInfoCard);
-            if (live) {
-                liveThinking = bubble.findViewWithTag("sectionBody_" + tagBase + "think");
-            }
+            if (live) liveThinking = bubble.findViewWithTag("sectionBody_" + tagBase + "think");
         }
         if (!isUser && hasTools) {
             act().addFoldedSection(bubble, tagBase + "tools", toolSectionTitle(m.toolLog),
                     m.toolLog, act().col(R.color.searchAccent), 0x14E8791A, true, true);
-            if (live) {
-                liveTools = bubble.findViewWithTag("sectionBody_" + tagBase + "tools");
-            }
+            if (live) liveTools = bubble.findViewWithTag("sectionBody_" + tagBase + "tools");
         }
         if (!isUser && hasMemory) {
             act().addFoldedSection(bubble, tagBase + "mem", AssistantText.memorySection(),
                     m.memoryLog, act().col(R.color.muted), 0x0F8A8A8A, true, false);
-            if (live) {
-                liveMemory = bubble.findViewWithTag("sectionBody_" + tagBase + "mem");
-            }
+            if (live) liveMemory = bubble.findViewWithTag("sectionBody_" + tagBase + "mem");
         }
         if (!isUser && hasMemUse) {
             TextView mu = new TextView(act());
@@ -207,9 +195,7 @@ final class AsstMsgView {
         } else {
             addAiBody(bubble, body, raw);
         }
-        if (live) {
-            liveBody = body;
-        }
+        if (live) liveBody = body;
 
         addInlineImages(bubble, m);
 
@@ -282,13 +268,9 @@ final class AsstMsgView {
             for (String p : m.imgPaths) {
                 final String path = p;
                 java.io.File f = new java.io.File(path);
-                if (!f.exists()) {
-                    continue;
-                }
+                if (!f.exists()) continue;
                 android.graphics.Bitmap bm = android.graphics.BitmapFactory.decodeFile(path);
-                if (bm == null) {
-                    continue;
-                }
+                if (bm == null) continue;
                 android.widget.ImageView iv = new android.widget.ImageView(act());
                 iv.setImageBitmap(bm);
                 iv.setAdjustViewBounds(true);
@@ -330,9 +312,7 @@ final class AsstMsgView {
 
     private void makeToolLogClickable(View bubble, String tag) {
         View body = bubble.findViewWithTag("sectionBody_" + tag);
-        if (!(body instanceof TextView)) {
-            return;
-        }
+        if (!(body instanceof TextView)) return;
         TextView tv = (TextView) body;
         CharSequence cs = act().buildColoredToolLog(tv.getText() == null ? "" : tv.getText().toString());
         tv.setText(cs);
@@ -342,9 +322,7 @@ final class AsstMsgView {
     }
 
     private String timeTextOf(AsstMsg m) {
-        if (m.createdAt > 0) {
-            return nowTimeText(m.createdAt);
-        }
+        if (m.createdAt > 0) return nowTimeText(m.createdAt);
         return nowTimeText();
     }
 
@@ -357,9 +335,7 @@ final class AsstMsgView {
     }
 
     private String tokenTextOf(AsstMsg m) {
-        if (m.totalTokens > 0) {
-            return m.totalTokens + " tok";
-        }
+        if (m.totalTokens > 0) return m.totalTokens + " tok";
         return act().estimateTokens(m.text == null ? "" : m.text) + " tok";
     }
 
@@ -379,9 +355,7 @@ final class AsstMsgView {
     @android.annotation.SuppressLint("SetTextI18n")
     void paintLiveStatus(AsstMsg streaming, String phase, long streamStartMs) {
         TextView v = liveStatus;
-        if (v == null) {
-            return;
-        }
+        if (v == null) return;
         AsstMsg am = streaming;
         String s;
         if (phase != null) {
@@ -395,9 +369,7 @@ final class AsstMsgView {
         }
         long sec = streamStartMs <= 0 ? 0
                 : (System.currentTimeMillis() - streamStartMs) / 1000;
-        if (sec > 0) {
-            s += " · " + sec + "s";
-        }
+        if (sec > 0) s += " · " + sec + "s";
         v.setText(AssistantText.statusPrefix() + s);
     }
 }

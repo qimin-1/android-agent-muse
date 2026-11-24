@@ -204,9 +204,9 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     private static final int PERMISSION_PHONE_AWARENESS = 1003;
 
     private boolean pendingCameraLaunch = false;
-    private static final String PREFS = "voice_companion";
+    static final String PREFS = "voice_companion";
 
-    private AppDatabase db;
+    AppDatabase db;
     private AudioManager audioManager;
     private ExecutorService executor = Executors.newSingleThreadExecutor();
 
@@ -261,9 +261,9 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 | android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP);
         return i;
     }
-    private Handler mainHandler = new Handler(Looper.getMainLooper());
+    Handler mainHandler = new Handler(Looper.getMainLooper());
 
-    private <T> T withTimeout(java.util.concurrent.Callable<T> call, long timeoutMs, String what) {
+    <T> T withTimeout(java.util.concurrent.Callable<T> call, long timeoutMs, String what) {
         final java.util.concurrent.FutureTask<T> ft = new java.util.concurrent.FutureTask<>(call);
         Thread t = new Thread(ft, "vc-timeout");
         t.setDaemon(true);
@@ -304,7 +304,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             android.util.Log.i("VC_LIFE", com.linyuan.app.core.BackgroundRunText.taskDropped(e.getMessage()));
         }
     }
-    private AppSettings settings = new AppSettings();
+    AppSettings settings = new AppSettings();
     private com.linyuan.app.assistant.SubAgentHosts.Provider subAgentHostProvider;
     private String systemPrompt;
     private String temperature = "0.6";
@@ -318,16 +318,16 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     private float interruptedPlayedRatio = 0f;
 
     private String pendingResumeText = null;
-    private String lastSearchSessionResults = null;
+    String lastSearchSessionResults = null;
 
-    private View callPanel;
+    View callPanel;
     private View messagePanel;
-    private View memoryPanel;
+    View memoryPanel;
 
-    private View docsPanel;
+    View docsPanel;
 
-    private View galleryPanel;
-    private View settingsPanel;
+    View galleryPanel;
+    View settingsPanel;
     private TextView statusText;
     private TextView headerTitle;
     private View headerActions;
@@ -344,9 +344,9 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     private Button shareMemoryBackupButton;
     private static final int REQ_IMPORT_DOC = 2004;
 
-    private TextView settingsHint;
-    private ScrollView callScroll;
-    private ScrollView messageScroll;
+    TextView settingsHint;
+    ScrollView callScroll;
+    ScrollView messageScroll;
     private View knowledgeScroll;
     private LinearLayout callMessagesContainer;
     private LinearLayout messagesContainer;
@@ -389,70 +389,70 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     private View progressBubbleView = null;
     private TextView progressStepText = null;
 
-    private int thinkLevel = 1;
+    int thinkLevel = 1;
     private boolean isGenerating = false;
 
     private java.util.concurrent.atomic.AtomicBoolean generatingStop = null;
 
-    private View inputPlusPanel = null;
-    private boolean userScrolling = false;
-    private View scrollDownArrow = null;
+    View inputPlusPanel = null;
+    boolean userScrolling = false;
+    View scrollDownArrow = null;
 
     private final java.util.List<Long> lastInjectedMemoryIds = new java.util.ArrayList<>();
 
     private EditText settingsApiKey;
 
-    private EditText settingsLanguage;
-    private EditText settingsRate;
-    private EditText settingsSystemPrompt;
-    private EditText settingsTemperature;
-    private EditText settingsMaxTokens;
-    private EditText settingsTopP;
-    private Switch settingsThinkingSwitch;
+    EditText settingsLanguage;
+    EditText settingsRate;
+    EditText settingsSystemPrompt;
+    EditText settingsTemperature;
+    EditText settingsMaxTokens;
+    EditText settingsTopP;
+    Switch settingsThinkingSwitch;
     private Switch settingsDarkThemeSwitch;
 
-    private EditText settingsFrequencyPenalty;
-    private EditText settingsPresencePenalty;
-    private Switch settingsMemoryEnabledSwitch;
-    private Switch settingsMemoryUseVectorSwitch;
-    private Switch settingsMemoryUseLlmExtractSwitch;
-    private Switch settingsEntityEnabledSwitch;
-    private EditText settingsMemoryTimeDecay;
-    private EditText settingsEmbeddingModel;
-    private EditText settingsEmbeddingBaseUrl;
-    private EditText settingsEmbeddingApiKey;
-    private EditText settingsConnectTimeout;
-    private EditText settingsReadTimeout;
-    private EditText settingsMemoryExtractMaxTokens;
-    private EditText settingsMemoryExtractTemperature;
-    private EditText settingsMemoryWeightImportance;
-    private EditText settingsMemoryWeightVector;
-    private EditText settingsMemoryWeightTime;
-    private EditText settingsContextBudgetTokens;
-    private EditText settingsMemoryStoreBudgetTokens;
-    private EditText settingsShortTermBudgetTokens;
-    private EditText settingsSelfStoreBudgetTokens;
-    private EditText settingsMemorySearchLimit;
-    private EditText settingsMaxToolIterations;
-    private Switch settingsUseMemoryToolsSwitch;
-    private Switch settingsWebSearchSwitch;
-    private Switch settingsGroupNotifySwitch;
-    private Switch settingsChatNotifySwitch;
-    private TextView settingsGroupSoundButton;
-    private TextView settingsChatSoundButton;
-    private TextView settingsGroupSoundTest;
-    private TextView settingsChatSoundTest;
-    private EditText settingsSearchKeyPool;
-    private EditText settingsPoolCooldown;
-    private TextView settingsPoolStatus;
-    private EditText settingsWebSearchApiUrl;
+    EditText settingsFrequencyPenalty;
+    EditText settingsPresencePenalty;
+    Switch settingsMemoryEnabledSwitch;
+    Switch settingsMemoryUseVectorSwitch;
+    Switch settingsMemoryUseLlmExtractSwitch;
+    Switch settingsEntityEnabledSwitch;
+    EditText settingsMemoryTimeDecay;
+    EditText settingsEmbeddingModel;
+    EditText settingsEmbeddingBaseUrl;
+    EditText settingsEmbeddingApiKey;
+    EditText settingsConnectTimeout;
+    EditText settingsReadTimeout;
+    EditText settingsMemoryExtractMaxTokens;
+    EditText settingsMemoryExtractTemperature;
+    EditText settingsMemoryWeightImportance;
+    EditText settingsMemoryWeightVector;
+    EditText settingsMemoryWeightTime;
+    EditText settingsContextBudgetTokens;
+    EditText settingsMemoryStoreBudgetTokens;
+    EditText settingsShortTermBudgetTokens;
+    EditText settingsSelfStoreBudgetTokens;
+    EditText settingsMemorySearchLimit;
+    EditText settingsMaxToolIterations;
+    Switch settingsUseMemoryToolsSwitch;
+    Switch settingsWebSearchSwitch;
+    Switch settingsGroupNotifySwitch;
+    Switch settingsChatNotifySwitch;
+    TextView settingsGroupSoundButton;
+    TextView settingsChatSoundButton;
+    TextView settingsGroupSoundTest;
+    TextView settingsChatSoundTest;
+    EditText settingsSearchKeyPool;
+    EditText settingsPoolCooldown;
+    TextView settingsPoolStatus;
+    EditText settingsWebSearchApiUrl;
 
-    private EditText settingsSearchBaseUrl;
-    private EditText settingsSearchApiKey;
-    private EditText settingsSearchCount;
-    private EditText settingsSearchFreshness;
-    private EditText settingsSearchMinGap;
-    private EditText settingsSearchPerMinute;
+    EditText settingsSearchBaseUrl;
+    EditText settingsSearchApiKey;
+    EditText settingsSearchCount;
+    EditText settingsSearchFreshness;
+    EditText settingsSearchMinGap;
+    EditText settingsSearchPerMinute;
     private String lastToolLog = "";
 
     private int lastTotalTokens = 0;
@@ -464,18 +464,16 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     private final java.util.List<String> lastGenImagePaths = new java.util.ArrayList<>();
 
     private volatile String lastGenImageModel = "";
-    private GroupChatManager groupChat;
-    private boolean personaDistilling = false;
-    private TextView personaStatusText;
+    GroupChatManager groupChat;
     private EditText gmAttachTarget = null;
     private RippleView rippleView;
 
-    private EditText settingsVisionBaseUrl;
-    private EditText settingsVisionModel;
-    private android.widget.Switch settingsVisionUseMain;
-    private EditText settingsVisionApiKey;
+    EditText settingsVisionBaseUrl;
+    EditText settingsVisionModel;
+    android.widget.Switch settingsVisionUseMain;
+    EditText settingsVisionApiKey;
 
-    private EditText settingsAmapApiKey;
+    EditText settingsAmapApiKey;
     private Button sendButton;
     private static final int REQ_PICK_IMAGE = 2002;
     private static final int REQ_TAKE_PHOTO = 2003;
@@ -572,7 +570,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     private WorkSoundUi workSoundUi;
 
     /** 设置页提示音与工作音：控件读写都在 WorkSoundUi 里，宿主只给控件、偏好与工具方法。 */
-    private WorkSoundUi workSoundUi() {
+    WorkSoundUi workSoundUi() {
         if (workSoundUi == null) {
             workSoundUi = new WorkSoundUi(new WorkSoundUi.Host() {
                 @Override public Activity activity() { return MainActivity.this; }
@@ -786,22 +784,34 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         }
     }
 
-    private java.util.Map<String, View> collapseContents = new java.util.HashMap<>();
-    private java.util.Map<String, TextView> collapseArrows = new java.util.HashMap<>();
+    java.util.Map<String, View> collapseContents = new java.util.HashMap<>();
+    java.util.Map<String, TextView> collapseArrows = new java.util.HashMap<>();
 
-    private VoiceprintManager voiceprint;
-    private TextView vrStatusText;
-    private Button vrEnrollButton;
-    private Button vrTestButton;
-    private Button vrClearButton;
-    private Switch vrEnableSwitch;
-    private EditText vrThresholdEdit;
-    private VoiceActivityDetector vrCaptureVad;
-    private boolean vrCapturing;
+    VoiceprintManager voiceprint;
+    private VoiceprintPanel vrPanel;
+    private SettingsFormPanel settingsForm;
+    private ToolDispatchPanel tools;
 
-    private final java.util.List<float[]> vrEnrollSamples = new java.util.ArrayList<>();
-    private static final int VR_ENROLL_SAMPLES = 3;
-    private Runnable vrTimeoutRunnable;
+    private ToolDispatchPanel tools() {
+        if (tools == null) tools = new ToolDispatchPanel(this);
+        return tools;
+    }
+    private UiChromePanel ui;
+
+    private UiChromePanel ui() {
+        if (ui == null) ui = new UiChromePanel(this);
+        return ui;
+    }
+
+    LinearLayout buildInfoCard(String timeText, String tokenText) { return ui().buildInfoCard(timeText, tokenText); }
+
+    void showSystemPromptPreview() { ui().showSystemPromptPreview(); }
+
+    void showSystemPromptFullScreen() { ui().showSystemPromptFullScreen(); }
+    private PersonaPanel persona;
+    Switch vrEnableSwitch;
+    EditText vrThresholdEdit;
+
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -826,6 +836,9 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         audioManager = (AudioManager) getSystemService(AUDIO_SERVICE);
         StartupRepairs.migrateAuxThinkDefaultsOnce(getSharedPreferences(PREFS, MODE_PRIVATE));   // 必须先于 loadSettings：档位默认值改了，旧值要在这里换算
         settings = loadSettings();
+        // 设置面板的控件绑定在 bindViews()，但 runOneTimeRepairs() 会先用到两个只依赖
+        // prefs 的迁移方法；面板对象本身必须在这里就绪（L-016 回归修复：否则启动即 NPE）。
+        settingsForm = new SettingsFormPanel(this);
         subAgentHostProvider = new com.linyuan.app.assistant.SubAgentHosts.Provider() {
             @Override public com.linyuan.app.assistant.SubAgentHost current() { return MainActivity.current(); }
             @Override public com.linyuan.app.assistant.SubAgentHost wake(android.content.Context c) { return MainActivity.wake(c); }
@@ -835,8 +848,8 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
     /** 各类「只跑一次」的迁移与修补（都自带 once 标记）。 */
     private void runOneTimeRepairs() {
-        bumpSearchPerMinuteOnce();
-        applySearchLimitSettings();
+        settingsForm.bumpSearchPerMinuteOnce();
+        settingsForm.applySearchLimitSettings();
         DocKnowledgeWriter.repairOnce(db, settings, knowledgeHost(), getSharedPreferences(PREFS, MODE_PRIVATE), executor);
         DocKnowledgeWriter.backfillSentAtOnce(db, knowledgeHost(), getSharedPreferences(PREFS, MODE_PRIVATE), executor);   // 文档卡片要显示「发送时间」，回填老文档
         maybeSleepConsolidate();
@@ -862,11 +875,11 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     private void bindUiAndInteractions() {
         bindViews();
 
-        applyLargeScreenAdaptation();
+        ui().applyLargeScreenAdaptation();
 
         applyOrientationPolicy();
         bindInteractions();
-        bindSettingsValues();
+        settingsForm.bindValues();
     }
 
     /** 引擎预热：音效、推理协商、声纹自检与预热、语音识别与 TTS。 */
@@ -881,7 +894,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 final String r = voiceprint.selfTest();
                 runOnUiThread(() -> {
                     toast(com.linyuan.app.core.VoiceprintText.selfCheckToast(r));
-                    if (vrStatusText != null) vrStatusText.setText(com.linyuan.app.core.VoiceprintText.selfCheckStatus(r));
+                    if (vrPanel != null) vrPanel.showSelfCheck(r);
                 });
                 android.util.Log.i("VoiceprintSelftest", r);
                 new File(getFilesDir(), "selftest.flag").delete();
@@ -923,9 +936,9 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         switchTab(0);
     }
 
-    private void requestAudioPermissionIfNeeded() { voiceInput().requestAudioPermissionIfNeeded(); }
+    void requestAudioPermissionIfNeeded() { voiceInput().requestAudioPermissionIfNeeded(); }
 
-    private void applyTtsRate() { voiceInput().applyTtsRate(); }
+    void applyTtsRate() { voiceInput().applyTtsRate(); }
 
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
@@ -961,8 +974,8 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         dshControl().handleDshIntent(getIntent());
         requestAudioPermissionIfNeeded();
         setupFloatBallAndBackground();
-        createScrollDownArrow();
-        attachScrollTouchListeners();
+        ui().createScrollDownArrow();
+        ui().attachScrollTouchListeners();
         applyThemeChrome();
     }
 
@@ -1032,7 +1045,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
     // ===== 手机 ↔ 笔记本 dsh（2026-10-20） =====
 
-    private static final String DSH_TOOL = com.linyuan.app.tools.ToolRegistry.DSH_TOOL;
+    static final String DSH_TOOL = com.linyuan.app.tools.ToolRegistry.DSH_TOOL;
 
     private void dshRpc(String op, JSONObject args, DshClient.RpcCallback cb) {
         DshClient c = DshClient.get(this);
@@ -1168,7 +1181,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         return com.linyuan.app.core.DshTaskText.delivered(requestId);
     }
 
-    private String handleDshTool(JSONObject args) throws Exception {
+    String handleDshTool(JSONObject args) throws Exception {
         return DshToolHandler.handle(dshTools(), args);
     }
 
@@ -1386,7 +1399,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     /** token 数的统一显示口径（面板/弹窗/文案都用它，别在别处另写换算）。 */
     private void bindViews() {
         bindCoreViews();
-        bindSettingsFields();
+        settingsForm.bindFields();
         bindHeaderNav();
         bindSystemButtons();
         bindAuxProviders();
@@ -1427,87 +1440,12 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     }
 
     /** 设置页的普通字段（模型参数、记忆、搜索、通知）。 */
-    private void bindSettingsFields() {
-        settingsLanguage = null;
-        bindChatSettingFields();
-        bindMemorySettingFields();
-        bindSearchSettingFields();
-    }
 
     /** 对话域：语言/速率、系统提示词与其全屏/预览入口、采样参数。 */
-    private void bindChatSettingFields() {
-        settingsRate = findViewById(R.id.settingsRate);
-        settingsSystemPrompt = findViewById(R.id.settingsSystemPrompt);
-
-        settingsSystemPrompt.setVerticalScrollBarEnabled(true);
-        settingsSystemPrompt.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
-        settingsSystemPrompt.setOnTouchListener((v, ev) -> {
-            if (v.canScrollVertically(-1) || v.canScrollVertically(1)) {
-                v.getParent().requestDisallowInterceptTouchEvent(true);
-            }
-            return false;
-        });
-        Button expandSp = findViewById(R.id.expandSystemPromptButton);
-        if (expandSp != null) expandSp.setOnClickListener(v -> showSystemPromptFullScreen());
-        Button previewSp = findViewById(R.id.previewSystemPromptButton);
-        if (previewSp != null) previewSp.setOnClickListener(v -> showSystemPromptPreview());
-        settingsTemperature = findViewById(R.id.settingsTemperature);
-        settingsMaxTokens = findViewById(R.id.settingsMaxTokens);
-        settingsTopP = findViewById(R.id.settingsTopP);
-        settingsThinkingSwitch = findViewById(R.id.settingsThinkingSwitch);
-        settingsFrequencyPenalty = findViewById(R.id.settingsFrequencyPenalty);
-        settingsPresencePenalty = findViewById(R.id.settingsPresencePenalty);
-    }
 
     /** 记忆域：四个开关、时间衰减、Embedding 三件套、超时与抽取、三个权重、四类预算。 */
-    private void bindMemorySettingFields() {
-        settingsMemoryEnabledSwitch = findViewById(R.id.settingsMemoryEnabledSwitch);
-        settingsMemoryUseVectorSwitch = findViewById(R.id.settingsMemoryUseVectorSwitch);
-        settingsMemoryUseLlmExtractSwitch = findViewById(R.id.settingsMemoryUseLlmExtractSwitch);
-        settingsEntityEnabledSwitch = findViewById(R.id.settingsEntityEnabledSwitch);
-        settingsMemoryTimeDecay = findViewById(R.id.settingsMemoryTimeDecay);
-        settingsEmbeddingModel = findViewById(R.id.settingsEmbeddingModel);
-        settingsEmbeddingBaseUrl = findViewById(R.id.settingsEmbeddingBaseUrl);
-        settingsEmbeddingApiKey = findViewById(R.id.settingsEmbeddingApiKey);
-        settingsConnectTimeout = findViewById(R.id.settingsConnectTimeout);
-        settingsReadTimeout = findViewById(R.id.settingsReadTimeout);
-        settingsMemoryExtractMaxTokens = findViewById(R.id.settingsMemoryExtractMaxTokens);
-        settingsMemoryExtractTemperature = findViewById(R.id.settingsMemoryExtractTemperature);
-        settingsMemoryWeightImportance = findViewById(R.id.settingsMemoryWeightImportance);
-        settingsMemoryWeightVector = findViewById(R.id.settingsMemoryWeightVector);
-        settingsMemoryWeightTime = findViewById(R.id.settingsMemoryWeightTime);
-        settingsContextBudgetTokens = findViewById(R.id.settingsContextBudgetTokens);
-        settingsMemoryStoreBudgetTokens = findViewById(R.id.settingsMemoryStoreBudgetTokens);
-        settingsShortTermBudgetTokens = findViewById(R.id.settingsShortTermBudgetTokens);
-
-        settingsSelfStoreBudgetTokens = findViewById(R.id.settingsSelfStoreBudgetTokens);
-        settingsMemorySearchLimit = findViewById(R.id.settingsMemorySearchLimit);
-        settingsMaxToolIterations = findViewById(R.id.settingsMaxToolIterations);
-        settingsUseMemoryToolsSwitch = findViewById(R.id.settingsUseMemoryToolsSwitch);
-    }
 
     /** 搜索与通知域：联网开关、群/聊通知与提示音、密钥池、抓取服务参数、测试按钮。 */
-    private void bindSearchSettingFields() {
-        settingsWebSearchSwitch = findViewById(R.id.settingsWebSearchSwitch);
-        settingsGroupNotifySwitch = findViewById(R.id.settingsGroupNotifySwitch);
-        settingsChatNotifySwitch = findViewById(R.id.settingsChatNotifySwitch);
-        settingsGroupSoundButton = findViewById(R.id.settingsGroupSoundButton);
-        settingsChatSoundButton = findViewById(R.id.settingsChatSoundButton);
-        settingsGroupSoundTest = findViewById(R.id.settingsGroupSoundTest);
-        settingsChatSoundTest = findViewById(R.id.settingsChatSoundTest);
-        settingsSearchKeyPool = findViewById(R.id.settingsSearchKeyPool);
-        settingsPoolCooldown = findViewById(R.id.settingsPoolCooldown);
-        settingsPoolStatus = findViewById(R.id.settingsPoolStatus);
-        settingsWebSearchApiUrl = findViewById(R.id.settingsWebSearchApiUrl);
-        settingsSearchBaseUrl = findViewById(R.id.settingsSearchBaseUrl);
-        settingsSearchApiKey = findViewById(R.id.settingsSearchApiKey);
-        settingsSearchCount = findViewById(R.id.settingsSearchCount);
-        settingsSearchFreshness = findViewById(R.id.settingsSearchFreshness);
-        settingsSearchMinGap = findViewById(R.id.settingsSearchMinGap);
-        settingsSearchPerMinute = findViewById(R.id.settingsSearchPerMinute);
-        Button testSearchBtn = findViewById(R.id.testSearchServiceButton);
-        if (testSearchBtn != null) testSearchBtn.setOnClickListener(v -> testSearchService());
-    }
 
     /** 顶栏与返回条、深色主题开关。 */
     private void bindHeaderNav() {
@@ -1519,11 +1457,11 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         settingsBackButton = findViewById(R.id.settingsBackButton);
         settingsBackTitle = findViewById(R.id.settingsBackTitle);
         if (settingsBackButton != null) {
-            settingsBackButton.setOnClickListener(v -> navigateBackOneLevel());
+            settingsBackButton.setOnClickListener(v -> ui().navigateBackOneLevel());
         }
 
         if (settingsBackTitle != null) {
-            settingsBackTitle.setOnClickListener(v -> navigateBackOneLevel());
+            settingsBackTitle.setOnClickListener(v -> ui().navigateBackOneLevel());
         }
 
         if (headerTitle != null) {
@@ -1661,73 +1599,20 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     /** 声纹与自我蒸馏（persona）区。 */
     private void bindVoiceprintAndPersona() {
         bindVoiceprintControls();
-        bindPersonaControls();
+        persona = new PersonaPanel(this);
+        persona.bind();
         bindCompactModelControls();
-        updatePersonaStatusUi();
+        if (persona != null) persona.updateStatus();
     }
 
     private void bindVoiceprintControls() {
-        vrStatusText = findViewById(R.id.vrStatusText);
-        vrEnrollButton = findViewById(R.id.vrEnrollButton);
-        vrTestButton = findViewById(R.id.vrTestButton);
-        vrClearButton = findViewById(R.id.vrClearButton);
         vrEnableSwitch = findViewById(R.id.vrEnableSwitch);
         vrThresholdEdit = findViewById(R.id.vrThresholdEdit);
-        if (vrEnrollButton != null) vrEnrollButton.setOnClickListener(v -> startVrCapture(true));
-        if (vrTestButton != null) vrTestButton.setOnClickListener(v -> startVrCapture(false));
-        if (vrClearButton != null) vrClearButton.setOnClickListener(v -> clearVoiceprint());
+        vrPanel = new VoiceprintPanel(this);
+        vrPanel.bind();
     }
 
-    private void bindPersonaControls() {
-        personaStatusText = findViewById(R.id.personaStatusText);
-        Switch personaSw = findViewById(R.id.personaDistillSwitch);
-        Button personaNowBtn = findViewById(R.id.personaDistillNowButton);
-        Button personaViewBtn = findViewById(R.id.personaViewButton);
-        Button personaClearBtn = findViewById(R.id.personaClearButton);
-        EditText personaModelEt = findViewById(R.id.personaModelEdit);
-        EditText personaBaseEt = findViewById(R.id.personaBaseUrlEdit);
-        Button personaSaveBtn = findViewById(R.id.personaSaveModelButton);
-        if (personaSw != null) {
-            personaSw.setChecked(settings.personaDistillEnabled);
-            personaSw.setOnCheckedChangeListener((v, checked) -> {
-                settings.personaDistillEnabled = checked;
-                getSharedPreferences(PREFS, MODE_PRIVATE).edit()
-                        .putBoolean("personaDistillEnabled", checked).apply();
-                toast(com.linyuan.app.core.PersonaActionText.autoDistill(checked));
-            });
-        }
-        if (personaNowBtn != null) personaNowBtn.setOnClickListener(v -> runPersonaDistillation(true));
-        if (personaViewBtn != null) personaViewBtn.setOnClickListener(v -> showPersonaProfile());
-        if (personaClearBtn != null) personaClearBtn.setOnClickListener(v -> confirmClearPersona());
-        bindPersonaModelControls(personaModelEt, personaBaseEt, personaSaveBtn);
-    }
 
-    private void bindPersonaModelControls(EditText personaModelEt, EditText personaBaseEt, Button personaSaveBtn) {
-        Button pickPersona = findViewById(R.id.pickPersonaProviderButton);
-        if (pickPersona != null && personaBaseEt != null && personaModelEt != null) {
-            final EditText pb = personaBaseEt, pm = personaModelEt;
-            bindModelButton(pickPersona, settings.personaModel);
-            pickPersona.setOnClickListener(v -> pickProviderThenModel(pb, null, pm, key -> {
-                settings.personaApiKey = key;
-                getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("personaApiKey", key).apply();
-            }));
-        }
-        if (personaModelEt != null) personaModelEt.setText(settings.personaModel);
-        if (personaBaseEt != null) personaBaseEt.setText(settings.personaBaseUrl);
-        bindAuxThinkButton(R.id.personaThinkButton, "personaThinkLevel", com.linyuan.app.core.ThinkLevelText.personaLabel());
-        if (personaSaveBtn != null) {
-            personaSaveBtn.setOnClickListener(v -> {
-                settings.personaModel = personaModelEt == null ? "" : personaModelEt.getText().toString().trim();
-                settings.personaBaseUrl = personaBaseEt == null ? "" : personaBaseEt.getText().toString().trim();
-                getSharedPreferences(PREFS, MODE_PRIVATE).edit()
-                        .putString("personaModel", settings.personaModel)
-                        .putString("personaBaseUrl", settings.personaBaseUrl)
-                        .putString("personaApiKey", settings.personaApiKey)
-                        .apply();
-                toast(com.linyuan.app.core.ModelConfigText.personaSaved());
-            });
-        }
-    }
 
     private void bindCompactModelControls() {
         EditText compactModelEt = findViewById(R.id.compactModelEdit);
@@ -1841,8 +1726,8 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
         voiceprint = new VoiceprintManager(this);
         OfflineAsr.init(this);
-        updateVrStatusText();
-        initCollapseSections();
+        if (vrPanel != null) vrPanel.updateStatus();
+        ui().initCollapseSections();
         chatModelPicker().init();
         waveform = null;
     }
@@ -1866,27 +1751,12 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         v.setVisibility(View.VISIBLE);
     }
 
-    private void initCollapseSections() {
-        String[][] sections = com.linyuan.app.core.SettingsSectionText.sections();
-        for (String[] sec : sections) {
-            String title = sec[0], key = sec[1];
-            View header = findViewById(getResources().getIdentifier("collapseHeader_" + key, "id", getPackageName()));
-            View content = findViewById(getResources().getIdentifier("collapseContent_" + key, "id", getPackageName()));
-            TextView arrow = findViewById(getResources().getIdentifier("collapseArrow_" + key, "id", getPackageName()));
-            if (header == null || content == null) continue;
 
-            View wrapped = wrapCollapseContent(content);
-            collapseContents.put(title, wrapped);
-            if (arrow != null) collapseArrows.put(title, arrow);
-            header.setOnClickListener(v -> toggleCollapse(title));
-        }
-    }
-
-    private View wrapCollapseContent(View content) {
+    View wrapCollapseContent(View content) {
         return com.linyuan.app.ui.CollapseContentWrapper.wrap(this, content);
     }
 
-    private void toggleCollapse(String title) {
+    void toggleCollapse(String title) {
         View content = collapseContents.get(title);
         if (content == null) return;
         boolean show = content.getVisibility() != View.VISIBLE;
@@ -2024,7 +1894,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
             shareMemoryBackupButton.setOnClickListener(v -> shareMemoryBackupToWeChat());
         }
 
-        findViewById(R.id.saveSettingsButton).setOnClickListener(view -> saveSettings());
+        findViewById(R.id.saveSettingsButton).setOnClickListener(view -> settingsForm.save());
     }
 
     /** 提示音、清空、记忆库筛选按钮。 */
@@ -2133,7 +2003,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
     }
 
-    private void startNewChat() {
+    void startNewChat() {
         if (isGenerating) {
             toast(com.linyuan.app.core.ChatControlText.busyNewChat());
             return;
@@ -2182,7 +2052,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         setCurrentConversation(convs.get(0).conversationId);
     }
 
-    private void showHistoryPanel() {
+    void showHistoryPanel() {
         new com.linyuan.app.ui.HistoryPanel(this, this).show();
     }
 
@@ -3202,7 +3072,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 generatingConversationId);
         lastTotalTokens = 0;
 
-        maybeAutoDistill();
+        if (persona != null) persona.maybeAutoDistill();
 
         String backfill = buildSearchBackfill(reply);
         if (backfill != null) {
@@ -3604,7 +3474,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         chatModelPicker().showProviderPicker();
     }
 
-    private void syncSingleChatThinking() {
+    void syncSingleChatThinking() {
         chatModelPicker().updateThinkLevelUi();
     }
 
@@ -3704,15 +3574,15 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
 
 
-    private boolean previewNoSideEffects = false;
+    boolean previewNoSideEffects = false;
 
-    private String previewPromptOverride = null;
+    String previewPromptOverride = null;
 
-    private boolean previewKnowledgeKeywordOnly = false;
+    boolean previewKnowledgeKeywordOnly = false;
 
     public static final String DEFAULT_SYSTEM_PROMPT = com.linyuan.app.core.SystemPromptText.defaultPersonaPrompt();
 
-    private String buildSystemPromptWithMemory(String queryText) {
+    String buildSystemPromptWithMemory(String queryText) {
         return buildSystemPromptWithMemory(queryText, false, null);
     }
 
@@ -3821,7 +3691,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     }
 
     private String handleAllTool(String name, JSONObject args) throws Exception {
-        return handleAllTool(name, args, false);
+        return tools().handleAllTool(name, args, false);
     }
 
     @Override
@@ -3864,10 +3734,10 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
     @Override
     public String handleAllToolForAssistant(String name, JSONObject args) throws Exception {
-        return handleAllTool(name, args, true);
+        return tools().handleAllTool(name, args, true);
     }
 
-    private int longTermBudget() {
+    int longTermBudget() {
         return com.linyuan.app.core.MemoryStoreMeta.longTermBudget(
                 settings == null ? 0 : settings.memoryStoreBudgetTokens);
     }
@@ -3876,7 +3746,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         return com.linyuan.app.core.MemoryStoreMeta.title(MemoryDim.USER_DIMS);
     }
 
-    private int assistantPartitionBudget() {
+    int assistantPartitionBudget() {
         return com.linyuan.app.core.AssistantBudget.partition(
                 longTermBudget(), settings == null ? 0 : settings.selfStoreBudgetTokens);
     }
@@ -3885,52 +3755,8 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         return com.linyuan.app.core.AssistantStoreRouting.forStore(mainStore, assistant);
     }
 
-    private String handleAllTool(String name, JSONObject args, boolean assistant) throws Exception {
-        if (WebToolHandler.handles(name)) {
-            return WebToolHandler.handle(webTools(), name, args);
-        }
-        if ("get_device_status".equals(name) || "flashlight".equals(name)
-                || "open_app".equals(name) || "make_call".equals(name)) {
-            return handleSystemTool(name, args);
-        }
-        if ("read_photos".equals(name) || "set_volume".equals(name) || "set_brightness".equals(name)
-                || "set_dnd".equals(name) || "set_alarm".equals(name) || "list_apps".equals(name)
-                || "read_sms".equals(name) || "list_contacts".equals(name) || "read_calendar".equals(name)
-                || "add_calendar_event".equals(name)
-                || "get_system_info".equals(name)) {
-            return handlePhoneTool(name, args);
-        }
-        if ("accessibility".equals(name)) {
-            return handleAccessibilityTool(args);
-        }
-        if ("tap_script".equals(name)) {
-            return handleTapScriptTool(args);
-        }
-        if ("app_control".equals(name)) {
-            return handleAppControlTool(args);
-        }
-        if (DSH_TOOL.equals(name)) {
-            return handleDshTool(args);
-        }
-        if (FileManagerToolHandler.handles(name)) {
-            return FileManagerToolHandler.handle(fileManagerTools(), args);
-        }
-        if ("create_task".equals(name) || "list_tasks".equals(name) || "manage_task".equals(name)) {
-            return handleTaskTool(name, args);
-        }
-        if (DiaryToolHandler.handles(name)) {
-            return DiaryToolHandler.handle(diaryTools(), args);
-        }
-        if (WebLinkToolHandler.handles(name)) {
-            return WebLinkToolHandler.handle(webLinkTools(), args);
-        }
-        if ("schedule_self".equals(name)) {
-            return AssistAutoRunner.runScheduleTool(this, args);
-        }
-        return handleMiscTool(name, args, assistant);
-    }
 
-    private String handleTapScriptTool(JSONObject args) throws Exception {
+    String handleTapScriptTool(JSONObject args) throws Exception {
         String action = args.optString("action", "").trim();
         if (TapScriptToolHandler.handles(action)) {
             return TapScriptToolHandler.handle(tapSession().tools(), args);
@@ -3946,7 +3772,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     }
 
 
-    private FileManagerToolHandler.Host fileManagerTools() {
+    FileManagerToolHandler.Host fileManagerTools() {
         return new FileManagerToolHandler.Host() {
             public boolean hasAllFilesAccess() {
                 return Build.VERSION.SDK_INT < 30 || Environment.isExternalStorageManager();
@@ -3956,196 +3782,33 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         };
     }
 
-    private String handleAppControlTool(JSONObject args) throws Exception {
-        return AppControlToolHandler.handle(appControlTools(), args);
-    }
 
-    private AppControlToolHandler.Host appControlTools() {
-        return new AppControlToolHandler.Host() {
-            public android.content.Context context() { return MainActivity.this; }
 
-            public com.linyuan.app.core.AppSettings settings() { return settings; }
 
-            public void runOnUi(Runnable r) { runOnUiThread(r); }
-
-            public void startCallIfIdle() {
-                runOnUiThread(() -> {
-                    if (!callSession().isActive()) callSession().toggle();
-                });
-            }
-
-            public void endCallIfActive() {
-                runOnUiThread(() -> {
-                    if (callSession().isActive()) callSession().toggle();
-                });
-            }
-
-            public void newChat() { runOnUiThread(MainActivity.this::startNewChat); }
-
-            public void switchTab(int tab) {
-                runOnUiThread(() -> MainActivity.this.switchTab(tab));
-            }
-
-            public void showHistory() {
-                runOnUiThread(() -> {
-                    if (isFinishing() || isDestroyed()) return;
-                    showHistoryPanel();
-                });
-            }
-
-            public String maskKey(String key) { return MainActivity.this.maskKey(key); }
-
-            public boolean applySetting(String key, String value) {
-                return applySettingByKey(key, value);
-            }
-        };
-    }
-
-    private enum SettingApply { DONE, REJECT, UNKNOWN }
-
-    private boolean applySettingByKey(String key, String value) {
+    boolean applySettingByKey(String key, String value) {
         String k = key.trim().toLowerCase();
         String v = value == null ? "" : value.trim();
         try {
             android.content.SharedPreferences.Editor ed = getSharedPreferences(PREFS, MODE_PRIVATE).edit();
-            SettingApply r = applyChatSetting(k, v, ed);
-            if (r == SettingApply.UNKNOWN) r = applyMemorySetting(k, v, ed);
-            if (r == SettingApply.UNKNOWN) r = applySearchSetting(k, v, ed);
-            if (r == SettingApply.UNKNOWN) r = applyMediaSetting(k, v, ed);
-            if (r == SettingApply.UNKNOWN) r = applyOtherSetting(k, v, ed);
-            if (r != SettingApply.DONE) return false;
+            SettingsFormPanel.SettingApply r = settingsForm.applyChatSetting(k, v, ed);
+            if (r == SettingsFormPanel.SettingApply.UNKNOWN) r = settingsForm.applyMemorySetting(k, v, ed);
+            if (r == SettingsFormPanel.SettingApply.UNKNOWN) r = settingsForm.applySearchSetting(k, v, ed);
+            if (r == SettingsFormPanel.SettingApply.UNKNOWN) r = settingsForm.applyMediaSetting(k, v, ed);
+            if (r == SettingsFormPanel.SettingApply.UNKNOWN) r = settingsForm.applyOtherSetting(k, v, ed);
+            if (r != SettingsFormPanel.SettingApply.DONE) return false;
             ed.apply();
-            syncSettingsControls(k);
+            settingsForm.sync(k);
             return true;
         } catch (Exception ignored) {
             return false;
         }
     }
 
-    private SettingApply applyChatSetting(String k, String v, android.content.SharedPreferences.Editor ed) {
-        switch (k) {
-            case "api_key":
-                if (v.contains("****")) return SettingApply.REJECT;
-                settings.apiKey = v; settings.chatApiKey = v;
-                ed.putString("apiKey", v).putString("chatApiKey", v);
-                return SettingApply.DONE;
-            case "model":
-                settings.model = v; settings.chatModel = v;
-                ed.putString("model", v).putString("chatModel", v);
-                return SettingApply.DONE;
-            case "base_url":
-                settings.baseUrl = v; settings.chatBaseUrl = v;
-                ed.putString("baseUrl", v).putString("chatBaseUrl", v);
-                return SettingApply.DONE;
-            case "system_prompt":
-                settings.systemPrompt = v; ed.putString("systemPrompt", v); return SettingApply.DONE;
-            case "max_tokens":
-                settings.maxTokens = v; ed.putString("maxTokens", v); return SettingApply.DONE;
-            case "temperature":
-                settings.temperature = v; ed.putString("temperature", v); return SettingApply.DONE;
-            case "top_p":
-                settings.topP = v; ed.putString("topP", v); return SettingApply.DONE;
-            case "thinking":
-                settings.enableThinking = parseBool(v); ed.putBoolean("enableThinking", settings.enableThinking); return SettingApply.DONE;
-            case "deep_thinking":
-                settings.enableDeepThinking = parseBool(v); ed.putBoolean("enableDeepThinking", settings.enableDeepThinking); return SettingApply.DONE;
-            case "voice_rate":
-                settings.rate = v; ed.putString("rate", v); return SettingApply.DONE;
-            default:
-                return SettingApply.UNKNOWN;
-        }
-    }
 
-    private SettingApply applyMemorySetting(String k, String v, android.content.SharedPreferences.Editor ed) {
-        switch (k) {
-            case "memory_enabled":
-                settings.memoryEnabled = parseBool(v); ed.putBoolean("memoryEnabled", settings.memoryEnabled); return SettingApply.DONE;
-            case "memory_tools":
-                settings.useMemoryTools = parseBool(v); ed.putBoolean("useMemoryTools", settings.useMemoryTools); return SettingApply.DONE;
-            case "embedding_base_url": settings.embeddingBaseUrl = v; ed.putString("embeddingBaseUrl", v); return SettingApply.DONE;
-            case "embedding_model": settings.embeddingModel = v; ed.putString("embeddingModel", v); return SettingApply.DONE;
-            case "embedding_api_key":
-                if (v.contains("****")) return SettingApply.REJECT;
-                settings.embeddingApiKey = v; ed.putString("embeddingApiKey", v); return SettingApply.DONE;
-            case "embedding_enabled": settings.memoryUseVector = parseBool(v);
-                ed.putBoolean("memoryUseVector", settings.memoryUseVector);
-                return SettingApply.DONE;
-            default:
-                return SettingApply.UNKNOWN;
-        }
-    }
 
-    private SettingApply applySearchSetting(String k, String v, android.content.SharedPreferences.Editor ed) {
-        switch (k) {
-            case "web_search":
-                settings.webSearchEnabled = parseBool(v); ed.putBoolean("webSearchEnabled", settings.webSearchEnabled); return SettingApply.DONE;
-            case "search_base_url":
-                settings.searchBaseUrl = v; ed.putString("searchBaseUrl", v);
-                try { AiClient.refreshSearchPool(settings); } catch (Throwable ignored) { }
-                return SettingApply.DONE;
-            case "search_api_key":
-                if (v.contains("****")) return SettingApply.REJECT;
-                settings.searchApiKey = v; ed.putString("searchApiKey", v); return SettingApply.DONE;
-            case "search_key_pool":
-                settings.searchKeyPool = v; ed.putString("searchKeyPool", v);
-                try { AiClient.refreshSearchPool(settings); } catch (Throwable ignored) { }
-                return SettingApply.DONE;
-            case "search_count": settings.searchCount = (int) parseNum(v, settings.searchCount);
-                ed.putInt("searchCount", settings.searchCount); return SettingApply.DONE;
-            default:
-                return SettingApply.UNKNOWN;
-        }
-    }
 
-    private SettingApply applyMediaSetting(String k, String v, android.content.SharedPreferences.Editor ed) {
-        switch (k) {
-            case "image_base_url":
-                settings.imageGenBaseUrl = v; ed.putString("imageGenBaseUrl", v);
-                try { ImageGen.refreshPool(settings); } catch (Throwable ignored) { }
-                return SettingApply.DONE;
-            case "image_model":
-                if (!ImageGen.MODEL_FAST.equals(v) && !ImageGen.MODEL_PRO.equals(v)) return SettingApply.REJECT;
-                settings.imageGenModel = v; ed.putString("imageGenModel", v); return SettingApply.DONE;
-            case "image_key_pool":
-                settings.imageGenKeyPool = v; ed.putString("imageGenKeyPool", v);
-                try { ImageGen.refreshPool(settings); } catch (Throwable ignored) { }
-                return SettingApply.DONE;
-            case "image_concurrency": settings.imageGenConcurrency = (int) parseNum(v, settings.imageGenConcurrency);
-                ed.putInt("imageGenConcurrency", settings.imageGenConcurrency); return SettingApply.DONE;
-            default:
-                return SettingApply.UNKNOWN;
-        }
-    }
 
-    private SettingApply applyOtherSetting(String k, String v, android.content.SharedPreferences.Editor ed) {
-        switch (k) {
-            case "amap_api_key":
-                if (v.contains("****")) return SettingApply.REJECT;
-                settings.amapApiKey = v; ed.putString("amapApiKey", v); return SettingApply.DONE;
-            default:
-                return SettingApply.UNKNOWN;
-        }
-    }
 
-    private void syncSettingsControls(String k) {
-        runOnUiThread(() -> {
-            try {
-                switch (k) {
-                    case "api_key": case "model": case "base_url": break;
-                    case "system_prompt": if (settingsSystemPrompt != null) settingsSystemPrompt.setText(settings.systemPrompt); break;
-                    case "max_tokens": if (settingsMaxTokens != null) settingsMaxTokens.setText(settings.maxTokens); break;
-                    case "temperature": if (settingsTemperature != null) settingsTemperature.setText(settings.temperature); break;
-                    case "top_p": if (settingsTopP != null) settingsTopP.setText(settings.topP); break;
-                    case "thinking": if (settingsThinkingSwitch != null) settingsThinkingSwitch.setChecked(settings.enableThinking); break;
-                    case "memory_enabled": if (settingsMemoryEnabledSwitch != null) settingsMemoryEnabledSwitch.setChecked(settings.memoryEnabled); break;
-                    case "memory_tools": if (settingsUseMemoryToolsSwitch != null) settingsUseMemoryToolsSwitch.setChecked(settings.useMemoryTools); break;
-                    case "web_search": if (settingsWebSearchSwitch != null) settingsWebSearchSwitch.setChecked(settings.webSearchEnabled); break;
-                    case "voice_rate": if (settingsRate != null) settingsRate.setText(settings.rate); break;
-                    default: break;
-                }
-            } catch (Exception ignored) { }
-        });
-    }
 
     private void hideBasicFeatureSettings() {
         try {
@@ -4222,45 +3885,29 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         return -1;
     }
 
-    private boolean parseBool(String v) {
+    boolean parseBool(String v) {
         return com.linyuan.app.core.SettingsValues.parseBool(v);
     }
 
-    private long parseNum(String v, long fallback) {
+    long parseNum(String v, long fallback) {
         return com.linyuan.app.core.SettingsValues.parseLongOr(v, fallback);
     }
 
-    private String maskKey(String key) {
+    String maskKey(String key) {
         return com.linyuan.app.core.SecretMaskText.mask(key);
     }
 
-    private String handleAccessibilityTool(JSONObject args) throws Exception {
-        return AccessibilityToolHandler.handle(accessibilityTools(), args);
-    }
 
-    private AccessibilityToolHandler.Host accessibilityTools() {
-        return new AccessibilityToolHandler.Host() {
-            public android.content.Context context() { return MainActivity.this; }
 
-            public boolean imeTypingEnabled() { return settings.imeTypingEnabled; }
-
-            public boolean imeInstalled() { return LinYuanImeService.isEnabledInSystem(MainActivity.this); }
-
-            public String typeViaIme(String input, int speed, boolean send) {
-                return typeViaImeChannel(input, speed, send);
-            }
-        };
-    }
-
-    private String typeViaImeChannel(final String input, final int speed) {
+    String typeViaImeChannel(final String input, final int speed) {
         return typeViaImeChannel(input, speed, false);
     }
 
-    private String typeViaImeChannel(final String input, final int speed, final boolean wantSend) {
+    String typeViaImeChannel(final String input, final int speed, final boolean wantSend) {
         return ImeTypingChannel.type(this, settings, input, speed, wantSend);
     }
 
-    private String handleSystemTool(String name, JSONObject args) throws Exception {
+    String handleSystemTool(String name, JSONObject args) throws Exception {
         return SystemToolHandler.handle(systemTools(), name, args);
     }
 
@@ -4282,7 +3929,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         };
     }
 
-    private String handlePhoneTool(String name, JSONObject args) throws Exception {
+    String handlePhoneTool(String name, JSONObject args) throws Exception {
         return PhoneToolHandler.handle(phoneTools(), name, args);
     }
 
@@ -4401,24 +4048,11 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     }
 
     public String handleWebToolPublic(String name, JSONObject args) throws Exception {
-        return WebToolHandler.handle(webTools(), name, args);
+        return WebToolHandler.handle(tools().webTools(), name, args);
     }
 
-    private WebToolHandler.Host webTools() {
-        return new WebToolHandler.Host() {
-            public JSONArray searchWeb(String query, String freshness) throws Exception {
-                return AiClient.searchWebPublic(settings, query, freshness);
-            }
 
-            public String fetchUrl(String url, int offset, int maxChars) throws Exception {
-                return AiClient.fetchUrlText(settings, url, offset, maxChars);
-            }
-
-            public String nowText() { return AiClient.nowText(); }
-        };
-    }
-
-    private String handleTaskTool(String name, JSONObject args) throws Exception {
+    String handleTaskTool(String name, JSONObject args) throws Exception {
         return TaskToolHandler.handle(taskTools(), name, args);
     }
 
@@ -4455,10 +4089,10 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     }
 
     private String handleMiscTool(String name, JSONObject args) throws Exception {
-        return handleMiscTool(name, args, false);
+        return tools().handleMiscTool(name, args, false);
     }
 
-    private BrowserToolHandler.Host browserTools() {
+    BrowserToolHandler.Host browserTools() {
         return new BrowserToolHandler.Host() {
             public BrowserPanel browserPanel() {
                 if (browserPanel == null) browserPanel = new BrowserPanel(MainActivity.this);
@@ -4471,7 +4105,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         };
     }
 
-    private IntentToolHandler.Host intentTools() {
+    IntentToolHandler.Host intentTools() {
         return new IntentToolHandler.Host() {
             public android.content.Context context() { return MainActivity.this; }
 
@@ -4481,7 +4115,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         };
     }
 
-    private MapToolHandler.Host mapTools() {
+    MapToolHandler.Host mapTools() {
         return new MapToolHandler.Host() {
             public AmapMapPanel panel() { return amapPanel(); }
 
@@ -4495,7 +4129,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         };
     }
 
-    private MemoryToolHandler.Host memoryTools() {
+    MemoryToolHandler.Host memoryTools() {
         return new MemoryToolHandler.Host() {
             public AppDatabase db() { return db; }
 
@@ -4503,19 +4137,19 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         };
     }
 
-    private GroupReadToolHandler.Host groupReadTools() {
+    GroupReadToolHandler.Host groupReadTools() {
         return new GroupReadToolHandler.Host() {
             public AppDatabase db() { return db; }
         };
     }
 
-    private DocumentToolHandler.Host documentTools() {
+    DocumentToolHandler.Host documentTools() {
         return new DocumentToolHandler.Host() {
             public AppDatabase db() { return db; }
         };
     }
 
-    private PhoneQueryToolHandler.Host phoneQueryTools() {
+    PhoneQueryToolHandler.Host phoneQueryTools() {
         return new PhoneQueryToolHandler.Host() {
             public Context context() { return MainActivity.this; }
 
@@ -4523,113 +4157,19 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         };
     }
 
-    private HistoryToolHandler.Host historyTools(final boolean assistant) {
-        return new HistoryToolHandler.Host() {
-            public Context context() { return MainActivity.this; }
 
-            public AppDatabase db() { return db; }
-
-            public boolean assistant() { return assistant; }
-
-            public int searchLimit() { return settings.memorySearchLimit; }
-
-            public void rememberSearch(String snapshot) { lastSearchSessionResults = snapshot; }
-        };
-    }
-
-    private String handleMiscTool(String name, JSONObject args, boolean assistant) throws Exception {
-        String delegated = handleDelegatedTool(name, args, assistant);
-        if (delegated != null) return delegated;
-
-        if ("save_document".equals(name)) {
-            return DocumentToolHandler.handle(documentTools(), args);
-        }
-
-        String memory = handleMemoryMiscTool(name, args, assistant);
-        if (memory != null) return memory;
-
-        // 感知树（用户 2026-10-13 要求）：手机档案树。两侧都用全套。
-        if ("perception".equals(name)) {
-            return PerceptionStore.handleTool(db, args);
-        }
-        return toolErr(com.linyuan.app.core.ToolReplyText.unknownTool());
-    }
 
     /** 六组执行器各自认领自己的工具名；不归它们管返回 null。 */
-    private String handleDelegatedTool(String name, JSONObject args, boolean assistant) throws Exception {
-        if (IntentToolHandler.handles(name)) {
-            return IntentToolHandler.handle(intentTools(), name, args);
-        }
-
-        if (BrowserToolHandler.handles(name)) {
-            return BrowserToolHandler.handle(browserTools(), name, args);
-        }
-
-        if (MapToolHandler.handles(name)) {
-            return MapToolHandler.handle(mapTools(), name, args);
-        }
-
-        if (PhoneQueryToolHandler.handles(name)) {
-            return PhoneQueryToolHandler.handle(phoneQueryTools(), name, args);
-        }
-
-        if (HistoryToolHandler.handles(name)) {
-            return HistoryToolHandler.handle(historyTools(assistant), name, args);
-        }
-
-        if (GroupReadToolHandler.handles(name)) {
-            return GroupReadToolHandler.handle(groupReadTools(), name, args);
-        }
-        return null;
-    }
 
     /** 记忆类工具：写/改/删、助手笔记、只读记忆库；不归这里管返回 null。 */
-    private String handleMemoryMiscTool(String name, JSONObject args, boolean assistant) throws Exception {
-        if ("manage_memory".equals(name)) {
 
-            // 2026-10-13 用户要求：主对话恢复这个工具——查看/修改/删除随时可用，新增只在用户
-            // 点名要求时用（由工具描述与提示词约束，不靠"不给工具"）。通话中的旧禁令也一并去掉：
-            // 整理模型只读聊天记录、看不到当场从屏幕读到的内容，而用户会当场说"帮我存下这个号码"；
-            // 且写库现在是纯本地插入，不再有额外的模型调用。
-            // 不能走 storeFor(…, false)：它对非助手侧恒定返回 "memory"
-            //（那是给注入用的语义），主对话侧由 MemoryPlans.manage 按 target 直接定 store。
-            return MemoryToolHandler.manage(memoryTools(),
-                    MemoryPlans.manage(assistant,
-                            args.optString("target", ""),
-                            args.optString("category", ""),
-                            longTermBudget(), assistantPartitionBudget(),
-                            settings.selfStoreBudgetTokens),
-                    args);
-        }
-
-        if ("self_note".equals(name)) {
-
-            // 同 manage_memory：只有助手侧有这本笔记，主对话清单里没有它。
-            if (!assistant) {
-                return toolErr(com.linyuan.app.core.ToolReplyText.noteNotInMainChat());
-            }
-            return MemoryToolHandler.manage(memoryTools(),
-                    MemoryPlans.selfNote(args.optString("category", "").trim(),
-                            settings.selfStoreBudgetTokens),
-                    args);
-        }
-
-        // 记忆库只读查看（助手专属；用户 2026-10-13 定：助手能看用户侧记忆、不能改）。
-        // 实现上只有"读"这一条路——没有任何写分支，只读保证不靠调用方自律。
-        if ("read_memory_library".equals(name)) {
-            if (!assistant) return toolErr(com.linyuan.app.core.ToolReplyText.memoryLibraryAssistantOnly());
-            return MemoryToolHandler.readLibrary(memoryTools(), args);
-        }
-        return null;
-    }
-
-    private DiaryToolHandler.Host diaryTools() {
+    DiaryToolHandler.Host diaryTools() {
         return new DiaryToolHandler.Host() {
             public AppDatabase db() { return toolDb(); }
         };
     }
 
-    private WebLinkToolHandler.Host webLinkTools() {
+    WebLinkToolHandler.Host webLinkTools() {
         return new WebLinkToolHandler.Host() {
             public AppDatabase db() { return toolDb(); }
 
@@ -4642,7 +4182,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         return db;
     }
 
-    private String toolErr(String msg) {
+    String toolErr(String msg) {
         try { return new JSONObject().put("success", false).put("error", msg).toString(); }
         catch (Exception e) { return "{\"success\":false}"; }
     }
@@ -4718,7 +4258,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
     private CallSession callSession;
 
-    private CallSession callSession() {
+    CallSession callSession() {
         if (callSession == null) callSession = new CallSession(callSessionHost());
         return callSession;
     }
@@ -4915,49 +4455,12 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         renderer().appendMessageBubble(id);
     }
 
-    private void renderAllMessages() {
+    void renderAllMessages() {
         renderer().renderAllMessages();
     }
 
     /** 消息渲染集群见 ui/MessageListRenderer（第 344 轮外提）。 */
 
-    LinearLayout buildInfoCard(String timeText, String tokenText) {
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.HORIZONTAL);
-        card.setGravity(Gravity.CENTER_VERTICAL);
-        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-        bg.setColor(col(R.color.accentSoft));
-        bg.setCornerRadius(dp(7));
-        bg.setStroke(dp(1), fade(col(R.color.accent), 0x40));
-        card.setBackground(bg);
-        card.setPadding(dp(7), dp(2), dp(7), dp(2));
-
-        TextView tv = new TextView(this);
-        tv.setText(timeText);
-        tv.setTextColor(col(R.color.accent));
-        tv.setTextSize(10);
-        card.addView(tv);
-
-        if (tokenText == null) return card;
-
-        View dot = new View(this);
-        LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(dp(3), dp(3));
-        dotLp.setMargins(dp(5), 0, dp(5), 0);
-        android.graphics.drawable.GradientDrawable dotBg =
-                new android.graphics.drawable.GradientDrawable();
-        dotBg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-        dotBg.setColor(fade(col(R.color.accent), 0x99));
-        dot.setBackground(dotBg);
-        dot.setLayoutParams(dotLp);
-        card.addView(dot);
-
-        TextView tok = new TextView(this);
-        tok.setText(tokenText);
-        tok.setTextColor(col(R.color.accent));
-        tok.setTextSize(10);
-        card.addView(tok);
-        return card;
-    }
 
     TextView buildModelChip(String modelName) {
         TextView chip = new TextView(this);
@@ -5073,126 +4576,36 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         };
     }
 
-    private void scrollToBottom(ScrollView scrollView) {
+    void scrollToBottom(ScrollView scrollView) {
         scrollToBottom(scrollView, false);
     }
 
-    private void scrollToBottom(ScrollView scrollView, boolean force) {
+    void scrollToBottom(ScrollView scrollView, boolean force) {
         if (scrollView == null) return;
         scrollView.post(() -> {
             View child = scrollView.getChildAt(0);
             if (child == null) return;
             if (!force) {
                 if (userScrolling) {
-                    updateScrollArrow(scrollView);
+                    ui().updateScrollArrow(scrollView);
                     return;
                 }
 
                 if (callSession().isActive()) {
                     boolean nearBottom = child.getHeight() - (scrollView.getScrollY() + scrollView.getHeight()) < dp(120);
                     if (!nearBottom) {
-                        updateScrollArrow(scrollView);
+                        ui().updateScrollArrow(scrollView);
                         return;
                     }
                 }
             }
             scrollView.fullScroll(View.FOCUS_DOWN);
-            updateScrollArrow(scrollView);
+            ui().updateScrollArrow(scrollView);
         });
     }
 
-    private void createScrollDownArrow() {
-        ViewGroup rootContent = (ViewGroup) findViewById(android.R.id.content);
-        scrollDownArrow = new android.widget.FrameLayout(this);
-        android.widget.FrameLayout.LayoutParams params = new android.widget.FrameLayout.LayoutParams(dp(44), dp(44));
-        params.gravity = android.view.Gravity.BOTTOM | android.view.Gravity.END;
 
-        params.bottomMargin = dp(150);
-        params.rightMargin = dp(14);
-        scrollDownArrow.setLayoutParams(params);
 
-        TextView icon = new TextView(this);
-        icon.setText("↓");
-        icon.setTextColor(col(R.color.onAccent));
-        icon.setTextSize(20);
-        icon.setTypeface(null, android.graphics.Typeface.BOLD);
-        icon.setGravity(android.view.Gravity.CENTER);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(col(R.color.accentBright));
-        bg.setShape(GradientDrawable.OVAL);
-        icon.setBackground(bg);
-        icon.setElevation(dp(4));
-        ((android.widget.FrameLayout) scrollDownArrow).addView(icon);
-
-        scrollDownArrow.setOnClickListener(v -> {
-            userScrolling = false;
-
-            scrollToBottom(callScroll, true);
-            scrollToBottom(messageScroll, true);
-            if (scrollDownArrow != null) scrollDownArrow.setVisibility(View.GONE);
-        });
-        scrollDownArrow.setVisibility(View.GONE);
-        rootContent.addView(scrollDownArrow);
-    }
-
-    private void updateScrollArrow(ScrollView scrollView) {
-        if (scrollDownArrow == null || scrollView == null) return;
-        if (inputPlusPanel != null && inputPlusPanel.getVisibility() == View.VISIBLE) {
-            scrollDownArrow.setVisibility(View.GONE);
-            return;
-        }
-
-        if (callPanel == null || callPanel.getVisibility() != View.VISIBLE
-                || (settingsPanel != null && settingsPanel.getVisibility() == View.VISIBLE)
-                || (groupChat != null && groupChat.isVisible())) {
-            scrollDownArrow.setVisibility(View.GONE);
-            return;
-        }
-        View child = scrollView.getChildAt(0);
-        if (child == null) return;
-        boolean nearBottom = child.getHeight() - (scrollView.getScrollY() + scrollView.getHeight()) < dp(120);
-        scrollDownArrow.setVisibility(nearBottom ? View.GONE : View.VISIBLE);
-    }
-
-    private void attachScrollTouchListeners() {
-        View.OnTouchListener touch = new View.OnTouchListener() {
-            @Override
-            public boolean onTouch(View v, MotionEvent event) {
-                switch (event.getAction()) {
-                    case MotionEvent.ACTION_DOWN:
-                    case MotionEvent.ACTION_MOVE:
-                        userScrolling = true;
-                        break;
-                    case MotionEvent.ACTION_UP:
-                    case MotionEvent.ACTION_CANCEL:
-
-                        userScrolling = true;
-                        mainHandler.postDelayed(() -> {
-                            userScrolling = false;
-                            if (callSession().isActive()) {
-
-                                View child = callScroll.getChildAt(0);
-                                boolean nearBottom = child != null && (child.getHeight() - (callScroll.getScrollY() + callScroll.getHeight()) < dp(120));
-                                if (nearBottom) {
-                                    scrollToBottom(callScroll);
-                                }
-                            }
-                        }, 1200);
-                        break;
-                }
-                return false;
-            }
-        };
-        if (callScroll != null) {
-            callScroll.setOnTouchListener(touch);
-
-            callScroll.setOnScrollChangeListener((v, scrollX, scrollY, oldScrollX, oldScrollY) -> updateScrollArrow(callScroll));
-        }
-        if (messageScroll != null) {
-            messageScroll.setOnTouchListener(touch);
-            messageScroll.setOnScrollChangeListener((v, scrollX, scrollY, oldScrollX, oldScrollY) -> updateScrollArrow(messageScroll));
-        }
-    }
 
     void loadMemoryUi() {
         memoryUi().load();
@@ -5219,23 +4632,6 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         });
     }
 
-    private void bumpSearchPerMinuteOnce() {
-        final String FLAG = "search_per_minute_bump_v1";
-        SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
-        if (sp.getBoolean(FLAG, false)) return;
-        try {
-
-            if (sp.contains("searchPerMinute") && sp.getInt("searchPerMinute", 0) == 6) {
-                sp.edit().putInt("searchPerMinute", 30).apply();
-                settings.searchPerMinute = 30;
-                AiWebSearch.searchPerMinute = 30;
-                android.util.Log.i("VC_SEARCH", com.linyuan.app.core.MaintenanceLogText.searchLimitRaised());
-            }
-            sp.edit().putBoolean(FLAG, true).apply();
-        } catch (Exception e) {
-            android.util.Log.w("VC_SEARCH", com.linyuan.app.core.MaintenanceLogText.searchLimitRaiseFailed(e.getMessage()));
-        }
-    }
 
     private void enableGroupSearchOnce() {
         final String FLAG = "gm_search_enabled_v1";
@@ -5466,7 +4862,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     }
 
     /** 把「选择模型」按钮的文字设成当前模型名；空的时候显示「选择模型」。 */
-    private void bindModelButton(final Button btn, String modelName) {
+    void bindModelButton(final Button btn, String modelName) {
         if (btn == null) return;
         // Android Button 默认 textAllCaps：模型名这类标识符必须显式关掉，否则显示成大写。
         btn.setAllCaps(false);
@@ -5474,7 +4870,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     }
 
     /** 选完模型后，把五个按钮的文字统一刷新。 */
-    private void refreshModelButtons() {
+    void refreshModelButtons() {
         bindModelButton(findViewById(R.id.pickEmbeddingProviderButton), textOf(settingsEmbeddingModel));
         bindModelButton(findViewById(R.id.pickVisionProviderButton), textOf(settingsVisionModel));
         bindModelButton(findViewById(R.id.pickPersonaProviderButton), settings.personaModel);
@@ -5482,7 +4878,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         bindModelButton(findViewById(R.id.pickMemoryProviderButton), settings.memoryModel);
     }
 
-    private void pickProviderThenModel(final EditText baseUrlEt, final EditText apiKeyEt, final EditText modelEt) {
+    void pickProviderThenModel(final EditText baseUrlEt, final EditText apiKeyEt, final EditText modelEt) {
         pickProviderThenModel(baseUrlEt, apiKeyEt, modelEt, null);
     }
 
@@ -5490,7 +4886,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
      * 同上；apiKeyEt 为 null 时（2026-10-14 起三个辅助模型区块不再显示 API 密钥框）
      * 把服务商自带的密钥交给 keySink，避免落到"回退主对话密钥"的错误路径。
      */
-    private void pickProviderThenModel(final EditText baseUrlEt, final EditText apiKeyEt, final EditText modelEt,
+    void pickProviderThenModel(final EditText baseUrlEt, final EditText apiKeyEt, final EditText modelEt,
                                        final java.util.function.Consumer<String> keySink) {
         final List<AppDatabase.GmProvider> providers = db.listGmProviders();
         if (providers.isEmpty()) {
@@ -5526,7 +4922,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         return button;
     }
 
-    private void switchTab(int tab) {
+    void switchTab(int tab) {
 
         try { PhoneAwareness.noteInAppStep(this, tab == 1 ? com.linyuan.app.core.NavigationText.settingsPageLabel() : com.linyuan.app.core.NavigationText.chatPageLabel()); } catch (Throwable ignored) { }
 
@@ -5571,31 +4967,6 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
     }
 
-    private void navigateBackOneLevel() {
-
-        if (groupChat != null && groupChat.isVisible() && groupChat.handleBack()) return;
-
-        if (memoryPanel != null && memoryPanel.getVisibility() == View.VISIBLE) {
-            switchTab(1);
-            return;
-        }
-        if (docsPanel != null && docsPanel.getVisibility() == View.VISIBLE) {
-            switchTab(1);
-            return;
-        }
-
-        if (galleryPanel != null && galleryPanel.getVisibility() == View.VISIBLE) {
-            switchTab(galleryReturnTab);
-            return;
-        }
-
-        if (settingsPanel != null && settingsPanel.getVisibility() == View.VISIBLE) {
-            switchTab(0);
-            return;
-        }
-
-        moveTaskToBack(true);
-    }
 
     private void openMemoryInSettings() {
         try { PhoneAwareness.noteInAppStep(this, com.linyuan.app.core.NavigationText.memoryLibraryTitle()); } catch (Throwable ignored) { }
@@ -5635,7 +5006,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     }
 
     private GalleryView galleryView;
-    private int galleryReturnTab = 1;
+    int galleryReturnTab = 1;
     private void openGalleryInSettings() {
         try { PhoneAwareness.noteInAppStep(this, com.linyuan.app.core.NavigationText.galleryTitle()); } catch (Throwable ignored) { }
         galleryReturnTab = currentTab;
@@ -5730,404 +5101,32 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         }
     }
 
-    private void bindSettingsValues() {
-        bindChatSettingsValues();
-        bindMemorySettingsValues();
-        bindSearchSettingsValues();
-        bindAuxSettingsValues();
-    }
 
     /** 基础对话 / 采样 / 超时与惩罚项。 */
-    private void bindChatSettingsValues() {
-        if (settingsLanguage != null) settingsLanguage.setText(settings.language);
-        settingsRate.setText(settings.rate);
-        settingsSystemPrompt.setText(settings.systemPrompt);
-        settingsTemperature.setText(settings.temperature);
-        settingsMaxTokens.setText(settings.maxTokens);
-        settingsTopP.setText(settings.topP);
-        settingsThinkingSwitch.setChecked(settings.enableThinking);
-        settingsEmbeddingModel.setText(settings.embeddingModel);
-        settingsEmbeddingBaseUrl.setText(settings.embeddingBaseUrl);
-        settingsEmbeddingApiKey.setText(settings.embeddingApiKey);
-        refreshModelButtons();
-        settingsConnectTimeout.setText(String.valueOf(settings.connectTimeout));
-        settingsReadTimeout.setText(String.valueOf(settings.readTimeout));
-        settingsMemoryExtractMaxTokens.setText(String.valueOf(settings.memoryExtractMaxTokens));
-        settingsMemoryExtractTemperature.setText(String.valueOf(settings.memoryExtractTemperature));
-        settingsMemoryWeightImportance.setText(String.valueOf(settings.memoryWeightImportance));
-        settingsMemoryWeightVector.setText(String.valueOf(settings.memoryWeightVector));
-        settingsMemoryWeightTime.setText(String.valueOf(settings.memoryWeightTime));
-        settingsFrequencyPenalty.setText(String.valueOf(settings.frequencyPenalty));
-        settingsPresencePenalty.setText(String.valueOf(settings.presencePenalty));
-    }
 
     /** 记忆整理开关、权重与各 token 预算。 */
-    private void bindMemorySettingsValues() {
-        settingsMemoryEnabledSwitch.setChecked(settings.memoryEnabled);
-        settingsMemoryUseVectorSwitch.setChecked(settings.memoryUseVector);
-        settingsMemoryUseLlmExtractSwitch.setChecked(settings.memoryUseLlmExtract);
-        settingsEntityEnabledSwitch.setChecked(settings.entityEnabled);
-        settingsMemoryTimeDecay.setText(String.valueOf(settings.memoryTimeDecay));
-        settingsContextBudgetTokens.setText(String.valueOf(settings.contextBudgetTokens));
-        settingsMemoryStoreBudgetTokens.setText(String.valueOf(settings.memoryStoreBudgetTokens));
-        settingsShortTermBudgetTokens.setText(String.valueOf(settings.shortTermBudgetTokens));
-        settingsMemoryStoreBudgetTokens.setText(String.valueOf(longTermBudget()));
-        settingsSelfStoreBudgetTokens.setText(String.valueOf(settings.selfStoreBudgetTokens));
-        settingsMemorySearchLimit.setText(String.valueOf(settings.memorySearchLimit));
-        settingsMaxToolIterations.setText(String.valueOf(settings.maxToolIterations));
-        settingsUseMemoryToolsSwitch.setChecked(settings.useMemoryTools);
-    }
 
     /** 联网搜索密钥池与通知开关。 */
-    private void bindSearchSettingsValues() {
-        settingsWebSearchSwitch.setChecked(settings.webSearchEnabled);
-
-        {
-            android.content.SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
-            if (settingsGroupNotifySwitch != null) {
-                settingsGroupNotifySwitch.setChecked(sp.getBoolean(ChatNotifier.KEY_GROUP_ENABLED, false));
-            }
-            if (settingsChatNotifySwitch != null) {
-                settingsChatNotifySwitch.setChecked(sp.getBoolean(ChatNotifier.KEY_CHAT_ENABLED, false));
-            }
-
-            workSoundUi().refreshToneButtons();
-
-            workSoundUi().buildWorkSoundUi();
-
-            if (settingsSearchKeyPool != null) {
-                settingsSearchKeyPool.setText(settings.searchKeyPool == null ? "" : settings.searchKeyPool);
-            }
-            if (settingsPoolCooldown != null) {
-                settingsPoolCooldown.setText(String.valueOf(settings.searchPoolCooldownSec));
-            }
-            AiClient.refreshSearchPool(settings);
-            try { ImageGen.refreshPool(settings); } catch (Throwable ignored) { }
-            if (settingsPoolStatus != null) {
-                int n = AiClient.searchPoolSize();
-                settingsPoolStatus.setText(n > 0
-                        ? com.linyuan.app.core.SettingsFeedbackText.searchPoolActive(
-                                n, settings.searchPoolCooldownSec)
-                        : com.linyuan.app.core.SettingsFeedbackText.searchPoolInactive());
-            }
-        }
-        settingsWebSearchApiUrl.setText(settings.webSearchApiUrl);
-        if (settingsSearchBaseUrl != null) settingsSearchBaseUrl.setText(settings.searchBaseUrl);
-        if (settingsSearchApiKey != null) settingsSearchApiKey.setText(settings.searchApiKey);
-        if (settingsSearchCount != null) settingsSearchCount.setText(String.valueOf(settings.searchCount));
-        if (settingsSearchFreshness != null) settingsSearchFreshness.setText(settings.searchFreshness);
-        if (settingsSearchMinGap != null) settingsSearchMinGap.setText(String.valueOf(settings.searchMinGapSec));
-        if (settingsSearchPerMinute != null) settingsSearchPerMinute.setText(String.valueOf(settings.searchPerMinute));
-
-    }
 
     /** 视觉模型、高德 Key、声纹。 */
-    private void bindAuxSettingsValues() {
-        settingsVisionBaseUrl.setText(settings.visionBaseUrl);
-        settingsVisionModel.setText(settings.visionModel);
-        settingsVisionApiKey.setText(settings.visionApiKey);
-        if (settingsAmapApiKey != null) settingsAmapApiKey.setText(settings.amapApiKey);
-        if (settingsVisionUseMain != null) settingsVisionUseMain.setChecked(settings.visionUseMainModel);
-
-        if (vrEnableSwitch != null) vrEnableSwitch.setChecked(settings.voiceprintEnabled);
-        if (vrThresholdEdit != null) vrThresholdEdit.setText(String.valueOf(settings.voiceprintThreshold));
-        updateSettingsHint();
-    }
 
     /** 把设置页当前输入读成一个新的 AppSettings；不动存储、不刷新界面。 */
-    private AppSettings readSettingsFromUi() {
-        String mode = "openai";
-        String base = SettingsForm.baseUrlOr(settings.baseUrl, AiClient.defaultBaseUrl(mode));
-        AppSettings next = new AppSettings();
-        next.mode = mode;
-        next.baseUrl = base;
-        next.model = settings.model == null ? "" : settings.model.trim();
-        next.apiKey = settings.apiKey == null ? "" : settings.apiKey.trim();
-
-        next.chatBaseUrl = base;
-        next.chatModel = next.model;
-        next.chatApiKey = next.apiKey;
-
-        readChatFieldsFromUi(next);
-        readMemoryFieldsFromUi(next);
-        readSearchFieldsFromUi(next);
-        readAuxModelFieldsFromUi(next);
-        return next;
-    }
 
     /** 主对话字段：语言/语速/提示词/采样参数/思考档位/限流惩罚/超时。 */
-    private void readChatFieldsFromUi(AppSettings next) {
-        if (settingsLanguage != null) {
-            next.language = SettingsForm.languageOr(settingsLanguage.getText().toString(), settings.language);
-        } else {
-            next.language = settings.language;
-            if (next.language.isEmpty()) next.language = "zh-CN";
-        }
-        next.rate = SettingsForm.rateOr(settingsRate.getText().toString());
-        next.systemPrompt = settingsSystemPrompt.getText().toString().trim();
-        next.temperature = settingsTemperature.getText().toString().trim();
-        next.maxTokens = settingsMaxTokens.getText().toString().trim();
-        next.topP = settingsTopP.getText().toString().trim();
-        next.enableThinking = settingsThinkingSwitch.isChecked();
-
-        {
-            // 深度思考开关已删除（用户 2026-10-14）：思考档位就是唯一真相，
-            // enableThinking / enableDeepThinking 两个布尔位由档位推导，不再各自成开关。
-            int stored = ReasoningNegotiator.clampLevel(getSharedPreferences(PREFS, MODE_PRIVATE)
-                    .getInt("thinkLevel5", this.thinkLevel));
-            SettingsForm.ThinkingChoice thinking = SettingsForm.thinkingLevel(next.enableThinking, stored,
-                    ReasoningNegotiator.LEVEL_OFF, ReasoningNegotiator.LEVEL_MEDIUM, ReasoningNegotiator.LEVEL_HIGH);
-            next.thinkLevel = thinking.level;
-            next.enableDeepThinking = thinking.deep;
-
-            this.thinkLevel = next.thinkLevel;
-            getSharedPreferences(PREFS, MODE_PRIVATE).edit()
-                    .putInt("thinkLevel5", next.thinkLevel).apply();
-        }
-        next.frequencyPenalty = SettingsValues.parseDoubleOr(settingsFrequencyPenalty.getText().toString(), 0);
-        next.presencePenalty = SettingsValues.parseDoubleOr(settingsPresencePenalty.getText().toString(), 0);
-
-        next.connectTimeout = SettingsValues.parsePositiveOrCap(settingsConnectTimeout.getText().toString(), 20000, 120000);
-        next.readTimeout = SettingsValues.parsePositiveOrCap(settingsReadTimeout.getText().toString(), 120000, 600000);
-    }
 
     /** 记忆与预算字段：记忆开关/衰减/整理模型权重/四类 token 预算/工具轮数。 */
-    private void readMemoryFieldsFromUi(AppSettings next) {
-        next.memoryEnabled = settingsMemoryEnabledSwitch.isChecked();
-        next.memoryUseVector = settingsMemoryUseVectorSwitch.isChecked();
-        next.memoryUseLlmExtract = settingsMemoryUseLlmExtractSwitch.isChecked();
-        next.entityEnabled = settingsEntityEnabledSwitch.isChecked();
-        next.memoryTimeDecay = SettingsValues.parseDoubleOr(settingsMemoryTimeDecay.getText().toString(), 0.9);
-        // 输出额度默认 11 万（用户 2026-10-18 定）。原来这里兜底成 2000，
-        // 配合思考档位一开，正文会被思考吃光、交不出 JSON，整理必然失败。
-        next.memoryExtractMaxTokens = SettingsValues.parseIntOr(settingsMemoryExtractMaxTokens.getText().toString(), 110000);
-        next.memoryExtractTemperature = SettingsValues.parseDoubleOr(settingsMemoryExtractTemperature.getText().toString(), 0.1);
-        next.memoryWeightImportance = SettingsValues.parseDoubleOr(settingsMemoryWeightImportance.getText().toString(), 0.3);
-        next.memoryWeightVector = SettingsValues.parseDoubleOr(settingsMemoryWeightVector.getText().toString(), 0.5);
-        next.memoryWeightTime = SettingsValues.parseDoubleOr(settingsMemoryWeightTime.getText().toString(), 0.2);
-
-        next.contextBudgetTokens = SettingsValues.parsePositiveOrCap(settingsContextBudgetTokens.getText().toString(), 1000000, 1000000);
-        next.memoryStoreBudgetTokens = SettingsValues.parsePositiveOrCap(settingsMemoryStoreBudgetTokens.getText().toString(), 350000, 1000000);
-        next.shortTermBudgetTokens = SettingsValues.parsePositiveOrCap(settingsShortTermBudgetTokens.getText().toString(), 300000, 1000000);
-        next.selfStoreBudgetTokens = SettingsValues.parsePositiveOrCap(settingsSelfStoreBudgetTokens.getText().toString(), 100000, 1000000);
-        next.memorySearchLimit = SettingsValues.parseIntOr(settingsMemorySearchLimit.getText().toString(), 20);
-        next.maxToolIterations = SettingsValues.parseIntOr(settingsMaxToolIterations.getText().toString(), 500);
-        next.useMemoryTools = settingsUseMemoryToolsSwitch.isChecked();
-        next.webSearchEnabled = settingsWebSearchSwitch.isChecked();
-    }
 
     /** 搜索相关字段：通知开关/搜索接口/websearch/密钥池/间隔节流。 */
-    private void readSearchFieldsFromUi(AppSettings next) {
-        {
-            android.content.SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
-            sp.edit()
-                    .putBoolean(ChatNotifier.KEY_GROUP_ENABLED, settingsGroupNotifySwitch != null && settingsGroupNotifySwitch.isChecked())
-                    .putBoolean(ChatNotifier.KEY_CHAT_ENABLED, settingsChatNotifySwitch != null && settingsChatNotifySwitch.isChecked())
-                    .apply();
-        }
-        next.webSearchApiUrl = settingsWebSearchApiUrl.getText().toString().trim();
-
-        next.searchBaseUrl = settingsSearchBaseUrl == null ? settings.searchBaseUrl
-                : settingsSearchBaseUrl.getText().toString().trim();
-        next.searchApiKey = settingsSearchApiKey == null ? settings.searchApiKey
-                : settingsSearchApiKey.getText().toString().trim();
-
-        if (settingsSearchKeyPool != null) {
-            next.searchKeyPool = settingsSearchKeyPool.getText().toString().trim();
-        }
-        if (settingsPoolCooldown != null) {
-            next.searchPoolCooldownSec = SettingsForm.poolCooldownSec(settingsPoolCooldown.getText().toString());
-        }
-        AiClient.refreshSearchPool(next);
-        try { ImageGen.refreshPool(next); } catch (Throwable ignored) { }
-        if (settingsSearchCount != null) {
-            next.searchCount = SettingsValues.parsePositiveOr(settingsSearchCount.getText().toString(), 20);
-        }
-        next.searchFreshness = settingsSearchFreshness == null ? settings.searchFreshness
-                : settingsSearchFreshness.getText().toString().trim();
-        if (settingsSearchMinGap != null) {
-            next.searchMinGapSec = SettingsForm.searchMinGapSec(
-                    settingsSearchMinGap.getText().toString(), settings.searchMinGapSec);
-        }
-        if (settingsSearchPerMinute != null) {
-            next.searchPerMinute = SettingsForm.searchPerMinute(
-                    settingsSearchPerMinute.getText().toString(), settings.searchPerMinute);
-        }
-    }
 
     /** 辅助模型字段：embedding/视觉/无输入框字段搬运/声纹。 */
-    private void readAuxModelFieldsFromUi(AppSettings next) {
-        next.embeddingModel = settingsEmbeddingModel.getText().toString().trim();
-        next.embeddingBaseUrl = settingsEmbeddingBaseUrl.getText().toString().trim();
-        next.embeddingApiKey = settingsEmbeddingApiKey.getText().toString().trim();
 
-        next.visionBaseUrl = SettingsForm.visionBaseUrlOr(settingsVisionBaseUrl.getText().toString());
-        next.visionModel = settingsVisionModel.getText().toString().trim();
-        next.visionApiKey = settingsVisionApiKey.getText().toString().trim();
-        next.visionUseMainModel = settingsVisionUseMain != null && settingsVisionUseMain.isChecked();
 
-        // 记忆整理模型/自我蒸馏/压缩/声纹档案这些字段页面上没有输入框，
-        // 重建对象时必须原样搬过去（项目踩过漏搬的坑），统一在 SettingsCarryOver。
-        com.linyuan.app.core.SettingsCarryOver.carryPlain(next, settings);
-        next.voiceprintEnabled = vrEnableSwitch != null && vrEnableSwitch.isChecked();
-        next.voiceprintThreshold = com.linyuan.app.core.SettingsCarryOver
-                .voiceprintThreshold(vrThresholdEdit.getText().toString(), settings.voiceprintThreshold);
-    }
 
-    private void saveSettings() {
-        AppSettings next = readSettingsFromUi();
 
-        SharedPreferences.Editor editor = getSharedPreferences(PREFS, MODE_PRIVATE).edit();
-        SettingsPrefs.write(new SettingsPrefs.Sink() {
-            public void putString(String key, String value) { editor.putString(key, value); }
 
-            public void putBoolean(String key, boolean value) { editor.putBoolean(key, value); }
 
-            public void putInt(String key, int value) { editor.putInt(key, value); }
+    static boolean isBlank(String value) { return value == null || value.trim().isEmpty(); }
 
-            public void putFloat(String key, float value) { editor.putFloat(key, value); }
-
-            public void putLong(String key, long value) { editor.putLong(key, value); }
-        }, next);
-        editor.apply();
-        settings = next;
-
-        if (groupChat != null) groupChat.setSettings(next);
-
-        // 让自动重试用最新配置（换了记忆模型/密钥后，下一轮重试就按新配置走）。
-        try { MemoryConsolidator.get(this, db).updateSettings(next); } catch (Throwable ignored) { }
-
-        try {
-            AmapHolder.init(this, next.amapApiKey);
-            if (mapPanel != null) mapPanel.setApiKey(next.amapApiKey);
-        } catch (Throwable ignored) { }
-        applyTtsRate();
-        applySearchLimitSettings();
-
-        syncSingleChatThinking();
-
-        try {
-            renderAllMessages();
-
-            if (next.chatBaseUrl != null && !next.chatBaseUrl.trim().isEmpty()) {
-                ReasoningNegotiator.forget(next.chatBaseUrl, next.chatModel);
-            }
-        } catch (Exception ignored) { }
-        toast(com.linyuan.app.core.SettingsFeedbackText.saved());
-    }
-
-    private void testSearchService() {
-        final String base = settingsSearchBaseUrl == null ? "" : settingsSearchBaseUrl.getText().toString().trim();
-        final String key = settingsSearchApiKey == null ? "" : settingsSearchApiKey.getText().toString().trim();
-        if (key.isEmpty()) {
-            toast(com.linyuan.app.core.SettingsFeedbackText.needSearchKey());
-            return;
-        }
-        toast(com.linyuan.app.core.SettingsFeedbackText.testingSearch());
-        bgExecute(() -> {
-            AppSettings probe = new AppSettings();
-            probe.searchBaseUrl = base;
-            probe.searchApiKey = key;
-            probe.searchCount = 3;
-            probe.connectTimeout = settings.connectTimeout;
-            probe.readTimeout = settings.readTimeout;
-            String msg;
-            try {
-                org.json.JSONArray results = AiClient.searchWebPublic(probe, com.linyuan.app.core.SettingsFeedbackText.searchProbeKeyword());
-                msg = com.linyuan.app.core.SettingsFeedbackText.searchOk(results.length());
-            } catch (Exception e) {
-                msg = com.linyuan.app.core.SettingsFeedbackText.searchFailed(e.getMessage());
-            }
-            final String m = msg;
-            runOnUiThread(() -> {
-                toast(m);
-                if (vrStatusText == null) {  }
-            });
-        });
-    }
-
-    private void showSystemPromptFullScreen() {
-        final String cur = settingsSystemPrompt == null ? "" : settingsSystemPrompt.getText().toString();
-        SystemPromptEditorDialog.show(new SystemPromptEditorDialog.Host() {
-            @Override public Activity activity() { return MainActivity.this; }
-
-            @Override public int dp(int value) { return MainActivity.this.dp(value); }
-
-            @Override public int col(int colorRes) { return MainActivity.this.col(colorRes); }
-        }, cur, text -> {
-            if (settingsSystemPrompt != null) settingsSystemPrompt.setText(text);
-            toast(com.linyuan.app.core.SettingsFeedbackText.promptUpdated());
-        });
-    }
-
-    private void showSystemPromptPreview() {
-        PromptPreviewPanel.show(new PromptPreviewPanel.Host() {
-            public android.content.Context context() { return MainActivity.this; }
-
-            public String currentPrompt() {
-                return settingsSystemPrompt == null ? "" : settingsSystemPrompt.getText().toString();
-            }
-
-            public String lastUserMessage() {
-                try {
-                    List<AppDatabase.MessageItem> recentAll = db.listRecentMessages(20);
-                    if (recentAll != null) {
-                        for (AppDatabase.MessageItem m : recentAll) {
-                            if ("user".equals(m.role) && m.content != null && !m.content.trim().isEmpty()) {
-                                return m.content.trim();
-                            }
-                        }
-                    }
-                } catch (Exception ignored) { }
-                return "";
-            }
-
-            public String buildPreview(String query, String override, boolean[] keywordOnlyOut) {
-                try {
-                    previewNoSideEffects = true;
-                    previewPromptOverride = override;
-                    previewKnowledgeKeywordOnly = false;
-                    String text = buildSystemPromptWithMemory(query);
-                    keywordOnlyOut[0] = previewKnowledgeKeywordOnly;
-                    return text;
-                } catch (Exception e) {
-                    return com.linyuan.app.core.GuideText.previewFailed(e.getMessage());
-                } finally {
-                    previewNoSideEffects = false;
-                    previewPromptOverride = null;
-                    previewKnowledgeKeywordOnly = false;
-                }
-            }
-
-            public int estimateTokens(String text) { return MainActivity.this.estimateTokens(text); }
-
-            public void runBg(Runnable r) { bgExecute(r); }
-
-            public void runUi(Runnable r) { runOnUiThread(r); }
-
-            public void toast(String msg) { MainActivity.this.toast(msg); }
-
-            public int color(int resId) { return col(resId); }
-
-            public int dp(int value) { return MainActivity.this.dp(value); }
-        });
-    }
-
-    private void updateSettingsHint() {
-        settingsHint.setText(com.linyuan.app.core.SettingsHintText.build(
-                settings.visionUseMainModel, settings.chatModel, settings.model, settings.visionModel));
-    }
-
-    private static boolean isBlank(String value) { return value == null || value.trim().isEmpty(); }
-
-    private void applySearchLimitSettings() {
-
-        AiWebSearch.searchMinGapMs = Math.max(0, settings.searchMinGapSec) * 1000L;
-        AiWebSearch.searchPerMinute = Math.max(0, settings.searchPerMinute);
-
-        AiClient.refreshSearchPool(settings);
-        try { ImageGen.refreshPool(settings); } catch (Throwable ignored) { }
-    }
 
     private void openAssistantPanel() {
         try { PhoneAwareness.noteInAppStep(this, com.linyuan.app.core.NavigationText.assistantStep()); } catch (Throwable ignored) { }
@@ -6357,358 +5356,37 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         });
     }
 
-    private void updateVrStatusText() {
-        if (vrStatusText == null) return;
-        boolean en = settings.voiceprintEnrolled && !isBlank(settings.voiceprintEmbedding);
-        vrStatusText.setText(com.linyuan.app.core.VoiceprintText.statusLabel(en, settings.voiceprintThreshold));
-        if (vrClearButton != null) vrClearButton.setEnabled(en);
-        if (vrTestButton != null) vrTestButton.setEnabled(en);
-    }
 
-    private void startVrCapture(final boolean enroll) {
-        if (vrCapturing) { toast(com.linyuan.app.core.VoiceprintText.busyRecording()); return; }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
-                && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            requestAudioPermissionIfNeeded();
-            toast(com.linyuan.app.core.VoiceprintText.micPermission());
-            return;
-        }
-        vrCapturing = true;
-        vrEnrollSamples.clear();
-        if (vrEnrollButton != null) vrEnrollButton.setEnabled(false);
-        if (vrTestButton != null) vrTestButton.setEnabled(false);
-        if (vrClearButton != null) vrClearButton.setEnabled(false);
 
-        if (vrEnrollButton != null) vrEnrollButton.setText(enroll ? com.linyuan.app.core.VoiceprintText.recordingButton() : vrEnrollButton.getText());
-        if (vrTestButton != null) vrTestButton.setText(enroll ? com.linyuan.app.core.VoiceprintText.recordingButton() : vrTestButton.getText());
-        if (vrStatusText != null) vrStatusText.setText(
-                com.linyuan.app.core.VoiceprintText.capturePrompt(enroll));
-        beginVrVad(enroll);
-    }
-
-    private void beginVrVad(final boolean enroll) {
-        final boolean[] handed = {false};
-        vrCaptureVad = new VoiceActivityDetector(this, new VoiceActivityDetector.Listener() {
-            @Override public void onSpeechStart() {
-                handleVrSpeechStart();
-            }
-            @Override public void onSpeechEnd(File wavFile, long durationMs) {
-                handleVrSpeechEnd(enroll, handed, wavFile, durationMs);
-            }
-            @Override public void onRejected(String reason) {
-                handleVrRejected(reason);
-            }
-            @Override public void onError(String message) {
-                handleVrError(enroll, handed, message);
-            }
-            @Override public void onLevel(double level) {
-            }
-        });
-        vrCaptureVad.start();
-        scheduleVrTimeout(enroll);
-    }
 
     /** 开始说话：状态栏提示「正在听…」。 */
-    private void handleVrSpeechStart() {
-        if (vrStatusText != null) vrStatusText.setText(com.linyuan.app.core.VoiceprintText.listening());
-    }
 
     /** 一句话录完：去重、退出清理、太短重来，其余交给 processVrSample 在后台分析。 */
-    private void handleVrSpeechEnd(boolean enroll, boolean[] handed, File wavFile, long durationMs) {
-        if (handed[0]) { wavFile.delete(); return; }
-        handed[0] = true;
-
-        if (isFinishing() || isDestroyed()) {
-            try { wavFile.delete(); } catch (Exception ignored) {}
-            if (vrCaptureVad != null) {
-                try { vrCaptureVad.stop(); } catch (Exception ignored) {}
-                vrCaptureVad = null;
-            }
-            return;
-        }
-        if (vrCaptureVad != null) vrCaptureVad.stop();
-        if (durationMs < 1500) {
-            wavFile.delete();
-            if (enroll) {
-                if (vrStatusText != null) vrStatusText.setText(com.linyuan.app.core.VoiceprintText.tooShort());
-                beginVrVad(true);
-            } else {
-                onVrDone(false, com.linyuan.app.core.VoiceprintText.tooShort());
-            }
-            return;
-        }
-        try {
-
-            if (vrStatusText != null) vrStatusText.setText(com.linyuan.app.core.VoiceprintText.analyzing());
-            bgExecute(() -> processVrSample(enroll, wavFile));
-        } catch (java.util.concurrent.RejectedExecutionException rex) {
-
-            try { wavFile.delete(); } catch (Exception ignored) {}
-        }
-    }
 
     /** 后台分析一段录音：取声纹 → 注册就攒样本、测试就比阈值。 */
-    private void processVrSample(boolean enroll, File wavFile) {
-        try {
-            float[] emb = withTimeout(() -> voiceprint.embedding(wavFile), 20000L,
-                    com.linyuan.app.core.VoiceprintText.analyzeTimeoutLabel());
-            if (emb == null) throw new Exception(com.linyuan.app.core.VoiceprintText.analyzeTimeoutMessage());
-            wavFile.delete();
-            if (enroll) {
-                recordVrEnrollment(emb);
-            } else {
-                reportVrMatch(emb);
-            }
-        } catch (Exception e) {
-            wavFile.delete();
-            onVrDone(enroll, com.linyuan.app.core.VoiceprintText.processingFailed(e.getMessage()));
-        }
-    }
 
     /** 注册：还没凑够就把这一句记下并接着录，凑够就落库。 */
-    private void recordVrEnrollment(final float[] emb) {
-        vrEnrollSamples.add(emb);
-        int have = vrEnrollSamples.size();
-        if (have < VR_ENROLL_SAMPLES) {
-            runOnUiThread(() -> {
-                if (isFinishing() || isDestroyed()) return;
-                if (vrStatusText != null) vrStatusText.setText(com.linyuan.app.core.VoiceprintText.enrollProgress(have, VR_ENROLL_SAMPLES));
-                beginVrVad(true);
-            });
-        } else {
-            finalizeEnrollment();
-        }
-    }
 
     /** 测试：和存的声纹比余弦相似度，把百分比与结论给用户。 */
-    private void reportVrMatch(float[] emb) {
-        float[] ref = VoiceprintManager.decode(settings.voiceprintEmbedding);
-        float sim = ref == null ? 0f : VoiceprintManager.cosine(emb, ref);
-        boolean ok = sim >= settings.voiceprintThreshold;
-        android.util.Log.i("VC_VOICEPRINT", "test sim=" + sim + " threshold=" + settings.voiceprintThreshold);
-        onVrDone(false, com.linyuan.app.core.VoiceprintText.matchResult(
-                Math.round(sim * 100), ok, settings.voiceprintThreshold));
-    }
 
     /** 采集被拒：记日志并把原因写到状态栏。 */
-    private void handleVrRejected(String reason) {
-
-        android.util.Log.i("VC_VOICEPRINT", "capture rejected: " + reason);
-        if (vrStatusText != null) vrStatusText.setText(com.linyuan.app.core.VoiceprintText.retry(reason));
-    }
 
     /** 采集出错：写状态栏，第一次出错就当作「这次录音结束」。 */
-    private void handleVrError(boolean enroll, boolean[] handed, String message) {
-        if (vrStatusText != null) vrStatusText.setText(message);
-        if (!handed[0]) { handed[0] = true; onVrDone(enroll, null); }
-    }
 
-    private void scheduleVrTimeout(final boolean enroll) {
-        if (vrTimeoutRunnable != null) mainHandler.removeCallbacks(vrTimeoutRunnable);
-        vrTimeoutRunnable = () -> {
-            if (vrCapturing && vrCaptureVad != null) {
-                vrCaptureVad.stop();
-                if (enroll && !vrEnrollSamples.isEmpty()) {
 
-                    finalizeEnrollment();
-                } else {
-                    onVrDone(enroll, com.linyuan.app.core.VoiceprintText.noSpeech());
-                }
-            }
-        };
-        mainHandler.postDelayed(vrTimeoutRunnable, 25000);
-    }
 
-    private void finalizeEnrollment() {
-        if (vrEnrollSamples.isEmpty()) { onVrDone(true, com.linyuan.app.core.VoiceprintText.noSamples()); return; }
-        float[] mean = VoiceprintManager.average(vrEnrollSamples);
 
-        float minSim = 1f;
-        for (float[] s : vrEnrollSamples) {
-            float sim = VoiceprintManager.cosine(s, mean);
-            if (sim < minSim) minSim = sim;
-        }
 
-        double thr = Math.max(0.45, Math.min(0.58, minSim - 0.15));
-        int n = vrEnrollSamples.size();
-        settings.voiceprintEmbedding = VoiceprintManager.encode(mean);
-        settings.voiceprintEnrolled = true;
-        settings.voiceprintThreshold = thr;
-        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
-                .putString("voiceprintEmbedding", settings.voiceprintEmbedding)
-                .putBoolean("voiceprintEnrolled", true)
-                .putFloat("voiceprintThreshold", (float) thr)
-                .apply();
-        vrEnrollSamples.clear();
-        android.util.Log.i("VC_VOICEPRINT", "enrolled n=" + n + " minSim=" + minSim + " threshold=" + thr);
-        String quality = com.linyuan.app.core.VoiceprintText.qualityHint(minSim);
-        onVrDone(true, com.linyuan.app.core.VoiceprintText.enrollDone(n, thr, quality));
-    }
 
-    private void onVrDone(boolean enroll, String status) {
-        runOnUiThread(() -> {
-            vrCapturing = false;
-            if (vrTimeoutRunnable != null) { mainHandler.removeCallbacks(vrTimeoutRunnable); vrTimeoutRunnable = null; }
-
-            if (vrCaptureVad != null) {
-                try { vrCaptureVad.stop(); } catch (Exception ignored) {}
-                vrCaptureVad = null;
-            }
-            if (vrEnrollButton != null) { vrEnrollButton.setEnabled(true); vrEnrollButton.setText(com.linyuan.app.core.VoiceprintText.enrollButton()); }
-            if (vrTestButton != null) { vrTestButton.setEnabled(true); vrTestButton.setText(com.linyuan.app.core.VoiceprintText.testButton()); }
-            if (vrClearButton != null) vrClearButton.setEnabled(true);
-            updateVrStatusText();
-            if (status != null) {
-                if (vrStatusText != null) vrStatusText.setText(status);
-                toast(status);
-            }
-        });
-    }
-
-    private void clearVoiceprint() {
-        if (vrCapturing) { toast(com.linyuan.app.core.VoiceprintText.busyRecording()); return; }
-        showStyledConfirm(
-                com.linyuan.app.core.DestructiveConfirmText.voiceprintClearTitle(),
-                com.linyuan.app.core.DestructiveConfirmText.voiceprintClearBody(),
-                com.linyuan.app.core.DestructiveConfirmText.clearButton(), true, () -> {
-                    settings.voiceprintEnrolled = false;
-                    settings.voiceprintEmbedding = "";
-                    getSharedPreferences(PREFS, MODE_PRIVATE).edit()
-                            .putBoolean("voiceprintEnrolled", false)
-                            .putString("voiceprintEmbedding", "")
-                            .apply();
-                    updateVrStatusText();
-                    toast(com.linyuan.app.core.VoiceprintText.cleared());
-                });
-    }
-
-    private void maybeAutoDistill() {
-        if (!settings.personaDistillEnabled || personaDistilling) return;
-        bgExecute(() -> {
-            try {
-                int total = db.listRecentMessages(500).size() + db.listRecentGmMessages(500).size();
-                if (total - settings.personaDistilledMsgCount >= Math.max(5, settings.personaDistillInterval)) {
-                    runPersonaDistillation(false);
-                }
-            } catch (Exception ignored) {
-            }
-        });
-    }
-
-    private void runPersonaDistillation(boolean manual) {
-        if (personaDistilling) { if (manual) toast(com.linyuan.app.core.PersonaActionText.distilling()); return; }
-        if (!settings.personaDistillEnabled && !manual) return;
-        personaDistilling = true;
-        if (manual) toast(com.linyuan.app.core.PersonaActionText.start());
-
-        bgExecute(() -> {
-            try {
-                final PersonaDialogue dialogue = buildPersonaDialogue();
-                if (dialogue == null) {
-                    personaDistilling = false;
-                    runOnUiThread(() -> { if (manual) toast(com.linyuan.app.core.PersonaActionText.tooFew()); });
-                    return;
-                }
-
-                String model = isBlank(settings.personaModel) ? settings.chatModel : settings.personaModel;
-                String baseUrl = isBlank(settings.personaBaseUrl) ? settings.chatBaseUrl : settings.personaBaseUrl;
-                String apiKey = isBlank(settings.personaApiKey) ? settings.chatApiKey : settings.personaApiKey;
-                String profile = AiClient.distillUserPersona(model, baseUrl, apiKey,
-                        settings.personaProfile, dialogue.text, dialogue.privateCount, dialogue.groupCount,
-                        settings.personaThinkLevel);
-
-                persistPersonaProfile(profile, dialogue.privateCount + dialogue.groupCount);
-                syncSelfPersonaToGroup();
-                personaDistilling = false;
-                final int pc = dialogue.privateCount, gc = dialogue.groupCount;
-                runOnUiThread(() -> {
-                    if (manual) toast(com.linyuan.app.core.PersonaActionText.done(pc, gc));
-                    updatePersonaStatusUi();
-                });
-            } catch (Exception e) {
-                failPersonaDistillation(e, manual);
-            }
-        });
-    }
 
     /** 蒸馏用的对话样本：单聊 + 群聊，按最近 300 条各取一份。 */
-    private static final class PersonaDialogue {
-        final String text;
-        final int privateCount;
-        final int groupCount;
-
-        PersonaDialogue(String text, int privateCount, int groupCount) {
-            this.text = text;
-            this.privateCount = privateCount;
-            this.groupCount = groupCount;
-        }
-    }
 
     /** 拼单聊与群聊样本并截到 12 万字符；总量不足 5 条返回 null。 */
-    private PersonaDialogue buildPersonaDialogue() {
-        List<AppDatabase.MessageItem> msgs = db.listRecentMessages(300);
-        List<AppDatabase.GmMessage> gmMsgs = db.listRecentGmMessages(300);
-        StringBuilder sb = new StringBuilder();
-        int privateCount = 0, groupCount = 0;
-        for (AppDatabase.MessageItem m : msgs) {
-            String role = com.linyuan.app.core.GmExportText.roleLabel("user".equals(m.role));
-            String content = com.linyuan.app.core.PersonaDialogueText.stripInternalMarkers(m.content);
-            if (content.isEmpty()) continue;
-            sb.append("[").append(role).append("] ").append(content).append("\n");
-            privateCount++;
-        }
-        if (!gmMsgs.isEmpty()) {
-            sb.append(com.linyuan.app.core.GmExportText.groupHeader());
-            for (AppDatabase.GmMessage g : gmMsgs) {
-                if ("system".equals(g.kind)) continue;
-                sb.append("[").append(g.speaker == null
-                        ? com.linyuan.app.core.GmExportText.memberFallback() : g.speaker).append("] ")
-                        .append(g.content).append("\n");
-                groupCount++;
-            }
-        }
-        if (!com.linyuan.app.core.PersonaDialogueText.hasEnough(privateCount, groupCount)) return null;
-
-        String dialogue = com.linyuan.app.core.PersonaDialogueText.cap(sb.toString());
-        return new PersonaDialogue(dialogue, privateCount, groupCount);
-    }
 
     /** 画像落内存 + 偏好文件，并记下这次分析的条数与时间。 */
-    private void persistPersonaProfile(String profile, int totalCount) {
-        settings.personaProfile = profile;
-        settings.personaDistilledMsgCount = totalCount;
-        settings.personaLastDistillAt = System.currentTimeMillis();
-        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
-                .putString("personaProfile", profile)
-                .putInt("personaDistilledMsgCount", settings.personaDistilledMsgCount)
-                .putLong("personaLastDistillAt", settings.personaLastDistillAt)
-                .apply();
-    }
 
     /** 蒸馏失败：复位标志，手动模式如实报错。 */
-    private void failPersonaDistillation(Exception e, boolean manual) {
-        personaDistilling = false;
-        final String err = e.getMessage();
-        runOnUiThread(() -> { if (manual) toast(com.linyuan.app.core.PersonaActionText.failed(err)); });
-    }
 
-    private void syncSelfPersonaToGroup() {
-        try {
-            if (groupChat == null) return;
-
-            for (AppDatabase.GmRoom room : db.listGmRooms()) {
-                for (AppDatabase.GmMember m : db.listGmMembers(room.id)) {
-                    if (PersonaLibrary.SELF_PERSONA_NAME.equals(m.name)) {
-                        m.prompt = com.linyuan.app.core.SystemPromptText.selfPersonaPrompt(
-                                PersonaLibrary.SELF_PERSONA_NAME, settings.personaProfile);
-                        m.roleDesc = com.linyuan.app.core.SystemPromptText.selfPersonaRoleDesc();
-                        db.updateGmMember(m);
-                    }
-                }
-            }
-        } catch (Exception ignored) {
-        }
-    }
 
     /**
      * 三个辅助模型（人格蒸馏 / 记忆整理 / 会话压缩）的思考档位按钮。
@@ -6718,7 +5396,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
      * settings 对应字段 + prefs，三个请求构建处再按各自字段调 applyReasoning。
      * 默认 0（关）——与改动前的行为一致（这几处原本都是 enable_thinking:false）。
      */
-    private void bindAuxThinkButton(int buttonId, final String prefsKey, final String label) {
+    void bindAuxThinkButton(int buttonId, final String prefsKey, final String label) {
         final Button btn = findViewById(buttonId);
         if (btn == null) return;
         final java.util.function.IntSupplier cur = () -> {
@@ -6751,108 +5429,12 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
                 }));
     }
 
-    private void updatePersonaStatusUi() {
-        if (personaStatusText == null) return;
-        personaStatusText.setText(com.linyuan.app.core.PersonaStatusText.build(
-                settings.personaProfile, settings.personaDistilledMsgCount, settings.personaLastDistillAt));
-    }
 
-    private void showPersonaProfile() {
-        if (isBlank(settings.personaProfile)) {
-            toast(com.linyuan.app.core.PersonaActionText.noProfilePrompt());
-            return;
-        }
-        LinearLayout box = buildPersonaProfileCard();
-        showPersonaProfileDialog(box);
-    }
 
-    private LinearLayout buildPersonaProfileCard() {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(col(R.color.surface));
-        bg.setCornerRadius(dp(20));
-        bg.setStroke(dp(1), col(R.color.border));
-        box.setBackground(bg);
-        box.setPadding(dp(18), dp(18), dp(18), dp(14));
-        box.addView(buildPersonaProfileHeader());
-        ScrollView sv = new ScrollView(this);
-        final TextView body = new TextView(this);
-        body.setText(settings.personaProfile);
-        body.setTextColor(col(R.color.text));
-        body.setTextSize(13);
-        body.setLineSpacing(dp(3), 1f);
-        body.setTextIsSelectable(true);
-        sv.addView(body);
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
-        slp.setMargins(0, dp(10), 0, 0);
-        box.addView(sv, slp);
-        box.addView(buildPersonaProfileCopyRow());
-        return box;
-    }
 
-    private TextView buildPersonaProfileHeader() {
-        TextView h = new TextView(this);
-        h.setText(com.linyuan.app.core.PersonaActionText.profileTitle());
-        h.setTextColor(col(R.color.text));
-        h.setTextSize(16);
-        h.setTypeface(null, android.graphics.Typeface.BOLD);
-        return h;
-    }
 
-    private LinearLayout buildPersonaProfileCopyRow() {
-        LinearLayout row = new LinearLayout(this);
-        row.setGravity(android.view.Gravity.END);
-        Button copy = new Button(this);
-        copy.setText(com.linyuan.app.core.PersonaActionText.copyAllButton());
-        copy.setTextColor(col(R.color.accent));
-        copy.setTextSize(13);
-        copy.setAllCaps(false);
-        copy.setBackgroundResource(R.drawable.btn_ghost);
-        copy.setMinHeight(0);
-        copy.setOnClickListener(v -> {
-            android.content.ClipboardManager cm = (android.content.ClipboardManager)
-                    getSystemService(CLIPBOARD_SERVICE);
-            if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("persona", settings.personaProfile));
-            toast(com.linyuan.app.core.PersonaActionText.copiedToClipboard());
-        });
-        row.addView(copy);
-        return row;
-    }
 
-    private void showPersonaProfileDialog(LinearLayout box) {
-        final android.app.Dialog dlg = new android.app.Dialog(this);
-        dlg.setContentView(box);
-        if (dlg.getWindow() != null) {
-            dlg.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
-            android.view.WindowManager.LayoutParams lp = dlg.getWindow().getAttributes();
-            lp.width = dialogWidthPx(0.92F);
-            lp.height = (int) (getResources().getDisplayMetrics().heightPixels * 0.8f);
-            dlg.getWindow().setAttributes(lp);
-        }
-        dlg.show();
-    }
 
-    private void confirmClearPersona() {
-        if (isBlank(settings.personaProfile)) { toast(com.linyuan.app.core.PersonaActionText.noProfile()); return; }
-        showStyledConfirm(
-                com.linyuan.app.core.DestructiveConfirmText.personaClearTitle(),
-                com.linyuan.app.core.DestructiveConfirmText.personaClearBody(),
-                com.linyuan.app.core.DestructiveConfirmText.clearButton(), true,
-                () -> {
-                    settings.personaProfile = "";
-                    settings.personaDistilledMsgCount = 0;
-                    settings.personaLastDistillAt = 0;
-                    getSharedPreferences(PREFS, MODE_PRIVATE).edit()
-                            .putString("personaProfile", "")
-                            .putInt("personaDistilledMsgCount", 0)
-                            .putLong("personaLastDistillAt", 0)
-                            .apply();
-                    updatePersonaStatusUi();
-                    toast(com.linyuan.app.core.PersonaActionText.profileCleared());
-                });
-    }
 
     private void confirmClearAll() {
         showStyledConfirm(
@@ -6888,7 +5470,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
     private BrowserPanel browserPanel;
 
-    private AmapMapPanel mapPanel;
+    AmapMapPanel mapPanel;
 
     private void requestPermissionGroup(String grantedToast, String... perms) {
         try {
@@ -6984,7 +5566,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
-    private boolean isLargeScreen() {
+    boolean isLargeScreen() {
         return getResources().getConfiguration().smallestScreenWidthDp >= 600;
     }
 
@@ -6997,7 +5579,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         return isLandscape() && isLargeScreen();
     }
 
-    private int contentMaxWidthPx() {
+    int contentMaxWidthPx() {
         android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
         if (isWideLayout()) {
 
@@ -7125,38 +5707,6 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
         } catch (Throwable ignored) { }
     }
 
-    private void applyLargeScreenAdaptation() {
-        View rootColumn = findViewById(R.id.rootColumn);
-        if (rootColumn != null) {
-            ViewGroup.LayoutParams lp = rootColumn.getLayoutParams();
-            if (lp instanceof android.widget.FrameLayout.LayoutParams) {
-                android.widget.FrameLayout.LayoutParams flp = (android.widget.FrameLayout.LayoutParams) lp;
-                flp.width = isLargeScreen()
-                        ? contentMaxWidthPx()
-                        : ViewGroup.LayoutParams.MATCH_PARENT;
-                flp.gravity = android.view.Gravity.CENTER_HORIZONTAL;
-                rootColumn.setLayoutParams(flp);
-            }
-        }
-
-        View headerColumn = findViewById(R.id.headerColumn);
-        if (headerColumn != null) {
-            ViewGroup.LayoutParams hp = headerColumn.getLayoutParams();
-            if (hp instanceof android.widget.FrameLayout.LayoutParams) {
-                android.widget.FrameLayout.LayoutParams hflp = (android.widget.FrameLayout.LayoutParams) hp;
-                if (isLargeScreen()) {
-                    hflp.width = contentMaxWidthPx();
-                    hflp.gravity = android.view.Gravity.CENTER_HORIZONTAL;
-                    headerColumn.setLayoutParams(hflp);
-                } else {
-
-                    hflp.width = ViewGroup.LayoutParams.WRAP_CONTENT;
-                    hflp.gravity = android.view.Gravity.TOP | android.view.Gravity.START;
-                    headerColumn.setLayoutParams(hflp);
-                }
-            }
-        }
-    }
 
     public int dialogWidthPx(float fraction) {
         android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
@@ -7227,7 +5777,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
 
     /** 记忆整理器的回调只注册一次；它跑在后台线程，回来时主线程弹公告。 */
     private void bindMemoryStoreBanner() {
-        MemoryConsolidator.setStoreListener((added, updated) -> showTopBanner(
+        MemoryConsolidator.setStoreListener((added, updated) -> ui().showTopBanner(
                 com.linyuan.app.core.MemoryScanText.storeBanner(added, updated)));
     }
 
@@ -7235,42 +5785,6 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
      * 屏幕顶部的小公告（用户 2026-10-15 定）：像通知一样从上方出现，2.6 秒后自动淡出。
      * 用于"记忆已入库"这类不需要用户操作、但要让他知道发生了的事。
      */
-    void showTopBanner(String text) {
-        try {
-            if (isFinishing() || isDestroyed()) return;
-            ViewGroup decor = (ViewGroup) getWindow().getDecorView();
-            if (decor == null) return;
-
-            final TextView tv = new TextView(this);
-            GradientDrawable bg = new GradientDrawable();
-            bg.setColor(0xF21E2433);
-            bg.setCornerRadius(dp(14));
-            tv.setBackground(bg);
-            tv.setTextColor(0xFFFFFFFF);
-            tv.setTextSize(13);
-            tv.setGravity(Gravity.CENTER);
-            tv.setPadding(dp(16), dp(10), dp(16), dp(10));
-            tv.setText(text);
-
-            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-            lp.topMargin = dp(64);
-
-            tv.setAlpha(0f);
-            tv.setTranslationY(-dp(18));
-            decor.addView(tv, lp);
-            tv.animate().alpha(1f).translationY(0f).setDuration(180).start();
-
-            tv.postDelayed(() -> tv.animate().alpha(0f).translationY(-dp(18))
-                    .setDuration(220)
-                    .withEndAction(() -> {
-                        try { decor.removeView(tv); } catch (Throwable ignored) { }
-                    }).start(), 2600);
-        } catch (Throwable t) {
-            android.util.Log.w("VC_MEMCONS", com.linyuan.app.core.PlatformLogText.topNoticeFailed(t.getMessage()));
-        }
-    }
 
     private void vibrate(long ms) { windowChrome().vibrate(ms); }
 
@@ -7364,7 +5878,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
 
-        try { applyLargeScreenAdaptation(); } catch (Throwable ignored) { }
+        try { ui().applyLargeScreenAdaptation(); } catch (Throwable ignored) { }
 
         try { applySettingsLayoutForOrientation(); } catch (Throwable ignored) { }
         try {
@@ -7431,15 +5945,7 @@ public class MainActivity extends Activity implements com.linyuan.app.ui.UiHost,
     private void stopCallAndCapture() {
         callSession().forceStop();
 
-        vrCapturing = false;
-        if (vrTimeoutRunnable != null) {
-            mainHandler.removeCallbacks(vrTimeoutRunnable);
-            vrTimeoutRunnable = null;
-        }
-        if (vrCaptureVad != null) {
-            try { vrCaptureVad.stop(); } catch (Exception ignored) {}
-            vrCaptureVad = null;
-        }
+        if (vrPanel != null) vrPanel.cancelForCall();
     }
 
     /** 音频模式复位（外放关、回 NORMAL）与主线程消息清空。 */

@@ -30,8 +30,8 @@ public class DocsPanel extends ContextWrapper {
         void reloadKnowledgeUi();
     }
 
-    private final Activity act;
-    private final Host host;
+    final Activity act;
+    final Host host;
 
     public DocsPanel(Activity act, Host host) {
         super(act);
@@ -47,35 +47,15 @@ public class DocsPanel extends ContextWrapper {
         if (sv instanceof android.widget.ScrollView) ((android.widget.ScrollView) sv).scrollTo(0, 0);
     }
 
-    private int docsTab = 0;
+    int docsTab = 0;
 
     private final java.util.Set<Long> docsExpandedRooms = new java.util.HashSet<>();
 
     private void wireDocsTabs() {
-        Button tabMain = act.findViewById(R.id.docsTabMain);
-        Button tabGroup = act.findViewById(R.id.docsTabGroup);
-        Button tabKb = act.findViewById(R.id.docsTabKnowledge);
-        if (tabMain != null && tabMain.getTag() == null) {
-            tabMain.setTag("wired");
-            tabMain.setOnClickListener(v -> { docsTab = 0; paintDocsTabs(); renderDocsUi(); });
-        }
-        if (tabGroup != null && tabGroup.getTag() == null) {
-            tabGroup.setTag("wired");
-            tabGroup.setOnClickListener(v -> { docsTab = 1; paintDocsTabs(); renderDocsUi(); });
-        }
-        if (tabKb != null && tabKb.getTag() == null) {
-            tabKb.setTag("wired");
-            tabKb.setOnClickListener(v -> { docsTab = 2; paintDocsTabs(); renderDocsUi(); });
-        }
-        Button tabDiary = act.findViewById(R.id.docsTabDiary);
-        if (tabDiary != null && tabDiary.getTag() == null) {
-            tabDiary.setTag("wired");
-            tabDiary.setOnClickListener(v -> { docsTab = 3; paintDocsTabs(); renderDocsUi(); });
-        }
-        paintDocsTabs();
+        DocsShell.wireTabs(this);
     }
 
-    private void paintDocsTabs() {
+    void paintDocsTabs() {
         Button tabMain = act.findViewById(R.id.docsTabMain);
         Button tabGroup = act.findViewById(R.id.docsTabGroup);
         Button tabKb = act.findViewById(R.id.docsTabKnowledge);
@@ -95,42 +75,12 @@ public class DocsPanel extends ContextWrapper {
     }
 
     @SuppressWarnings("SetTextI18n")
-    private void renderDocsUi() {
-        ViewGroup container = act.findViewById(R.id.docsListContainer);
-        if (container == null) return;
-        container.removeAllViews();
-        if (docsTab == 1) { renderGmDocsUi(container); return; }
-        if (docsTab == 2) { renderKnowledgeDocsUi(container); return; }
-        if (docsTab == 3) { renderDiaryUi(container); return; }
-        java.util.List<AppDatabase.UserDoc> docs;
-        try {
-            docs = host.db().listUserDocs();
-        } catch (Exception e) {
-            docs = new java.util.ArrayList<>();
-        }
-        if (docs.isEmpty()) {
-            TextView empty = new TextView(this);
-            empty.setText(DocsText.emptyDocs());
-            empty.setTextColor(host.col(R.color.muted));
-            empty.setTextSize(12.5F);
-            empty.setLineSpacing(host.dp(3), 1.0F);
-            empty.setPadding(host.dp(4), host.dp(20), host.dp(4), host.dp(4));
-            container.addView(empty);
-            return;
-        }
-        for (AppDatabase.UserDoc d : docs) {
-
-            View card = buildDocCard(d);
-            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            clp.setMargins(0, 0, 0, host.dp(10));
-            card.setLayoutParams(clp);
-            container.addView(card);
-        }
+    void renderDocsUi() {
+        DocsShell.render(this);
     }
 
     @SuppressWarnings("SetTextI18n")
-    private void renderKnowledgeDocsUi(ViewGroup container) {
+    void renderKnowledgeDocsUi(ViewGroup container) {
         // 按标题聚合（2026-10-17 修）：
         // ① 原来 listKnowledgeChunks(1000) 是 SELECT 所有列（含 4KB 向量），1077 块 ≈ 4.4MB > CursorWindow 2MB
         //    → 抛异常被吞成空列表 → 页签永远"还没有文档"；
@@ -391,7 +341,7 @@ public class DocsPanel extends ContextWrapper {
         d.show();
     }
 
-    private String knowledgeFullText(String title) {
+    String knowledgeFullText(String title) {
         StringBuilder sb = new StringBuilder();
         for (AppDatabase.KnowledgeItem k : host.db().listKnowledgeByTitle(title)) {
             sb.append(k.chunk).append("\n");
@@ -400,68 +350,15 @@ public class DocsPanel extends ContextWrapper {
     }
 
     private void saveKnowledgeDocToDownloads(final String title, final long createdAt) {
-        host.toast(DocsText.generatingDoc(title));
-        new Thread(() -> {
-            try {
-                String content = knowledgeFullText(title);
-                String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.CHINA)
-                        .format(new java.util.Date());
-                String safe = title.replaceAll("[\\\\/:*?\"<>|#]", "_");
-                String fileName = safe + "_" + stamp + ".txt";
-                File out = host.saveTextToDownloads(fileName, content);
-                act.runOnUiThread(() -> {
-                    if (act.isFinishing() || act.isDestroyed()) return;
-                    if (out == null) {
-                        host.toast(DocsText.saveFailedStorage());
-                    } else {
-                        host.toast(DocsText.savedTo(fileName, content.length()));
-                    }
-                });
-            } catch (Exception e) {
-                final String msg = e.getMessage();
-                act.runOnUiThread(() -> host.toast(DocsText.saveFailed(msg)));
-            }
-        }).start();
+        DocsExport.saveKnowledge(this, title, createdAt);
     }
 
     private void shareKnowledgeDocFile(final String title, final long createdAt) {
-        new Thread(() -> {
-            try {
-                String content = knowledgeFullText(title);
-                String stamp = new SimpleDateFormat("yyyyMMdd_HHmm", java.util.Locale.CHINA)
-                        .format(new java.util.Date(createdAt));
-                String safe = title.replaceAll("[\\\\/:*?\"<>|#]", "_");
-                final String fileName = safe + "_" + stamp + ".txt";
-                File dir = new File(act.getCacheDir(), "shared_plans");
-                if (!dir.exists()) dir.mkdirs();
-                File f = new File(dir, fileName);
-                java.io.FileOutputStream fos = new java.io.FileOutputStream(f);
-                fos.write(content.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                fos.flush();
-                fos.close();
-                final android.net.Uri uri = FileProvider.getUriForFile(this, FileProvider.AUTHORITY, f);
-                act.runOnUiThread(() -> {
-                    if (act.isFinishing() || act.isDestroyed()) return;
-                    android.content.Intent it = new android.content.Intent(android.content.Intent.ACTION_SEND);
-                    it.setType("text/plain");
-                    it.putExtra(android.content.Intent.EXTRA_STREAM, uri);
-                    it.putExtra(android.content.Intent.EXTRA_SUBJECT, title);
-                    it.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    try {
-                        act.startActivity(android.content.Intent.createChooser(it, DocsText.sendTitle(title)));
-                    } catch (Exception e) {
-                        host.toast(DocsText.noSendApp());
-                    }
-                });
-            } catch (Exception e) {
-                final String msg = e.getMessage();
-                act.runOnUiThread(() -> host.toast(DocsText.sendFailed(msg)));
-            }
-        }).start();
+        DocsExport.shareKnowledge(this, title, createdAt);
     }
 
     @SuppressWarnings("SetTextI18n")
-    private void renderDiaryUi(ViewGroup container) {
+    void renderDiaryUi(ViewGroup container) {
         java.util.List<AppDatabase.DiaryEntry> list;
         try {
             list = host.db().listDiaryEntries();
@@ -606,36 +503,11 @@ public class DocsPanel extends ContextWrapper {
     }
 
     private void saveDiaryToDownloads(final AppDatabase.DiaryEntry e) {
-        host.toast(DocsText.generating(e.title));
-        new Thread(() -> {
-            try {
-                String body = host.db().getDiaryContent(e.id);
-                String head = e.title + "\n"
-                        + new SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.CHINA)
-                        .format(new java.util.Date(e.createdAt)) + "\n\n";
-                String content = head + (body == null ? "" : body);
-                String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.CHINA)
-                        .format(new java.util.Date());
-                String safe = e.title.replaceAll("[\\\\/:*?\"<>|#]", "_");
-                String fileName = safe + "_" + stamp + ".txt";
-                File out = host.saveTextToDownloads(fileName, content);
-                act.runOnUiThread(() -> {
-                    if (act.isFinishing() || act.isDestroyed()) return;
-                    if (out == null) {
-                        host.toast(DocsText.saveFailedStorage());
-                    } else {
-                        host.toast(DocsText.savedTo(fileName, content.length()));
-                    }
-                });
-            } catch (Exception ex) {
-                final String msg = ex.getMessage();
-                act.runOnUiThread(() -> host.toast(DocsText.saveFailed(msg)));
-            }
-        }).start();
+        DocsExport.saveDiary(this, e);
     }
 
     @SuppressWarnings("SetTextI18n")
-    private void renderGmDocsUi(ViewGroup container) {
+    void renderGmDocsUi(ViewGroup container) {
         java.util.List<AppDatabase.GmDocGroup> groups;
         try {
             groups = host.db().listAllGmDocsGrouped();
@@ -857,63 +729,11 @@ public class DocsPanel extends ContextWrapper {
     }
 
     private void saveGmDocToDownloads(final AppDatabase.GmDoc d) {
-        final String title = isBlank(d.title) ? DocsText.unnamedPlan() : d.title;
-        host.toast(DocsText.generating(title));
-        new Thread(() -> {
-            try {
-                String content = host.db().getGmDocContent(d.id);
-                String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.CHINA)
-                        .format(new java.util.Date());
-                String safe = title.replaceAll("[\\\\/:*?\"<>|#]", "_");
-                String fileName = safe + "_" + stamp + ".txt";
-                File out = host.saveTextToDownloads(fileName, content);
-                act.runOnUiThread(() -> {
-                    if (act.isFinishing() || act.isDestroyed()) return;
-                    if (out == null) host.toast(DocsText.saveFailedStorage());
-                    else host.toast(DocsText.savedTo(fileName, content.length()));
-                });
-            } catch (Exception e) {
-                final String msg = e.getMessage();
-                act.runOnUiThread(() -> host.toast(DocsText.saveFailed(msg)));
-            }
-        }).start();
+        DocsExport.saveGmDoc(this, d);
     }
 
     private void shareGmDocFile(final AppDatabase.GmDoc d) {
-        final String title = isBlank(d.title) ? DocsText.unnamedPlan() : d.title;
-        new Thread(() -> {
-            try {
-                String content = host.db().getGmDocContent(d.id);
-                String stamp = new SimpleDateFormat("yyyyMMdd_HHmm", java.util.Locale.CHINA)
-                        .format(new java.util.Date(d.createdAt));
-                String safe = title.replaceAll("[\\\\/:*?\"<>|#]", "_");
-                final String fileName = safe + "_" + stamp + ".txt";
-                File dir = new File(act.getCacheDir(), "shared_plans");
-                if (!dir.exists()) dir.mkdirs();
-                File f = new File(dir, fileName);
-                java.io.FileOutputStream fos = new java.io.FileOutputStream(f);
-                fos.write(content.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                fos.flush();
-                fos.close();
-                final android.net.Uri uri = FileProvider.getUriForFile(this, FileProvider.AUTHORITY, f);
-                act.runOnUiThread(() -> {
-                    if (act.isFinishing() || act.isDestroyed()) return;
-                    android.content.Intent it = new android.content.Intent(android.content.Intent.ACTION_SEND);
-                    it.setType("text/plain");
-                    it.putExtra(android.content.Intent.EXTRA_STREAM, uri);
-                    it.putExtra(android.content.Intent.EXTRA_SUBJECT, title);
-                    it.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    try {
-                        act.startActivity(android.content.Intent.createChooser(it, DocsText.sendTitle(title)));
-                    } catch (Exception e) {
-                        host.toast(DocsText.noSendApp());
-                    }
-                });
-            } catch (Exception e) {
-                final String msg = e.getMessage();
-                act.runOnUiThread(() -> host.toast(DocsText.sendFailed(msg)));
-            }
-        }).start();
+        DocsExport.shareGmDoc(this, d);
     }
 
     private final UserDocCardView.Host docCardHost = new UserDocCardView.Host() {
@@ -939,7 +759,7 @@ public class DocsPanel extends ContextWrapper {
         @Override public void shrinkButton(Button b) { shrinkDocBtn(b); }
     };
 
-    private View buildDocCard(final AppDatabase.UserDoc d) {
+    View buildDocCard(final AppDatabase.UserDoc d) {
         return new UserDocCardView(docCardHost).build(d);
     }
 
@@ -975,6 +795,5 @@ public class DocsPanel extends ContextWrapper {
         b.setPadding(host.dp(16), host.dp(9), host.dp(16), host.dp(9));
         return b;
     }
-
-    private static boolean isBlank(String value) { return value == null || value.trim().isEmpty(); }
+    static boolean isBlank(String value) { return value == null || value.trim().isEmpty(); }
 }

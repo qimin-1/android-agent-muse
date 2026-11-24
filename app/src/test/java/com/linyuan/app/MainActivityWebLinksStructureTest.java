@@ -35,9 +35,7 @@ public class MainActivityWebLinksStructureTest {
 
     private static final String[] MAIN = {
             "LinearLayout host = plusWebLinksHost;",
-            "if (host == null) {",
-            "return;",
-            "}",
+            "if (host == null) return;",
             "host.removeAllViews();",
             "java.util.List<AppDatabase.WebLink> list = new java.util.ArrayList<>();",
             "try {",

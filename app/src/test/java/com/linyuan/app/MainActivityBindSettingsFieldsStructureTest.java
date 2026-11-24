@@ -25,7 +25,9 @@ import org.junit.Test;
  */
 public class MainActivityBindSettingsFieldsStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/MainActivity.java";
+    private static final String REL = "src/main/java/com/linyuan/app/SettingsFormPanel.java";
+
+    private static final String MAIN_FILE = "src/main/java/com/linyuan/app/MainActivity.java";
 
     private static final String SIG = "    private void bindSettingsFields() {";
 
@@ -75,11 +77,18 @@ public class MainActivityBindSettingsFieldsStructureTest {
         File dir = new File("").getAbsoluteFile();
         for (int i = 0; i < 10 && dir != null; i++) {
             File f = new File(dir, REL);
-            if (f.isFile()) return cache = readLines(f);
+            if (f.isFile()) return cache = hostless(readLines(f));
             dir = dir.getParentFile();
         }
         fail("MainActivity.java not found from " + new File("").getAbsolutePath());
         return null;
+    }
+
+    /** L-011：外提后的宿主前缀 a. 在断言层面还原。 */
+    private static List<String> hostless(List<String> lines) {
+        List<String> out = new ArrayList<String>();
+        for (String l : lines) out.add(l.replaceAll("(?<![\\w])a\\.", ""));
+        return out;
     }
 
     private static List<String> readLines(File f) {
@@ -204,7 +213,7 @@ public class MainActivityBindSettingsFieldsStructureTest {
     public void fileStaysCrlf() {
         File dir = new File("").getAbsoluteFile();
         for (int i = 0; i < 10 && dir != null; i++) {
-            File f = new File(dir, REL);
+            File f = new File(dir, MAIN_FILE);
             if (f.isFile()) {
                 try {
                     String text = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);

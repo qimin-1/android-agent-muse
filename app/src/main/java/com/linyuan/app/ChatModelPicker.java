@@ -88,14 +88,10 @@ final class ChatModelPicker {
     }
 
     void updateThinkLevelUi() {
-        if (thinkLevelButton == null) {
-            return;
-        }
+        if (thinkLevelButton == null) return;
         thinkLevelButton.setAllCaps(false);
         thinkLevelButton.setText(shortModelLabel());
-        if (thinkLevelHint != null) {
-            thinkLevelHint.setText("");
-        }
+        if (thinkLevelHint != null) thinkLevelHint.setText("");
     }
 
     private String shortModelLabel() {
@@ -123,14 +119,10 @@ final class ChatModelPicker {
 
     /** 档位卡的清单来源（主对话）：当前全局服务商的模型；只写 model，不动地址和密钥。 */
     private ThinkLevelPicker.ModelSource chatModelSource() {
-        if (host.settings() == null) {
-            return null;
-        }
+        if (host.settings() == null) return null;
         final MainActivity.ProviderRef ref = host.providerRef(
                 host.settings().baseUrl, false, host.settings().model);
-        if (ref == null || ref.models.isEmpty()) {
-            return null;
-        }
+        if (ref == null || ref.models.isEmpty()) return null;
         return new ThinkLevelPicker.ModelSource() {
             @Override public java.util.List<String> models() { return ref.models; }
 
@@ -189,12 +181,8 @@ final class ChatModelPicker {
             glp.topMargin = host.dp(10);
             box.addView(go, glp);
             go.setOnClickListener(v -> {
-                if (dref[0] != null) {
-                    dref[0].dismiss();
-                }
-                if (host.groupChat() != null) {
-                    host.groupChat().showProviderManagerDialog();
-                }
+                if (dref[0] != null) dref[0].dismiss();
+                if (host.groupChat() != null) host.groupChat().showProviderManagerDialog();
             });
         } else {
             MaxHeightScrollView sv = new MaxHeightScrollView(act);
@@ -205,9 +193,7 @@ final class ChatModelPicker {
             for (final AppDatabase.GmProvider p : providers) {
                 LinearLayout row = buildProviderPickRow(p);
                 row.setOnClickListener(v -> {
-                    if (dref[0] != null) {
-                        dref[0].dismiss();
-                    }
+                    if (dref[0] != null) dref[0].dismiss();
                     applyProviderOnly(p);
                 });
                 LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
@@ -232,16 +218,9 @@ final class ChatModelPicker {
         String curModel = settings.model == null ? "" : settings.model.trim();
         if (current && !ModelMatch.contains(p.modelList(), curModel)) {
             for (AppDatabase.GmProvider q : host.db().listGmProviders()) {
-                if (q.id == p.id) {
-                    continue;
-                }
-                if (!BaseUrlText.normalize(q.baseUrl).equalsIgnoreCase(BaseUrlText.normalize(p.baseUrl))) {
-                    continue;
-                }
-                if (ModelMatch.contains(q.modelList(), curModel)) {
-                    current = false;
-                    break;
-                }
+                if (q.id == p.id) continue;
+                if (!BaseUrlText.normalize(q.baseUrl).equalsIgnoreCase(BaseUrlText.normalize(p.baseUrl))) continue;
+                if (ModelMatch.contains(q.modelList(), curModel)) { current = false; break; }
             }
         }
         LinearLayout row = new LinearLayout(act);
@@ -257,9 +236,7 @@ final class ChatModelPicker {
         t.setText(ProviderChoiceText.providerRow(p.name, current));
         t.setTextColor(host.col(current ? R.color.accent : R.color.text));
         t.setTextSize(14);
-        if (current) {
-            t.setTypeface(null, android.graphics.Typeface.BOLD);
-        }
+        if (current) t.setTypeface(null, android.graphics.Typeface.BOLD);
         row.addView(t);
 
         TextView d = new TextView(act);
@@ -281,10 +258,7 @@ final class ChatModelPicker {
         String cur = settings.model == null ? "" : settings.model.trim();
         String next = models.isEmpty() ? cur : models.get(0);
         for (String m : models) {
-            if (m != null && m.trim().equalsIgnoreCase(cur)) {
-                next = m.trim();
-                break;
-            }
+            if (m != null && m.trim().equalsIgnoreCase(cur)) { next = m.trim(); break; }
         }
         settings.baseUrl = p.baseUrl;
         settings.chatBaseUrl = p.baseUrl;

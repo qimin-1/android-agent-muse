@@ -22,7 +22,7 @@ public class VoiceGatewayTextTest {
 
     @Test
     public void synthFailureCarriesCause() {
-        assertEquals("语音合成失败：boom", VoiceGatewayText.synthFailed("boom"));
+        assertEquals("Edge-TTS 失败：boom", VoiceGatewayText.synthFailed("boom"));
         assertTrue(VoiceGatewayText.synthFailed("x").endsWith("x"));
     }
 }

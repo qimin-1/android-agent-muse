@@ -42,9 +42,7 @@ public class MainActivityRecognizerStructureTest {
 
     private static final String[] MAIN = {
             "recognizer = SpeechRecognizer.createSpeechRecognizer(host.activity());",
-            "if (recognizer == null) {",
-            "return;",
-            "}",
+            "if (recognizer == null) return;",
             "recognizer.setRecognitionListener(createRecognitionListener());",
     };
 
@@ -162,8 +160,7 @@ public class MainActivityRecognizerStructureTest {
         String b = bodyText(SIG_READY);
         assertTrue(b.contains("host.runUi(() -> {"));
         assertTrue(b.contains("host.status().setText(VoiceInputText.listening());"));
-        assertTrue(b.contains("if (host.waveform() != null) {"));
-        assertTrue(b.contains("host.waveform().setActive(true);"));
+        assertTrue(b.contains("if (host.waveform() != null) host.waveform().setActive(true);"));
         assertTrue(b.contains("host.liveTranscript().setText(VoiceInputText.listening());"));
     }
 
@@ -171,8 +168,7 @@ public class MainActivityRecognizerStructureTest {
     public void endClearsListeningAndWaveform() {
         String b = bodyText(SIG_END);
         assertTrue(b.contains("isListening = false;"));
-        assertTrue(b.contains("if (host.waveform() != null) {"));
-        assertTrue(b.contains("host.waveform().setActive(false);"));
+        assertTrue(b.contains("if (host.waveform() != null) host.waveform().setActive(false);"));
     }
 
     @Test

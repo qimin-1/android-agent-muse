@@ -24,17 +24,17 @@ import org.junit.Test;
  */
 public class SubAgentRunnerCollectStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/assistant/SubAgentRunner.java";
+    private static final String REL = "src/main/java/com/linyuan/app/assistant/AgentToolHandler.java";
 
-    private static final String SIG = "        private void collect(String name, JSONObject args, String result) {";
+    private static final String SIG = "    private void collect(String name, JSONObject args, String result) {";
 
-    private static final String SIG_ARG = "        private String firstArgBrief(JSONObject args) {";
+    private static final String SIG_ARG = "    private String firstArgBrief(JSONObject args) {";
 
     private static final String SIG_RECORD =
-            "        private boolean recordCall(String name, String result, String argText) {";
+            "    private boolean recordCall(String name, String result, String argText) {";
 
     private static final String SIG_DIGEST =
-            "        private void appendDigest(String name, JSONObject args, String result) {";
+            "    private void appendDigest(String name, JSONObject args, String result) {";
 
     private static final String[] MAIN = {
             "if (result == null || result.isEmpty()) return;",
@@ -54,7 +54,7 @@ public class SubAgentRunnerCollectStructureTest {
             if (f.isFile()) return cache = readLines(f);
             dir = dir.getParentFile();
         }
-        fail("SubAgentRunner.java not found from " + new File("").getAbsolutePath());
+        fail("AgentToolHandler.java not found from " + new File("").getAbsolutePath());
         return null;
     }
 

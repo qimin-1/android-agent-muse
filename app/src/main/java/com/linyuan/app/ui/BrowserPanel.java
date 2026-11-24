@@ -54,6 +54,17 @@ public class BrowserPanel {
 
     private final Activity activity;
     private final Handler ui = new Handler(Looper.getMainLooper());
+
+    private final BrowserNavigator nav = new BrowserNavigator(new BrowserNavigator.Host() {
+        @Override public android.os.Handler ui() { return ui; }
+        @Override public android.app.Activity activity() { return activity; }
+        @Override public android.webkit.WebView web() { return web; }
+        @Override public android.widget.FrameLayout panel() { return panel; }
+        @Override public android.widget.TextView statusText() { return statusText; }
+        @Override public void ensurePanel() { BrowserPanel.this.ensurePanel(); }
+        @Override public void raisePanel() { BrowserPanel.this.raisePanel(); }
+        @Override public void dlog(String msg) { BrowserPanel.this.dlog(msg); }
+    });
     private FrameLayout panel;
     private WebView web;
     private ProgressBar progress;
@@ -177,46 +188,7 @@ public class BrowserPanel {
     }
 
     private void createWebView() {
-        web = new WebView(activity);
-
-        web.setBackgroundColor(0xFFFFFFFF);
-        WebSettings ws = web.getSettings();
-        ws.setJavaScriptEnabled(true);
-        ws.setDomStorageEnabled(true);
-        ws.setLoadWithOverviewMode(true);
-        ws.setUseWideViewPort(true);
-        ws.setBuiltInZoomControls(true);
-        ws.setDisplayZoomControls(false);
-        ws.setSupportZoom(true);
-
-        ws.setAllowFileAccess(false);
-        ws.setAllowContentAccess(false);
-        ws.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        ws.setSupportMultipleWindows(false);
-        ws.setJavaScriptCanOpenWindowsAutomatically(false);
-        ws.setUserAgentString(ws.getUserAgentString());
-
-        // 表单/密码保存（2026-10-18 用户要求）。这两行**实测无效**，留着只是无害的显式声明：
-        //  · setSavePassword 自 API 18 起废弃，且在该版本以上不再弹"保存密码"框；
-        //  · 现代 Android 把这件事交给系统自动填充服务，而本机的「密码本」
-        //    （com.coloros.codebook）实测接管不了我们的 WebView
-        //    （在 saucedemo.com 完整登录过：无保存提示、重开无预填、app_webview 里搜不到）。
-        // 所以真正的"记住密码"由本类自己实现：见下面的 LoginBridge + 底部预填条。
-        // （WebViewDatabase.setFormDataSaved 在 API 35 已移除，这里不调用。）
-        try {
-            ws.setSaveFormData(true);
-            ws.setSavePassword(true);
-            dlog(BrowserText.formSaveEnabled());
-        } catch (Throwable t) {
-            dlog(BrowserText.formSaveFailed(String.valueOf(t)));
-        }
-
-        try {
-            web.addJavascriptInterface(loginFlow.bridge(), "vcLogin");
-        } catch (Throwable t) {
-            dlog(BrowserText.loginBridgeFailed(String.valueOf(t)));
-        }
-
+        web = BrowserWebFactory.create(activity, loginFlow.bridge(), this::dlog);
     }
 
     private WebViewClient createWebViewClient() {
@@ -481,64 +453,11 @@ public class BrowserPanel {
     }
     private volatile NavWaiter navWaiter;
 
-    public void openUrl(final String url, final boolean show) {
-        if (TextUtils.isEmpty(url)) return;
-        dlog("openUrl(" + url + ", show=" + show
-                + ") act=" + System.identityHashCode(activity)
-                + " panelObj=" + System.identityHashCode(this)
-                + " panelView=" + (panel == null ? "null" : System.identityHashCode(panel)));
+    public void openUrl(final String url, final boolean show) { nav.openUrl(url, show); }
 
-        ui.post(() -> {
-            ensurePanel();
-            final String u = BrowserJs.normalizeUrl(url);
+    public void search(final String query) { nav.search(query); }
 
-            if (statusText != null) {
-                statusText.setText(BrowserText.opening(u));
-                statusText.setVisibility(View.VISIBLE);
-            }
-            if (show) raisePanel();
-            if (web == null) {
-                return;
-            }
-
-            if (web.getWidth() == 0 || web.getHeight() == 0) {
-                try {
-                    panel.requestLayout();
-                    web.requestLayout();
-                } catch (Throwable ignored) { }
-            }
-            try {
-                web.loadUrl(u);
-            } catch (Throwable t) {
-                Toast.makeText(activity, BrowserText.openFailed(String.valueOf(t.getMessage())), Toast.LENGTH_SHORT).show();
-            }
-        });
-    }
-
-    public void search(final String query) {
-        if (TextUtils.isEmpty(query)) return;
-        String engine = "https://www.bing.com/search?q=";
-        try {
-            String q = java.net.URLEncoder.encode(query.trim(), "UTF-8");
-            openUrl(engine + q);
-        } catch (Throwable t) {
-            openUrl(engine + query.trim());
-        }
-    }
-
-    public void openSmart(String input, boolean show) {
-        if (input == null) return;
-        String t = input.trim();
-        if (t.isEmpty()) return;
-        boolean looksUrl = t.matches("(?i)^(https?://).*")
-                || t.matches("^[\\w-]+(\\.[\\w-]+)+(/.*)?$")
-                || t.matches("^localhost(:\\d+)?(/.*)?$");
-        if (looksUrl) openUrl(t, show);
-        else {
-            if (!show) { openUrl("https://www.bing.com/search?q=" + BrowserJs.enc(t), false); return; }
-            search(t);
-        }
-    }
+    public void openSmart(String input, boolean show) { nav.openSmart(input, show); }
 
     public void showPanel() {
         ui.post(this::raisePanel);

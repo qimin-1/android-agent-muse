@@ -30,9 +30,7 @@ public class MainActivityFullscreenImagesStructureTest {
 
     private static final String[] MAIN = {
             "final FullscreenGallery gallery = collect(currentMsgId, currentPath);",
-            "if (gallery == null) {",
-            "return;",
-            "}",
+            "if (gallery == null) return;",
             "final int screenW = host.activity().getResources().getDisplayMetrics().widthPixels;",
             "final int screenH = host.activity().getResources().getDisplayMetrics().heightPixels;",
             "OverlayShell shell = buildOverlay();",
@@ -178,8 +176,7 @@ public class MainActivityFullscreenImagesStructureTest {
         String b = bodyText("collect");
         assertTrue(b.contains("host.db().listMessagesInConversation(host.conversationId())"));
         assertTrue(b.contains("if (p != null && new File(p).exists())"));
-        assertTrue(b.contains("if (imgPaths.isEmpty()) {"));
-        assertTrue(b.contains("return null;"));
+        assertTrue(b.contains("if (imgPaths.isEmpty()) return null;"));
         assertTrue(b.contains("imgMsgIds.get(i) == currentMsgId && imgPaths.get(i).equals(currentPath)"));
         assertTrue(b.contains("return new FullscreenGallery(imgMsgIds, imgPaths, startIdx);"));
     }
@@ -200,8 +197,7 @@ public class MainActivityFullscreenImagesStructureTest {
     public void pagesKeepClickAndLongPress() {
         String b = bodyText("addPages");
         assertTrue(b.contains("final int decodeSide = Math.max(screenW, screenH);"));
-        assertTrue(b.contains("if (bmp == null) {"));
-        assertTrue(b.contains("continue;"));
+        assertTrue(b.contains("if (bmp == null) continue;"));
         assertTrue(b.contains("iv.setOnClickListener(v -> close());"));
         assertTrue(b.contains("host.scrollToMessage(msgId);"));
         assertTrue(b.contains("return true;"));

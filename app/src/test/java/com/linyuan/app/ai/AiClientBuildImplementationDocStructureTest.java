@@ -74,7 +74,29 @@ public class AiClientBuildImplementationDocStructureTest {
 
     private static synchronized List<String> sourceLines() {
         if (cache != null) return cache;
-        return cache = readLines(sourceFile());
+        return cache = mergedLines();
+    }
+
+    private static List<String> mergedLines() {
+        File f = sourceFile();
+        List<String> out = new ArrayList<String>(normalized(readLines(f)));
+        out.add("");
+        out.addAll(normalized(readLines(new File(f.getParentFile(), "AiDocIo.java"))));
+        out.add("");
+        out.addAll(normalized(readLines(new File(f.getParentFile(), "AiStreamIo.java"))));
+        return out;
+    }
+
+    /** 外提后的机械变换还原成拆分前的文本：去掉 AiClient. 前缀、补回 private。 */
+    private static List<String> normalized(List<String> lines) {
+        List<String> out = new ArrayList<String>();
+        for (String l : lines) {
+            String n = l.replace("AiClient.", "")
+                    .replace("AiStreamIo.", "").replace("AiDocIo.", "");
+            if (n.startsWith("    static ")) n = "    private static " + n.substring(11);
+            out.add(n);
+        }
+        return out;
     }
 
     private static File sourceFile() {

@@ -174,16 +174,14 @@ public class MainActivityTtsInitStructureTest {
     public void startShowsPlayingAndLightsWaveform() {
         String b = bodyText(SIG_START);
         assertTrue(b.contains("host.status().setText(TtsStatusText.playing());"));
-        assertTrue(b.contains("if (host.waveform() != null) {"));
-        assertTrue(b.contains("host.waveform().setActive(true);"));
+        assertTrue(b.contains("if (host.waveform() != null) host.waveform().setActive(true);"));
     }
 
     @Test
     public void doneKeepsSaveReplayAndDefaultBranches() {
         String b = bodyText(SIG_DONE);
-        assertTrue(b.contains("if (!host.alive()) {"));
-        assertTrue(b.contains("if (host.waveform() != null) {"));
-        assertTrue(b.contains("host.waveform().setActive(false);"));
+        assertTrue(b.contains("if (!host.alive()) return;"));
+        assertTrue(b.contains("if (host.waveform() != null) host.waveform().setActive(false);"));
         assertTrue(b.contains("TtsUtterance.isSave(utteranceId)"));
         assertTrue(b.contains("TtsUtterance.messageId(utteranceId)"));
         assertTrue(b.contains("String path = pendingAudio.remove(messageId);"));
@@ -200,8 +198,7 @@ public class MainActivityTtsInitStructureTest {
     @Test
     public void errorKeepsSaveCleanup() {
         String b = bodyText(SIG_ERROR);
-        assertTrue(b.contains("if (host.waveform() != null) {"));
-        assertTrue(b.contains("host.waveform().setActive(false);"));
+        assertTrue(b.contains("if (host.waveform() != null) host.waveform().setActive(false);"));
         assertTrue(b.contains("pendingAudio.remove(TtsUtterance.messageId(utteranceId));"));
         assertTrue(b.contains("host.status().setText(TtsStatusText.error(true));"));
         assertTrue(b.contains("host.status().setText(TtsStatusText.error(false));"));

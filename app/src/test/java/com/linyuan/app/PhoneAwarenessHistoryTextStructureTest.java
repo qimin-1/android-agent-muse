@@ -24,7 +24,7 @@ import org.junit.Test;
  */
 public class PhoneAwarenessHistoryTextStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/groupchat/PhoneAwareness.java";
+    private static final String REL = "src/main/java/com/linyuan/app/groupchat/PhoneHistory.java";
 
     private static final String SIG = "    public static String historyText(Context c, AppDatabase d, double hours, String appFilter, String mode) {";
 
@@ -68,7 +68,7 @@ public class PhoneAwarenessHistoryTextStructureTest {
             if (f.isFile()) return cache = readLines(f);
             dir = dir.getParentFile();
         }
-        fail("PhoneAwareness.java not found from " + new File("").getAbsolutePath());
+        fail("PhoneHistory.java not found from " + new File("").getAbsolutePath());
         return null;
     }
 

@@ -46,6 +46,9 @@ import org.json.JSONArray;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+import static com.linyuan.app.AssistantText.friendlyError;
 
 public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
 
@@ -62,6 +65,70 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
     private int msgSeq = 0;
 
     private final MainActivity act;
+
+    private final AsstPlusPane plusPane = new AsstPlusPane(new AsstPlusPane.Host() {
+        @Override public Activity activity() { return act; }
+        @Override public int dp(int value) { return act.dp(value); }
+        @Override public int col(int colorRes) { return act.col(colorRes); }
+        @Override public TextView sheetBtn(String text) { return mkSheetBtn(text); }
+        @Override public void pickAttachment(int kind) { pickAttachmentForPanel(kind); }
+        @Override public void showHistory() { showHistoryList(); }
+        @Override public void showUsage() { showUsageSheet(); }
+        @Override public void showAsstHub() { showAsstHubDialog(); }
+        @Override public void buildAgentGrid(LinearLayout grid, Runnable refresh) {
+            AssistantPanel.this.buildAgentGrid(grid, refresh);
+        }
+        @Override public boolean busy() { return busy; }
+        @Override public void newConversation() {
+            if (db == null) db = new AppDatabase(act);
+            setConversation(db.getFreshAssistantConversationId());
+        }
+        @Override public int conversationCount() {
+            if (db == null) db = new AppDatabase(act);
+            return db.listAssistantConversations().size();
+        }
+        @Override public void applyToolIterations(int value) {
+            act.getSharedPreferences("voice_companion", Context.MODE_PRIVATE)
+                    .edit().putInt("maxToolIterations", value).apply();
+            act.syncToolIterationsFromPrefs();
+        }
+        @Override public void toast(String text) { act.toast(text); }
+        @Override public View inputView() { return input; }
+        @Override public Button sendBtn() { return sendBtn; }
+    });
+
+    /** 一轮对话用到的面板状态（L-010 外提到 AsstTurnKit 后由这里回接）。 */
+    private final AsstTurnKit turnKit = new AsstTurnKit(new AsstTurnKit.Host() {
+        @Override public MainActivity act() { return act; }
+        @Override public AsstMsgView msgView() { return msgView; }
+        @Override public List<AsstMsg> msgs() { return msgs; }
+        @Override public void persist(AsstMsg m) { AssistantPanel.this.persist(m); }
+        @Override public int nextSeq() { return ++msgSeq; }
+        @Override public String inputText() { return input.getText().toString(); }
+        @Override public void clearInput() { input.setText(""); }
+        @Override public boolean busy() { return busy; }
+        @Override public void busy(boolean value) { busy = value; }
+        @Override public String model() { return model; }
+        @Override public void streamingMsg(AsstMsg m) { streamingMsg = m; }
+        @Override public void renderMsgs() { AssistantPanel.this.renderMsgs(); }
+        @Override public void paintLiveStatus() { AssistantPanel.this.paintLiveStatus(); }
+        @Override public void scrollToBottom() { AssistantPanel.this.scrollToBottom(); }
+        @Override public void streamPhase(String phase) { streamPhase = phase; }
+        @Override public void streamStart(long ms) { streamStartMs = ms; }
+        @Override public void startStatusTick() {
+            uiTicker.removeCallbacks(statusTick);
+            uiTicker.post(statusTick);
+        }
+        @Override public void stopStatusTick() { uiTicker.removeCallbacks(statusTick); }
+        @Override public AtomicBoolean stopFlag() { return stopFlag; }
+        @Override public void stopFlag(AtomicBoolean flag) { stopFlag = flag; }
+        @Override public void toast(String message) { act.toast(message); }
+        @Override public void updateSendBtnMode() { AssistantPanel.this.updateSendBtnMode(); }
+        @Override public void startAssistantTurn(AsstMsg am, String sendText, String promptText,
+                                                 List<AppDatabase.MessageItem> hist, String imgB64) {
+            startAssistantChat(am, sendText, promptText, hist, imgB64);
+        }
+    });
     private final Dialog dlg;
     private final AsstHubPanel hub;
     private final AsstMsgView msgView;
@@ -129,9 +196,6 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
     private EditText input;
     private TextView thinkBtn;
     private TextView modelLine;
-    private View inputPlusPanel;
-    private Runnable refreshPlusConv;
-    private Runnable refreshPlusModel;
 
     public AssistantPanel(MainActivity act) {
         this.act = act;
@@ -159,7 +223,7 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
             @Override public void loadMessages() { AssistantPanel.this.loadMessages(); }
             @Override public void renderMsgs() { AssistantPanel.this.renderMsgs(); }
             @Override public EditText input() { return input; }
-            @Override public void onSend() { AssistantPanel.this.onSend(); }
+            @Override public void onSend() { turnKit.send(); }
             @Override public TextView sheetBtn(String text) { return mkSheetBtn(text); }
         };
     }
@@ -170,10 +234,10 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
             @Override public boolean busy() { return busy; }
             @Override public void setInput(EditText e) { input = e; }
             @Override public void setSendBtn(Button b) { sendBtn = b; }
-            @Override public void onSend() { AssistantPanel.this.onSend(); }
-            @Override public void stopGenerating() { AssistantPanel.this.stopGenerating(); }
-            @Override public void togglePlusPanel() { AssistantPanel.this.toggleAsstPlusPanel(); }
-            @Override public void hidePlusPanel() { AssistantPanel.this.hideAsstPlusPanel(); }
+            @Override public void onSend() { turnKit.send(); }
+            @Override public void stopGenerating() { turnKit.stop(); }
+            @Override public void togglePlusPanel() { plusPane.toggle(); }
+            @Override public void hidePlusPanel() { plusPane.hide(); }
             @Override public void updateSendBtnMode() { AssistantPanel.this.updateSendBtnMode(); }
         };
     }
@@ -190,9 +254,7 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
             @Override public int thinkLevel() { return thinkLevel; }
             @Override public void thinkLevel(int lv) { thinkLevel = lv; }
             @Override public void saveConfig() { AssistantPanel.this.saveConfig(); }
-            @Override public void refreshPlusModel() {
-                if (refreshPlusModel != null) refreshPlusModel.run();
-            }
+            @Override public void refreshPlusModel() { plusPane.runRefreshModel(); }
             @Override public void refreshModelLine() { AssistantPanel.this.refreshModelLine(); }
         };
     }
@@ -236,7 +298,7 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
             @Override public void showTimerSheet(Runnable refresh) {
                 AssistantPanel.this.showTimerSheet(refresh);
             }
-            @Override public void hidePlusPanel() { AssistantPanel.this.hideAsstPlusPanel(); }
+            @Override public void hidePlusPanel() { plusPane.hide(); }
             @Override public String rolePromptOf(String id) { return AssistantPanel.this.rolePromptOf(id); }
             @Override public String agentName(String id) { return AssistantPanel.this.agentName(id); }
             @Override public String activeAgent() { return activeAgent; }
@@ -359,7 +421,7 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
         addThinkBar(root);
         LinearLayout inputBar = addInputBar(root);
 
-        buildAsstPlusPanel(root, inputBar);
+        plusPane.build(root, inputBar);
 
         dlg.setContentView(root);
         applyAsstWindow();
@@ -492,121 +554,13 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
         msgView.paintLiveStatus(streamingMsg, streamPhase, streamStartMs);
     }
 
-    private class PanelStreamListener implements AiClient.StreamListener {
-        private final AsstMsg am;
-        private boolean materialized = false;
-        private long lastPaintMs = 0;
 
-        PanelStreamListener(AsstMsg am) { this.am = am; }
-
-        @Override
-        public void onReasoningDelta(String delta) {
-            if (delta == null || delta.isEmpty()) return;
-            am.thinking = (am.thinking == null ? "" : am.thinking) + delta;
-            schedulePaint();
-        }
-
-        @Override
-        public void onContentDelta(String delta) {
-            if (delta == null || delta.isEmpty()) return;
-            am.text = (am.text == null ? "" : am.text) + delta;
-            schedulePaint();
-        }
-
-        @Override
-        public void onToolStart(String name, String argSummary) {
-            streamPhase = AssistantText.usingTool(name);
-            appendTool("▶ " + name + "（" + nz(argSummary) + "）");
-        }
-
-        @Override
-        public void onToolEnd(String name, String resultSummary) {
-            streamPhase = null;
-            appendTool("✓ " + name + " → " + nz(resultSummary));
-        }
-
-        @Override
-        public void onRoundDiscarded(String reason) {
-            streamPhase = reason == null || reason.trim().isEmpty()
-                    ? AssistantText.roundDiscarded() : AssistantText.roundRetrying(reason);
-            act.runOnUiThread(AssistantPanel.this::paintLiveStatus);
-        }
-
-        private void appendTool(String line) {
-            am.toolLog = (am.toolLog == null ? "" : am.toolLog + "\n") + line;
-            schedulePaint();
-        }
-
-        private void schedulePaint() {
-            long now = android.os.SystemClock.uptimeMillis();
-            if (now - lastPaintMs < 60) return;
-            lastPaintMs = now;
-            act.runOnUiThread(this::paint);
-        }
-
-        private void paint() {
-            if (act.isFinishing() || act.isDestroyed()) return;
-            if (!materialized) {
-                materialized = true;
-                renderMsgs();
-                return;
-            }
-
-            if (msgView.liveThinking == null && notBlank(am.thinking)) { renderMsgs(); return; }
-            if (msgView.liveTools == null && notBlank(am.toolLog)) { renderMsgs(); return; }
-            if (msgView.liveMemory == null && notBlank(am.memoryLog)) { renderMsgs(); return; }
-            if (notBlank(am.text) && msgView.liveBody != null
-                    && "livePlaceholder".equals(msgView.liveBody.getTag())) { renderMsgs(); return; }
-
-            if (msgView.liveThinking != null) msgView.liveThinking.setText(am.thinking == null ? "" : am.thinking);
-            if (msgView.liveTools != null) msgView.liveTools.setText(am.toolLog == null ? "" : am.toolLog);
-            if (msgView.liveMemory != null) msgView.liveMemory.setText(am.memoryLog == null ? "" : am.memoryLog);
-            if (notBlank(am.text) && msgView.liveBody != null) msgView.liveBody.setText(am.text);
-            paintLiveStatus();
-            scrollToBottom();
-        }
-    }
-
-    private static boolean notBlank(String s) {
+    static boolean notBlank(String s) {
         return s != null && !s.trim().isEmpty();
     }
 
     private String effectiveModelName() {
         return notBlank(model) ? model : AssistantText.unsetModel();
-    }
-
-    private static String nz(String s) {
-        if (s == null) return "";
-        String t = s.replace('\n', ' ').trim();
-        return t.length() <= 40 ? t : t.substring(0, 40) + "…";
-    }
-
-    static String friendlyError(Throwable t) {
-        String m = t == null || t.getMessage() == null ? "" : t.getMessage();
-        String low = m.toLowerCase();
-        if (com.linyuan.app.core.AiErrorText.isRateLimited(m)) {
-            return AssistantText.rateLimited();
-        }
-        if (low.contains("timeout") || low.contains("timed out")) {
-            return AssistantText.timeout();
-        }
-        if (low.contains("401") || low.contains("unauthorized") || low.contains("invalid api key")) {
-            return AssistantText.badKey();
-        }
-        if (low.contains("404") || low.contains("model_not_found")) {
-            return AssistantText.modelMissing();
-        }
-        return AssistantText.errorPrefix() + (m.isEmpty() ? t : m);
-    }
-
-    private void stopGenerating() {
-        final java.util.concurrent.atomic.AtomicBoolean sf = stopFlag;
-        if (sf != null) {
-            sf.set(true);
-
-            AiClient.abortGeneration(sf);
-        }
-        act.toast(AssistantText.pausedToast());
     }
 
     private void updateSendBtnMode() {
@@ -624,76 +578,13 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
                 sendBtn.setContentDescription(AssistantText.sendDesc());
             } else {
                 sendBtn.setText("");
-                sendBtn.setRotation(inputPlusPanel != null
-                        && inputPlusPanel.getVisibility() == View.VISIBLE ? 45f : 0f);
+                sendBtn.setRotation(plusPane.visible() ? 45f : 0f);
                 sendBtn.setBackgroundResource(R.drawable.ic_plus_ring);
                 sendBtn.setContentDescription(AssistantText.moreDesc());
             }
         });
     }
 
-    private void onSend() {
-        final String rawInput = input.getText().toString().trim();
-        if (rawInput.isEmpty()) return;
-        if (busy) { act.toast(AssistantText.busyToast()); return; }
-        if (!notBlank(model)) {
-
-            act.toast(AssistantText.needProvider());
-            return;
-        }
-
-        com.linyuan.app.core.ComposedInput.Parts parts =
-                com.linyuan.app.core.ComposedInput.parse(rawInput);
-        String text = parts.text;
-        String imagePath = parts.imagePath;
-        String docBody = parts.docBody;
-
-        final AsstMsg am = beginAssistantTurn(text, imagePath, docBody);
-        final String imgB64 = imagePath == null ? null : act.readImageAsBase64(imagePath);
-        final String sendText = docBody == null ? text
-                : text + AssistantText.docBlockPrefix() + docBody;
-        final String promptText = text;
-        updateSendBtnMode();
-
-        final List<AppDatabase.MessageItem> hist = buildConversationHistory();
-
-        startAssistantChat(am, sendText, promptText, hist, imgB64);
-    }
-
-    /** 本条用户消息落库、插入助手占位、进入 busy 与状态轮询；返回助手占位消息。 */
-    private AsstMsg beginAssistantTurn(String text, String imagePath, String docBody) {
-        input.setText("");
-        final AsstMsg um = new AsstMsg("user", text);
-        um.seq = ++msgSeq;
-        um.imgPaths = imagePath == null ? null : new ArrayList<>(java.util.Collections.singletonList(imagePath));
-        um.docBody = docBody;
-        msgs.add(um);
-        persist(um);
-        final AsstMsg am = new AsstMsg("assistant", "");
-        am.seq = ++msgSeq;
-        msgs.add(am);
-        streamingMsg = am;
-        renderMsgs();
-        busy = true;
-        streamStartMs = System.currentTimeMillis();
-        streamPhase = null;
-        uiTicker.removeCallbacks(statusTick);
-        uiTicker.post(statusTick);
-        stopFlag = new java.util.concurrent.atomic.AtomicBoolean(false);
-        return am;
-    }
-
-    /** 本次请求要带的历史（跳过末尾两条：本轮用户消息与助手占位）。 */
-    private List<AppDatabase.MessageItem> buildConversationHistory() {
-        final List<AppDatabase.MessageItem> hist = new ArrayList<>();
-        for (int i = 0; i + 2 < msgs.size(); i++) {
-            AsstMsg m = msgs.get(i);
-            if (m == null || !notBlank(m.text)) continue;
-            hist.add(new AppDatabase.MessageItem(-1,
-                    "assistant".equals(m.role) ? "assistant" : "user", m.text, null, 0));
-        }
-        return hist;
-    }
 
     /** 主助手工具 + 当前子智能体工具 + 子智能体管理工具，合成一份清单。 */
     private JSONArray buildAssistantToolsForTurn() throws Exception {
@@ -720,7 +611,7 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
                                     final List<AppDatabase.MessageItem> hist, final String imgB64) {
         new Thread(() -> {
             AiClient.bindGenerationToken(stopFlag);
-            final PanelStreamListener listener = new PanelStreamListener(am);
+            final AsstTurnKit.StreamPainter listener = turnKit.new StreamPainter(am);
             try {
                 runAssistantTurn(am, sendText, promptText, hist, imgB64, listener);
             } catch (Throwable t) {
@@ -733,7 +624,7 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
 
     private void runAssistantTurn(final AsstMsg am, final String sendText, final String promptText,
                                   final List<AppDatabase.MessageItem> hist, final String imgB64,
-                                  PanelStreamListener listener) throws Exception {
+                                  AsstTurnKit.StreamPainter listener) throws Exception {
         AppSettings s = act.buildAssistantSettings(model, baseUrl, apiKey, thinkLevel);
         String sys = act.buildAssistantPrompt(promptText, rolePromptOf(activeAgent));
         sys = sys + act.buildAssistantSubAgentBlock(activeAgent);
@@ -854,17 +745,7 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
     @Override public List<String> defaults() { return defaultGrantedTools(); }
 
     @Override public List<com.linyuan.app.ui.TimerSheet.JobInfo> timerJobs() {
-        List<com.linyuan.app.ui.TimerSheet.JobInfo> out = new ArrayList<>();
-        for (SubAgentRunner.Job j : SubAgentRunner.jobs()) {
-            com.linyuan.app.ui.TimerSheet.JobInfo info = new com.linyuan.app.ui.TimerSheet.JobInfo();
-            info.who = j.sub == null ? "?" : j.sub.name;
-            info.task = j.task;
-            info.state = j.state;
-            info.startedAt = j.startedAt;
-            info.dueAt = j.dueAt;
-            out.add(info);
-        }
-        return out;
+        return AsstTimerJobs.collect();
     }
 
     @Override public int stopTimerJob(String who) { return SubAgentRunner.stopJobs(who, false); }
@@ -897,94 +778,11 @@ public class AssistantPanel implements com.linyuan.app.ui.TimerSheet.Host {
                 }, onSaved);
     }
 
-    private void showUsageSheet() {
-        final long cid = convId;
-        act.toast(AssistantText.countingToast());
-        new Thread(() -> {
-            final String report = act.buildAssistantUsageReport(cid);
-            act.runOnUiThread(() -> {
-                if (act.isFinishing() || act.isDestroyed()) return;
-                act.showStyledConfirm(AssistantText.usageTitle(), report, AssistantText.gotIt(), false, null);
-            });
-        }, "asst-usage").start();
-    }
-
-    /**
-     * 加号面板（2026-10-14，与主对话同构）：输入框为空时右侧是「＋」，点它从输入框下方展开。
-     * 第一页：拍照 / 相册 / 文件 + 新建对话 / 历史对话 + 用量 / 模型；
-     * 第二页：智能体与角色提示词等（原「设置」弹窗的全部内容）；
-     * 第三页（2026-10-17 用户要求）：感知树入口（从设置页搬来）+ 工具轮数。三页可左右滑动。
-     */
-    private void buildAsstPlusPanel(LinearLayout root, final View inputBar) {
-        inputPlusPanel = AsstPlusSheet.build(asstPlusHost(), root, inputBar);
-    }
-
-    private AsstPlusSheet.Host asstPlusHost() {
-        return new AsstPlusSheet.Host() {
-            @Override public Activity activity() { return act; }
-            @Override public int dp(int value) { return act.dp(value); }
-            @Override public int col(int colorRes) { return act.col(colorRes); }
-            @Override public TextView sheetBtn(String text) { return mkSheetBtn(text); }
-            @Override public void hidePlusPanel() { hideAsstPlusPanel(); }
-            @Override public void pickAttachment(int kind) { pickAttachmentForPanel(kind); }
-            @Override public void showHistory() { showHistoryList(); }
-            @Override public void showUsage() { showUsageSheet(); }
-            @Override public void showAsstHub() { showAsstHubDialog(); }
-            @Override public void buildAgentGrid(LinearLayout grid, Runnable refresh) {
-                AssistantPanel.this.buildAgentGrid(grid, refresh);
-            }
-            @Override public boolean busy() { return busy; }
-            @Override public void newAssistantConversation() {
-                if (db == null) db = new AppDatabase(act);
-                setConversation(db.getFreshAssistantConversationId());
-            }
-            @Override public int assistantConversationCount() {
-                if (db == null) db = new AppDatabase(act);
-                return db.listAssistantConversations().size();
-            }
-            @Override public void setRefreshConversation(Runnable refresh) { refreshPlusConv = refresh; }
-            @Override public void setRefreshModel(Runnable refresh) { refreshPlusModel = refresh; }
-            @Override public void applyToolIterations(int value) {
-                act.getSharedPreferences("voice_companion", Context.MODE_PRIVATE)
-                        .edit().putInt("maxToolIterations", value).apply();
-                act.syncToolIterationsFromPrefs();
-            }
-            @Override public void toast(String text) { act.toast(text); }
-        };
-    }
-
-    private void toggleAsstPlusPanel() {
-        if (inputPlusPanel == null) return;
-        if (inputPlusPanel.getVisibility() == View.VISIBLE) {
-            hideAsstPlusPanel();
-            return;
-        }
-        if (refreshPlusConv != null) refreshPlusConv.run();
-        if (refreshPlusModel != null) refreshPlusModel.run();
-        try {
-            android.view.inputmethod.InputMethodManager imm =
-                    (android.view.inputmethod.InputMethodManager)
-                            act.getSystemService(android.content.Context.INPUT_METHOD_SERVICE);
-            if (imm != null) imm.hideSoftInputFromWindow(input.getWindowToken(), 0);
-        } catch (Throwable ignored) { }
-        inputPlusPanel.setVisibility(View.VISIBLE);
-        inputPlusPanel.setAlpha(0f);
-        inputPlusPanel.setTranslationY(act.dp(24));
-        inputPlusPanel.animate().alpha(1f).translationY(0f).setDuration(180).start();
-        if (sendBtn != null) sendBtn.animate().rotation(45f).setDuration(200).start();
-    }
-
-    private void hideAsstPlusPanel() {
-        if (inputPlusPanel != null) inputPlusPanel.setVisibility(View.GONE);
-        if (sendBtn != null && sendBtn.getRotation() != 0f) {
-            sendBtn.animate().rotation(0f).setDuration(200).start();
-        }
-    }
+    private void showUsageSheet() { AsstSheets.showUsage(act, convId); }
 
     private TextView mkSheetBtn(String text) {
         return com.linyuan.app.ui.AsstFormKit.sheetButton(act, act, text);
     }
-
 
     private static String shortModel(String m) {
         if (m == null) return "";

@@ -15,6 +15,8 @@ import org.junit.Test;
 public class ToolReplyTextStructureTest {
 
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** L-011：工具派发外提到 ToolDispatchPanel。 */
+    private static final Path TOOLS = Path.of("src/main/java/com/linyuan/app/ToolDispatchPanel.java");
     private static final Path HELPER =
             Path.of("src/main/java/com/linyuan/app/core/ToolReplyText.java");
 
@@ -24,22 +26,22 @@ public class ToolReplyTextStructureTest {
 
     @Test
     public void activityDelegatesToolReplyTexts() throws IOException {
-        String src = read(ACTIVITY);
+        String src = read(ACTIVITY) + read(TOOLS);
         assertEquals(1, count(src,
-                "return toolErr(com.linyuan.app.core.ToolReplyText.unknownAction(action));"));
+                "toolErr(com.linyuan.app.core.ToolReplyText.unknownAction(action));"));
         assertEquals(1, count(src,
-                "return toolErr(com.linyuan.app.core.ToolReplyText.ambiguousApp(app, "
+                "toolErr(com.linyuan.app.core.ToolReplyText.ambiguousApp(app, "
                         + "lastAmbiguousApps));"));
         assertEquals(1, count(src,
-                "return toolErr(com.linyuan.app.core.ToolReplyText.appNotFound(app));"));
+                "toolErr(com.linyuan.app.core.ToolReplyText.appNotFound(app));"));
         assertEquals(1, count(src,
-                "return toolOk(com.linyuan.app.core.ToolReplyText.openingApp(app));"));
+                "toolOk(com.linyuan.app.core.ToolReplyText.openingApp(app));"));
         assertEquals(1, count(src,
-                "return toolErr(com.linyuan.app.core.ToolReplyText.unknownTool());"));
+                "toolErr(com.linyuan.app.core.ToolReplyText.unknownTool());"));
         assertEquals(1, count(src,
-                "return toolErr(com.linyuan.app.core.ToolReplyText.noteNotInMainChat());"));
+                "toolErr(com.linyuan.app.core.ToolReplyText.noteNotInMainChat());"));
         assertEquals(1, count(src,
-                "if (!assistant) return toolErr(com.linyuan.app.core.ToolReplyText."
+                "toolErr(com.linyuan.app.core.ToolReplyText."
                         + "memoryLibraryAssistantOnly());"));
 
         assertFalse(src.contains("\"未知 action：\" + action"));

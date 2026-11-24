@@ -43,7 +43,11 @@ final class GmMessageCard {
    private final AppDatabase db;
    private final GmUiKit kit;
 
-   private Button primaryButton(String t, int c) { return kit.primaryButton(t, c); }
+   Host host() { return h; }
+
+   android.app.Activity activity() { return activity; }
+
+   Button primaryButton(String t, int c) { return kit.primaryButton(t, c); }
 
    GmMessageCard(Host h, android.app.Activity activity, AppDatabase db, GmUiKit kit) {
       this.h = h;
@@ -52,8 +56,8 @@ final class GmMessageCard {
       this.kit = kit;
    }
 
-   private int dp(int v) { return kit.dp(v); }
-   private int col(int res) { return kit.col(res); }
+   int dp(int v) { return kit.dp(v); }
+   int col(int res) { return kit.col(res); }
    private String hhmm(long ts) { return kit.hhmm(ts); }
 
    static int roleColor(String name) {
@@ -554,140 +558,7 @@ final class GmMessageCard {
    }
 
    LinearLayout addToolSection(LinearLayout parent, String toolLog, long msgId) {
-      ToolTitle t = buildToolTitle(toolLog);
-      final String toolTitle = t.text;
-      int fallbackCount = t.fallbackCount;
-      ToolCard card = buildToolCard(toolTitle, fallbackCount);
-      LinearLayout wrap = card.wrap;
-      LinearLayout box = card.box;
-      LinearLayout lines = buildToolLines(toolLog);
-      NestedLimitScrollView sv = new NestedLimitScrollView(this.activity);
-      sv.setMaxHeightPx(this.dp(120));
-      sv.addView(lines, new FrameLayout.LayoutParams(-1, -2));
-      box.addView(sv);
-
-      final String skey = msgId > 0L ? GroupChatRules.sectionKey(msgId, "tool") : null;
-      wireToolToggle(card, sv, toolTitle, skey);
-
-      LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(-1, -2);
-      wlp.setMargins(0, this.dp(6), 0, 0);
-      parent.addView(wrap, wlp);
-      return wrap;
-   }
-
-   ToolTitle buildToolTitle(String toolLog) {
-      int fallbackCount = 0;
-      int totalCount = 0;
-      for (String ln : toolLog.split("\n")) {
-         if (ln.trim().isEmpty()) continue;
-         ++totalCount;
-         if (AiClient.isFallbackLine(ln)) ++fallbackCount;
-      }
-
-      int searchCount = AiClient.countToolCalls(toolLog, "web_search");
-      int fetchCount = AiClient.countToolCalls(toolLog, "fetch_url");
-
-      StringBuilder titleSb = new StringBuilder(GmMessageText.toolTitleBase());
-      if (searchCount > 0) titleSb.append(GmMessageText.searchPart(searchCount));
-      if (fetchCount > 0) titleSb.append(GmMessageText.fetchPart(fetchCount));
-      if (fallbackCount > 0) titleSb.append(GmMessageText.fallbackPart(fallbackCount, totalCount));
-      final String toolTitle = titleSb.toString();
-      return new ToolTitle(toolTitle, fallbackCount);
-   }
-
-   ToolCard buildToolCard(String toolTitle, int fallbackCount) {
-      LinearLayout wrap = new LinearLayout(this.activity);
-      wrap.setOrientation(1);
-      LinearLayout box = new LinearLayout(this.activity);
-      box.setOrientation(1);
-      GradientDrawable bg = new GradientDrawable();
-      bg.setColor(350779674);
-      bg.setCornerRadius((float) this.dp(10));
-      box.setBackground(bg);
-      box.setPadding(this.dp(10), this.dp(6), this.dp(10), this.dp(6));
-      wrap.addView(box);
-
-      LinearLayout head = new LinearLayout(this.activity);
-      head.setOrientation(0);
-      head.setGravity(16);
-      View bar = new View(this.activity);
-
-      bar.setBackgroundColor(this.col(fallbackCount > 0 ? color.accentBright : color.searchAccent));
-      LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(this.dp(3), this.dp(14));
-      barLp.setMarginEnd(this.dp(8));
-      head.addView(bar, barLp);
-      TextView titleView = new TextView(this.activity);
-      titleView.setText(toolTitle + "  ▾");
-      titleView.setTextColor(this.col(fallbackCount > 0 ? color.accentBright : color.searchAccent));
-      titleView.setTextSize(12.0F);
-      titleView.setTypeface((Typeface) null, 1);
-      head.addView(titleView);
-      box.addView(head);
-      return new ToolCard(wrap, box, head, titleView);
-   }
-
-   LinearLayout buildToolLines(String toolLog) {
-      LinearLayout lines = new LinearLayout(this.activity);
-      lines.setOrientation(1);
-      lines.setPadding(this.dp(11), this.dp(6), 0, this.dp(2));
-      for (String ln : toolLog.split("\n")) {
-         if (ln.trim().isEmpty()) continue;
-         boolean isFallback = AiClient.isFallbackLine(ln);
-         TextView tv = new TextView(this.activity);
-
-         String show = ln.replaceFirst("^\\[FB\\]\\s*", "").replaceFirst("^\\[TQ\\]\\s*", "")
-                 .replaceFirst("^\\[API\\]\\s*", "");
-         if (isFallback) show = GmMessageText.fallbackPrefix() + show;
-         tv.setText(show);
-         tv.setTextColor(this.col(isFallback ? color.accentBright : color.text2));
-         tv.setTextSize(11.0F);
-         tv.setLineSpacing((float) this.dp(2), 1.15F);
-         tv.setPadding(0, this.dp(2), 0, this.dp(2));
-         lines.addView(tv);
-      }
-      return lines;
-   }
-
-   void wireToolToggle(ToolCard card, NestedLimitScrollView sv, String toolTitle, String skey) {
-      LinearLayout head = card.head;
-      TextView titleView = card.titleView;
-      boolean openNow = skey != null && this.h.expandedSections().contains(skey);
-      final boolean[] open = new boolean[]{openNow};
-      sv.setVisibility(open[0] ? 0 : 8);
-      titleView.setText(toolTitle + (open[0] ? "  ▴" : "  ▾"));
-      head.setOnClickListener((v) -> {
-         open[0] = !open[0];
-         sv.setVisibility(open[0] ? 0 : 8);
-         titleView.setText(toolTitle + (open[0] ? "  ▴" : "  ▾"));
-         if (skey != null) {
-            if (open[0]) this.h.expandedSections().add(skey);
-            else this.h.expandedSections().remove(skey);
-         }
-      });
-   }
-
-   private static final class ToolTitle {
-      final String text;
-      final int fallbackCount;
-
-      ToolTitle(String text, int fallbackCount) {
-         this.text = text;
-         this.fallbackCount = fallbackCount;
-      }
-   }
-
-   private static final class ToolCard {
-      final LinearLayout wrap;
-      final LinearLayout box;
-      final LinearLayout head;
-      final TextView titleView;
-
-      ToolCard(LinearLayout wrap, LinearLayout box, LinearLayout head, TextView titleView) {
-         this.wrap = wrap;
-         this.box = box;
-         this.head = head;
-         this.titleView = titleView;
-      }
+      return GmToolCardView.add(this, parent, toolLog, msgId);
    }
 
       void appendInquiryCard(long roomId) {
@@ -780,58 +651,7 @@ final class GmMessageCard {
       }
 
       void appendVisionRetryCard(long roomId) {
-      try {
-         final AppDatabase.GmMessage target = this.h.findPendingVisionMessage(roomId);
-         if (target == null) return;
-
-         int imgCount = 0;
-         for (String line : (target.content == null ? "" : target.content).split("\n")) {
-            if (line.trim().startsWith("@@IMG:")) ++imgCount;
-         }
-         if (imgCount == 0) return;
-
-         LinearLayout card = new LinearLayout(this.activity);
-         card.setOrientation(1);
-         GradientDrawable bg = new GradientDrawable();
-         bg.setColor(0x14FF9800);
-         bg.setCornerRadius((float) this.dp(14));
-         bg.setStroke(this.dp(1), 0xFFFF9800);
-         card.setBackground(bg);
-         card.setPadding(this.dp(14), this.dp(12), this.dp(14), this.dp(8));
-
-         TextView title = new TextView(this.activity);
-         title.setText(GmMessageText.visionTitle(imgCount));
-         title.setTextColor(0xFFFF9800);
-         title.setTextSize(13.0F);
-         title.setTypeface((Typeface) null, 1);
-         card.addView(title);
-
-         TextView body = new TextView(this.activity);
-          body.setText(GmMessageText.visionBody());
-         body.setTextColor(this.col(color.text2));
-         body.setTextSize(11.5F);
-         body.setLineSpacing((float) this.dp(2), 1.0F);
-         body.setPadding(0, this.dp(6), 0, 0);
-         card.addView(body);
-
-         Button retry = this.primaryButton(GmMessageText.visionRetry(), this.col(color.onAccent));
-         retry.setTextSize(12.0F);
-         retry.setPadding(this.dp(14), 0, this.dp(14), 0);
-         retry.setMinWidth(0);
-         retry.setMinimumWidth(0);
-         retry.setMinHeight(0);
-         retry.setMinimumHeight(0);
-         LinearLayout row = new LinearLayout(this.activity);
-         row.setOrientation(0);
-         row.setGravity(8388613);
-         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-2, this.dp(32));
-         rlp.setMargins(0, this.dp(10), 0, 0);
-         row.addView(retry, rlp);
-         card.addView(row);
-
-         retry.setOnClickListener((v) -> this.h.retryVisionForMessage(roomId, target.id));
-         this.h.chatList().addView(card);
-      } catch (Exception ignored) { }
+      GmVisionRetryCardView.append(this, roomId);
    }
 
       void appendFailureCard(long roomId) {

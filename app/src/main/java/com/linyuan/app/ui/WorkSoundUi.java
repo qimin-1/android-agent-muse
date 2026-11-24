@@ -134,9 +134,7 @@ public final class WorkSoundUi {
                 break;
             }
             LinearLayout row = host.find(rowIds[ev]);
-            if (row == null) {
-                continue;
-            }
+            if (row == null) continue;
             row.removeAllViews();
             final int event = ev;
 
@@ -161,9 +159,7 @@ public final class WorkSoundUi {
 
             sw.setOnCheckedChangeListener((b, on) -> {
                 WorkSound.setEnabled(act, event, on);
-                if (on) {
-                    WorkSound.preview(act, WorkSound.toneOf(act, event));
-                }
+                if (on) WorkSound.preview(act, WorkSound.toneOf(act, event));
             });
         }
     }
@@ -192,9 +188,7 @@ public final class WorkSoundUi {
                 R.id.workSoundRow3, R.id.workSoundRow4, R.id.workSoundRow5};
         for (int rowId : rowIds) {
             LinearLayout row = host.find(rowId);
-            if (row == null) {
-                continue;
-            }
+            if (row == null) continue;
             row.setAlpha(master ? 1f : 0.4f);
             row.setEnabled(master);
             for (int i = 0; i < row.getChildCount(); i++) {
@@ -216,9 +210,7 @@ public final class WorkSoundUi {
     }
 
     public void handleRingtonePicked(int requestCode, int resultCode, Intent data) {
-        if (resultCode != Activity.RESULT_OK || data == null) {
-            return;
-        }
+        if (resultCode != Activity.RESULT_OK || data == null) return;
         boolean group = (requestCode == REQ_RINGTONE_GROUP);
         android.net.Uri picked = data.getParcelableExtra(android.media.RingtoneManager.EXTRA_RINGTONE_PICKED_URI);
 
@@ -229,17 +221,11 @@ public final class WorkSoundUi {
 
         String name = (picked == null) ? SoundLabelText.silent() : ChatNotifier.soundName(host.activity(), picked);
         if (group) {
-            if (host.groupSoundButton() != null) {
-                host.groupSoundButton().setText(SoundLabelText.group(name));
-            }
+            if (host.groupSoundButton() != null) host.groupSoundButton().setText(SoundLabelText.group(name));
         } else {
-            if (host.chatSoundButton() != null) {
-                host.chatSoundButton().setText(SoundLabelText.chat(name));
-            }
+            if (host.chatSoundButton() != null) host.chatSoundButton().setText(SoundLabelText.chat(name));
         }
-        if (picked != null) {
-            ChatNotifier.playSound(host.activity(), picked);
-        }
+        if (picked != null) ChatNotifier.playSound(host.activity(), picked);
         host.toast(SoundLabelText.picked(group, name));
     }
 }

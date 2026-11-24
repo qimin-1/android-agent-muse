@@ -80,7 +80,11 @@ public class AiClientChatStreamSnapshotTest {
     }
 
     private static Object call(String name, Class<?>[] types, Object[] args) throws Exception {
-        Method m = AiClient.class.getDeclaredMethod(name, types);
+        Method m;
+        try { m = AiClient.class.getDeclaredMethod(name, types); }
+        catch (NoSuchMethodException e1) {
+            m = Class.forName("com.linyuan.app.ai.AiStreamIo").getDeclaredMethod(name, types);
+        }
         m.setAccessible(true);
         return m.invoke(null, args);
     }

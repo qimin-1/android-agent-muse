@@ -8,20 +8,14 @@ final class IslandMarqueeText {
     static String dots(long now, int max) {
         int n = (int) ((now / 400) % (max + 1));
         StringBuilder b = new StringBuilder();
-        for (int i = 0; i < n; i++) {
-            b.append("·");
-        }
+        for (int i = 0; i < n; i++) b.append("·");
         return b.toString();
     }
 
     static String tail(String s, int max) {
-        if (s == null || s.isEmpty()) {
-            return "";
-        }
+        if (s == null || s.isEmpty()) return "";
         s = s.replace("\n", " ").trim();
-        if (s.length() <= max) {
-            return s;
-        }
+        if (s.length() <= max) return s;
         int start = s.length() - max;
 
         if (start > 0 && start < s.length()

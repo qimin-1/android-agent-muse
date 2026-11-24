@@ -32,13 +32,9 @@ public abstract class DbModels extends SQLiteOpenHelper {
 
     boolean ftsReady() {
         int st = sFtsState;
-        if (st != 0) {
-            return st == 1;
-        }
+        if (st != 0) return st == 1;
         synchronized (DbModels.class) {
-            if (sFtsState != 0) {
-                return sFtsState == 1;
-            }
+            if (sFtsState != 0) return sFtsState == 1;
             boolean ok;
             try {
                 Cursor c = getReadableDatabase().rawQuery(
@@ -528,9 +524,7 @@ public abstract class DbModels extends SQLiteOpenHelper {
         public GmInquiryItem(String asker, String question, List<String> options, boolean multi) {
             this.asker = asker;
             this.question = question;
-            if (options != null) {
-                this.options = options;
-            }
+            if (options != null) this.options = options;
             this.multi = multi;
         }
         public boolean hasOptions() { return this.options != null && !this.options.isEmpty(); }
@@ -725,14 +719,10 @@ public abstract class DbModels extends SQLiteOpenHelper {
         public long createdAt;
         public List<String> modelList() {
             List<String> out = new ArrayList<>();
-            if (models == null) {
-                return out;
-            }
+            if (models == null) return out;
             for (String s : models.split("\n")) {
                 String t = s.trim();
-                if (!t.isEmpty()) {
-                    out.add(t);
-                }
+                if (!t.isEmpty()) out.add(t);
             }
             return out;
         }

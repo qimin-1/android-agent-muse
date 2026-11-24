@@ -38,12 +38,14 @@ public class IslandPartsStructureTest {
     @Test
     public void viewNoLongerHostsInnerClasses() {
         String src = read(VIEW);
+        // L-010：状态机与逐帧绘制已外提到 IslandViewCore，用法允许落在两个文件里。
+        String all = src + "\n" + read("src/main/java/com/linyuan/app/ui/IslandViewCore.java");
         assertFalse(src.contains("private static class CapsuleBg"));
         assertFalse(src.contains("private static class WaveBarsView"));
         assertFalse(src.contains("private static String tail("));
-        assertTrue(src.contains("new IslandCapsuleBg("));
-        assertTrue(src.contains("new IslandWaveBarsView("));
-        assertTrue(src.contains("IslandMarqueeText.tail("));
+        assertTrue(all.contains("new IslandCapsuleBg("));
+        assertTrue(all.contains("new IslandWaveBarsView("));
+        assertTrue(all.contains("IslandMarqueeText.tail("));
     }
 
     @Test
@@ -68,8 +70,7 @@ public class IslandPartsStructureTest {
     public void capsuleKeepsRoundedRectDraw() {
         String src = read("src/main/java/com/linyuan/app/ui/IslandCapsuleBg.java");
         assertTrue(src.contains("outer.addRoundRect(rect, r, r, Path.Direction.CW);"));
-        assertTrue(src.contains("if (strokeWidth > 0 && strokeColor != 0) {"));
-        assertTrue(src.contains("cv.drawPath(outer, stroke);"));
+        assertTrue(src.contains("if (strokeWidth > 0 && strokeColor != 0) cv.drawPath(outer, stroke);"));
         assertTrue(src.contains("return PixelFormat.TRANSLUCENT;"));
     }
 }

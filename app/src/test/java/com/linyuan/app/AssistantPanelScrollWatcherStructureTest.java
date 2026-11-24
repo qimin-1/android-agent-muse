@@ -161,8 +161,7 @@ public class AssistantPanelScrollWatcherStructureTest {
     public void touchWatcherKeepsTheHoldAndReleaseDelay() {
         String b = bodyText("attachTouchWatcher");
         assertTrue(b.contains("scroll.setOnTouchListener((v, e) -> {"));
-        assertTrue(b.contains("if (e.getAction() == android.view.MotionEvent.ACTION_DOWN) {"));
-        assertTrue(b.contains("userTouching = true;"));
+        assertTrue(b.contains("if (e.getAction() == android.view.MotionEvent.ACTION_DOWN) userTouching = true;"));
         assertTrue(b.contains("|| e.getAction() == android.view.MotionEvent.ACTION_CANCEL) {"));
         assertTrue(b.contains("scroll.postDelayed(() -> { userTouching = false; }, 1200);"));
         assertTrue(b.contains("return false;"));
@@ -188,7 +187,7 @@ public class AssistantPanelScrollWatcherStructureTest {
     public void visibilityWatcherKeepsTheEightyDpThreshold() {
         String b = bodyText("attachVisibilityWatcher");
         assertTrue(b.contains("scroll.getViewTreeObserver().addOnScrollChangedListener(() -> {"));
-        assertTrue(b.contains("if (scrollDownBtn == null) {"));
+        assertTrue(b.contains("if (scrollDownBtn == null) return;"));
         assertTrue(b.contains("View child = scroll.getChildAt(0);"));
         assertTrue(b.contains("int diff = child.getBottom() - (scroll.getHeight() + scroll.getScrollY());"));
         assertTrue(b.contains("diff > act().dp(80) ? View.VISIBLE : View.GONE"));

@@ -15,6 +15,8 @@ public class PersonaStatusTextStructureTest {
 
     private static final Path ACTIVITY =
             Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** L-011：人格蒸馏区外提到 PersonaPanel。 */
+    private static final Path PANEL = Path.of("src/main/java/com/linyuan/app/PersonaPanel.java");
     private static final Path HELPER =
             Path.of("src/main/java/com/linyuan/app/core/PersonaStatusText.java");
 
@@ -24,7 +26,7 @@ public class PersonaStatusTextStructureTest {
 
     @Test
     public void activityDelegatesAndKeepsNoInlineCopy() throws IOException {
-        String src = read(ACTIVITY);
+        String src = read(ACTIVITY) + read(PANEL).replace("a.settings.", "settings.");
         assertTrue(src.contains("PersonaStatusText.build("));
         assertTrue(src.contains("settings.personaProfile, settings.personaDistilledMsgCount, settings.personaLastDistillAt"));
         assertFalse(src.contains("尚未蒸馏。点「立即蒸馏」"));

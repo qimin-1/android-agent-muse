@@ -13,91 +13,37 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-public class BrowserIslandView extends LinearLayout {
+public class BrowserIslandView extends IslandViewCore {
 
-    private static final int ST_IDLE = 0;
-    private static final int ST_STATUS = 1;
-    private static final int ST_THINK = 2;
-    private static final int ST_TOOL = 3;
-    private static final int ST_STREAM = 4;
-    private static final int ST_DONE = 5;
 
-    private static final long TICK_MS = 80;
-    private static final long TICK_FAST_MS = 33;
-    private static final long TICK_TEXT_MS = 50;
 
-    private static final long TICK_IDLE_MS = 400;
-    private static final long HIDE_AFTER_MS = 9000;
-    private static final long DONE_HIDE_MS = 2200;
-    private static final long USER_DECAY_MS = 650;
-    private static final float USER_ON_LEVEL = 0.07f;
-    private static final int TAIL_CHARS = 26;
 
-    private final Handler ui = new Handler(Looper.getMainLooper());
 
-    private final TextView label;
 
-    private TextView labelRight;
 
-    private final IslandWaveBarsView bars;
 
-    private IslandWaveBarsView barsRight;
-    private final Object lock = new Object();
 
-    private boolean splitMode = false;
 
-    private int narrowLobeW = 0, idleLobeW = 0, workLobeW = 0, splitGapW = 0;
 
-    private int appliedLobeW = 0;
 
-    private int labelLW = 0, labelRW = 0;
 
-    private String spokenText = null;
-    private volatile int spokenIdx = 0;
 
-    private boolean spokenActive = false;
 
-    private volatile long lastSpokenAt = 0L;
 
-    private static final long SPOKEN_STALE_MS = 700;
 
-    private int shownEnd = 0;
 
-    private int charsLeft = 12, charsRight = 12;
 
-    private String lastLeft = "", lastRight = "";
 
-    private String lastMarqueeSrc = null;
 
-    private String lastSpokenSrc = null;
 
-    private int lastMarqueeLen = 0;
 
-    private static final int SPOKEN_LEAD_CHARS = 6;
 
-    private final android.widget.FrameLayout leftSlot;
-    private final android.widget.FrameLayout rightSlot;
-    private final View gapSpacer;
-    private IslandCapsuleBg capsuleBg;
 
-    private volatile long lastEventAt = 0L;
-    private volatile float level = 0f;
-    private volatile long lastLevelAt = 0L;
-    private volatile boolean tickerOn = false;
-    private volatile boolean dirty = true;
 
-    private int mode = ST_IDLE;
-    private String statusText = "";
-    private String toolText = "";
-    private final StringBuilder streamBuf = new StringBuilder();
 
-    private boolean shown = false;
 
-    private boolean wavesVisibleNow = false;
 
-    private volatile boolean sticky = false;
 
-    private volatile boolean desktopPersistent = false;
 
     public void setDesktopPersistent(boolean on) {
         desktopPersistent = on;
@@ -111,14 +57,12 @@ public class BrowserIslandView extends LinearLayout {
         });
     }
 
-    private volatile boolean inCall = false;
 
     public void setInCall(boolean on) {
         inCall = on;
         ui.post(this::touchEvent);
     }
 
-    private volatile boolean aiSpeaking = false;
 
     public void setAiSpeaking(boolean on) {
         aiSpeaking = on;
@@ -131,6 +75,11 @@ public class BrowserIslandView extends LinearLayout {
 
     public BrowserIslandView(Context context) {
         super(context);
+        splitPainter = new SplitPainter() {
+            @Override public void waves(boolean work) { renderSplitWaves(work); }
+            @Override public void idleBar() { renderSplitIdleBar(); }
+            @Override public void text(String text, boolean spoken) { renderSplitText(text, spoken); }
+        };
         setOrientation(HORIZONTAL);
         setGravity(Gravity.CENTER_VERTICAL);
 
@@ -238,12 +187,7 @@ public class BrowserIslandView extends LinearLayout {
         });
     }
 
-    private int savedGapW = 0;
-    private int savedGapCenter = 0;
-    private int labelFixedW = 0;
 
-    private android.widget.FrameLayout labelSlot;
-    private android.widget.FrameLayout spareSlot;
 
     public void enableCameraGap(int gapWidthPx, int narrowLobePx, int idleLobePx, int workLobePx) {
         if (gapWidthPx <= 0 || idleLobePx <= 0) return;
@@ -291,40 +235,8 @@ public class BrowserIslandView extends LinearLayout {
                 BrowserIslandText.splitLog(gapWidthPx, narrowLobeW, idleLobeW, workLobeW));
     }
 
-    private void applyLobeWidth(int lobe) {
-        if (lobe <= 0 || lobe == appliedLobeW) return;
-        appliedLobeW = lobe;
-        LayoutParams llp = (LayoutParams) leftSlot.getLayoutParams();
-        llp.width = lobe;
-        leftSlot.setLayoutParams(llp);
-        LayoutParams rlp = (LayoutParams) rightSlot.getLayoutParams();
-        rlp.width = lobe;
-        rightSlot.setLayoutParams(rlp);
 
-        int bw = Math.min(dp(56), Math.max(dp(20), lobe * 2 / 3));
-        android.widget.FrameLayout.LayoutParams blp =
-                (android.widget.FrameLayout.LayoutParams) bars.getLayoutParams();
-        blp.width = bw;
-        blp.height = dp(14);
-        blp.rightMargin = 0;
-        blp.gravity = Gravity.CENTER;
-        bars.setLayoutParams(blp);
-        if (barsRight != null) {
-            android.widget.FrameLayout.LayoutParams bp =
-                    (android.widget.FrameLayout.LayoutParams) barsRight.getLayoutParams();
-            bp.width = bw;
-            bp.height = dp(14);
-            bp.gravity = Gravity.CENTER;
-            barsRight.setLayoutParams(bp);
-        }
-        requestLayout();
-    }
 
-    private int dp(int v) {
-        return Math.round(v * getResources().getDisplayMetrics().density);
-    }
-
-    private float hanPx = 0f;
     private float measureHanPx() {
         if (hanPx > 0) return hanPx;
         try {
@@ -479,27 +391,11 @@ public class BrowserIslandView extends LinearLayout {
         setFocusable(tappable);
     }
 
-    private volatile Runnable doubleTapAction = null;
-    private volatile Runnable tripleTapAction = null;
-    private volatile boolean tappable = false;
 
     /** 最近三下的按下时刻，用来分辨双击还是三连点。 */
-    private final long[] tapTimes = new long[3];
-    private int tapCount = 0;
 
-    private static final long DOUBLE_TAP_MS = 400L;
 
     /** 第二下之后的双击：先等一个间隔，看第三下会不会来（三连点要吃掉这次双击）。 */
-    private final Runnable fireDouble = () -> {
-        if (tapCount >= 3) return;
-        tapCount = 0;
-        Runnable r = doubleTapAction;
-        if (r != null) {
-            try { r.run(); } catch (Throwable t) {
-                android.util.Log.w("VC_ISLAND", BrowserIslandText.doubleTapFailed(t));
-            }
-        }
-    };
 
     @Deprecated
     public void setTapAction(Runnable r) {
@@ -546,7 +442,6 @@ public class BrowserIslandView extends LinearLayout {
         if (r != null) r.run();
     }
 
-    private volatile Runnable detachCallback = null;
     public void setDetachCallback(Runnable r) { this.detachCallback = r; }
 
     public void refreshNow() {
@@ -560,165 +455,21 @@ public class BrowserIslandView extends LinearLayout {
         ensureTicker();
     }
 
-    private void ensureTicker() {
-        ui.post(kick);
-    }
 
-    private final Runnable kick = new Runnable() {
-        @Override
-        public void run() {
-            if (tickerOn) return;
-            tickerOn = true;
-            tick();
-        }
-    };
 
-    private final Runnable cont = new Runnable() {
-        @Override
-        public void run() {
-            if (!tickerOn) return;
-            tick();
-        }
-    };
 
-    private boolean tick() {
-        long now = System.currentTimeMillis();
-
-        IslandSnapshot snap = snapshot(now);
-        if (handleIdle(now, snap)) return false;
-        showIsland();
-
-        if (splitMode) {
-            renderSplit(now, snap);
-        } else {
-            renderNormal(now, snap);
-        }
-        dirty = false;
-
-        ui.postDelayed(cont, nextDelay(snap));
-        return true;
-    }
 
     /** 本拍的输入：是否用户说话、当前模式/文本、有没有内容可显示。 */
-    private static final class IslandSnapshot {
-        boolean userSpeaking;
-        int mode;
-        String text;
-        boolean spoken;
-        boolean hasContent;
-    }
 
     /** 读状态（含「停顿太久就落到完成态」的清理），并算出这一拍要不要显示成说话波形。 */
-    private IslandSnapshot snapshot(long now) {
-        IslandSnapshot snap = new IslandSnapshot();
-        snap.userSpeaking = !aiSpeaking
-                && (now - lastLevelAt) < USER_DECAY_MS && level >= USER_ON_LEVEL;
-
-        synchronized (lock) {
-            snap.mode = mode;
-
-            if (spokenActive && System.currentTimeMillis() - lastSpokenAt > SPOKEN_STALE_MS) {
-                spokenActive = false;
-                mode = ST_DONE;
-                lastEventAt = System.currentTimeMillis();
-            }
-            snap.spoken = spokenActive && spokenText != null && !spokenText.isEmpty();
-            if (snap.spoken) {
-
-                snap.text = spokenText;
-            } else {
-                snap.text = renderText(snap.mode);
-
-                if (snap.mode == ST_STREAM) snap.text = streamBuf.toString();
-            }
-        }
-
-        snap.hasContent = snap.mode != ST_IDLE
-                && !(snap.mode == ST_STATUS && (statusText == null || statusText.trim().isEmpty()));
-        return snap;
-    }
 
     /** 空闲时按「常驻/完成态/普通态」决定收不收岛；返回 true 表示这一拍结束（不再重排）。 */
-    private boolean handleIdle(long now, IslandSnapshot snap) {
-        if (!snap.userSpeaking) {
-            long idleFor = now - lastEventAt;
-            if (sticky || desktopPersistent) {
-
-                if (snap.mode == ST_DONE && idleFor > DONE_HIDE_MS) resetToIdle();
-            } else {
-                long hideAfter = snap.mode == ST_DONE ? DONE_HIDE_MS : HIDE_AFTER_MS;
-                if (snap.mode == ST_IDLE || idleFor > hideAfter) {
-                    hideIsland();
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
 
     /** 分瓣（挖孔）布局下的四种画法。 */
-    private void renderSplit(long now, IslandSnapshot snap) {
-        if (snap.userSpeaking) {
-
-            applyLobeWidth(workLobeW);
-            renderSplitWaves(true);
-        } else if (snap.hasContent && !marqueeDone) {
-
-            applyLobeWidth(workLobeW);
-            String text = snap.text;
-            if (snap.mode == ST_THINK) text = BrowserIslandText.thinking() + IslandMarqueeText.dots(now, 3);
-            renderSplitText(text, snap.spoken);
-        } else if (marqueeDone && snap.mode == ST_STREAM && !snap.spoken) {
-
-            applyLobeWidth(inCall ? idleLobeW : narrowLobeW);
-            renderSplitIdleBar();
-        } else {
-
-            if (inCall) {
-                applyLobeWidth(idleLobeW);
-                renderSplitWaves(false);
-            } else {
-                applyLobeWidth(narrowLobeW);
-                renderSplitIdleBar();
-            }
-        }
-    }
 
     /** 普通胶囊：说话时显示波形，否则显示文本（思考态优先）。 */
-    private void renderNormal(long now, IslandSnapshot snap) {
-        if (snap.userSpeaking) {
-            if (bars.getVisibility() != VISIBLE) {
-                bars.setVisibility(VISIBLE);
-                label.setVisibility(GONE);
-            }
-            bars.setLevel(level);
-        } else {
-            if (bars.getVisibility() == VISIBLE) {
-                bars.setVisibility(GONE);
-                label.setVisibility(VISIBLE);
-                dirty = true;
-            }
-            if (snap.mode == ST_THINK) {
-                label.setText(BrowserIslandText.thinking() + IslandMarqueeText.dots(now, 3));
-            } else if (dirty) {
-                label.setText(IslandMarqueeText.tail(snap.text, TAIL_CHARS));
-            }
-        }
-    }
 
     /** 下一拍的间隔：波形最快、静态分瓣居中、文本态次之、其余最慢。 */
-    private long nextDelay(IslandSnapshot snap) {
-        long delay = TICK_MS;
-        if (splitMode ? wavesVisibleNow : (bars.getVisibility() == VISIBLE)) {
-            delay = TICK_FAST_MS;
-        } else if (splitMode && idleStaticNow) {
-
-            delay = TICK_IDLE_MS;
-        } else if (snap.mode == ST_STREAM || snap.mode == ST_THINK || snap.spoken) {
-            delay = TICK_TEXT_MS;
-        }
-        return delay;
-    }
 
     private void renderSplitWaves(boolean userSpeaking) {
         wavesVisibleNow = true;
@@ -737,7 +488,6 @@ public class BrowserIslandView extends LinearLayout {
         if (barsRight != null) barsRight.setLevel(userSpeaking ? level : 0f);
     }
 
-    private boolean idleStaticNow = false;
 
     private void renderSplitIdleBar() {
         wavesVisibleNow = false;
@@ -840,71 +590,13 @@ public class BrowserIslandView extends LinearLayout {
         }
     }
 
-    private static int safeCut(String s, int cut) {
-        if (cut <= 0 || cut >= s.length()) return cut;
-        if (Character.isHighSurrogate(s.charAt(cut - 1)) && Character.isLowSurrogate(s.charAt(cut))) {
-            return cut - 1;
-        }
-        return cut;
-    }
 
-    private static final float SCROLL_CPS_CALM = 5.5f;
-    private static final float SCROLL_CPS_FAST = 11.0f;
-    private static final float SCROLL_CPS_CATCHUP = 30f;
 
-    private static final int MARQUEE_LAG_FAST = 12;
-    private static final int MARQUEE_LAG_CATCHUP = 34;
 
-    private long marqueeAt = 0L;
 
-    private float marqueeFrac = 0f;
 
-    private boolean marqueeInit = false;
 
-    private void advanceMarquee(int len, int totalChars, boolean spoken, boolean growing) {
-        long now = System.currentTimeMillis();
 
-        if (!marqueeInit) {
-            marqueeInit = true;
-            marqueeAt = now;
-            marqueeFrac = 0f;
-            return;
-        }
-        long dt = now - marqueeAt;
-        marqueeAt = now;
-
-        if (dt > 200L) dt = 200L;
-        if (dt <= 0L) return;
-
-        int target = spoken
-                ? Math.min(len, spokenIdx + SPOKEN_LEAD_CHARS)
-                : len + totalChars;
-        int lag = target - shownEnd;
-
-        if (growing && lag > MARQUEE_LAG_CATCHUP) {
-            shownEnd = Math.max(totalChars, target - totalChars);
-            marqueeFrac = 0f;
-            return;
-        }
-
-        if (lag <= 0) {
-            marqueeFrac = 0f;
-            if (!spoken && shownEnd >= len + totalChars) marqueeDone = true;
-            return;
-        }
-
-        float cps = SCROLL_CPS_CALM;
-        if (len > 60) cps = SCROLL_CPS_FAST;
-        if (growing && lag > MARQUEE_LAG_FAST) cps = Math.max(cps, SCROLL_CPS_FAST);
-        if (growing && lag > MARQUEE_LAG_FAST * 3) cps = SCROLL_CPS_CATCHUP;
-        float step = dt / 1000f * cps + marqueeFrac;
-        int whole = (int) step;
-        marqueeFrac = step - whole;
-        if (whole <= 0) return;
-        shownEnd = Math.min(target, shownEnd + whole);
-    }
-
-    private volatile boolean marqueeDone = false;
 
     public boolean isMarqueeDone() {
         return marqueeDone;
@@ -914,68 +606,10 @@ public class BrowserIslandView extends LinearLayout {
         marqueeDone = false;
     }
 
-    private void resetToIdle() {
-        synchronized (lock) {
-            mode = ST_IDLE;
-            statusText = "";
-            toolText = "";
-            streamBuf.setLength(0);
-            spokenActive = false;
-        }
-        shownEnd = 0;
-        lastLeft = "";
-        lastRight = "";
-        marqueeInit = false;
-        marqueeDone = false;
-        marqueeFrac = 0f;
-        lastMarqueeSrc = null;
-        lastSpokenSrc = null;
-        lastMarqueeLen = 0;
-    }
 
-    private void stopTicker() {
-        tickerOn = false;
-    }
 
-    private String renderText(int m) {
-        switch (m) {
 
-            case ST_STATUS: return statusText == null ? "" : statusText;
-            case ST_THINK:  return BrowserIslandText.thinking();
-            case ST_TOOL:   return "🔧 " + toolText;
-            case ST_STREAM: return IslandMarqueeText.tail(streamBuf.toString(), TAIL_CHARS);
-            case ST_DONE:   return BrowserIslandText.done();
-            default:        return "";
-        }
-    }
 
-    private void showIsland() {
-        if (shown && getVisibility() == VISIBLE) return;
-        shown = true;
-        setVisibility(VISIBLE);
-        setAlpha(0f);
-        animate().alpha(1f).setDuration(140).start();
-    }
-
-    private void hideIsland() {
-        stopTicker();
-        shown = false;
-        animate().alpha(0f).setDuration(180).withEndAction(() -> {
-            setVisibility(GONE);
-            label.setText("");
-            lastLeft = "";
-            if (labelRight != null) labelRight.setText("");
-            lastRight = "";
-            bars.setVisibility(GONE);
-            if (barsRight != null) barsRight.setVisibility(GONE);
-        }).start();
-        synchronized (lock) {
-            mode = ST_IDLE;
-            toolText = "";
-            streamBuf.setLength(0);
-            spokenActive = false;
-        }
-    }
 
     
     }

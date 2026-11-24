@@ -40,9 +40,7 @@ public final class WindowChrome {
     public void initPasteMenus() {
         try {
             View sp = host.activity().findViewById(R.id.settingsPanel);
-            if (sp instanceof ViewGroup) {
-                MaskedFieldMenu.attachTree((ViewGroup) sp);
-            }
+            if (sp instanceof ViewGroup) MaskedFieldMenu.attachTree((ViewGroup) sp);
         } catch (Throwable t) {
             android.util.Log.w("VC_SETTINGS", SettingsLogText.pasteButtonInitFailed(t));
         }
@@ -61,13 +59,9 @@ public final class WindowChrome {
      * 这里显式按 navigationBars inset 给根布局加底部内边距。
      */
     public void applyNavigationBarInset() {
-        if (Build.VERSION.SDK_INT < 35) {
-            return;
-        }
+        if (Build.VERSION.SDK_INT < 35) return;
         View content = host.activity().findViewById(android.R.id.content);
-        if (content == null) {
-            return;
-        }
+        if (content == null) return;
         final int baseBottom = content.getPaddingBottom();
         content.setOnApplyWindowInsetsListener((v, insets) -> {
             int bottom = 0;
@@ -89,9 +83,7 @@ public final class WindowChrome {
             return;
         }
         SharedPreferences sp = host.prefs();
-        if (sp.getBoolean("overlayPromptShown", false)) {
-            return;
-        }
+        if (sp.getBoolean("overlayPromptShown", false)) return;
         sp.edit().putBoolean("overlayPromptShown", true).apply();
         StyledDialog.confirm(act, SystemPanelText.overlayConfirmTitle(),
                 SystemPanelText.overlayConfirmBody(),
@@ -110,9 +102,7 @@ public final class WindowChrome {
         try {
             android.os.Vibrator vibrator = (android.os.Vibrator)
                     host.activity().getSystemService(Activity.VIBRATOR_SERVICE);
-            if (vibrator == null || !vibrator.hasVibrator()) {
-                return;
-            }
+            if (vibrator == null || !vibrator.hasVibrator()) return;
             vibrator.vibrate(android.os.VibrationEffect.createOneShot(ms, android.os.VibrationEffect.DEFAULT_AMPLITUDE));
         } catch (Exception ignored) {}
     }

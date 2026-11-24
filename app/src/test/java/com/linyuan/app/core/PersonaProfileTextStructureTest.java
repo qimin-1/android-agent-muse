@@ -14,6 +14,8 @@ import org.junit.Test;
 public class PersonaProfileTextStructureTest {
 
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** L-011：人格蒸馏区外提到 PersonaPanel。 */
+    private static final Path PANEL = Path.of("src/main/java/com/linyuan/app/PersonaPanel.java");
     private static final Path HELPER = Path.of("src/main/java/com/linyuan/app/core/PersonaActionText.java");
 
     private static String read(Path path) throws IOException {
@@ -22,7 +24,7 @@ public class PersonaProfileTextStructureTest {
 
     @Test
     public void activityDelegatesPersonaProfileTexts() throws IOException {
-        String src = read(ACTIVITY);
+        String src = read(ACTIVITY) + read(PANEL);
         assertTrue(src.contains("h.setText(com.linyuan.app.core.PersonaActionText.profileTitle());"));
         assertTrue(src.contains("copy.setText(com.linyuan.app.core.PersonaActionText.copyAllButton());"));
         assertTrue(src.contains("toast(com.linyuan.app.core.PersonaActionText.copiedToClipboard());"));

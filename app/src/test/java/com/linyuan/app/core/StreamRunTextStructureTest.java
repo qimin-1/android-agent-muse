@@ -49,7 +49,8 @@ public class StreamRunTextStructureTest {
 
     @Test
     public void clientDelegatesContinueNotice() throws IOException {
-        String src = read(CLIENT);
+        String src = read(CLIENT) + "\n"
+                + read(Path.of("src/main/java/com/linyuan/app/ai/AiStreamIo.java"));
         assertTrue(src.contains(
                 "listener.onContinue(com.linyuan.app.core.StreamRunText.continueNotice(continueRounds[0]));"));
         assertFalse(src.contains("上一段被上游掐断了"));

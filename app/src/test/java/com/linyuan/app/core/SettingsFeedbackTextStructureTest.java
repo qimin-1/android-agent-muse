@@ -15,6 +15,10 @@ import org.junit.Test;
 public class SettingsFeedbackTextStructureTest {
 
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** L-011：设置页表单外提到 SettingsFormPanel。 */
+    private static final Path PANEL = Path.of("src/main/java/com/linyuan/app/SettingsFormPanel.java");
+    /** L-011：提示词预览/全屏入口在 UiChromePanel。 */
+    private static final Path CHROME = Path.of("src/main/java/com/linyuan/app/UiChromePanel.java");
     private static final Path HELPER = Path.of("src/main/java/com/linyuan/app/core/SettingsFeedbackText.java");
 
     private static String read(Path path) throws IOException {
@@ -23,7 +27,7 @@ public class SettingsFeedbackTextStructureTest {
 
     @Test
     public void activityDelegatesSettingsFeedbackTexts() throws IOException {
-        String src = read(ACTIVITY);
+        String src = read(ACTIVITY) + read(PANEL).replace("a.settings.", "settings.") + read(CHROME);
         assertTrue(src.contains("toast(com.linyuan.app.core.SettingsFeedbackText.saved());"));
         assertTrue(src.contains("toast(com.linyuan.app.core.SettingsFeedbackText.needSearchKey());"));
         assertTrue(src.contains("toast(com.linyuan.app.core.SettingsFeedbackText.testingSearch());"));
