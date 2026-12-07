@@ -46,11 +46,11 @@ Windows 中文路径下 `verify.sh` 会自动加 `-PasciiBuildDir`，避免 Grad
 
 它不需要高德 SDK（走 stub），也不需要 SenseVoice 模型（assets 里没有模型时编译照常，只是离线转写不可用）。这样外部贡献者不需要私有依赖就能拿到绿色检查。
 
-## Gitee
+## 托管 CI
 
-当前公开仓库在 Gitee。Gitee 的个人公开仓库默认不提供与 GitHub Actions 等价的托管 CI（Gitee Go 主要面向企业版/流水线开通），因此：
+仓库同时托管在 GitHub 与 Gitee。GitHub Actions 会自动跑上面的流水线；Gitee 的个人公开仓库默认不提供等价托管 CI，因此：
 
-- PR 提交前请在本地跑 `bash scripts/verify.sh`；
+- 在 Gitee 一侧提交 PR 前请在本地跑 `bash scripts/verify.sh`；
 - 维护者合并前再跑一次；
 - 如果以后开通 Gitee Go 或接入自托管 runner，把上面的两条命令原样接进去即可。
 

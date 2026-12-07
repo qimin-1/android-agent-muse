@@ -147,7 +147,7 @@ bash scripts/verify.sh             # build + unit tests (recommended single comm
 bash scripts/check-repo.sh         # repo hygiene / secret / private-endpoint checks
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the contribution flow and PR requirements, [ARCHITECTURE.md](ARCHITECTURE.md) for package boundaries, and [docs/REGRESSION.md](docs/REGRESSION.md) for the device regression checklist. Public repository: <https://gitee.com/linyuan-ai1/linyuan-muse>.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the contribution flow and PR requirements, [ARCHITECTURE.md](ARCHITECTURE.md) for package boundaries, and [docs/REGRESSION.md](docs/REGRESSION.md) for the device regression checklist. Public repository: <https://github.com/qimin-1/android-agent-muse>.
 
 ## Configuring the AI
 

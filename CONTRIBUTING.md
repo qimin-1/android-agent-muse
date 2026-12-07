@@ -116,7 +116,7 @@ adb install -r /tmp/app-x86-aligned.apk
 
 ## 8. CI
 
-仓库带 `.github/workflows/ci.yml`：push/PR 会跑 `scripts/check-repo.sh` + `lintDebug` + `checkstyleGate` + `assembleDebugAndroidTest` + `testDebugUnitTest` + `coverageGate` + `assembleDebug -PnoAmap`。Gitee 目前没有为个人公开仓库默认开通托管 CI，提交 PR 前请在本地跑一遍 `bash scripts/verify.sh`；维护者合并前会再跑一次。
+仓库带 `.github/workflows/ci.yml`：push/PR 会跑 `scripts/check-repo.sh` + `lintDebug` + `checkstyleGate` + `assembleDebugAndroidTest` + `testDebugUnitTest` + `coverageGate` + `assembleDebug -PnoAmap`。GitHub 一侧由 Actions 自动运行；Gitee 目前没有为个人公开仓库默认开通托管 CI，在 Gitee 提交 PR 前请在本地跑一遍 `bash scripts/verify.sh`；维护者合并前会再跑一次。
 
 ## 9. 许可与行为准则
 

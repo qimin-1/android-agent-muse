@@ -156,7 +156,7 @@ bash scripts/verify.sh             # 静态检查 + 构建 + 单测（推荐的�
 bash scripts/check-repo.sh         # 仓库卫生 / 脱敏 / 密钥 / 私有地址 / 内网 IP / 本机路径 / 对话记录
 ```
 
-贡献流程、代码边界和 PR 要求见 [CONTRIBUTING.md](CONTRIBUTING.md)；架构与包边界见 [ARCHITECTURE.md](ARCHITECTURE.md)；真机回归清单见 [docs/REGRESSION.md](docs/REGRESSION.md)；CI 与本地门禁见 [docs/CI.md](docs/CI.md)。公开仓库：<https://gitee.com/linyuan-ai1/linyuan-muse>。安全问题见 [SECURITY.md](SECURITY.md)，行为准则见 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。
+贡献流程、代码边界和 PR 要求见 [CONTRIBUTING.md](CONTRIBUTING.md)；架构与包边界见 [ARCHITECTURE.md](ARCHITECTURE.md)；真机回归清单见 [docs/REGRESSION.md](docs/REGRESSION.md)；CI 与本地门禁见 [docs/CI.md](docs/CI.md)。公开仓库：<https://github.com/qimin-1/android-agent-muse>。安全问题见 [SECURITY.md](SECURITY.md)，行为准则见 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。
 
 ## 真实 AI 设置
 
