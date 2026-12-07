@@ -107,9 +107,9 @@ public class VoiceGatewayStructureTest {
         assertEquals("return VoiceGateway.synthesize(settings, text, outputFile);", body(a, AI_TTS).trim());
         String all = String.join("\n", a);
         assertFalse("offline ASR must have moved", all.contains("OfflineAsr.get()"));
-        assertFalse("Edge TTS must have moved", all.contains("EdgeTts.synthesize"));
+        assertFalse("TTS must have moved", all.contains("Tts.synthesize"));
         assertFalse(all.contains("import com.linyuan.app.voice.OfflineAsr;"));
-        assertFalse(all.contains("import com.linyuan.app.voice.EdgeTts;"));
+        assertFalse(all.contains("import com.linyuan.app.voice.Tts;"));
     }
 
     @Test
@@ -141,7 +141,6 @@ public class VoiceGatewayStructureTest {
         assertTrue(b.contains("outputFile.getName().replaceAll(\"\\\\.[A-Za-z0-9]+$\", \"\") + \".mp3\");"));
         assertTrue(b.contains("return Tts.synthesize(text, null, mp3);"));
         assertTrue(b.contains("throw new RuntimeException(VoiceGatewayText.synthFailed(t.getMessage()), t);"));
-        assertFalse(b.contains("EdgeTts"));
     }
 
     @Test
@@ -152,7 +151,6 @@ public class VoiceGatewayStructureTest {
         assertFalse(all.contains("static volatile "));
         assertTrue(all.contains("import com.linyuan.app.voice.OfflineAsr;"));
         assertTrue(all.contains("import com.linyuan.app.voice.Tts;"));
-        assertFalse(all.contains("EdgeTts"));
     }
 
     @Test

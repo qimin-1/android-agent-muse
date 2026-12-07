@@ -27,13 +27,13 @@ public class GmAdminConfigResolverStructureTest {
 
     private static final String RES_REL = "src/main/java/com/linyuan/app/groupchat/GmAdminConfigResolver.java";
 
-    private static final String SIG_SETTINGS = "   private AppSettings adminSettings(long roomId) {";
+    private static final String SIG_SETTINGS = "   AppSettings adminSettings(long roomId) {";
 
-    private static final String SIG_ITERS = "   private int adminIters(AppSettings st) {";
+    private static final String SIG_ITERS = "   int adminIters(AppSettings st) {";
 
-    private static final String SIG_CTX = "   private int adminContextLimit(long roomId) {";
+    private static final String SIG_CTX = "   int adminContextLimit(long roomId) {";
 
-    private static final String SIG_LIMITS = "   private AiClient.SpeakLimits speakLimitsFor(long roomId) {";
+    private static final String SIG_LIMITS = "   AiClient.SpeakLimits speakLimitsFor(long roomId) {";
 
     private static List<String> cacheMgr;
 

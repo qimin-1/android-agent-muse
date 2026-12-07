@@ -14,8 +14,6 @@ import org.junit.Test;
 /** 锁住 r469：群聊失败/反馈通知的角色与正文改走 GmNotifyText。 */
 public class GmNotifyTextStructureTest {
 
-    private static final Path MANAGER =
-            Path.of("src/main/java/com/linyuan/app/groupchat/GroupChatManager.java");
     private static final Path HELPER =
             Path.of("src/main/java/com/linyuan/app/groupchat/GmNotifyText.java");
 
@@ -25,7 +23,7 @@ public class GmNotifyTextStructureTest {
 
     @Test
     public void managerDelegatesEveryNotifyText() throws IOException {
-        String src = read(MANAGER);
+        String src = GroupChatEngineSources.readAll();
         assertEquals(4, count(src, "GmNotifyText."));
         assertTrue(src.contains("GmNotifyText.failureBody(failWhy, cardTip)"));
         assertTrue(src.contains("GmNotifyText.feedbackRole(mem.name, fbCount)"));

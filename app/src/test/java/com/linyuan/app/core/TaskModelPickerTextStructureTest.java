@@ -14,6 +14,8 @@ import org.junit.Test;
 public class TaskModelPickerTextStructureTest {
 
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** V3-030：相关实现已外提。 */
+    private static final Path PROVIDER = Path.of("src/main/java/com/linyuan/app/ProviderWiring.java");
     /** r635 起加号面板的「去添加服务商」按钮在 ChatModelPicker。 */
     private static final Path PICKER = Path.of("src/main/java/com/linyuan/app/ChatModelPicker.java");
     private static final Path HELPER =
@@ -25,7 +27,7 @@ public class TaskModelPickerTextStructureTest {
 
     @Test
     public void activityDelegatesTaskModelPickerTexts() throws IOException {
-        String src = read(ACTIVITY);
+        String src = read(ACTIVITY) + read(PROVIDER);
         assertTrue(src.contains("com.linyuan.app.core.TaskModelPickerText.notConfiguredTitle(),"));
         assertTrue(src.contains("com.linyuan.app.core.TaskModelPickerText.notConfiguredBody(),"));
         assertTrue(src.contains("com.linyuan.app.core.TaskModelPickerText.acknowledgeButton(), false, null);"));

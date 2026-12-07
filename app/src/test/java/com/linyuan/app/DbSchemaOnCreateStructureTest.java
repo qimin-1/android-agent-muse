@@ -195,7 +195,10 @@ public class DbSchemaOnCreateStructureTest {
 
     @Test
     public void groupChatTablesKeepFourTablesAndIndexes() {
-        String b = bodyText(SIG_GROUP);
+        String b = bodyText(SIG_GROUP)
+                + bodyText("    private static void createGmRoomTable(SQLiteDatabase db) {")
+                + bodyText("    private static void createGmMemberTable(SQLiteDatabase db) {")
+                + bodyText("    private static void createGmMessageAndDocTables(SQLiteDatabase db) {");
         for (String t : new String[]{"gm_rooms", "gm_members", "gm_messages", "gm_docs"}) {
             assertTrue("must create " + t, b.contains("CREATE TABLE IF NOT EXISTS " + t + " ("));
         }

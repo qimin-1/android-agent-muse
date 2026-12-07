@@ -7,34 +7,21 @@ import com.linyuan.app.ai.AiClient;
 import com.linyuan.app.data.AppDatabase;
 import com.linyuan.app.ui.PhoneAwarenessText;
 import android.app.AppOpsManager;
-import android.app.usage.UsageStats;
-import android.app.usage.UsageStatsManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
-import android.location.Address;
-import android.location.Geocoder;
-import android.location.Location;
-import android.location.LocationManager;
 import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Process;
-import android.provider.CalendarContract;
 import android.provider.CallLog;
 import android.provider.Settings;
 import android.text.TextUtils;
 
-import java.util.ArrayList;
-import java.util.Calendar;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -50,7 +37,6 @@ public final class PhoneAwareness {
     private static final String K_SESSION_APP = "session_app";
     private static final String K_SESSION_START = "session_start";
     private static final String K_BUCKET = "cur_bucket";
-    private static final String K_LAST_CALL_TS = "last_call_ts";
 
     public static final long BUCKET_MS = 5L * 60L * 1000L;
 
@@ -72,15 +58,18 @@ public final class PhoneAwareness {
 
     public static final long STEP_NO_PERM = -3L;
 
-    private static volatile long cachedSteps = Long.MIN_VALUE;
-    private static volatile long cachedStepsAt = 0L;
-
     private static final long GAP_DEFAULT_MS = 500L;
     private static final long GAP_CLICK_MS = 700L;
     private static final long GAP_SCROLL_MS = 12000L;
 
     private static volatile AppDatabase sDb;
-    private static final ExecutorService IO = Executors.newSingleThreadExecutor();
+    private static volatile Context sDbOwner;
+    private static volatile ExecutorService sIo = Executors.newSingleThreadExecutor();
+
+    /** 测试钩子：换成同线程执行器，让落库与汇总在断言前同步完成（默认是单线程异步）。 */
+    static void setIoForTest(ExecutorService e) {
+        sIo = e;
+    }
     private static final Map<String, Long> LAST_TS = new HashMap<>();
     private static final Map<String, String> LABEL_CACHE = new HashMap<>();
     private static volatile String foregroundPkg = "";
@@ -91,19 +80,10 @@ public final class PhoneAwareness {
     private static long curBucket = 0L;
     private static String sessionApp = null;
     private static long sessionStart = 0L;
-    private static final Map<String, String> PLACE_CACHE = new HashMap<>();
-
-    private static String K_STEP_DAY = "step_day";
-    private static String K_STEP_BASE = "step_base";
-
-    private static String K_STEP_BASE_TS = "step_base_ts";
-
-    private static String K_STEP_LAST = "step_last_total";
-    private static String K_STEP_LAST_TS = "step_last_ts";
 
     private PhoneAwareness() { }
 
-    private static SharedPreferences prefs(Context c) {
+    static SharedPreferences prefs(Context c) {
         return c.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
@@ -302,21 +282,26 @@ public final class PhoneAwareness {
             } catch (Throwable ignored) { }
         };
         if (wait) {
-            try { IO.submit(job).get(4, java.util.concurrent.TimeUnit.SECONDS); } catch (Throwable ignored) { }
+            try { sIo.submit(job).get(4, java.util.concurrent.TimeUnit.SECONDS); } catch (Throwable ignored) { }
         } else {
-            IO.execute(job);
+            sIo.execute(job);
         }
     }
 
+    /** 落库实例按 Application 归属：换了 Application（单测每个用例一个）就重建，避免用旧实例。 */
     private static AppDatabase db(Context c) {
+        Context app = c.getApplicationContext();
         AppDatabase d = sDb;
-        if (d == null) {
-            synchronized (PhoneAwareness.class) {
-                if (sDb == null) sDb = new AppDatabase(c.getApplicationContext());
-                d = sDb;
-            }
+        if (d != null && sDbOwner == app) {
+            return d;
         }
-        return d;
+        synchronized (PhoneAwareness.class) {
+            if (sDb == null || sDbOwner != app) {
+                sDb = new AppDatabase(app);
+                sDbOwner = app;
+            }
+            return sDb;
+        }
     }
 
     public static void recordEvent(final Context ctx, final String app, final String kind, final String detail) {
@@ -333,7 +318,7 @@ public final class PhoneAwareness {
         }
         final String appLabel = TextUtils.isEmpty(app) ? PhoneAwarenessText.unknownApp() : app;
         final String det = PhoneText.shorten(detail, 40);
-        IO.execute(() -> {
+        sIo.execute(() -> {
             try {
                 AppDatabase d = db(ctx);
                 d.insertPhoneEvent(now, appLabel, kind, SecretBox.seal(ctx, det));
@@ -352,7 +337,7 @@ public final class PhoneAwareness {
             lastInAppStep = s;
             LAST_TS.put("inapp", now);
         }
-        IO.execute(() -> {
+        sIo.execute(() -> {
             try {
                 AppDatabase d = db(ctx);
                 d.insertPhoneEvent(now, PhoneAwarenessText.selfApp(), "inapp", SecretBox.seal(ctx, s));
@@ -365,7 +350,7 @@ public final class PhoneAwareness {
                                           final String text, final String category,
                                           final boolean ongoing, final long postTime) {
         if (ctx == null || !enabled(ctx) || !notifOn(ctx)) return;
-        IO.execute(() -> {
+        sIo.execute(() -> {
             try {
                 AppDatabase d = db(ctx);
                 d.insertPhoneNotification(postTime > 0 ? postTime : System.currentTimeMillis(),
@@ -417,175 +402,19 @@ public final class PhoneAwareness {
     }
 
     private static double[] preciseLocation(Context c) {
-        try {
-            if (!hasLocationPermission(c)) return null;
-            LocationManager lm = (LocationManager) c.getSystemService(Context.LOCATION_SERVICE);
-            if (lm == null) return null;
-            Location best = null;
-            for (String p : new String[]{LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER,
-                    LocationManager.PASSIVE_PROVIDER}) {
-                try {
-                    Location l = lm.getLastKnownLocation(p);
-                    if (l == null) continue;
-                    if (best == null || l.getTime() > best.getTime()) best = l;
-                } catch (Throwable ignored) { }
-            }
-            if (best == null) return null;
-            return new double[]{best.getLatitude(), best.getLongitude()};
-        } catch (Throwable t) { return null; }
+        return PhoneDataReaders.preciseLocation(c);
     }
 
     private static String placeOf(Context c, double lat, double lon) {
-        String key = String.format(Locale.US, "%.4f,%.4f", lat, lon);
-        synchronized (PLACE_CACHE) {
-            if (PLACE_CACHE.containsKey(key)) return PLACE_CACHE.get(key);
-        }
-        String place = null;
-        try {
-            if (Geocoder.isPresent()) {
-                Geocoder g = new Geocoder(c, Locale.CHINA);
-                List<Address> list = g.getFromLocation(lat, lon, 1);
-                if (list != null && !list.isEmpty()) {
-                    Address a = list.get(0);
-                    StringBuilder sb = new StringBuilder();
-                    if (!TextUtils.isEmpty(a.getAdminArea())) sb.append(a.getAdminArea());
-                    if (!TextUtils.isEmpty(a.getLocality()) && !a.getLocality().equals(a.getAdminArea())) sb.append(a.getLocality());
-                    if (!TextUtils.isEmpty(a.getSubLocality())) sb.append(a.getSubLocality());
-                    if (sb.length() == 0 && !TextUtils.isEmpty(a.getFeatureName())) sb.append(a.getFeatureName());
-                    if (sb.length() > 0) place = sb.toString();
-                }
-            }
-        } catch (Throwable ignored) { }
-        synchronized (PLACE_CACHE) {
-            PLACE_CACHE.put(key, place);
-        }
-        return place;
+        return PhoneDataReaders.placeOf(c, lat, lon);
     }
 
     private static void importCalls(Context c, AppDatabase d) {
-        try {
-            if (!hasCallLogPermission(c)) return;
-            long nowMs = System.currentTimeMillis();
-            long since = prefs(c).getLong(K_LAST_CALL_TS, 0L);
-            if (since <= 0L) {
-
-                since = nowMs - CALLS_KEEP_MS;
-            } else {
-
-                since = Math.max(0L, Math.min(since, nowMs - 6L * 3600L * 1000L));
-            }
-            android.database.Cursor cur = c.getContentResolver().query(
-                    CallLog.Calls.CONTENT_URI,
-                    new String[]{CallLog.Calls.DATE, CallLog.Calls.CACHED_NAME, CallLog.Calls.NUMBER,
-                            CallLog.Calls.TYPE, CallLog.Calls.DURATION},
-                    CallLog.Calls.DATE + ">?", new String[]{String.valueOf(since)},
-                    CallLog.Calls.DATE + " ASC");
-            if (cur == null) return;
-            long max = since;
-            int n = 0;
-            try {
-                while (cur.moveToNext()) {
-                    long ts = cur.getLong(0);
-                    String name = cur.getString(1);
-                    String num = cur.getString(2);
-                    int type = cur.getInt(3);
-                    long dur = cur.getLong(4);
-                    if (ts > max) max = ts;
-                    d.insertPhoneCall(ts, SecretBox.seal(c, name), SecretBox.seal(c, num), type, dur);
-                    n++;
-                }
-            } finally {
-                cur.close();
-            }
-
-            if (n > 0) {
-                prefs(c).edit().putLong(K_LAST_CALL_TS, max).apply();
-                android.util.Log.i("VC_PHONE", PhoneAwarenessText.callImport(n, since));
-            }
-        } catch (Throwable t) {
-
-            android.util.Log.w("VC_PHONE", PhoneAwarenessText.callImportFailed() + t);
-        }
+        PhoneDataReaders.importCalls(c, d);
     }
 
     public static long stepsToday(Context c) {
-        if (c == null) return STEP_NONE;
-        long now = System.currentTimeMillis();
-        if (cachedSteps != Long.MIN_VALUE && now - cachedStepsAt < 30_000L
-                && sameDay(cachedStepsAt, now)) {
-            return cachedSteps;
-        }
-        long total = readCounterOnce(c);
-        long result;
-        if (total == STEP_NONE || total == STEP_NO_PERM || total == STEP_PENDING) {
-            result = total;
-        } else {
-            String today = dayKey(now);
-            String baseDay = prefs(c).getString(K_STEP_DAY, null);
-            long base = prefs(c).getLong(K_STEP_BASE, total);
-            long lastSeen = prefs(c).getLong(K_STEP_LAST, -1L);
-            long lastSeenAt = prefs(c).getLong(K_STEP_LAST_TS, 0L);
-            if (!today.equals(baseDay)) {
-                long startOfDay = PhoneText.startOfToday();
-
-                boolean usable = lastSeen >= 0 && lastSeen <= total
-                        && lastSeenAt >= startOfDay - 8L * 3600_000L;
-                long newBase = usable ? lastSeen : total;
-                base = newBase;
-                prefs(c).edit().putString(K_STEP_DAY, today).putLong(K_STEP_BASE, newBase)
-                        .putLong(K_STEP_BASE_TS, now).apply();
-            } else if (total < base) {
-                base = total;
-                prefs(c).edit().putLong(K_STEP_BASE, total).putLong(K_STEP_BASE_TS, now).apply();
-            }
-            prefs(c).edit().putLong(K_STEP_LAST, total).putLong(K_STEP_LAST_TS, now).apply();
-            result = Math.max(0L, total - base);
-        }
-        cachedSteps = result;
-        cachedStepsAt = now;
-        return result;
-    }
-
-    private static long readCounterOnce(Context c) {
-        try {
-            android.hardware.SensorManager sm =
-                    (android.hardware.SensorManager) c.getSystemService(Context.SENSOR_SERVICE);
-            if (sm == null) return STEP_NONE;
-            android.hardware.Sensor counter = sm.getDefaultSensor(android.hardware.Sensor.TYPE_STEP_COUNTER);
-            if (counter == null) return STEP_NONE;
-            if (!hasActivityPermission(c)) return STEP_NO_PERM;
-            final float[] got = new float[]{-1f};
-            android.hardware.SensorEventListener lis = new android.hardware.SensorEventListener() {
-                @Override public void onSensorChanged(android.hardware.SensorEvent e) {
-                    if (e != null && e.values != null && e.values.length > 0 && got[0] < 0) {
-                        got[0] = e.values[0];
-                    }
-                }
-                @Override public void onAccuracyChanged(android.hardware.Sensor sensor, int accuracy) { }
-            };
-
-            sm.registerListener(lis, counter, android.hardware.SensorManager.SENSOR_DELAY_FASTEST);
-            try {
-                for (int i = 0; i < 20 && got[0] < 0; i++) Thread.sleep(50);
-            } catch (InterruptedException ignored) {
-            } finally {
-                try { sm.unregisterListener(lis); } catch (Throwable ignored) { }
-            }
-            if (got[0] < 0) return STEP_PENDING;
-            android.util.Log.i("VC_STEP", PhoneAwarenessText.stepsTotal(got[0]));
-            return (long) got[0];
-        } catch (Throwable t) {
-            android.util.Log.w("VC_STEP", PhoneAwarenessText.stepsReadFailed() + t);
-            return STEP_NONE;
-        }
-    }
-
-    private static boolean sameDay(long a, long b) {
-        return dayKey(a).equals(dayKey(b));
-    }
-
-    private static String dayKey(long ts) {
-        return new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new java.util.Date(ts));
+        return PhoneDataReaders.stepsToday(c);
     }
 
     public static boolean hasActivityPermission(Context c) {
@@ -598,14 +427,7 @@ public final class PhoneAwareness {
     }
 
     public static String stepsSinceText(Context c) {
-        try {
-            long ts = prefs(c).getLong(K_STEP_BASE_TS, 0L);
-            if (ts <= 0L) return null;
-            if (ts - PhoneText.startOfToday() < 5 * 60_000L) return null;
-            return " (counting started at " + PhoneText.hhmm(ts) + ")";
-        } catch (Throwable t) {
-            return null;
-        }
+        return PhoneDataReaders.stepsSinceText(c);
     }
 
     public static String networkText(Context c) {
@@ -633,63 +455,11 @@ public final class PhoneAwareness {
     }
 
     public static List<String> smsToday(Context c) {
-        if (c == null || !hasSmsPermission(c)) return null;
-        List<String> out = new ArrayList<>();
-        android.database.Cursor cur = null;
-        try {
-            cur = c.getContentResolver().query(android.net.Uri.parse("content://sms/inbox"),
-                    new String[]{"address", "body", "date"},
-                    "date>=?", new String[]{String.valueOf(PhoneText.startOfToday())}, "date DESC");
-            if (cur == null) return out;
-            while (cur.moveToNext() && out.size() < 4) {
-                String addr = cur.getString(0);
-                String body = cur.getString(1);
-                long ts = cur.getLong(2);
-
-                String who = addr == null ? "unknown number" : addr.trim();
-                if (who.length() > 4) who = "number ending " + who.substring(who.length() - 4);
-                out.add(PhoneText.hhmm(ts) + " " + who + ": " + PhoneText.shorten(body, 40));
-            }
-        } catch (Throwable ignored) {
-        } finally {
-            if (cur != null) try { cur.close(); } catch (Throwable ignored) { }
-        }
-        return out;
+        return PhoneDataReaders.smsToday(c);
     }
 
     public static List<String> calendarSoon(Context c) {
-        if (!hasCalendarPermission(c)) return null;
-        List<String> out = new ArrayList<>();
-        android.database.Cursor cur = null;
-        try {
-            long from = System.currentTimeMillis() - 3600_000L;
-            Calendar end = Calendar.getInstance();
-            end.add(Calendar.DAY_OF_YEAR, 1);
-            end.set(Calendar.HOUR_OF_DAY, 12);
-            end.set(Calendar.MINUTE, 0);
-            cur = c.getContentResolver().query(CalendarContract.Instances.CONTENT_URI,
-                    new String[]{"begin", "end", "title", "allDay"},
-                    "begin>=? AND begin<=?", new String[]{String.valueOf(from), String.valueOf(end.getTimeInMillis())},
-                    "begin ASC");
-            if (cur == null) return out;
-            while (cur.moveToNext() && out.size() < 5) {
-                long b = cur.getLong(0);
-                long e2 = cur.getLong(1);
-                String title = cur.getString(2);
-                boolean allDay = cur.getInt(3) == 1;
-                StringBuilder sb = new StringBuilder();
-                if (allDay) sb.append("all-day ");
-                else sb.append(PhoneText.hhmm(b)).append(" ");
-                sb.append(TextUtils.isEmpty(title) ? "(no title)" : PhoneText.shorten(title, 24));
-                long mins = Math.max(0, (e2 - b) / 60000L);
-                if (mins > 0) sb.append(" (").append(mins).append(" min)");
-                out.add(sb.toString());
-            }
-        } catch (Throwable ignored) {
-        } finally {
-            if (cur != null) try { cur.close(); } catch (Throwable ignored) { }
-        }
-        return out;
+        return PhoneDataReaders.calendarSoon(c);
     }
 
     public static String promptBlock(Context c, AppDatabase d) {
@@ -710,63 +480,11 @@ public final class PhoneAwareness {
     public static String statusText(Context c, AppDatabase d) { return PhoneStatus.statusText(c, d); }
 
     public static List<String[]> usageToday(Context c) {
-        if (!hasUsageAccess(c)) return null;
-        try {
-            UsageStatsManager usm = (UsageStatsManager) c.getSystemService(Context.USAGE_STATS_SERVICE);
-            if (usm == null) return null;
-            Map<String, Long> byPkg = queryUsageMap(usm);
-            List<Map.Entry<String, Long>> entries = new ArrayList<>(byPkg.entrySet());
-            Collections.sort(entries, new Comparator<Map.Entry<String, Long>>() {
-                @Override public int compare(Map.Entry<String, Long> a, Map.Entry<String, Long> b) {
-                    return Long.compare(b.getValue(), a.getValue());
-                }
-            });
-            List<String[]> out = new ArrayList<>();
-            for (Map.Entry<String, Long> e : entries) {
-                if (e.getValue() < 60000L) continue;
-                out.add(new String[]{appLabel(c, e.getKey()), PhoneText.durationText(e.getValue())});
-                if (out.size() >= 6) break;
-            }
-            return out;
-        } catch (Throwable t) {
-            return new ArrayList<>();
-        }
+        return PhoneDataReaders.usageToday(c);
     }
 
     public static long usageTotalToday(Context c) {
-        if (!hasUsageAccess(c)) return -1L;
-        try {
-            UsageStatsManager usm = (UsageStatsManager) c.getSystemService(Context.USAGE_STATS_SERVICE);
-            if (usm == null) return -1L;
-            long total = 0L;
-            for (Long v : queryUsageMap(usm).values()) total += v;
-            return total;
-        } catch (Throwable t) {
-            return -1L;
-        }
-    }
-
-    private static Map<String, Long> queryUsageMap(UsageStatsManager usm) {
-        Map<String, Long> byPkg = new HashMap<>();
-        try {
-            Calendar cal = Calendar.getInstance();
-            cal.set(Calendar.HOUR_OF_DAY, 0);
-            cal.set(Calendar.MINUTE, 0);
-            cal.set(Calendar.SECOND, 0);
-            cal.set(Calendar.MILLISECOND, 0);
-            List<UsageStats> list = usm.queryUsageStats(UsageStatsManager.INTERVAL_DAILY,
-                    cal.getTimeInMillis(), System.currentTimeMillis());
-            if (list == null) return byPkg;
-
-            for (UsageStats u : list) {
-                if (u == null) continue;
-                long t = u.getTotalTimeInForeground();
-                if (t <= 0) continue;
-                Long old = byPkg.get(u.getPackageName());
-                if (old == null || t > old) byPkg.put(u.getPackageName(), t);
-            }
-        } catch (Throwable ignored) { }
-        return byPkg;
+        return PhoneDataReaders.usageTotalToday(c);
     }
 
     /** 通话类型文案（依赖 android.provider.CallLog 常量，留在本类以保持 PhoneText 无 Android 依赖）。 */

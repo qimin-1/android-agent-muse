@@ -1,6 +1,5 @@
 package com.linyuan.app.core;
 
-import com.linyuan.app.MainActivity;
 import com.linyuan.app.R;
 import android.app.Activity;
 import android.app.Dialog;

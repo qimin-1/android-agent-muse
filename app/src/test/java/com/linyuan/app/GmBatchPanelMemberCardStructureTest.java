@@ -23,7 +23,7 @@ import org.junit.Test;
  */
 public class GmBatchPanelMemberCardStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/groupchat/GmBatchPanel.java";
+    private static final String REL = "src/main/java/com/linyuan/app/groupchat/GmBatchMemberCard.java";
 
     private static final String SIG =
             "   private void addBatchMemberCard(LinearLayout list, AppDatabase.GmMember m, Set<Long> checked, Map<Long, String[]> modelChanges, Runnable[] render) {";

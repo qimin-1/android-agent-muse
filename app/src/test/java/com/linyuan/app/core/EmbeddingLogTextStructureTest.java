@@ -15,6 +15,8 @@ import org.junit.Test;
 public class EmbeddingLogTextStructureTest {
 
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** V3-030：文档切片向量日志随导入流程外提到 MainMediaIntake。 */
+    private static final Path INTAKE = Path.of("src/main/java/com/linyuan/app/MainMediaIntake.java");
     private static final Path SEARCH =
             Path.of("src/main/java/com/linyuan/app/data/KnowledgeSearch.java");
     private static final Path HELPER =
@@ -28,13 +30,12 @@ public class EmbeddingLogTextStructureTest {
 
     @Test
     public void activityDelegatesEmbeddingLogTexts() throws IOException {
-        String src = read(ACTIVITY);
+        String src = read(ACTIVITY) + "\n" + read(INTAKE)
+                + "\n" + read(Path.of("src/main/java/com/linyuan/app/MemoryPromptAssembler.java"));
         assertEquals(1, count(src,
-                "android.util.Log.w(\"VC_EMB\", "
-                        + "com.linyuan.app.core.EmbeddingLogText.chunkVectorFailed(e.getMessage()));"));
+                "com.linyuan.app.core.EmbeddingLogText.chunkVectorFailed(e.getMessage())"));
         assertEquals(1, count(src,
-                "android.util.Log.w(\"VC_EMB\", "
-                        + "com.linyuan.app.core.EmbeddingLogText.memoryQueryVectorFailed(e.getMessage()));"));
+                "com.linyuan.app.core.EmbeddingLogText.memoryQueryVectorFailed(e.getMessage())"));
         assertEquals(1, count(read(SEARCH),
                 "android.util.Log.w(\"VC_EMB\", "
                         + "com.linyuan.app.core.EmbeddingLogText.knowledgeQueryVectorFailed(e.getMessage()));"));

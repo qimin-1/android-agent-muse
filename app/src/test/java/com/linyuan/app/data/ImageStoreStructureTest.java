@@ -23,6 +23,9 @@ public class ImageStoreStructureTest {
     private static final String REL = "src/main/java/com/linyuan/app/data/ImageStore.java";
 
     private static final String MAIN_REL = "src/main/java/com/linyuan/app/MainActivity.java";
+    /** V3-030：图片投递外提到 MainMediaIntake。 */
+    private static final String INTAKE_REL = "src/main/java/com/linyuan/app/MainMediaIntake.java";
+    private static final String CHAT_MEDIA_REL = "src/main/java/com/linyuan/app/MainChatMedia.java";
 
     private static final String PROBE =
             "    private static int probeSampleSize(Context ctx, Uri uri) throws Exception {";
@@ -165,9 +168,9 @@ public class ImageStoreStructureTest {
 
     @Test
     public void mainActivityDelegatesAndDropsOldImageIo() {
-        String src = read(MAIN_REL);
-        assertTrue(src.contains("com.linyuan.app.data.ImageStore.load(this, uri)"));
-        assertEquals(3, occurrences(src, "com.linyuan.app.data.ImageStore.save(this,"));
+        String src = read(MAIN_REL) + "\n" + read(INTAKE_REL) + "\n" + read(CHAT_MEDIA_REL);
+        assertTrue(src.contains("ImageStore.load(host.activity(), uri)"));
+        assertEquals(3, occurrences(src, "ImageStore.save("));
         assertFalse(src.contains("private String loadImageAsBase64("));
         assertFalse(src.contains("private String saveImageFile("));
     }

@@ -19,6 +19,8 @@ public class MemoryPanelTextStructureTest {
 
     private static final String PANEL = "src/main/java/com/linyuan/app/ui/MemoryPanel.java";
 
+    private static final String ARCHIVED = "src/main/java/com/linyuan/app/ui/MemoryArchivedDialog.java";
+
     private static final String HELPER = "src/main/java/com/linyuan/app/core/MemoryPanelText.java";
 
     private static File find(String rel) {
@@ -42,7 +44,7 @@ public class MemoryPanelTextStructureTest {
 
     @Test
     public void panelDelegatesEveryMemoryText() {
-        String src = read(PANEL);
+        String src = read(PANEL) + "\n" + read(ARCHIVED);
         assertEquals(46, count(src, "MemoryPanelText."));
         String[] gone = {
             "已归档的记忆（",

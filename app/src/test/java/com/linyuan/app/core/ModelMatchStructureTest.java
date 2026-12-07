@@ -18,6 +18,8 @@ public class ModelMatchStructureTest {
 
     private static final Path ACTIVITY =
             Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** V3-030：相关实现已外提。 */
+    private static final Path PROVIDER = Path.of("src/main/java/com/linyuan/app/ProviderWiring.java");
     private static final Path HELPER =
             Path.of("src/main/java/com/linyuan/app/core/ModelMatch.java");
 
@@ -27,7 +29,7 @@ public class ModelMatchStructureTest {
 
     @Test
     public void activityDelegatesAndKeepsNoInlineLoop() throws IOException {
-        String src = read(ACTIVITY);
+        String src = read(ACTIVITY) + read(PROVIDER);
         assertTrue(src.contains("ModelMatch.contains(models, m)"));
         assertFalse(src.contains("for (String x : models)"));
         assertFalse(src.contains("x.trim().equalsIgnoreCase(m.trim())"));

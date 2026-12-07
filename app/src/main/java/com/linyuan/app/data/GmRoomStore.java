@@ -189,20 +189,32 @@ final class GmRoomStore {
          wdb.delete("gm_docs", "room_id=?", new String[]{String.valueOf(roomId)});
          db.clearGmPendingQuestions(roomId);
 
-         wdb.delete("gm_feedback", "room_id=?", new String[]{String.valueOf(roomId)});
-         wdb.delete("gm_admin_messages", "room_id=?", new String[]{String.valueOf(roomId)});
-         wdb.delete("gm_anomalies", "room_id=?", new String[]{String.valueOf(roomId)});
-         wdb.delete("gm_admin_proposals", "room_id=?", new String[]{String.valueOf(roomId)});
-         wdb.delete("gm_admin_config", "room_id=?", new String[]{String.valueOf(roomId)});
+         deleteScoped(wdb, "gm_feedback", roomId);
+         deleteScoped(wdb, "gm_admin_messages", roomId);
+         deleteScoped(wdb, "gm_anomalies", roomId);
+         deleteScoped(wdb, "gm_admin_proposals", roomId);
+         deleteScoped(wdb, "gm_admin_config", roomId);
 
-         wdb.delete("gm_agent_memory", "room_id=?", new String[]{String.valueOf(roomId)});
-         wdb.delete("gm_material_pool", "room_id=?", new String[]{String.valueOf(roomId)});
+         deleteScoped(wdb, "gm_agent_memory", roomId);
+         deleteScoped(wdb, "gm_material_pool", roomId);
 
-         wdb.delete("gm_citations", "room_id=?", new String[]{String.valueOf(roomId)});
+         deleteScoped(wdb, "gm_citations", roomId);
          wdb.delete("gm_rooms", "id=?", new String[]{String.valueOf(roomId)});
          wdb.setTransactionSuccessful();
       } finally {
          wdb.endTransaction();
+      }
+   }
+
+   /**
+    * 删房间时的可选表清理：这些表是懒建的（gm_feedback / gm_admin_* / gm_citations 等），
+    * 全新库里可能还没有；缺表只跳过这一张，不能让整笔删除回滚、房间留着删不掉。
+    */
+   private static void deleteScoped(SQLiteDatabase wdb, String table, long roomId) {
+      try {
+         wdb.delete(table, "room_id=?", new String[]{String.valueOf(roomId)});
+      } catch (Exception ignored) {
+         // 表还没建 = 这段数据本来就不存在。
       }
    }
     int cleanupOrphanGmData() {

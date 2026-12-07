@@ -3,6 +3,32 @@
 This is the public, user-facing changelog. It is separate from the maintainer's
 private development log, which is not distributed with this repository.
 
+## 0.3.2 — 2026-11-28
+
+Engineering release. No user-facing feature changes.
+
+- Synced the public tree with the development tree after the v0.3.x
+  modularization batches: 769 main Java files / 128,254 lines (was 642 /
+  120,455), 772 test sources / 5,165 JVM tests (was 700 / 4,192), 0 failures.
+- JVM coverage is now 45.84% line / 33.68% branch (was 17.07% / 16.55%)
+  because the behavioural Robolectric tests are part of the public suite.
+  The `coverageGate` floor was raised from 15%/13% to 35%/25%.
+- Added permanent architecture guards: `ArchitectureBoundaryTest` (package
+  dependency rules with a frozen `config/architecture-baseline.txt`) and
+  `BgWorkTagPairingStructureTest` (every wake-lock `beginBgWork` tag must be
+  released by its own `endBgWork`). The latter was added after a real defect:
+  mismatched tags kept the discussion wake lock held forever.
+- Fixed that wake-lock defect: all background-work tags now release themselves
+  (`admin`, `export`, `clarify`, `order`, `repeat`, `takeover`, `vision`).
+- Speech wording: user-visible strings no longer name the maintainer's private
+  TTS implementation. The public tree exposes only the `Tts.Provider` socket
+  and reports "语音合成未接入" until one is installed.
+- AMap: the no-AMAP build now also excludes `AmapBlueDot` and `AmapSearchFlow`
+  (both touch panel internals). The proprietary SDK is still not redistributed.
+- Docs: ARCHITECTURE.md regenerated from the current engineering record;
+  README sizes, test counts and coverage updated; lint baseline refreshed for
+  the new sources (740 frozen findings, 0 new errors allowed).
+
 ## 0.2.0 — 2026-11-24
 
 Engineering-hygiene release. No user-facing feature changes.

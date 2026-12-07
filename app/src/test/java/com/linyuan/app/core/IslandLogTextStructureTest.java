@@ -15,6 +15,8 @@ import org.junit.Test;
 public class IslandLogTextStructureTest {
 
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** V3-030：单聊回合外提到 MainChatRunner。 */
+    private static final Path RUNNER = Path.of("src/main/java/com/linyuan/app/MainChatRunner.java");
     private static final Path HELPER =
             Path.of("src/main/java/com/linyuan/app/core/IslandLogText.java");
 
@@ -24,10 +26,11 @@ public class IslandLogTextStructureTest {
 
     @Test
     public void activityDelegatesIslandLogTexts() throws IOException {
-        String src = read(ACTIVITY);
+        String src = read(ACTIVITY) + read(RUNNER)
+                + read(Path.of("src/main/java/com/linyuan/app/MainLifecycle.java"));
         assertEquals(1, count(src,
-                "android.util.Log.w(\"VC_NOTIFY\", "
-                        + "com.linyuan.app.core.IslandLogText.notifyFailed(e.getMessage()));"));
+                "android.util.Log.w(\"VC_NOTIFY\",\n"
+                        + "                        com.linyuan.app.core.IslandLogText.notifyFailed(e.getMessage()));"));
         assertEquals(1, count(src,
                 "android.util.Log.w(\"VC_ISLAND\", "
                         + "com.linyuan.app.core.IslandLogText.islandUnavailableFallback(t));"));

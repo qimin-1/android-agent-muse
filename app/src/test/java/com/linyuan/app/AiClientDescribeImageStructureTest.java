@@ -29,12 +29,12 @@ public class AiClientDescribeImageStructureTest {
             "    public static String describeImage(AppSettings settings, String base64Png, String userPrompt) throws Exception {";
 
     private static final String SIG_BODY =
-            "    private static JSONObject buildVisionBody(AppSettings settings, String base64Png, String userPrompt) throws Exception {";
+            "    static JSONObject buildVisionBody(AppSettings settings, String base64Png, String userPrompt) throws Exception {";
 
     private static final String SIG_POST =
             "    private static void postVisionRequest(HttpURLConnection connection, AppSettings settings, JSONObject body) throws Exception {";
 
-    private static final String SIG_PARSE = "    private static String parseVisionResponse(String responseText) throws Exception {";
+    private static final String SIG_PARSE = "    static String parseVisionResponse(String responseText) throws Exception {";
 
     private static final String[] MAIN = {
             "if (settings == null || AiClient.isBlank(settings.visionApiKey)) {",

@@ -32,11 +32,17 @@ public class DocsPanel extends ContextWrapper {
 
     final Activity act;
     final Host host;
+    private final DocsExtraViews extraViews;
 
     public DocsPanel(Activity act, Host host) {
         super(act);
         this.act = act;
         this.host = host;
+        this.extraViews = new DocsExtraViews(this);
+    }
+
+    java.util.Set<Long> expandedRooms() {
+        return docsExpandedRooms;
     }
 
     public void open() {
@@ -217,7 +223,7 @@ public class DocsPanel extends ContextWrapper {
         row.addView(share, p2);
     }
 
-    private void shrinkDocBtn(Button b) {
+    void shrinkDocBtn(Button b) {
         if (b == null) return;
         b.setTextSize(10);
         b.setMinWidth(0);
@@ -238,12 +244,12 @@ public class DocsPanel extends ContextWrapper {
         showDocContent(title, knowledgeFullText(title));
     }
 
-    private void showDocContent(final String title, final String text) {
+    void showDocContent(final String title, final String text) {
         showDocContent(DocsText.docIcon(), title, text);
     }
 
     /** icon 由调用方给（知识库文档=📄，日记=📖），标题行不再写死。 */
-    private void showDocContent(final String icon, final String title, final String text) {
+    void showDocContent(final String icon, final String title, final String text) {
         final android.app.Dialog d = new android.app.Dialog(this);
         LinearLayout root = buildDocDialogRoot();
         root.addView(buildDocTitle(icon, title));
@@ -359,381 +365,12 @@ public class DocsPanel extends ContextWrapper {
 
     @SuppressWarnings("SetTextI18n")
     void renderDiaryUi(ViewGroup container) {
-        java.util.List<AppDatabase.DiaryEntry> list;
-        try {
-            list = host.db().listDiaryEntries();
-        } catch (Exception e) {
-            list = new java.util.ArrayList<>();
-        }
-        if (list.isEmpty()) {
-            TextView empty = new TextView(this);
-            empty.setText(DocsText.emptyDiary());
-            empty.setTextColor(host.col(R.color.muted));
-            empty.setTextSize(12.5F);
-            empty.setLineSpacing(host.dp(3), 1.0F);
-            empty.setPadding(host.dp(4), host.dp(20), host.dp(4), host.dp(4));
-            container.addView(empty);
-            return;
-        }
-        TextView sum = new TextView(this);
-        sum.setText(DocsText.diarySummary(list.size()));
-        sum.setTextColor(host.col(R.color.muted));
-        sum.setTextSize(11.5F);
-        sum.setPadding(host.dp(4), host.dp(2), host.dp(4), host.dp(10));
-        container.addView(sum);
-        for (AppDatabase.DiaryEntry e : list) {
-            View card = buildDiaryCard(e);
-            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            clp.setMargins(0, 0, 0, host.dp(10));
-            card.setLayoutParams(clp);
-            container.addView(card);
-        }
-    }
-
-    @SuppressWarnings("SetTextI18n")
-    private View buildDiaryCard(final AppDatabase.DiaryEntry e) {
-        LinearLayout card = buildDiaryCardShell();
-        card.addView(buildDiaryTitle(e));
-        card.addView(buildDiaryMeta(e));
-        card.addView(buildDiaryPeek(e));
-        LinearLayout row = buildDiaryButtonRow();
-        addDeleteDiaryButton(row, e);
-        addPeekDiaryButton(row, e);
-        addExportDiaryButton(row, e);
-        card.addView(row);
-        return card;
-    }
-
-    /** 日记卡片外壳：竖排、卡片底、14/12 内边距。 */
-    private LinearLayout buildDiaryCardShell() {
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackgroundResource(R.drawable.card);
-        card.setPadding(host.dp(14), host.dp(12), host.dp(14), host.dp(12));
-        return card;
-    }
-
-    /** 标题：📖 + 日记标题，加粗 14sp。 */
-    @SuppressWarnings("SetTextI18n")
-    private TextView buildDiaryTitle(AppDatabase.DiaryEntry e) {
-        TextView titleView = new TextView(this);
-        titleView.setText(DocsText.diaryTitle(e.title));
-        titleView.setTextColor(host.col(R.color.text));
-        titleView.setTextSize(14.0F);
-        titleView.setTypeface(null, android.graphics.Typeface.BOLD);
-        return titleView;
-    }
-
-    /** 副标题：创建时间 · 字数。 */
-    @SuppressWarnings("SetTextI18n")
-    private TextView buildDiaryMeta(AppDatabase.DiaryEntry e) {
-        TextView meta = new TextView(this);
-        String when = new SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.CHINA)
-                .format(new java.util.Date(e.createdAt));
-        meta.setText(DocsText.charsMeta(when, e.chars));
-        meta.setTextColor(host.col(R.color.muted));
-        meta.setTextSize(11.0F);
-        meta.setPadding(0, host.dp(4), 0, 0);
-        return meta;
-    }
-
-    /** 预览：换行压成空格，≥140 字补省略号，行距 1.1。 */
-    @SuppressWarnings("SetTextI18n")
-    private TextView buildDiaryPeek(AppDatabase.DiaryEntry e) {
-        TextView peek = new TextView(this);
-        String pv = e.preview == null ? "" : e.preview.replace('\n', ' ').trim();
-        if (pv.length() >= 140) pv = pv + "…";
-        peek.setText(pv);
-        peek.setTextColor(host.col(R.color.text2));
-        peek.setTextSize(12.0F);
-        peek.setLineSpacing(host.dp(2), 1.1F);
-        peek.setPadding(0, host.dp(6), 0, 0);
-        return peek;
-    }
-
-    /** 按钮行容器：右对齐、上方 10dp。 */
-    private LinearLayout buildDiaryButtonRow() {
-        LinearLayout row = new LinearLayout(this);
-        row.setGravity(android.view.Gravity.END);
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rlp.setMargins(0, host.dp(10), 0, 0);
-        row.setLayoutParams(rlp);
-        return row;
-    }
-
-    /** 「删除」：危险色，二次确认里带标题与字数并声明不可恢复。 */
-    @SuppressWarnings("SetTextI18n")
-    private void addDeleteDiaryButton(LinearLayout row, final AppDatabase.DiaryEntry e) {
-        Button del = ghostBtn(CommonLabels.delete());
-        del.setTextColor(host.col(R.color.danger));
-        shrinkDocBtn(del);
-        del.setOnClickListener(v -> host.showStyledConfirm(DocsText.deleteDiaryTitle(),
-                DocsText.deleteDiaryMessage(e.title, e.chars),
-                CommonLabels.delete(), true, () -> {
-                    host.db().deleteDiaryEntry(e.id);
-                    renderDocsUi();
-                    host.toast(DocsText.deletedDiary(e.title));
-                }));
-        row.addView(del);
-    }
-
-    /** 「查看全文」：按 id 取正文后走文档弹窗。 */
-    private void addPeekDiaryButton(LinearLayout row, final AppDatabase.DiaryEntry e) {
-        Button peekBtn = ghostBtn(DocsText.peekFull());
-        peekBtn.setTextColor(host.col(R.color.accent));
-        shrinkDocBtn(peekBtn);
-        peekBtn.setOnClickListener(v -> showDocContent(DocsText.diaryIcon(), e.title, host.db().getDiaryContent(e.id)));
-        LinearLayout.LayoutParams p0 = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        p0.setMarginStart(host.dp(6));
-        row.addView(peekBtn, p0);
-    }
-
-    /** 「导出文档」：写 Download 目录。 */
-    private void addExportDiaryButton(LinearLayout row, final AppDatabase.DiaryEntry e) {
-        Button export = primaryBtn(DocsText.export(), host.col(R.color.onAccent));
-        shrinkDocBtn(export);
-        LinearLayout.LayoutParams p1 = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        p1.setMarginStart(host.dp(6));
-        export.setOnClickListener(v -> saveDiaryToDownloads(e));
-        row.addView(export, p1);
-    }
-
-    private void saveDiaryToDownloads(final AppDatabase.DiaryEntry e) {
-        DocsExport.saveDiary(this, e);
+        this.extraViews.renderDiary(container);
     }
 
     @SuppressWarnings("SetTextI18n")
     void renderGmDocsUi(ViewGroup container) {
-        java.util.List<AppDatabase.GmDocGroup> groups;
-        try {
-            groups = host.db().listAllGmDocsGrouped();
-        } catch (Exception e) {
-            groups = new java.util.ArrayList<>();
-        }
-        if (groups.isEmpty()) {
-            TextView empty = new TextView(this);
-            empty.setText(DocsText.emptyGroupDocs());
-            empty.setTextColor(host.col(R.color.muted));
-            empty.setTextSize(12.5F);
-            empty.setLineSpacing(host.dp(3), 1.0F);
-            empty.setPadding(host.dp(4), host.dp(20), host.dp(4), host.dp(4));
-            container.addView(empty);
-            return;
-        }
-        int total = 0;
-        for (AppDatabase.GmDocGroup g : groups) total += g.docs.size();
-        TextView sum = new TextView(this);
-        sum.setText(DocsText.groupDocsSummary(total, groups.size()));
-        sum.setTextColor(host.col(R.color.muted));
-        sum.setTextSize(11.5F);
-        sum.setPadding(host.dp(4), host.dp(2), host.dp(4), host.dp(10));
-        container.addView(sum);
-
-        for (AppDatabase.GmDocGroup g : groups) {
-            container.addView(buildGmDocGroup(g));
-        }
-    }
-
-    @SuppressWarnings("SetTextI18n")
-    private View buildGmDocGroup(final AppDatabase.GmDocGroup g) {
-        final boolean expanded = docsExpandedRooms.contains(g.roomId);
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        blp.setMargins(0, 0, 0, host.dp(10));
-        box.setLayoutParams(blp);
-
-        box.addView(buildGmDocGroupHead(g, expanded), new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        if (!expanded) return box;
-
-        addGmDocCards(box, g);
-        return box;
-    }
-
-    /** 分组头：箭头 + 群名 + 份数，整行可点（点一下折叠/展开并重绘）。 */
-    @SuppressWarnings("SetTextI18n")
-    private View buildGmDocGroupHead(final AppDatabase.GmDocGroup g, boolean expanded) {
-        LinearLayout head = new LinearLayout(this);
-        head.setOrientation(LinearLayout.HORIZONTAL);
-        head.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        head.setBackgroundResource(R.drawable.bg_panel);
-        head.setPadding(host.dp(12), host.dp(11), host.dp(12), host.dp(11));
-        head.setClickable(true);
-        head.setOnClickListener(v -> {
-            if (docsExpandedRooms.contains(g.roomId)) docsExpandedRooms.remove(g.roomId);
-            else docsExpandedRooms.add(g.roomId);
-            renderDocsUi();
-        });
-
-        TextView arrow = new TextView(this);
-        arrow.setText(expanded ? DocsText.collapseGlyph() : DocsText.expandGlyph());
-        arrow.setTextColor(host.col(R.color.accent));
-        arrow.setTextSize(14.0F);
-        head.addView(arrow);
-
-        TextView name = new TextView(this);
-        name.setText(DocsText.groupTitle(isBlank(g.roomTitle) ? DocsText.unnamedRoom() : g.roomTitle));
-        name.setTextColor(host.col(R.color.text));
-        name.setTextSize(14.0F);
-        name.setTypeface(null, android.graphics.Typeface.BOLD);
-        name.setSingleLine(true);
-        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        nlp.setMargins(host.dp(8), 0, host.dp(8), 0);
-        head.addView(name, nlp);
-
-        TextView count = new TextView(this);
-        count.setText(DocsText.groupCount(g.docs.size()));
-        count.setTextColor(host.col(R.color.accent));
-        count.setTextSize(12.0F);
-        head.addView(count);
-        return head;
-    }
-
-    /** 展开后的文档卡片：每张左缩 10dp、上留 8dp。 */
-    private void addGmDocCards(LinearLayout box, AppDatabase.GmDocGroup g) {
-        for (AppDatabase.GmDoc d : g.docs) {
-            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            dlp.setMargins(host.dp(10), host.dp(8), 0, 0);
-            View c = buildGmDocCard(d);
-            c.setLayoutParams(dlp);
-            box.addView(c);
-        }
-    }
-
-    @SuppressWarnings("SetTextI18n")
-    private View buildGmDocCard(final AppDatabase.GmDoc d) {
-        LinearLayout card = buildGmDocCardShell();
-        card.addView(buildGmDocTitle(d));
-        card.addView(buildGmDocMeta(d));
-        LinearLayout row = buildGmDocButtonRow();
-        addDeleteGmDocButton(row, d);
-        addPeekGmDocButton(row, d);
-        addSaveGmDocButton(row, d);
-        addShareGmDocButton(row, d);
-        card.addView(row);
-        return card;
-    }
-
-    /** 群文档卡片外壳：竖排、卡片底、14/12 内边距。 */
-    private LinearLayout buildGmDocCardShell() {
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackgroundResource(R.drawable.card);
-        card.setPadding(host.dp(14), host.dp(12), host.dp(14), host.dp(12));
-        return card;
-    }
-
-    /** 标题：📄 + 方案名（空名回落「未命名方案」），加粗 14sp。 */
-    private TextView buildGmDocTitle(AppDatabase.GmDoc d) {
-        TextView title = new TextView(this);
-        title.setText(DocsText.docTitle(isBlank(d.title) ? DocsText.unnamedPlan() : d.title));
-        title.setTextColor(host.col(R.color.text));
-        title.setTextSize(14.0F);
-        title.setTypeface(null, android.graphics.Typeface.BOLD);
-        return title;
-    }
-
-    /** 副标题：生成时间 · 字数 ·（可选）模型名。 */
-    private TextView buildGmDocMeta(AppDatabase.GmDoc d) {
-        TextView meta = new TextView(this);
-        String when = new SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.CHINA)
-                .format(new java.util.Date(d.createdAt));
-        StringBuilder mb = new StringBuilder(DocsText.charsMeta(when, d.contentLength));
-        if (!isBlank(d.modelName)) mb.append(" · ").append(d.modelName);
-        meta.setText(mb.toString());
-        meta.setTextColor(host.col(R.color.muted));
-        meta.setTextSize(11.0F);
-        meta.setPadding(0, host.dp(4), 0, 0);
-        return meta;
-    }
-
-    /** 按钮行容器：右对齐、上方 10dp。 */
-    private LinearLayout buildGmDocButtonRow() {
-        LinearLayout row = new LinearLayout(this);
-        row.setGravity(android.view.Gravity.END);
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rlp.setMargins(0, host.dp(10), 0, 0);
-        row.setLayoutParams(rlp);
-        return row;
-    }
-
-    /** 「删除」：危险色，点击走二次确认。 */
-    private void addDeleteGmDocButton(LinearLayout row, final AppDatabase.GmDoc d) {
-        Button del = ghostBtn(CommonLabels.delete());
-        del.setTextColor(host.col(R.color.danger));
-        shrinkDocBtn(del);
-        del.setOnClickListener(v -> confirmDeleteGmDoc(d));
-        row.addView(del);
-    }
-
-    /** 「查看内容」：按 id 重新取全文，空则给空串。 */
-    private void addPeekGmDocButton(LinearLayout row, final AppDatabase.GmDoc d) {
-        Button peek = ghostBtn(DocsText.peek());
-        peek.setTextColor(host.col(R.color.accent));
-        shrinkDocBtn(peek);
-        peek.setOnClickListener(v -> {
-            AppDatabase.GmDoc full = host.db().getGmDoc(d.id);
-            showDocContent(d.title, full == null ? "" : full.content);
-        });
-        LinearLayout.LayoutParams p0 = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        p0.setMarginStart(host.dp(6));
-        row.addView(peek, p0);
-    }
-
-    /** 「导出文档」：写 Download 目录。 */
-    private void addSaveGmDocButton(LinearLayout row, final AppDatabase.GmDoc d) {
-        Button save = primaryBtn(DocsText.export(), host.col(R.color.onAccent));
-        shrinkDocBtn(save);
-        LinearLayout.LayoutParams p1 = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        p1.setMarginStart(host.dp(6));
-        save.setOnClickListener(v -> saveGmDocToDownloads(d));
-        row.addView(save, p1);
-    }
-
-    /** 「发送文件」：次要底 + 强调字，走 FileProvider 分享。 */
-    private void addShareGmDocButton(LinearLayout row, final AppDatabase.GmDoc d) {
-        Button share = primaryBtn(DocsText.share(), host.col(R.color.onAccent));
-        share.setBackgroundResource(R.drawable.btn_secondary);
-        share.setTextColor(host.col(R.color.accent));
-        shrinkDocBtn(share);
-        LinearLayout.LayoutParams p2 = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        p2.setMarginStart(host.dp(6));
-        share.setOnClickListener(v -> shareGmDocFile(d));
-        row.addView(share, p2);
-    }
-
-    private void confirmDeleteGmDoc(final AppDatabase.GmDoc d) {
-        String name = isBlank(d.title) ? DocsText.unnamedPlan() : d.title;
-        host.showStyledConfirm(DocsText.deletePlanTitle(),
-                DocsText.deletePlanMessage(name),
-                CommonLabels.delete(), true,
-                () -> {
-                    host.db().deleteGmDoc(d.id);
-                    renderDocsUi();
-                    host.toast(DocsText.deleted());
-                });
-    }
-
-    private void saveGmDocToDownloads(final AppDatabase.GmDoc d) {
-        DocsExport.saveGmDoc(this, d);
-    }
-
-    private void shareGmDocFile(final AppDatabase.GmDoc d) {
-        DocsExport.shareGmDoc(this, d);
+        this.extraViews.renderGmDocs(container);
     }
 
     private final UserDocCardView.Host docCardHost = new UserDocCardView.Host() {
@@ -780,7 +417,7 @@ public class DocsPanel extends ContextWrapper {
         return button;
     }
 
-    private Button primaryBtn(String text, int textColor) {
+    Button primaryBtn(String text, int textColor) {
         Button b = smallButton(text);
         b.setTextColor(textColor);
         b.setBackgroundResource(R.drawable.btn_primary);
@@ -788,7 +425,7 @@ public class DocsPanel extends ContextWrapper {
         return b;
     }
 
-    private Button ghostBtn(String text) {
+    Button ghostBtn(String text) {
         Button b = smallButton(text);
         b.setTextColor(host.col(R.color.muted));
         b.setBackgroundResource(R.drawable.btn_ghost);

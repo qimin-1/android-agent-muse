@@ -15,6 +15,8 @@ import org.junit.Test;
 public class ChatControlTextStructureTest {
 
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** V3-030：相关实现已外提。 */
+    private static final Path EDIT = Path.of("src/main/java/com/linyuan/app/ChatEditResend.java");
     private static final Path HELPER = Path.of("src/main/java/com/linyuan/app/core/ChatControlText.java");
 
     private static String read(Path path) throws IOException {
@@ -23,7 +25,7 @@ public class ChatControlTextStructureTest {
 
     @Test
     public void activityDelegatesChatControlTexts() throws IOException {
-        String src = read(ACTIVITY);
+        String src = read(ACTIVITY) + read(EDIT);
         assertTrue(src.contains("toast(com.linyuan.app.core.ChatControlText.stoppedGenerating());"));
         assertTrue(src.contains("toast(com.linyuan.app.core.ChatControlText.busyNewChat());"));
         assertTrue(src.contains("statusText.setText(com.linyuan.app.core.ChatControlText.newChatStatus());"));

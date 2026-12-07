@@ -30,7 +30,7 @@ public class SearchBackfillStructureTest {
     public void mainActivityDelegatesToHelper() throws IOException {
         String src = read(MAIN);
         assertTrue(src.contains("import com.linyuan.app.core.SearchBackfill;"));
-        assertTrue(src.contains("private String buildSearchBackfill(String reply) {"));
+        assertTrue(src.contains("public String buildSearchBackfill(String reply) {"));
         assertTrue(src.contains("return SearchBackfill.build(reply, lastSearchSessionResults);"));
         assertFalse(src.contains("JSONObject snap = new JSONObject(lastSearchSessionResults);"));
     }

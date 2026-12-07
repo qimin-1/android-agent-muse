@@ -109,7 +109,7 @@ public class AiVisionClientStructureTest {
         assertFalse("vision model default must have moved", all.contains("\"shijue\""));
         assertFalse("vision key error must have moved", all.contains("没有配置图片识别 API Key，请在设置页填写"));
         assertFalse(all.contains("private static JSONObject buildVisionBody("));
-        assertFalse(all.contains("private static String parseVisionResponse("));
+        assertFalse("不再有 private 版本", all.contains("    private static String parseVisionResponse("));
         // 主对话的多模态消息（multimodalUserMessage）仍属于 AiClient，别把它也搬走。
         assertTrue(all.contains(".put(\"url\", \"data:image/png;base64,\" + imageBase64Png.trim())"));
     }
@@ -127,9 +127,9 @@ public class AiVisionClientStructureTest {
         for (String sig : new String[]{
                 VIS_IMAGE,
                 VIS_DESCRIBE,
-                "    private static JSONObject buildVisionBody(AppSettings settings, String base64Png, String userPrompt) throws Exception {",
+                "    static JSONObject buildVisionBody(AppSettings settings, String base64Png, String userPrompt) throws Exception {",
                 "    private static void postVisionRequest(HttpURLConnection connection, AppSettings settings, JSONObject body) throws Exception {",
-                "    private static String parseVisionResponse(String responseText) throws Exception {",
+                "    static String parseVisionResponse(String responseText) throws Exception {",
         }) {
             int p = at(v, sig);
             assertTrue("order changed at: " + sig.trim(), p > prev);
@@ -165,11 +165,11 @@ public class AiVisionClientStructureTest {
 
     @Test
     public void bodyAndParseKeepLiterals() {
-        String body = body(visLines(), "    private static JSONObject buildVisionBody(AppSettings settings, String base64Png, String userPrompt) throws Exception {");
+        String body = body(visLines(), "    static JSONObject buildVisionBody(AppSettings settings, String base64Png, String userPrompt) throws Exception {");
         assertTrue(body.contains("Describe the contents of this image in detail. Answer in Chinese."));
         assertTrue(body.contains("body.put(\"model\", AiClient.isBlank(settings.visionModel) ? \"shijue\" : settings.visionModel.trim());"));
         assertTrue(body.contains("body.put(\"max_tokens\", 1000);"));
-        String parse = body(visLines(), "    private static String parseVisionResponse(String responseText) throws Exception {");
+        String parse = body(visLines(), "    static String parseVisionResponse(String responseText) throws Exception {");
         assertTrue(parse.contains("图片识别接口没有返回 choices"));
         assertTrue(parse.contains("图片识别接口没有返回 message"));
         assertTrue(parse.contains("String text = AiClient.safeOptString(message, \"content\").trim();"));

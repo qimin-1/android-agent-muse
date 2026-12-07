@@ -23,7 +23,7 @@ import org.junit.Test;
  */
 public class MainActivityReplayMessageStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/voice/SpeechPlayback.java";
+    private static final String REL = "src/main/java/com/linyuan/app/voice/SpeechFileCore.java";
     private static final String SIG = "    public void replayMessage(AppDatabase.MessageItem item) {";
 
     private static final String[] HELPER_SIGS = {
@@ -37,7 +37,7 @@ public class MainActivityReplayMessageStructureTest {
     private static final int[] CALLS = {1, 1, 2, 1, 1};
 
     private static final String[] ALLOWED = {
-        "if (speechStreamActive || speechOwned || playingStreamClip || synthWorkerRunning.get()) {",
+        "if (stream.streamActive() || stream.isOwned() || stream.isPlayingClip() || stream.synthFlag().get()) {",
         "abortStreamingSpeech();",
         "if (playingMessageId == item.id && mediaPlayer != null && mediaPlayer.isPlaying()) {",
         "pauseReplay(item);",
@@ -69,7 +69,7 @@ public class MainActivityReplayMessageStructureTest {
             "statusText.setText(SpeechPlaybackText.statusResume());",
             "ui.refresh();",
             "startPlaybackProgress();",
-            "if (currentSpeakingText == null) refreshSpeakingText(item);",
+            "if (currentSpeakingText == null) { refreshSpeakingText(item); }",
         },
         {
             "try {",
@@ -97,7 +97,11 @@ public class MainActivityReplayMessageStructureTest {
         },
         {
             "String speakText = AiClient.stripMarkersPublic(item.content).trim();",
-            "if (speakText.isEmpty()) { toast(SpeechPlaybackText.noSpeakableText()); playingMessageId = -1; return; }",
+            "if (speakText.isEmpty()) {",
+            "toast(SpeechPlaybackText.noSpeakableText());",
+            "playingMessageId = -1;",
+            "return;",
+            "}",
             "synthesizeAndPlay(item.id, speakText);",
         },
     };
@@ -190,7 +194,7 @@ public class MainActivityReplayMessageStructureTest {
     public void earlyBranchesKeepTheirOrder() {
         List<String> b = bodyOf(sourceLines(), SIG);
         String[] order = {
-            "if (speechStreamActive || speechOwned || playingStreamClip || synthWorkerRunning.get()) {",
+            "if (stream.streamActive() || stream.isOwned() || stream.isPlayingClip() || stream.synthFlag().get()) {",
             "abortStreamingSpeech();",
             "mediaPlayer.isPlaying()) {",
             "pauseReplay(item);",
@@ -265,7 +269,7 @@ public class MainActivityReplayMessageStructureTest {
         int start = indexOfFrom(b, "mediaPlayer.start();", 0);
         int flag = indexOfFrom(b, "playbackPaused = false;", 0);
         int progress = indexOfFrom(b, "startPlaybackProgress();", 0);
-        int text = indexOfFrom(b, "if (currentSpeakingText == null) refreshSpeakingText(item);", 0);
+        int text = indexOfFrom(b, "if (currentSpeakingText == null) { refreshSpeakingText(item); }", 0);
         assertTrue("先 start", start >= 0);
         assertTrue("再清暂停标记", flag > start);
         assertTrue("进度条跟上", progress > flag);

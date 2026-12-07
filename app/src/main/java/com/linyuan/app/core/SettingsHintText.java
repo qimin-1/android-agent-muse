@@ -9,7 +9,7 @@ public final class SettingsHintText {
                                String mainModel, String visionModel) {
         StringBuilder sb = new StringBuilder();
         sb.append("OpenAI 兼容服务：填写 API 地址、模型名和 Key 即可使用。\n");
-        sb.append("语音：语音合成用免费的 Edge-TTS（晓晓音色）；语音转文字用端上离线 SenseVoice，都不消耗付费额度。\n");
+        sb.append("语音：语音合成需自行接入 Tts.Provider（见 README「语音」一节）；语音转文字用端上离线 SenseVoice，都不消耗付费额度。\n");
         sb.append("图片识别：");
         if (visionUseMainModel) {
             sb.append("用主模型识图（图片直接发给 ")

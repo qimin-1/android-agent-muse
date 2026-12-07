@@ -64,7 +64,9 @@ public class AssistantPanelSplitStructureTest {
 
     @Test
     public void panelOnlyKeepsThinDelegates() {
-        String all = String.join("\n", lines(PANEL));
+        String all = String.join("\n", lines(PANEL))
+                + "\n" + String.join("\n", lines("src/main/java/com/linyuan/app/AsstPanelWiring.java"))
+                + "\n" + String.join("\n", lines("src/main/java/com/linyuan/app/AsstPanelChrome.java"));
         for (String delegate : new String[]{
                 "msgView.render(msgContainer, msgs, streamingMsg, this::scrollToBottom);",
                 "return inputBarUi.addTo(root);",

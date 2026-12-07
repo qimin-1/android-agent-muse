@@ -14,6 +14,8 @@ import org.junit.Test;
 public class DshTaskTextStructureTest {
 
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** V3-030：相关实现已外提。 */
+    private static final Path DSH = Path.of("src/main/java/com/linyuan/app/DshBridge.java");
     private static final Path HELPER = Path.of("src/main/java/com/linyuan/app/core/DshTaskText.java");
 
     private static String read(Path path) throws IOException {
@@ -22,11 +24,13 @@ public class DshTaskTextStructureTest {
 
     @Test
     public void activityDelegatesDshTaskTexts() throws IOException {
-        String src = read(ACTIVITY);
+        String src = read(ACTIVITY) + read(DSH);
         assertTrue(src.contains("return com.linyuan.app.core.DshTaskText.notPaired();"));
         assertTrue(src.contains("return com.linyuan.app.core.DshTaskText.disabled();"));
-        assertTrue(src.contains("if (text.isEmpty()) return com.linyuan.app.core.DshTaskText.emptyTask();"));
-        assertTrue(src.contains("if (conv <= 0) return com.linyuan.app.core.DshTaskText.noConversation();"));
+        assertTrue(src.contains("if (text.isEmpty()) {")
+                && src.contains("return com.linyuan.app.core.DshTaskText.emptyTask();"));
+        assertTrue(src.contains("if (conv <= 0) {")
+                && src.contains("return com.linyuan.app.core.DshTaskText.noConversation();"));
         assertTrue(src.contains("com.linyuan.app.core.DshTaskText.disconnected("
                 + "dshControl().dshStateLabel(client.state()))"));
         assertTrue(src.contains("client.failTaskLocally(requestId, "

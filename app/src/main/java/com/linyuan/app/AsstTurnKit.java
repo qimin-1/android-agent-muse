@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import static com.linyuan.app.AssistantPanel.notBlank;
+import static com.linyuan.app.AsstPanelPrefs.notBlank;
 
 /**
  * 助手面板的一轮入口（发送 → 落库占位 → 历史切片）与流式绘制（L-010 从 AssistantPanel 外提）。

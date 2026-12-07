@@ -13,8 +13,6 @@ import org.junit.Test;
 /** 锁住 r391：上下文硬停与崩溃提示改走 GmRunNotices。 */
 public class GmRunNoticesGuardStructureTest {
 
-    private static final Path MANAGER =
-            Path.of("src/main/java/com/linyuan/app/groupchat/GroupChatManager.java");
     private static final Path HELPER =
             Path.of("src/main/java/com/linyuan/app/groupchat/GmRunNotices.java");
 
@@ -24,7 +22,7 @@ public class GmRunNoticesGuardStructureTest {
 
     @Test
     public void managerDelegatesGuardChecksAndNotices() throws IOException {
-        String src = read(MANAGER);
+        String src = GroupChatEngineSources.readAll();
         assertTrue(src.contains("GmRunNotices.hitsContextLimit(this.estimateRoomTokens(roomId), ctxHardStop)"));
         assertTrue(src.contains("GmRunNotices.contextLimitNotice(ctxBudget)"));
         assertTrue(src.contains("GmRunNotices.crashNotice(String.valueOf(t))"));

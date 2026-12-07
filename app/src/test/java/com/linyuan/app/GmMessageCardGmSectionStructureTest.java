@@ -23,7 +23,7 @@ import org.junit.Test;
  */
 public class GmMessageCardGmSectionStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/groupchat/GmMessageCard.java";
+    private static final String REL = "src/main/java/com/linyuan/app/groupchat/GmMessageSections.java";
 
     private static final String SIG =
             "   LinearLayout addGmSection(LinearLayout parent, String title, String bodyText, int accentColor, int bgColor, boolean startCollapsed, boolean mono, long msgId, String sectionTag) {";
@@ -39,18 +39,18 @@ public class GmMessageCardGmSectionStructureTest {
     private static final String SIG_TOGGLE = "   private void wireSectionToggle(GmSectionHead sh, NestedLimitScrollView sv, String title, String skey,";
 
     private static final String[] MAIN = {
-            "LinearLayout wrap = new LinearLayout(this.activity);",
-            "wrap.setOrientation(1);",
+            "LinearLayout wrap = new LinearLayout(c.activity());",
+            "wrap.setOrientation(LinearLayout.VERTICAL);",
             "LinearLayout box = buildSectionBox(bgColor);",
             "wrap.addView(box);",
             "GmSectionHead sh = buildSectionHead(box, title, accentColor);",
-            "TextView body = new TextView(this.activity);",
+            "TextView body = new TextView(c.activity());",
             "buildSectionBody(body, bodyText, mono);",
             "NestedLimitScrollView sv = buildSectionScroll(box, body, mono);",
             "final String skey = (msgId > 0L && sectionTag != null) ? GroupChatRules.sectionKey(msgId, sectionTag) : null;",
             "wireSectionToggle(sh, sv, title, skey, startCollapsed);",
             "LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(-1, -2);",
-            "wlp.setMargins(0, this.dp(6), 0, 0);",
+            "wlp.setMargins(0, c.dp(6), 0, 0);",
             "parent.addView(wrap, wlp);",
             "return wrap;",
     };
@@ -153,14 +153,14 @@ public class GmMessageCardGmSectionStructureTest {
     public void boxAndHeadKeepStyle() {
         String box = bodyText(SIG_BOX);
         assertTrue(box.contains("bg.setColor(bgColor);"));
-        assertTrue(box.contains("bg.setCornerRadius((float)this.dp(10));"));
-        assertTrue(box.contains("box.setPadding(this.dp(10), this.dp(6), this.dp(10), this.dp(6));"));
+        assertTrue(box.contains("bg.setCornerRadius((float) c.dp(10));"));
+        assertTrue(box.contains("box.setPadding(c.dp(10), c.dp(6), c.dp(10), c.dp(6));"));
         assertTrue(box.contains("return box;"));
         String head = bodyText(SIG_HEAD);
-        assertTrue(head.contains("head.setGravity(16);"));
+        assertTrue(head.contains("head.setGravity(android.view.Gravity.CENTER_VERTICAL);"));
         assertTrue(head.contains("bar.setBackgroundColor(accentColor);"));
-        assertTrue(head.contains("new LinearLayout.LayoutParams(this.dp(3), this.dp(14));"));
-        assertTrue(head.contains("barLp.setMarginEnd(this.dp(8));"));
+        assertTrue(head.contains("new LinearLayout.LayoutParams(c.dp(3), c.dp(14));"));
+        assertTrue(head.contains("barLp.setMarginEnd(c.dp(8));"));
         assertTrue(head.contains("titleView.setText(title + \"  ▾\");"));
         assertTrue(head.contains("titleView.setTextSize(12.0F);"));
         assertTrue(head.contains("return new GmSectionHead(head, titleView);"));
@@ -169,13 +169,13 @@ public class GmMessageCardGmSectionStructureTest {
     @Test
     public void bodyAndScrollKeepCaps() {
         String body = bodyText(SIG_BODY);
-        assertTrue(body.contains("body.setText(MarkdownRenderer.render(bodyText, this.col(color.text2),"));
-        assertTrue(body.contains("this.col(color.muted), this.col(color.accent), mono));"));
+        assertTrue(body.contains("body.setText(MarkdownRenderer.render(bodyText, c.col(color.text2),"));
+        assertTrue(body.contains("c.col(color.muted), c.col(color.accent), mono));"));
         assertTrue(body.contains("body.setTextSize(mono ? 11.0F : 12.0F);"));
-        assertTrue(body.contains("body.setLineSpacing((float)this.dp(2), 1.15F);"));
-        assertTrue(body.contains("body.setPadding(this.dp(11), this.dp(6), 0, this.dp(2));"));
+        assertTrue(body.contains("body.setLineSpacing((float) c.dp(2), 1.15F);"));
+        assertTrue(body.contains("body.setPadding(c.dp(11), c.dp(6), 0, c.dp(2));"));
         String sv = bodyText(SIG_SCROLL);
-        assertTrue(sv.contains("sv.setMaxHeightPx(this.dp(mono ? 120 : 200));"));
+        assertTrue(sv.contains("sv.setMaxHeightPx(c.dp(mono ? 120 : 200));"));
         assertTrue(sv.contains("if (!sv.isUserTouching()) {"));
         assertTrue(sv.contains("sv.fullScroll(130);"));
         assertTrue(sv.contains("box.addView(sv);"));
@@ -185,11 +185,11 @@ public class GmMessageCardGmSectionStructureTest {
     @Test
     public void toggleKeepsRememberedState() {
         String b = bodyText(SIG_TOGGLE);
-        assertTrue(b.contains("boolean openNow = (skey != null && this.h.expandedSections().contains(skey)) ? true : !startCollapsed;"));
-        assertTrue(b.contains("sv.setVisibility(open[0] ? 0 : 8);"));
+        assertTrue(b.contains("boolean openNow = (skey != null && c.host().expandedSections().contains(skey)) ? true : !startCollapsed;"));
+        assertTrue(b.contains("sv.setVisibility(open[0] ? View.VISIBLE : View.GONE);"));
         assertTrue(b.contains("sh.title.setText(title + (open[0] ? \"  ▴\" : \"  ▾\"));"));
-        assertTrue(b.contains("if (open[0]) this.h.expandedSections().add(skey);"));
-        assertTrue(b.contains("else this.h.expandedSections().remove(skey);"));
+        assertTrue(b.contains("c.host().expandedSections().add(skey);"));
+        assertTrue(b.contains("c.host().expandedSections().remove(skey);"));
     }
 
     @Test

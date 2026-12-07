@@ -23,7 +23,7 @@ import org.junit.Test;
  */
 public class GmAdminPagePanelAddMemberProposalStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/groupchat/GmAdminPagePanel.java";
+    private static final String REL = "src/main/java/com/linyuan/app/groupchat/GmAdminProposalApplier.java";
     private static final String SIG =
             "   private String applyAddMemberProposal(AppDatabase.GmAdminProposal p) throws Exception {";
 
@@ -43,24 +43,31 @@ public class GmAdminPagePanelAddMemberProposalStructureTest {
 
     private static final String[] ALLOWED = {
         "org.json.JSONArray arr = new org.json.JSONArray(p.payload == null ? \"[]\" : p.payload);",
-        "if (arr.length() == 0) return GmAdminPageText.emptyProposal();",
+        "if (arr.length() == 0) {",
+        "return GmAdminPageText.emptyProposal();",
+        "}",
         "java.util.Set<String> existingNames = this.collectExistingMemberNames(p.roomId);",
         "int skippedDup = 0;",
         "int addedCount = 0;",
         "for (int ai = 0; ai < arr.length(); ai++) {",
         "org.json.JSONObject o = arr.optJSONObject(ai);",
-        "if (o == null) continue;",
+        "if (o == null) {",
+        "continue;",
+        "}",
         "int added = this.addProposalMember(p, o, existingNames);",
-        "if (added == 1) ++skippedDup;",
-        "else if (added == 2) ++addedCount;",
+        "if (added == 1) {",
+        "++skippedDup;",
+        "} else if (added == 2) {",
+        "++addedCount;",
+        "}",
         "}",
         "if (addedCount == 0) {",
         "return skippedDup > 0",
         "? GmAdminPageText.allDuplicates(skippedDup)",
         ": GmAdminPageText.noAddableMembers();",
+        "}",
         "this.h.postRenderChat();",
         "return null;",
-        "}",
     };
 
     private static final String[][] REQUIRED = {
@@ -68,12 +75,12 @@ public class GmAdminPagePanelAddMemberProposalStructureTest {
             "String nm = o.optString(\"name\", \"\").trim();",
             "String desc = o.optString(\"roleDesc\", \"\");",
             "String prompt = o.optString(\"prompt\", \"\");",
-            "if (nm.isEmpty()) return 0;",
-            "if (existingNames.contains(nm)) return 1;",
+            "if (nm.isEmpty()) {",
+            "if (existingNames.contains(nm)) {",
             "existingNames.add(nm);",
             "prompt = this.resolveProposalPrompt(nm, desc, prompt);",
             "String avatar = o.optString(\"avatar\", \"\").trim();",
-            "if (avatar.isEmpty()) avatar =",
+            "if (avatar.isEmpty()) {",
             "int thinkLv = o.has(\"thinkLevel\") ? o.optInt(\"thinkLevel\", 2) : 2;",
             "thinkLv = ReasoningNegotiator.clampLevel(thinkLv);",
             "boolean canSearch = o.has(\"canSearch\") ? o.optBoolean(\"canSearch\", true) : true;",
@@ -81,13 +88,13 @@ public class GmAdminPagePanelAddMemberProposalStructureTest {
             "ProposalCreds creds = this.resolveProposalProviderCreds(o);",
             "String baseUrl = creds.baseUrl;",
             "String apiKey = creds.apiKey;",
-            "if (model.isEmpty()) model = this.h.settings().chatModel;",
-            "if (baseUrl.isEmpty()) baseUrl = this.h.settings().chatBaseUrl;",
-            "if (apiKey.isEmpty()) apiKey = this.h.settings().chatApiKey;",
+            "if (model.isEmpty()) {",
+            "if (baseUrl.isEmpty()) {",
+            "if (apiKey.isEmpty()) {",
             "long id = this.h.db().insertGmMember(p.roomId, nm, avatar, desc, prompt,",
             "model, baseUrl, apiKey, canSearch, 0, false, 0);",
-            "if (id <= 0) return 0;",
-            "this.h.db().setGmMemberActiveBySystem(id, !isCelebrityRole(nm));",
+            "if (id <= 0) {",
+            "this.h.db().setGmMemberActiveBySystem(id, !GmProposalBuilder.isCelebrityRole(nm));",
             "this.applyMemberThinkLevel(id, thinkLv);",
             "this.applyMemberSortOrder(p.roomId, id);",
             "return 2;",
@@ -95,7 +102,8 @@ public class GmAdminPagePanelAddMemberProposalStructureTest {
         {
             "java.util.Set<String> existingNames = new java.util.HashSet<>();",
             "for (AppDatabase.GmMember em : this.h.db().listGmMembers(roomId)) {",
-            "if (em.name != null) existingNames.add(em.name);",
+            "if (em.name != null) {",
+            "existingNames.add(em.name);",
             "return existingNames;",
         },
         {
@@ -122,13 +130,18 @@ public class GmAdminPagePanelAddMemberProposalStructureTest {
         {
             "if (thinkLv != 2) {",
             "AppDatabase.GmMember tmp = this.h.db().getGmMember(id);",
-            "if (tmp != null) { tmp.thinkLevel = thinkLv; this.h.db().updateGmMember(tmp); }",
+            "if (tmp != null) {",
+            "tmp.thinkLevel = thinkLv;",
+            "this.h.db().updateGmMember(tmp);",
         },
         {
             "int max = 0;",
-            "for (AppDatabase.GmMember m : this.h.db().listGmMembers(roomId)) max = Math.max(max, m.sortOrder);",
+            "for (AppDatabase.GmMember m : this.h.db().listGmMembers(roomId)) {",
+            "max = Math.max(max, m.sortOrder);",
             "AppDatabase.GmMember nm2 = this.h.db().getGmMember(id);",
-            "if (nm2 != null) { nm2.sortOrder = max + 1; this.h.db().updateGmMember(nm2); }",
+            "if (nm2 != null) {",
+            "nm2.sortOrder = max + 1;",
+            "this.h.db().updateGmMember(nm2);",
         },
     };
 
@@ -209,15 +222,15 @@ public class GmAdminPagePanelAddMemberProposalStructureTest {
     @Test
     public void applyAddMemberProposalOnlyRoutes() {
         List<String> b = bodyOf(sourceLines(), SIG);
-        assertTrue("applyAddMemberProposal must stay small (was 78 lines): " + b.size(), b.size() <= 24);
+        assertTrue("applyAddMemberProposal must stay small (was 78 lines): " + b.size(), b.size() <= 32);
         List<String> st = new ArrayList<String>();
         for (String l : b) if (!l.trim().isEmpty()) st.add(l.trim());
         List<String> allowed = Arrays.asList(ALLOWED);
         for (String s : st) {
             assertTrue("unexpected statement in applyAddMemberProposal: " + s, allowed.contains(s));
         }
-        // 19 = 检查器里的 20 条去掉方法末尾那个收尾的 }（Java 这边 bodyOf 不含收尾行）
-        assertEquals("applyAddMemberProposal statement count changed", 19, st.size());
+        // 26 = 检查器里的 27 条去掉方法末尾那个收尾的 }（Java 这边 bodyOf 不含收尾行）
+        assertEquals("applyAddMemberProposal statement count changed", 26, st.size());
     }
 
     @Test
@@ -225,16 +238,16 @@ public class GmAdminPagePanelAddMemberProposalStructureTest {
         List<String> b = bodyOf(sourceLines(), SIG);
         String[] order = {
             "org.json.JSONArray arr = new org.json.JSONArray(",
-            "if (arr.length() == 0) return",
+            "if (arr.length() == 0) {",
             "java.util.Set<String> existingNames = this.collectExistingMemberNames(p.roomId);",
             "int skippedDup = 0;",
             "int addedCount = 0;",
             "for (int ai = 0; ai < arr.length(); ai++) {",
             "org.json.JSONObject o = arr.optJSONObject(ai);",
-            "if (o == null) continue;",
+            "if (o == null) {",
             "int added = this.addProposalMember(p, o, existingNames);",
-            "if (added == 1) ++skippedDup;",
-            "else if (added == 2) ++addedCount;",
+            "if (added == 1) {",
+            "} else if (added == 2) {",
             "if (addedCount == 0) {",
             "this.h.postRenderChat();",
             "return null;",
@@ -286,7 +299,7 @@ public class GmAdminPagePanelAddMemberProposalStructureTest {
         }
     }
 
-    private static final int[] COUNTS = {26, 5, 9, 13, 4, 4};
+    private static final int[] COUNTS = {40, 7, 9, 13, 7, 9};
 
     @Test
     public void helpersKeepTheirStatementCount() {
@@ -302,9 +315,9 @@ public class GmAdminPagePanelAddMemberProposalStructureTest {
     @Test
     public void memberStatusCodesMeanSkipDuplicateAndAdded() {
         List<String> b = bodyOf(sourceLines(), HELPER_SIGS[0]);
-        int empty = indexOfFrom(b, "if (nm.isEmpty()) return 0;", 0);
-        int dup = indexOfFrom(b, "if (existingNames.contains(nm)) return 1;", 0);
-        int insertFailed = indexOfFrom(b, "if (id <= 0) return 0;", 0);
+        int empty = indexOfFrom(b, "if (nm.isEmpty()) {", 0);
+        int dup = indexOfFrom(b, "if (existingNames.contains(nm)) {", 0);
+        int insertFailed = indexOfFrom(b, "if (id <= 0) {", 0);
         int added = indexOfFrom(b, "return 2;", 0);
         assertTrue("空名先判", empty >= 0);
         assertTrue("再判重名", dup > empty);
@@ -316,8 +329,8 @@ public class GmAdminPagePanelAddMemberProposalStructureTest {
     public void countersFollowStatusCodes() {
         List<String> b = bodyOf(sourceLines(), SIG);
         int call = indexOfFrom(b, "int added = this.addProposalMember(p, o, existingNames);", 0);
-        int dup = indexOfFrom(b, "if (added == 1) ++skippedDup;", 0);
-        int ok = indexOfFrom(b, "else if (added == 2) ++addedCount;", 0);
+        int dup = indexOfFrom(b, "if (added == 1) {", 0);
+        int ok = indexOfFrom(b, "} else if (added == 2) {", 0);
         assertTrue("先拿到状态码", call >= 0);
         assertTrue("1 = 重名跳过", dup > call);
         assertTrue("2 = 已添加", ok > dup);

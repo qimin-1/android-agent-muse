@@ -15,6 +15,7 @@ import org.junit.Test;
 public class ImageLogTextStructureTest {
 
     private static final Path CLIENT = Path.of("src/main/java/com/linyuan/app/ai/AiClient.java");
+    private static final Path STREAM = Path.of("src/main/java/com/linyuan/app/ai/AiChatStream.java");
     private static final Path HELPER = Path.of("src/main/java/com/linyuan/app/ai/ImageLogText.java");
 
     private static String read(Path path) throws IOException {
@@ -23,7 +24,7 @@ public class ImageLogTextStructureTest {
 
     @Test
     public void clientDelegatesEveryImageLog() throws IOException {
-        String src = read(CLIENT);
+        String src = read(CLIENT) + read(STREAM);
         assertEquals(7, count(src, "ImageLogText."));
         String[] gone = {
             "发现截图，准备送进模型: ",

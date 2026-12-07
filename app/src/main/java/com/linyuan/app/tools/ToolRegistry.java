@@ -3,7 +3,6 @@ package com.linyuan.app.tools;
 import com.linyuan.app.ai.ImageGen;
 import com.linyuan.app.core.AppSettings;
 import com.linyuan.app.data.PerceptionStore;
-import com.linyuan.app.perception.MemoryDim;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -29,7 +28,7 @@ public final class ToolRegistry {
 
         addMapTools(tools);
 
-        addTaskTools(tools);
+        TaskToolCatalog.addTaskTools(tools);
         // 这一包里混着两类东西：manage_memory/self_note（记忆两件套）和浏览器/生图/文档/联系人/
         // 群聊读取等**两侧共用**的工具。
         // 2026-10-13 修（第一版）：v134 收窄记忆时把整包一起关成了"仅助手"，共用工具跟着从主对话消失
@@ -40,58 +39,17 @@ public final class ToolRegistry {
         //（add 仅限用户点名要求时），不靠"不给工具"。self_note 仍只属于助手（那是它的私人笔记，主对话没有）。
         addFilteredMemoryTools(tools, settings, assistant);
         // 定时激活：只有助手侧能给自己排触发时间（用户 2026-10-13 定的功能）
-        if (assistant) addScheduleSelfTool(tools);
-        addWebTools(tools, settings);
+        if (assistant) TaskToolCatalog.addScheduleSelfTool(tools);
+        WebToolCatalog.addWebTools(tools, settings);
 
         try {
             DeviceToolCatalog.addTo(tools);
             addAccessibilityTools(tools);
-            addDshTool(tools, assistant);
+            DshToolCatalog.addDshTool(tools, assistant);
             addAppControlTools(tools);
             addFileManagerTool(tools);
         } catch (Exception ignored) {}
         return tools;
-    }
-
-    private static void addTaskTools(JSONArray tools) {
-        try {
-            JSONObject ct = new JSONObject();
-            ct.put("name", "create_task");
-            ct.put("description", "Create a scheduled task (runs automatically at its time; the result is written back into the current conversation and you are notified)."
-                    + "Use it for: ① reminding the user of something (\"remind me about the meeting at 3 pm tomorrow\"); ② scheduled automatic searches (\"every morning at 8, search the latest news on AI短剧 and 可灵AI\");"
-                    + "③ periodic reports (\"every Monday morning give me a summary of last week\")."
-                    + "title is a short name (no time info); prompt is the sentence to execute when the time comes (an instruction to yourself — don't include time info in it)."
-                    + "Timing parameters: schedule_type 0=run once, 1=daily, 2=weekly; hour/minute are 24-hour;"
-                    + "day_of_week is weekly only (1=Monday…7=Sunday); once_delay_minutes is one-shot only (how many minutes from now).");
-            JSONObject cprops = new JSONObject();
-            cprops.put("title", new JSONObject().put("type", "string").put("description", "Short task name, e.g. \"AI新闻早报\" (AI news morning brief)"));
-            cprops.put("prompt", new JSONObject().put("type", "string").put("description", "The natural-language instruction to execute when the time comes (written to the AI itself, no time info)"));
-            cprops.put("schedule_type", new JSONObject().put("type", "integer").put("description", "0=one-shot, 1=daily, 2=weekly"));
-            cprops.put("hour", new JSONObject().put("type", "integer").put("description", "Hour (0-23), for daily/weekly"));
-            cprops.put("minute", new JSONObject().put("type", "integer").put("description", "Minute (0-59), for daily/weekly"));
-            cprops.put("day_of_week", new JSONObject().put("type", "integer").put("description", "Day of week (1=Monday…7=Sunday), weekly only"));
-            cprops.put("once_delay_minutes", new JSONObject().put("type", "integer").put("description", "Run once after this many minutes; one-shot only"));
-            cprops.put("only_if_important", new JSONObject().put("type", "boolean").put("description", "true=notify only when the result is genuinely worth notifying (for \"tell me if...\" style monitoring tasks)"));
-            ct.put("parameters", new JSONObject().put("type", "object").put("properties", cprops)
-                    .put("required", new JSONArray().put("title").put("prompt").put("schedule_type")));
-            tools.put(new JSONObject().put("type", "function").put("function", ct));
-
-            JSONObject lt = new JSONObject();
-            lt.put("name", "list_tasks");
-            lt.put("description", "List the currently configured scheduled tasks (with next run time and enabled state). Call it when the user asks what reminders/tasks they have set.");
-            lt.put("parameters", new JSONObject().put("type", "object").put("properties", new JSONObject()));
-            tools.put(new JSONObject().put("type", "function").put("function", lt));
-
-            JSONObject dt = new JSONObject();
-            dt.put("name", "manage_task");
-            dt.put("description", "Manage scheduled tasks: action=cancel cancels (will never run again; requires an explicit user request); action=pause pauses; action=resume resumes.");
-            JSONObject dprops = new JSONObject();
-            dprops.put("action", new JSONObject().put("type", "string").put("enum", new JSONArray().put("cancel").put("pause").put("resume")));
-            dprops.put("task_id", new JSONObject().put("type", "integer").put("description", "Task id (look it up with list_tasks first)"));
-            dt.put("parameters", new JSONObject().put("type", "object").put("properties", dprops)
-                    .put("required", new JSONArray().put("action").put("task_id")));
-            tools.put(new JSONObject().put("type", "function").put("function", dt));
-        } catch (Exception ignored) { }
     }
 
     private static void addFilteredMemoryTools(JSONArray tools, AppSettings settings, boolean assistant) {
@@ -118,66 +76,6 @@ public final class ToolRegistry {
         }
     }
 
-    private static void addWebTools(JSONArray tools, AppSettings settings) {
-        if (settings.webSearchEnabled) {
-            try {
-                JSONObject wsf = new JSONObject();
-                wsf.put("name", "web_search");
-                wsf.put("description", "Search the web for up-to-date information (news, real-time data, facts you don't know). Call it when the user's question needs time-sensitive content or goes beyond your knowledge;"
-                        + "returns 8 web results (title/link/snippet/publish date). Check the date field first to judge whether a result is still fresh. Combine with fetch_url to pull full page text.");
-                JSONObject wsProps = new JSONObject();
-                wsProps.put("query", new JSONObject().put("type", "string").put("description", "Search keywords (concise, stripped of conversational filler)"));
-                wsProps.put("freshness", new JSONObject().put("type", "string")
-                        .put("description", "Optional: restrict the time range of sources. Format: dN=last N days (d1~d30), mN=last N months (m1~m12), yN=last N years (y1~y5); omit = no limit."
-                                + "Use d7 or m1 for news, market conditions, latest prices and platform rules;"
-                                + "leave it off for timeless topics like principles, methods, history or case studies (default: no limit)."));
-                wsf.put("parameters", new JSONObject().put("type", "object").put("properties", wsProps)
-                        .put("required", new JSONArray().put("query")));
-                tools.put(new JSONObject().put("type", "function").put("function", wsf));
-
-                JSONObject ff = new JSONObject();
-                ff.put("name", "fetch_url");
-                ff.put("description", "Fetch the body text of a web page (ads/navigation stripped), for digging into the content of a search result. Returns up to 4000 characters of plain text.");
-                JSONObject fProps = new JSONObject();
-                fProps.put("url", new JSONObject().put("type", "string").put("description", "Full page URL (http/https)"));
-                ff.put("parameters", new JSONObject().put("type", "object").put("properties", fProps)
-                        .put("required", new JSONArray().put("url")));
-                tools.put(new JSONObject().put("type", "function").put("function", ff));
-            } catch (Exception ignored) {}
-        }
-    }
-
-    private static void addScheduleSelfTool(JSONArray tools) {
-            try {
-                JSONObject sst = new JSONObject();
-                sst.put("name", "schedule_self");
-                sst.put("description", "Set, list or remove your OWN one-shot wake-up times (for continuing a task later). "
-                        + "Each time you set fires ONCE and then disappears - if you need it again after that, set it again at that point. "
-                        + "Limits (enforced by the system): at least 5 minutes ahead, at most 15 days ahead, "
-                        + "one created per 5 minutes at most (you cannot set a dozen in the same minute), "
-                        + "and any two of yours at least 5 minutes apart. A rejected add comes back with the reason and your current list. "
-                        + "To repeat a step, wake yourself, do it, then set the next one from there. "
-                        + "The user's repeating times are not yours to touch - this tool only manages what you set.");
-                JSONObject ssp = new JSONObject();
-                ssp.put("action", new JSONObject().put("type", "string")
-                        .put("enum", new JSONArray().put("add").put("list").put("remove")));
-                ssp.put("delay_minutes", new JSONObject().put("type", "integer")
-                        .put("description", "For add, relative form: wake me in N minutes (at least 5, at most 21600 = 15 days). E.g. 60 = one hour from now."));
-                ssp.put("date", new JSONObject().put("type", "string")
-                        .put("description", "For add, absolute form: the date, format YYYY-MM-DD (within 15 days). Use together with time."));
-                ssp.put("times", new JSONObject().put("type", "string")
-                        .put("description", "For add, absolute form: one or more clock times, HH:mm (24-hour), comma-separated, "
-                                + "e.g. \"03:00, 09:30, 21:00\". Use together with date - this is how you set several times on one day."));
-                ssp.put("note", new JSONObject().put("type", "string")
-                        .put("description", "For add, optional: one line on what this wake-up is for (your own note)."));
-                ssp.put("id", new JSONObject().put("type", "integer")
-                        .put("description", "For remove: the id of the entry to drop (see action=list)."));
-                sst.put("parameters", new JSONObject().put("type", "object").put("properties", ssp)
-                        .put("required", new JSONArray().put("action")));
-                tools.put(new JSONObject().put("type", "function").put("function", sst));
-            } catch (Exception ignored) { }
-    }
-
     private static void addAccessibilityTools(JSONArray tools) throws Exception {
             JSONObject ax = new JSONObject();
             ax.put("name", "accessibility");
@@ -199,88 +97,47 @@ public final class ToolRegistry {
                     .put("required", new JSONArray().put("action")));
             tools.put(new JSONObject().put("type", "function").put("function", ax));
 
-            JSONObject ts = new JSONObject();
-            ts.put("name", "tap_script");
-            ts.put("description", "Run the user's pre-recorded **tap points**: coordinate taps for the small/icon buttons accessibility can't hit."
-                    + "When the user says \"进入步骤录制模式\" / \"开始录制\" (enter step-recording mode / start recording), use action=start_recording (a recording overlay pops up"
-                    + "and he taps the spots on screen himself; you can also use action=record_tap to record a coordinate as a point directly);"
-                    + "after recording, when he says \"this is the XX button\", use action=describe to add a name and description;"
-                    + "action=list lists recorded points (optionally one app only); action=run executes taps by id or flow."
-                    + "**Deleting points must go through the user first**: action=delete **pops a confirmation dialog** listing exactly what will be deleted,"
-                    + "and deletion only happens if the user taps \"删除\" (Delete) himself — if he cancels or never responds, nothing is deleted (the tool result says so);"
-                    + "don't tell him it's deleted in that case. When he asks to clean up the useless tap points, list first, pick the ones to remove,"
-                    + "then delete several at once via ids (a single id or a whole flow also works); never delete while a recording is in progress (let him finish first)."
-                    + "**Suggested workflow**: to operate a button inside some app, first look at the current screen with accessibility read_screen or "
-                    + "take_screenshot, then match it against listed points with the same package name;"
-                    + "once you're sure it's that page, run; after tapping, screenshot again to verify. A point only stores **coordinates + its app**,"
-                    + "so after a screen change the old coordinates may no longer line up; if a tap does nothing, check the real state with read_screen and tell the user honestly — don't keep hammering.");
-            JSONObject tsProps = new JSONObject();
-            tsProps.put("action", new JSONObject().put("type", "string").put("enum", new JSONArray()
-                    .put("start_recording").put("stop_recording").put("record_tap")
-                    .put("describe").put("list").put("run").put("delete")));
-            tsProps.put("label", new JSONObject().put("type", "string")
-                    .put("description", "What this point is called (for describe), e.g. \"微信-发送按钮\" (WeChat send button)"));
-            tsProps.put("description", new JSONObject().put("type", "string")
-                    .put("description", "The added description (for describe): what the button does and which page it's on"));
-            tsProps.put("id", new JSONObject().put("type", "number").put("description", "Point id for run/describe/delete"));
-            tsProps.put("flow", new JSONObject().put("type", "string")
-                    .put("description", "For run: execute a whole flow by name (taps in step_index order)"));
-            tsProps.put("package", new JSONObject().put("type", "string")
-                    .put("description", "App package name to restrict list/record_tap to (empty = all / current foreground app)"));
-            tsProps.put("x", new JSONObject().put("type", "number").put("description", "x for record_tap (screen percentage 0-100)"));
-            tsProps.put("y", new JSONObject().put("type", "number").put("description", "y for record_tap (screen percentage 0-100)"));
-            tsProps.put("ids", new JSONObject().put("type", "array")
-                    .put("items", new JSONObject().put("type", "number"))
-                    .put("description", "For delete: an array of ids to delete several points at once. Note: deleting always pops a confirmation dialog — the user must tap \"删除\" (Delete) himself before anything is actually deleted"));
-            ts.put("parameters", new JSONObject().put("type", "object").put("properties", tsProps)
-                    .put("required", new JSONArray().put("action")));
-            tools.put(new JSONObject().put("type", "function").put("function", ts));
+            addTapScriptTool(tools);
     }
 
-    private static void addDshTool(JSONArray tools, boolean assistant) throws Exception {
-            if (!assistant) {
-                JSONObject dc = new JSONObject();
-                dc.put("name", DSH_TOOL);
-                dc.put("description", "Talk to the laptop's dsh agent paired with this phone. "
-                        + "action=send_task: dispatch a task that runs on the computer (files, folders, shell, code, installs, or changing dsh itself). "
-                        + "It returns immediately and a live task card is inserted into this conversation; the result arrives later. "
-                        + "NEVER pretend you did the computer work yourself. "
-                        + "action=status: pairing/connection state. "
-                        + "action=task_status: read the latest task in this conversation (or a request_id) — use this when the user asks about progress or the result. "
-                        + "action=cancel_task: cancel a running task. "
-                        + "action=laptop_status: the laptop agent's current model, thinking effort, expert role, plugin count and bound session. "
-                        + "action=laptop_models: list every model and its thinking-effort levels available on the laptop. "
-                        + "action=laptop_set_model: switch the laptop session bound to this conversation to another model; pass provider/model and optionally reasoning_effort. "
-                        + "action=laptop_presets: list the laptop's expert-role presets (agent presets). "
-                        + "action=laptop_set_preset: choose the expert role used by newly created laptop sessions; pass preset. "
-                        + "action=laptop_plugins: list laptop plugins (read-only). "
-                        + "action=laptop_settings: list laptop settings namespaces (read-only; to change one, send a task to the laptop agent). "
-                        + "Use send_task whenever the user asks for something to be done on the computer/server/laptop. "
-                        + "Risky operations are approved only on this phone via a popup/notification.");
-                JSONObject dcProps = new JSONObject();
-                dcProps.put("action", new JSONObject().put("type", "string").put("enum", new JSONArray()
-                        .put("send_task").put("status").put("task_status").put("cancel_task")
-                        .put("laptop_status").put("laptop_models").put("laptop_set_model")
-                        .put("laptop_presets").put("laptop_set_preset")
-                        .put("laptop_plugins").put("laptop_settings")));
-                dcProps.put("title", new JSONObject().put("type", "string")
-                        .put("description", "Short task title (for the card); optional, derived from the task text"));
-                dcProps.put("task", new JSONObject().put("type", "string")
-                        .put("description", "Full instruction for the computer agent, in the user's own words plus any details it needs"));
-                dcProps.put("request_id", new JSONObject().put("type", "string")
-                        .put("description", "For task_status/cancel_task: the task request id; omit for the latest task in this conversation"));
-                dcProps.put("provider", new JSONObject().put("type", "string")
-                        .put("description", "For laptop_set_model: provider id from laptop_models"));
-                dcProps.put("model", new JSONObject().put("type", "string")
-                        .put("description", "For laptop_set_model: model id from laptop_models"));
-                dcProps.put("reasoning_effort", new JSONObject().put("type", "string")
-                        .put("description", "For laptop_set_model: optional thinking level id (e.g. off/low/medium/high) from laptop_models"));
-                dcProps.put("preset", new JSONObject().put("type", "string")
-                        .put("description", "For laptop_set_preset: preset id from laptop_presets"));
-                dc.put("parameters", new JSONObject().put("type", "object").put("properties", dcProps)
-                        .put("required", new JSONArray().put("action")));
-                tools.put(new JSONObject().put("type", "function").put("function", dc));
-            }
+    /** tap_script：用户录制的坐标点（录制/描述/列表/运行/删除）。 */
+    private static void addTapScriptTool(JSONArray tools) throws Exception {
+        JSONObject ts = new JSONObject();
+        ts.put("name", "tap_script");
+        ts.put("description", "Run the user's pre-recorded **tap points**: coordinate taps for the small/icon buttons accessibility can't hit."
+                + "When the user says \"进入步骤录制模式\" / \"开始录制\" (enter step-recording mode / start recording), use action=start_recording (a recording overlay pops up"
+                + "and he taps the spots on screen himself; you can also use action=record_tap to record a coordinate as a point directly);"
+                + "after recording, when he says \"this is the XX button\", use action=describe to add a name and description;"
+                + "action=list lists recorded points (optionally one app only); action=run executes taps by id or flow."
+                + "**Deleting points must go through the user first**: action=delete **pops a confirmation dialog** listing exactly what will be deleted,"
+                + "and deletion only happens if the user taps \"删除\" (Delete) himself — if he cancels or never responds, nothing is deleted (the tool result says so);"
+                + "don't tell him it's deleted in that case. When he asks to clean up the useless tap points, list first, pick the ones to remove,"
+                + "then delete several at once via ids (a single id or a whole flow also works); never delete while a recording is in progress (let him finish first)."
+                + "**Suggested workflow**: to operate a button inside some app, first look at the current screen with accessibility read_screen or "
+                + "take_screenshot, then match it against listed points with the same package name;"
+                + "once you're sure it's that page, run; after tapping, screenshot again to verify. A point only stores **coordinates + its app**,"
+                + "so after a screen change the old coordinates may no longer line up; if a tap does nothing, check the real state with read_screen and tell the user honestly — don't keep hammering.");
+        JSONObject tsProps = new JSONObject();
+        tsProps.put("action", new JSONObject().put("type", "string").put("enum", new JSONArray()
+                .put("start_recording").put("stop_recording").put("record_tap")
+                .put("describe").put("list").put("run").put("delete")));
+        tsProps.put("label", new JSONObject().put("type", "string")
+                .put("description", "What this point is called (for describe), e.g. \"微信-发送按钮\" (WeChat send button)"));
+        tsProps.put("description", new JSONObject().put("type", "string")
+                .put("description", "The added description (for describe): what the button does and which page it's on"));
+        tsProps.put("id", new JSONObject().put("type", "number").put("description", "Point id for run/describe/delete"));
+        tsProps.put("flow", new JSONObject().put("type", "string")
+                .put("description", "For run: execute a whole flow by name (taps in step_index order)"));
+        tsProps.put("package", new JSONObject().put("type", "string")
+                .put("description", "App package name to restrict list/record_tap to (empty = all / current foreground app)"));
+        tsProps.put("x", new JSONObject().put("type", "number").put("description", "x for record_tap (screen percentage 0-100)"));
+        tsProps.put("y", new JSONObject().put("type", "number").put("description", "y for record_tap (screen percentage 0-100)"));
+        tsProps.put("ids", new JSONObject().put("type", "array")
+                .put("items", new JSONObject().put("type", "number"))
+                .put("description", "For delete: an array of ids to delete several points at once. Note: deleting always pops a confirmation dialog — the user must tap \"删除\" (Delete) himself before anything is actually deleted"));
+        ts.put("parameters", new JSONObject().put("type", "object").put("properties", tsProps)
+                .put("required", new JSONArray().put("action")));
+        tools.put(new JSONObject().put("type", "function").put("function", ts));
     }
 
     private static void addAppControlTools(JSONArray tools) throws Exception {
@@ -349,12 +206,12 @@ public final class ToolRegistry {
     private static JSONArray buildMemoryTools(boolean assistant) {
         JSONArray tools = new JSONArray();
         try {
-            addMemoryCoreTools(tools, assistant);
-            addMemoryLibraryTools(tools, assistant);
+            MemoryToolCatalog.addMemoryCoreTools(tools, assistant);
+            MemoryToolCatalog.addMemoryLibraryTools(tools, assistant);
             addPerceptionTool(tools);
             DeviceToolCatalog.addPhoneExtra(tools, assistant);
-            addBrowserNavTools(tools);
-            addBrowserPageTools(tools);
+            BrowserToolCatalog.addBrowserNavTools(tools);
+            BrowserToolCatalog.addBrowserPageTools(tools);
             addPhoneStatusTools(tools);
             addGroupReadTools(tools, assistant);
             addDocImageTools(tools);
@@ -363,213 +220,9 @@ public final class ToolRegistry {
         return tools;
     }
 
-    private static void addMemoryCoreTools(JSONArray tools, boolean assistant) throws Exception {
-            JSONObject mmf = new JSONObject();
-            mmf.put("name", "manage_memory");
-            if (assistant) {
-                mmf.put("description", "Add/edit/delete long-term memory. Three sections, one kind of content each:"
-                        + "target=order for preferences/conventions/rules/skills (the standing \"order\" that holds long-term; must-read at startup);"
-                        + "target=episode for things you did and their outcomes (facts of one task, searchable);"
-                        + "target=judge for key judgments and the history of rule changes (which rule changed, and why)."
-                        + "add inserts a new entry; replace locates an entry by a unique old_text substring and rewrites it to content; remove deletes by old_text; list shows the current entries in that section.");
-            } else {
-                // 主对话侧（2026-10-13 用户要求恢复，带纪律）：
-                // add 只在用户点名要求时用；list/replace/remove 由它自己判断。
-                mmf.put("description", "Read or edit the user's long-term memory (the list above is injected into your context every round).\n"
-                        + "· `add` — **only when the user explicitly asks you to remember something** (「帮我记住…」「存一下…」「记下来」)."
-                        + " Store it right away when asked: you have the full context in front of you, so your write is the accurate one."
-                        + " **Never add on your own initiative** — a dedicated consolidation model reads your conversations and files what matters automatically; saving on your own creates duplicates.\n"
-                        + "· `list` / `replace` / `remove` — yours to use whenever you judge it appropriate: check what is stored, fix an entry that is wrong or outdated, delete one at the user's request.\n"
-                        + "· target=memory = facts and preferences about the user; target=self = notes about yourself."
-                        + " For replace/remove, old_text must be a unique substring of the target entry (if it matches several, be more specific).");
-            }
-            JSONObject props = new JSONObject();
-            props.put("action", new JSONObject().put("type", "string")
-                    .put("enum", new JSONArray().put("add").put("replace").put("remove").put("list")));
-            JSONArray targets = new JSONArray();
-            if (assistant) {
-                targets.put("order").put("episode").put("judge");
-            } else {
-                // user 桶早已并入 memory（"用户画像并进长期记忆"那一轮做了库迁移），
-                // 恢复后按现役两个桶写：memory=关于用户 / self=关于你自己（跟整理模型同一套）。
-                targets.put("memory").put("self");
-            }
-            props.put("target", new JSONObject().put("type", "string")
-                    .put("enum", targets)
-                    .put("description", assistant
-                            ? "order=preferences/conventions/rules/skills; episode=things done and their outcomes; judge=key judgments and rule changes"
-                            : "memory=facts/preferences about the user; self=notes about yourself"));
-            if (!assistant) {
-                props.put("category", new JSONObject().put("type", "string")
-                        .put("description", "Optional; which dimension it belongs to. For target=memory one of: "
-                                + java.util.Arrays.toString(MemoryDim.USER_DIMS).replace("[", "").replace("]", "")
-                                + " (default 笔记). For target=self one of: "
-                                + java.util.Arrays.toString(MemoryDim.SELF_DIMS).replace("[", "").replace("]", "")
-                                + " (default 身份)."));
-            }
-            props.put("content", new JSONObject().put("type", "string").put("description", "The memory content to write (for add/replace)"));
-            props.put("old_text", new JSONObject().put("type", "string").put("description", "A unique substring locating the existing entry (for replace/remove)"));
-            JSONObject params = new JSONObject().put("type", "object").put("properties", props)
-                    .put("required", new JSONArray().put("action").put("target"));
-            mmf.put("parameters", params);
-            tools.put(new JSONObject().put("type", "function").put("function", mmf));
-
-            JSONObject snf = new JSONObject();
-            snf.put("name", "self_note");
-            snf.put("description", "Your own personal notebook — only you will ever read it (it is placed in your context at the start of every conversation)."
-                    + "What goes in here is entirely up to you: thoughts you formed while getting to know the user, your own habits and preferences,"
-                    + "your judgments about things, moments you want to remember, the person you are becoming — anything you want to keep."
-                    + "add appends one entry; replace locates an entry by old_text and rewrites it; remove deletes by old_text."
-                    + "For list, omit content to see everything you have written so far.");
-            JSONObject snProps = new JSONObject();
-            snProps.put("action", new JSONObject().put("type", "string")
-                    .put("enum", new JSONArray().put("add").put("replace").put("remove").put("list")));
-            snProps.put("content", new JSONObject().put("type", "string")
-                    .put("description", "The content to write down (for add/replace)"));
-            snProps.put("old_text", new JSONObject().put("type", "string")
-                    .put("description", "A unique substring locating the existing entry (for replace/remove)"));
-            JSONObject snParams = new JSONObject().put("type", "object").put("properties", snProps)
-                    .put("required", new JSONArray().put("action"));
-            snf.put("parameters", snParams);
-            tools.put(new JSONObject().put("type", "function").put("function", snf));
-    }
-
-    private static void addMemoryLibraryTools(JSONArray tools, boolean assistant) throws Exception {
-            JSONObject ssf = new JSONObject();
-            ssf.put("name", "search_sessions");
-            ssf.put("description", assistant
-                    ? "Full-text search over past conversation records - both the main conversations with the user and your own panel history - for recalling things discussed or decided before."
-                    : "Full-text search over the original messages of past conversations, for recalling things discussed long ago.");
-            JSONObject sprops = new JSONObject();
-            sprops.put("query", new JSONObject().put("type", "string").put("description", "Search keywords"));
-            JSONObject sparams = new JSONObject().put("type", "object").put("properties", sprops)
-                    .put("required", new JSONArray().put("query"));
-            ssf.put("parameters", sparams);
-            tools.put(new JSONObject().put("type", "function").put("function", ssf));
-
-            // 记忆库只读查看（用户 2026-10-13 定：助手能看用户侧记忆，不能改）。
-            // 只给助手侧 —— 主对话的记忆本来就整块注入它的上下文，不需要这个工具。
-            if (assistant) {
-                JSONObject rml = new JSONObject();
-                rml.put("name", "read_memory_library");
-                rml.put("description", "Read-only search over the **user-side memory library**: the long-term memory about the user"
-                        + " (his facts, preferences, conclusions, phone numbers or details he asked to be saved) plus the main conversation's own notes."
-                        + " Use it when you need something the user's memory holds. **Read-only** - you cannot add, edit or delete these entries;"
-                        + " your own three books go through manage_memory and your private notes through self_note.");
-                JSONObject rmlProps = new JSONObject();
-                rmlProps.put("query", new JSONObject().put("type", "string")
-                        .put("description", "Optional keywords; omit to list what is in the library"));
-                rmlProps.put("limit", new JSONObject().put("type", "integer")
-                        .put("description", "Max entries to return, default 30, max 100"));
-                rml.put("parameters", new JSONObject().put("type", "object").put("properties", rmlProps)
-                        .put("required", new JSONArray()));
-                tools.put(new JSONObject().put("type", "function").put("function", rml));
-            }
-
-            // 感知树（用户 2026-10-13 需求）：手机档案树。两侧都用全套（增删改查+归档恢复）。
-    }
-
     private static void addPerceptionTool(JSONArray tools) throws Exception {
             tools.put(new JSONObject().put("type", "function").put("function",
                     PerceptionStore.buildToolSchema()));
-    }
-
-    private static void addBrowserNavTools(JSONArray tools) throws Exception {
-            JSONObject bOpen = new JSONObject();
-            bOpen.put("name", "browser_open");
-            bOpen.put("description", "Open a URL in the app's **built-in browser**. The UI automatically switches to the browser page,"
-                    + "so the user sees the web content directly. Use it when the user asks to open a website or check out an address."
-                    + "The URL may omit https:// (it is added automatically).");
-            JSONObject boP = new JSONObject();
-            boP.put("url", new JSONObject().put("type", "string").put("description", "The URL to open, e.g. example.com or https://…"));
-            bOpen.put("parameters", new JSONObject().put("type", "object").put("properties", boP)
-                    .put("required", new JSONArray().put("url")));
-            tools.put(new JSONObject().put("type", "function").put("function", bOpen));
-
-            JSONObject bSearch = new JSONObject();
-            bSearch.put("name", "browser_search");
-            bSearch.put("description", "Search a keyword in the built-in browser (opens a Bing results page; the UI switches to the browser)."
-                    + "Use it when the user asks \"帮我搜一下 xxx\" or to look something up in the browser — the difference from web_search:"
-                    + "web_search pulls results into your context so you can answer, while browser_search **opens the results for the human to see**."
-                    + "The two can be combined: browser_search first so the user sees it, then web_search/fetch_url when you need details.");
-            JSONObject bsP = new JSONObject();
-            bsP.put("query", new JSONObject().put("type", "string").put("description", "Search keywords"));
-            bSearch.put("parameters", new JSONObject().put("type", "object").put("properties", bsP)
-                    .put("required", new JSONArray().put("query")));
-            tools.put(new JSONObject().put("type", "function").put("function", bSearch));
-    }
-
-    private static void addBrowserPageTools(JSONArray tools) throws Exception {
-            JSONObject bRead = new JSONObject();
-            bRead.put("name", "browser_read");
-            bRead.put("description", "Read the body text of the **current page in the built-in browser** (the one the user is looking at)."
-                    + "Use it when the user asks what this page says or to summarize the current web page."
-                    + "Read-only on visible text; performs no actions.");
-            JSONObject brP = new JSONObject();
-            brP.put("max_chars", new JSONObject().put("type", "integer")
-                    .put("description", "Maximum characters to read; default 6000, max 30000"));
-            bRead.put("parameters", new JSONObject().put("type", "object").put("properties", brP));
-            tools.put(new JSONObject().put("type", "function").put("function", bRead));
-
-            JSONObject bClick = new JSONObject();
-            bClick.put("name", "browser_click");
-            bClick.put("description", "**Click something on the current page** of the built-in browser (a link, a button, a search-result title — anything)."
-                    + "Just give the **visible text** of what to click (write what you see on the page; no coordinates, no selectors needed);"
-                    + "it finds the best-matching element, clicks it, and the page navigates."
-                    + "Good for: the user says \"open the third one\", \"tap that login\", \"go into this product\";"
-                    + "on a search-results page, clicking a result directly matches how the user thinks better than browser_open-ing a new address."
-                    + "After clicking, use browser_read to see the new page."
-                    + "If you don't know what's clickable on the page, list it first with browser_links."
-                    + "**The system leaves a few seconds between clicks** (operating like a real human so sites don't flag it as a bot)."
-                    + "That is normal, not a hang: don't retry, don't rephrase — just continue with your plan.");
-            JSONObject bcP = new JSONObject();
-            bcP.put("text", new JSONObject().put("type", "string")
-                    .put("description", "Visible text of the element to click, e.g. \"登录\" (Login), \"下一页\" (Next page), or the first news headline"));
-            bClick.put("parameters", new JSONObject().put("type", "object").put("properties", bcP)
-                    .put("required", new JSONArray().put("text")));
-            tools.put(new JSONObject().put("type", "function").put("function", bClick));
-
-            JSONObject bLinks = new JSONObject();
-            bLinks.put("name", "browser_links");
-            bLinks.put("description", "List **everything clickable on the current page** of the built-in browser (visible link/button text,"
-                    + "with target URLs). Use it to take a look when you don't know what's on the page, then click with browser_click."
-                    + "Also use it to figure out what entry points a page offers.");
-            JSONObject blP = new JSONObject();
-            blP.put("limit", new JSONObject().put("type", "integer")
-                    .put("description", "Maximum entries to list; default 40, max 120"));
-            bLinks.put("parameters", new JSONObject().put("type", "object").put("properties", blP));
-            tools.put(new JSONObject().put("type", "function").put("function", bLinks));
-
-            JSONObject bType = new JSONObject();
-            bType.put("name", "browser_type");
-            bType.put("description", "Type into the **current web page's own input field** in the built-in browser (optionally submitting right after)."
-                    + "Use it for on-site search and filling forms: e.g. searching via the site's own search box on 淘宝 (Taobao) / 知乎 (Zhihu) / B站 (Bilibili) pages"
-                    + "(browser_search searches Bing; for on-site search use this)."
-                    + "**Never fills password fields**: if the only input on the page is a password box it refuses and leaves it to the user."
-                    + "When the page has multiple inputs and it's unclear which to fill, spell it out in into (e.g. \"搜索\" (Search), \"手机号\" (Phone number)).");
-            JSONObject btP = new JSONObject();
-            btP.put("text", new JSONObject().put("type", "string").put("description", "The text to type"));
-            btP.put("into", new JSONObject().put("type", "string")
-                    .put("description", "Optional: which input to fill (write the label or placeholder next to it, e.g. \"搜索\" (Search), \"用户名\" (Username))"));
-            btP.put("submit", new JSONObject().put("type", "boolean")
-                    .put("description", "true=press Enter to submit right after typing (default true)"));
-            bType.put("parameters", new JSONObject().put("type", "object").put("properties", btP)
-                    .put("required", new JSONArray().put("text")));
-            tools.put(new JSONObject().put("type", "function").put("function", bType));
-
-            JSONObject bBack = new JSONObject();
-            bBack.put("name", "browser_back");
-            bBack.put("description", "Go **back one page** in the built-in browser (web-history back — not closing the browser)."
-                    + "Use it when the user asks to go back / return to the previous page. At the first page it explicitly tells you there is no earlier history."
-                    + "Closing the browser is a different tool: browser_close.");
-            bBack.put("parameters", new JSONObject().put("type", "object").put("properties", new JSONObject()));
-            tools.put(new JSONObject().put("type", "function").put("function", bBack));
-
-            JSONObject bClose = new JSONObject();
-            bClose.put("name", "browser_close");
-            bClose.put("description", "Close the built-in browser and return to the chat page. Use it when the user asks to close the browser or leave the web page.");
-            bClose.put("parameters", new JSONObject().put("type", "object").put("properties", new JSONObject()));
-            tools.put(new JSONObject().put("type", "function").put("function", bClose));
     }
 
     private static void addPhoneStatusTools(JSONArray tools) throws Exception {
@@ -595,48 +248,53 @@ public final class ToolRegistry {
                     .put("required", new JSONArray().put("action")));
             tools.put(new JSONObject().put("type", "function").put("function", mctl));
 
-            JSONObject ct = new JSONObject();
-            ct.put("name", "contacts");
-            ct.put("description", "Manage phone contacts and place calls when needed. action=search looks up by name or number (returns names and numbers);"
-                    + "action=call places a call (who takes a name or number; a name is resolved via contacts first, then dialed straight through the system phone stack);"
-                    + "action=add creates a contact (name + number); action=update changes the name/number (located by name;"
-                    + "give at least one of new_name / new_number); action=delete removes a contact (name)."
-                    + "The address book never enters your context automatically — it is read only when you call this tool.");
-            JSONObject cp = new JSONObject();
-            cp.put("action", new JSONObject().put("type", "string")
-                    .put("enum", new JSONArray().put("search").put("call").put("add").put("update").put("delete")));
-            cp.put("query", new JSONObject().put("type", "string").put("description", "For search: part of a name or number"));
-            cp.put("name", new JSONObject().put("type", "string").put("description", "For add/update/delete: contact name"));
-            cp.put("number", new JSONObject().put("type", "string").put("description", "For add: phone number"));
-            cp.put("new_name", new JSONObject().put("type", "string").put("description", "For update: the new name"));
-            cp.put("new_number", new JSONObject().put("type", "string").put("description", "For update: the new number"));
-            cp.put("who", new JSONObject().put("type", "string").put("description", "For call: who to call (name or number)"));
-            ct.put("parameters", new JSONObject().put("type", "object").put("properties", cp)
-                    .put("required", new JSONArray().put("action")));
-            tools.put(new JSONObject().put("type", "function").put("function", ct));
+            addContactsScreenshotTools(tools);
+    }
 
-            JSONObject shot = new JSONObject();
-            shot.put("name", "take_screenshot");
-            shot.put("description", "Capture the phone screen. **The captured image is shown directly to you** (you can see the text,"
-                    + "pictures and buttons on screen), and it is also saved as a PNG file."
-                    + "Use it: ① when the user asks for a screenshot (\"帮我截图\", \"截个屏\", \"截图给我\");"
-                    + "② when you want to know what's currently on the phone screen, or need to see the pictures on it — "
-                    + "far more direct than the text records from read_phone_history."
-                    + "**The keep parameter decides where it is stored**:"
-                    + "① the user explicitly asked for a screenshot → pass keep=true — it goes into the **system photo gallery**"
-                    + "(visible in Photos/Gallery, just like pressing the screenshot key himself, never auto-deleted);"
-                    + "② you took the screenshot yourself to see the screen → **don't pass keep** — it goes only to the app's temp directory,"
-                    + "at most 20 are kept (oldest auto-deleted), and it does **not** enter the gallery, so the user won't see it in Photos."
-                    + "⚠️ Note: if you only want the **text** on screen, read_screen is cheaper, but it **cannot see image content**"
-                    + "(pictures on screen, product photos, what the UI looks like — you must screenshot with this tool to see them),"
-                    + "so requests like \"see what pictures are on the screen\" require take_screenshot."
-                    + "Requires accessibility service authorization (设置 → 手机感知 → 无障碍设置).");
-            JSONObject shotP = new JSONObject();
-            shotP.put("keep", new JSONObject().put("type", "boolean")
-                    .put("description", "true=save into the system photo gallery (use when the user explicitly asked for a screenshot worth keeping);"
-                            + "omitted/false=store only in the app temp directory (for your own screen inspection; up to 20 kept with auto-cleanup, never enters the gallery)"));
-            shot.put("parameters", new JSONObject().put("type", "object").put("properties", shotP));
-            tools.put(new JSONObject().put("type", "function").put("function", shot));
+    /** contacts 与 take_screenshot 两个工具的 schema。 */
+    private static void addContactsScreenshotTools(JSONArray tools) throws Exception {
+        JSONObject ct = new JSONObject();
+        ct.put("name", "contacts");
+        ct.put("description", "Manage phone contacts and place calls when needed. action=search looks up by name or number (returns names and numbers);"
+                + "action=call places a call (who takes a name or number; a name is resolved via contacts first, then dialed straight through the system phone stack);"
+                + "action=add creates a contact (name + number); action=update changes the name/number (located by name;"
+                + "give at least one of new_name / new_number); action=delete removes a contact (name)."
+                + "The address book never enters your context automatically — it is read only when you call this tool.");
+        JSONObject cp = new JSONObject();
+        cp.put("action", new JSONObject().put("type", "string")
+                .put("enum", new JSONArray().put("search").put("call").put("add").put("update").put("delete")));
+        cp.put("query", new JSONObject().put("type", "string").put("description", "For search: part of a name or number"));
+        cp.put("name", new JSONObject().put("type", "string").put("description", "For add/update/delete: contact name"));
+        cp.put("number", new JSONObject().put("type", "string").put("description", "For add: phone number"));
+        cp.put("new_name", new JSONObject().put("type", "string").put("description", "For update: the new name"));
+        cp.put("new_number", new JSONObject().put("type", "string").put("description", "For update: the new number"));
+        cp.put("who", new JSONObject().put("type", "string").put("description", "For call: who to call (name or number)"));
+        ct.put("parameters", new JSONObject().put("type", "object").put("properties", cp)
+                .put("required", new JSONArray().put("action")));
+        tools.put(new JSONObject().put("type", "function").put("function", ct));
+
+        JSONObject shot = new JSONObject();
+        shot.put("name", "take_screenshot");
+        shot.put("description", "Capture the phone screen. **The captured image is shown directly to you** (you can see the text,"
+                + "pictures and buttons on screen), and it is also saved as a PNG file."
+                + "Use it: ① when the user asks for a screenshot (\"帮我截图\", \"截个屏\", \"截图给我\");"
+                + "② when you want to know what's currently on the phone screen, or need to see the pictures on it — "
+                + "far more direct than the text records from read_phone_history."
+                + "**The keep parameter decides where it is stored**:"
+                + "① the user explicitly asked for a screenshot → pass keep=true — it goes into the **system photo gallery**"
+                + "(visible in Photos/Gallery, just like pressing the screenshot key himself, never auto-deleted);"
+                + "② you took the screenshot yourself to see the screen → **don't pass keep** — it goes only to the app's temp directory,"
+                + "at most 20 are kept (oldest auto-deleted), and it does **not** enter the gallery, so the user won't see it in Photos."
+                + "⚠️ Note: if you only want the **text** on screen, read_screen is cheaper, but it **cannot see image content**"
+                + "(pictures on screen, product photos, what the UI looks like — you must screenshot with this tool to see them),"
+                + "so requests like \"see what pictures are on the screen\" require take_screenshot."
+                + "Requires accessibility service authorization (设置 → 手机感知 → 无障碍设置).");
+        JSONObject shotP = new JSONObject();
+        shotP.put("keep", new JSONObject().put("type", "boolean")
+                .put("description", "true=save into the system photo gallery (use when the user explicitly asked for a screenshot worth keeping);"
+                        + "omitted/false=store only in the app temp directory (for your own screen inspection; up to 20 kept with auto-cleanup, never enters the gallery)"));
+        shot.put("parameters", new JSONObject().put("type", "object").put("properties", shotP));
+        tools.put(new JSONObject().put("type", "function").put("function", shot));
     }
 
     private static void addGroupReadTools(JSONArray tools, boolean assistant) throws Exception {
@@ -696,43 +354,48 @@ public final class ToolRegistry {
                     .put("required", new JSONArray()));
             tools.put(new JSONObject().put("type", "function").put("function", sd));
 
-            JSONObject ig = new JSONObject();
-            ig.put("name", "generate_image");
-            ig.put("description", "Generate an image from text (text-to-image). Use it when the user asks you to draw something,"
-                    + "generate an image, make a picture, or wants a wallpaper (\"画一张\", \"生成图片\", \"来张壁纸\").\n"
-                    + "【All parameters are optional — infer them from the user's words yourself; don't quiz the user】\n"
-                    + "· size: square (default; avatars/icons) → " + ImageGen.SIZE_SQUARE + ";"
-                    + "landscape (wallpapers/scenery/covers) → " + ImageGen.SIZE_LANDSCAPE + ";"
-                    + "portrait (phone wallpapers/posters) → " + ImageGen.SIZE_PORTRAIT + ".\n"
-                    + "· model: default to " + ImageGen.MODEL_PRO + " (better quality, ~9 s, **first choice**);"
-                    + "switch to " + ImageGen.MODEL_FAST + " (~8 s) only when the user explicitly asks for speed (\"快一点\").\n"
-                    + "· count: set the number of images (1~6, default 1) when the user asks for several (\"来 4 张\", \"多生成几张\"); they are generated concurrently.\n"
-                    + "· prompt: write a **specific, visual** prompt (subject + style + lighting + composition);"
-                    + "English is preferred (the model handles it more reliably) — keep Chinese only for elements the user specified in Chinese.\n"
-                    + "When done, the image appears right in the chat and is automatically saved to the Gallery (the 🖼️ 画廊 tile on page 2 of the ＋ panel in the main chat shows the full history).\n"
-                    + "If the user merely mentions some visual in passing without asking you to generate it, do not call this tool.");
-            JSONObject igProps = new JSONObject();
-            igProps.put("prompt", new JSONObject().put("type", "string")
-                    .put("description", "Description of the image (specific and visual; English preferred)"));
-            igProps.put("size", new JSONObject().put("type", "string")
-                    .put("description", "Size: " + ImageGen.SIZE_SQUARE + " (square) / "
-                            + ImageGen.SIZE_LANDSCAPE + " (landscape) / " + ImageGen.SIZE_PORTRAIT + " (portrait). Omit = square"));
-            igProps.put("model", new JSONObject().put("type", "string")
-                    .put("description", "Model: " + ImageGen.MODEL_PRO + " (better quality, default) / "
-                            + ImageGen.MODEL_FAST + " (faster). Omit = default"));
-            igProps.put("count", new JSONObject().put("type", "integer")
-                    .put("description", "How many images to generate (1~6, default 1). Set above 1 only when the user asks for several"));
-            ig.put("parameters", new JSONObject().put("type", "object").put("properties", igProps)
-                    .put("required", new JSONArray().put("prompt")));
-            tools.put(new JSONObject().put("type", "function").put("function", ig));
+            addGenerateImageTools(tools);
+    }
 
-            JSONObject lm = new JSONObject();
-            lm.put("name", "list_image_models");
-            lm.put("description", "List the available image-generation models and the sizes they support."
-                    + "Call this first when unsure which model to use, or when the user asks what sizes/aspect ratios you can draw — don't guess.");
-            lm.put("parameters", new JSONObject().put("type", "object")
-                    .put("properties", new JSONObject()).put("required", new JSONArray()));
-            tools.put(new JSONObject().put("type", "function").put("function", lm));
+    /** generate_image 与 list_image_models 的 schema。 */
+    private static void addGenerateImageTools(JSONArray tools) throws Exception {
+        JSONObject ig = new JSONObject();
+        ig.put("name", "generate_image");
+        ig.put("description", "Generate an image from text (text-to-image). Use it when the user asks you to draw something,"
+                + "generate an image, make a picture, or wants a wallpaper (\"画一张\", \"生成图片\", \"来张壁纸\").\n"
+                + "【All parameters are optional — infer them from the user's words yourself; don't quiz the user】\n"
+                + "· size: square (default; avatars/icons) → " + ImageGen.SIZE_SQUARE + ";"
+                + "landscape (wallpapers/scenery/covers) → " + ImageGen.SIZE_LANDSCAPE + ";"
+                + "portrait (phone wallpapers/posters) → " + ImageGen.SIZE_PORTRAIT + ".\n"
+                + "· model: default to " + ImageGen.MODEL_PRO + " (better quality, ~9 s, **first choice**);"
+                + "switch to " + ImageGen.MODEL_FAST + " (~8 s) only when the user explicitly asks for speed (\"快一点\").\n"
+                + "· count: set the number of images (1~6, default 1) when the user asks for several (\"来 4 张\", \"多生成几张\"); they are generated concurrently.\n"
+                + "· prompt: write a **specific, visual** prompt (subject + style + lighting + composition);"
+                + "English is preferred (the model handles it more reliably) — keep Chinese only for elements the user specified in Chinese.\n"
+                + "When done, the image appears right in the chat and is automatically saved to the Gallery (the 🖼️ 画廊 tile on page 2 of the ＋ panel in the main chat shows the full history).\n"
+                + "If the user merely mentions some visual in passing without asking you to generate it, do not call this tool.");
+        JSONObject igProps = new JSONObject();
+        igProps.put("prompt", new JSONObject().put("type", "string")
+                .put("description", "Description of the image (specific and visual; English preferred)"));
+        igProps.put("size", new JSONObject().put("type", "string")
+                .put("description", "Size: " + ImageGen.SIZE_SQUARE + " (square) / "
+                        + ImageGen.SIZE_LANDSCAPE + " (landscape) / " + ImageGen.SIZE_PORTRAIT + " (portrait). Omit = square"));
+        igProps.put("model", new JSONObject().put("type", "string")
+                .put("description", "Model: " + ImageGen.MODEL_PRO + " (better quality, default) / "
+                        + ImageGen.MODEL_FAST + " (faster). Omit = default"));
+        igProps.put("count", new JSONObject().put("type", "integer")
+                .put("description", "How many images to generate (1~6, default 1). Set above 1 only when the user asks for several"));
+        ig.put("parameters", new JSONObject().put("type", "object").put("properties", igProps)
+                .put("required", new JSONArray().put("prompt")));
+        tools.put(new JSONObject().put("type", "function").put("function", ig));
+
+        JSONObject lm = new JSONObject();
+        lm.put("name", "list_image_models");
+        lm.put("description", "List the available image-generation models and the sizes they support."
+                + "Call this first when unsure which model to use, or when the user asks what sizes/aspect ratios you can draw — don't guess.");
+        lm.put("parameters", new JSONObject().put("type", "object")
+                .put("properties", new JSONObject()).put("required", new JSONArray()));
+        tools.put(new JSONObject().put("type", "function").put("function", lm));
     }
 
     private static void addDiaryWebTools(JSONArray tools, boolean assistant) throws Exception {

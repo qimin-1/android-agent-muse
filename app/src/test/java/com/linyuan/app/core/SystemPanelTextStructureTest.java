@@ -17,6 +17,8 @@ public class SystemPanelTextStructureTest {
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
     /** r640 起悬浮球权限引导在 WindowChrome。 */
     private static final Path CHROME = Path.of("src/main/java/com/linyuan/app/ui/WindowChrome.java");
+    /** V3-082：SHA1 展示/复制外提到 AuxSettingsBinder。 */
+    private static final Path BINDER = Path.of("src/main/java/com/linyuan/app/ui/AuxSettingsBinder.java");
     private static final Path HELPER = Path.of("src/main/java/com/linyuan/app/core/SystemPanelText.java");
 
     private static String read(Path path) throws IOException {
@@ -25,14 +27,13 @@ public class SystemPanelTextStructureTest {
 
     @Test
     public void activityDelegatesSystemPanelTexts() throws IOException {
-        String src = read(ACTIVITY);
+        String src = read(ACTIVITY) + read(BINDER);
         assertTrue(src.contains("toast(com.linyuan.app.core.SystemPanelText.backgroundReady());"));
         assertTrue(src.contains("toast(com.linyuan.app.core.SystemPanelText.overlayHint());"));
         assertEquals(1, count(src, "toast(com.linyuan.app.core.SystemPanelText.overlayManual());"));
         assertEquals(1, count(read(CHROME), "host.toast(SystemPanelText.overlayManual());"));
-        assertTrue(src.contains("sha.setText(com.linyuan.app.core.SystemPanelText.sha1Block("
-                + "fp, getPackageName()));"));
-        assertTrue(src.contains("toast(com.linyuan.app.core.SystemPanelText.sha1Copied());"));
+        assertTrue(src.contains("sha.setText(SystemPanelText.sha1Block(fp, host.packageName()));"));
+        assertTrue(src.contains("host.toast(SystemPanelText.sha1Copied());"));
         String chrome = read(CHROME);
         assertTrue(chrome.contains("StyledDialog.confirm(act, SystemPanelText.overlayConfirmTitle(),"));
         assertTrue(chrome.contains("SystemPanelText.overlayConfirmBody(),"));

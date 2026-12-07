@@ -177,7 +177,7 @@ public class GroupChatManagerStartDiscussionStructureTest {
         assertTrue(b.contains("this.bgExecute(this.discussExecutor, () -> {"));
         assertTrue(b.contains("GmRunLog.threadStarted(roomId, this.discussPoolStat())"));
         assertTrue(b.contains("try {"));
-        assertTrue(b.contains("this.runDiscussionLoop(roomId, run);"));
+        assertTrue(b.contains("GmDiscussionOps.runDiscussionLoop(this, roomId, run);"));
         assertTrue(b.contains("} catch (Throwable t) {"));
         assertTrue(b.contains("handleDiscussionCrash(roomId, t);"));
     }

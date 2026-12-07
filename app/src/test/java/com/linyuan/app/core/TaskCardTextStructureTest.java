@@ -17,7 +17,7 @@ import org.junit.Test;
  */
 public class TaskCardTextStructureTest {
 
-    private static final String PANEL = "src/main/java/com/linyuan/app/ui/TaskPanel.java";
+    private static final String PANEL = "src/main/java/com/linyuan/app/ui/TaskCardViews.java";
 
     private static final String HELPER = "src/main/java/com/linyuan/app/core/TaskCardText.java";
 

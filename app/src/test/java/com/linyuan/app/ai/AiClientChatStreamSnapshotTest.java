@@ -83,7 +83,15 @@ public class AiClientChatStreamSnapshotTest {
         Method m;
         try { m = AiClient.class.getDeclaredMethod(name, types); }
         catch (NoSuchMethodException e1) {
-            m = Class.forName("com.linyuan.app.ai.AiStreamIo").getDeclaredMethod(name, types);
+            try {
+                m = Class.forName("com.linyuan.app.ai.AiStreamIo").getDeclaredMethod(name, types);
+            } catch (NoSuchMethodException e2) {
+                try {
+                    m = Class.forName("com.linyuan.app.ai.AiChatStream").getDeclaredMethod(name, types);
+                } catch (NoSuchMethodException e3) {
+                    m = Class.forName("com.linyuan.app.ai.AiChatSync").getDeclaredMethod(name, types);
+                }
+            }
         }
         m.setAccessible(true);
         return m.invoke(null, args);

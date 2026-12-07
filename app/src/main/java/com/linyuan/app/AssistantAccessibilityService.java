@@ -1,7 +1,6 @@
 package com.linyuan.app;
 
 import com.linyuan.app.core.ScreenWake;
-import com.linyuan.app.groupchat.PhoneAwareness;
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.GestureDescription;
 import android.content.ClipData;
@@ -101,7 +100,7 @@ public class AssistantAccessibilityService extends AccessibilityService {
             if (c != null && c.length() > 0) lastActivity.set(c.toString());
         } catch (Throwable ignored) { }
 
-        logPhoneAwarenessEvent(event);
+        PhoneAwarenessEvents.log(this, event);
 
         if (event.getEventType() == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
                 || event.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
@@ -119,7 +118,7 @@ public class AssistantAccessibilityService extends AccessibilityService {
             AccessibilityNodeInfo root = getRootInActiveWindow();
             if (root != null) {
                 StringBuilder sb = new StringBuilder();
-                collectText(root, sb, 0);
+                AccessibilityNodeFinder.collectText(root, sb, 0);
                 if (sb.length() > 0) lastScreenText.set(sb.toString());
                 root.recycle();
             }
@@ -146,7 +145,7 @@ public class AssistantAccessibilityService extends AccessibilityService {
             AccessibilityNodeInfo root = svc.getRootInActiveWindow();
             if (root != null) {
                 StringBuilder sb = new StringBuilder();
-                collectText(root, sb, 0);
+                AccessibilityNodeFinder.collectText(root, sb, 0);
                 try { root.recycle(); } catch (Throwable ignored) {}
                 if (sb.length() > 0) lastScreenText.set(sb.toString());
                 return sb.toString();
@@ -289,7 +288,7 @@ public class AssistantAccessibilityService extends AccessibilityService {
         try {
             AccessibilityNodeInfo root = svc.getRootInActiveWindow();
             if (root == null) return false;
-            AccessibilityNodeInfo editable = findEditableNode(root, 0);
+            AccessibilityNodeInfo editable = AccessibilityNodeFinder.findEditable(root, 0);
             boolean ok = false;
             if (editable != null) {
 
@@ -305,19 +304,6 @@ public class AssistantAccessibilityService extends AccessibilityService {
         } catch (Throwable ignored) {
             return false;
         }
-    }
-
-    private static AccessibilityNodeInfo findEditableNode(AccessibilityNodeInfo node, int depth) {
-        if (node == null || depth > 40) return null;
-        if (node.isEditable() || node.isFocused()) return node;
-        for (int i = 0; i < node.getChildCount(); i++) {
-            AccessibilityNodeInfo child = node.getChild(i);
-            if (child != null) {
-                AccessibilityNodeInfo found = findEditableNode(child, depth + 1);
-                if (found != null) return found;
-            }
-        }
-        return null;
     }
 
     public static boolean typeText(String text) {
@@ -363,7 +349,7 @@ public class AssistantAccessibilityService extends AccessibilityService {
         try {
             AccessibilityNodeInfo root = svc.getRootInActiveWindow();
             if (root == null) return null;
-            AccessibilityNodeInfo editable = findEditableNode(root, 0);
+            AccessibilityNodeInfo editable = AccessibilityNodeFinder.findEditable(root, 0);
             String t = null;
             if (editable != null) {
                 CharSequence cs = editable.getText();
@@ -387,7 +373,7 @@ public class AssistantAccessibilityService extends AccessibilityService {
         try {
             AccessibilityNodeInfo root = svc.getRootInActiveWindow();
             if (root == null) return false;
-            AccessibilityNodeInfo editable = findEditableNode(root, 0);
+            AccessibilityNodeInfo editable = AccessibilityNodeFinder.findEditable(root, 0);
             boolean ok = false;
             if (editable != null) {
                 android.os.Bundle b = new android.os.Bundle();
@@ -406,7 +392,7 @@ public class AssistantAccessibilityService extends AccessibilityService {
         try {
             AccessibilityNodeInfo root = getRootInActiveWindow();
             if (root == null) return null;
-            AccessibilityNodeInfo editable = findEditableNode(root, 0);
+            AccessibilityNodeInfo editable = AccessibilityNodeFinder.findEditable(root, 0);
             if (editable == null) { try { root.recycle(); } catch (Throwable ignored) {} return null; }
             Rect r = new Rect();
             editable.getBoundsInScreen(r);
@@ -424,7 +410,7 @@ public class AssistantAccessibilityService extends AccessibilityService {
         try {
             AccessibilityNodeInfo root = svc.getRootInActiveWindow();
             if (root == null) return false;
-            AccessibilityNodeInfo target = findNodeByText(root, text, 0);
+            AccessibilityNodeInfo target = AccessibilityNodeFinder.findByText(root, text, 0);
             if (target == null) { try { root.recycle(); } catch (Throwable ignored) {} return false; }
             Rect r = new Rect();
             target.getBoundsInScreen(r);
@@ -442,36 +428,6 @@ public class AssistantAccessibilityService extends AccessibilityService {
         GestureDescription.Builder gb = new GestureDescription.Builder();
         gb.addStroke(new GestureDescription.StrokeDescription(path, 0, 60));
         return dispatchGesture(gb.build(), null, null);
-    }
-
-    private static AccessibilityNodeInfo findNodeByText(AccessibilityNodeInfo node, String text, int depth) {
-        if (node == null || depth > 40) return null;
-        CharSequence t = node.getText();
-        if (t != null && t.toString().contains(text)) return node;
-        for (int i = 0; i < node.getChildCount(); i++) {
-            AccessibilityNodeInfo child = node.getChild(i);
-            if (child != null) {
-                AccessibilityNodeInfo found = findNodeByText(child, text, depth + 1);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
-    private static String collectText(AccessibilityNodeInfo node, StringBuilder sb, int depth) {
-        if (node == null || depth > 60) return "";
-        CharSequence t = node.getText();
-        if (t != null && !t.toString().trim().isEmpty()) {
-            if (sb.length() > 0) sb.append('\n');
-            sb.append(t);
-        }
-        for (int i = 0; i < node.getChildCount(); i++) {
-            AccessibilityNodeInfo child = node.getChild(i);
-            if (child != null) {
-                collectText(child, sb, depth + 1);
-            }
-        }
-        return sb.toString();
     }
 
     public static boolean canScreenshot() {
@@ -523,24 +479,4 @@ public class AssistantAccessibilityService extends AccessibilityService {
         }
         return ok[0] ? out : null;
     }
-
-    private void logPhoneAwarenessEvent(AccessibilityEvent event) {
-        try {
-            if (!PhoneAwareness.enabled(this)) return;
-            int t = event.getEventType();
-            String pkg = event.getPackageName() == null ? "" : event.getPackageName().toString();
-            if (t == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
-                PhoneAwareness.setForegroundPkg(pkg);
-                CharSequence cls = event.getClassName();
-                String win = cls == null ? "" : cls.toString();
-                int dot = win.lastIndexOf('.');
-                if (dot >= 0 && dot + 1 < win.length()) win = win.substring(dot + 1);
-                String app = PhoneAwareness.appLabel(this, pkg);
-                PhoneAwareness.noteForeground(this, app);
-                PhoneAwareness.recordEvent(this, app, "switch", win);
-            }
-
-        } catch (Throwable ignored) { }
-    }
-
 }

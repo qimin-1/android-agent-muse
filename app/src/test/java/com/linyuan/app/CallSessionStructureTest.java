@@ -158,8 +158,8 @@ public class CallSessionStructureTest {
     @Test
     public void allCallSitesGoThroughSession() {
         // L-011：navigateBackOneLevel 外提到 UiChromePanel，站点总数不变。
-        String src = act() + "\n" + read("src/main/java/com/linyuan/app/UiChromePanel.java") + "\n" + read("src/main/java/com/linyuan/app/ToolDispatchPanel.java");
-        assertEquals("生命周期判定必须全部改写", 16, occurrences(src, "callSession().isActive()"));
+        String src = act() + "\n" + read("src/main/java/com/linyuan/app/UiChromePanel.java") + "\n" + read("src/main/java/com/linyuan/app/ToolDispatchPanel.java") + "\n" + read("src/main/java/com/linyuan/app/MainLifecycle.java");
+        assertEquals("生命周期判定必须全部改写（聊天/媒体回合经 Host.callActive 转发）", 12, occurrences(src, "callSession().isActive()"));
         assertEquals("开关通话只有四个入口", 4, occurrences(src, "callSession().toggle()"));
         assertEquals("继续收音两个入口", 2, occurrences(src, "callSession().startListening()"));
         assertEquals("播放暂停/继续各一次", 2, occurrences(src, "callSession().setPlaying("));

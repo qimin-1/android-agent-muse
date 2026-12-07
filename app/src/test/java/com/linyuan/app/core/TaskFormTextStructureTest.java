@@ -22,6 +22,7 @@ public class TaskFormTextStructureTest {
     /** r629 起自动回复的规则编辑器外提，表单文案的消费方随之分居两处。 */
     private static final String EDITOR = "src/main/java/com/linyuan/app/ui/AutoReplyEditor.java";
     private static final String EDITOR_VIEWS = "src/main/java/com/linyuan/app/ui/TaskEditorViews.java";
+    private static final String CARDS = "src/main/java/com/linyuan/app/ui/TaskCardViews.java";
 
     private static final String HELPER = "src/main/java/com/linyuan/app/core/TaskFormText.java";
 
@@ -48,7 +49,7 @@ public class TaskFormTextStructureTest {
 
     @Test
     public void panelDelegatesEveryFormText() {
-        String src = read(PANEL) + "\n" + read(EDITOR) + "\n" + read(EDITOR_VIEWS);
+        String src = read(PANEL) + "\n" + read(EDITOR) + "\n" + read(EDITOR_VIEWS) + "\n" + read(CARDS);
         assertEquals(31, count(src, "TaskFormText."));
         String[] gone = {
             "\"至少选一天\"",

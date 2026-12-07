@@ -24,7 +24,7 @@ import org.junit.Test;
  */
 public class GmUiKitThinkRowsStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/groupchat/GmUiKit.java";
+    private static final String REL = "src/main/java/com/linyuan/app/groupchat/GmThinkPicker.java";
 
     private static final String SIG = "   private void addThinkRows(LinearLayout card, PopupWindow popup, String[] icons,";
 
@@ -41,7 +41,7 @@ public class GmUiKitThinkRowsStructureTest {
     private static final String SIG_PARAMS = "   private LinearLayout.LayoutParams buildThinkRowParams(int i) {";
 
     private static final String[] MAIN = {
-            "for(int i = 0; i < titles.length; ++i) {",
+            "for (int i = 0; i < titles.length; ++i) {",
             "boolean selected = i == current;",
             "LinearLayout row = buildThinkRow(icons[i], titles[i], descs[i], selected);",
             "wireThinkPick(row, i, onPick, popup);",
@@ -158,10 +158,10 @@ public class GmUiKitThinkRowsStructureTest {
     @Test
     public void frameKeepsSelectedColors() {
         String b = bodyText(SIG_FRAME);
-        assertTrue(b.contains("row.setOrientation(0);"));
-        assertTrue(b.contains("row.setGravity(16);"));
+        assertTrue(b.contains("row.setOrientation(LinearLayout.HORIZONTAL);"));
+        assertTrue(b.contains("row.setGravity(Gravity.CENTER_VERTICAL);"));
         assertTrue(b.contains("rowBg.setColor(selected ? this.col(color.accentSoft) : this.col(color.surfaceInput));"));
-        assertTrue(b.contains("rowBg.setCornerRadius((float)this.dp(12));"));
+        assertTrue(b.contains("rowBg.setCornerRadius((float) this.dp(12));"));
         assertTrue(b.contains("rowBg.setStroke(this.dp(1), selected ? this.col(color.accent) : this.col(color.border));"));
         assertTrue(b.contains("row.setPadding(this.dp(12), this.dp(10), this.dp(12), this.dp(10));"));
         assertTrue(b.contains("return row;"));
@@ -170,12 +170,12 @@ public class GmUiKitThinkRowsStructureTest {
     @Test
     public void textsKeepTitleAndDescriptionStyles() {
         String b = bodyText(SIG_TEXTS);
-        assertTrue(b.contains("texts.setOrientation(1);"));
+        assertTrue(b.contains("texts.setOrientation(LinearLayout.VERTICAL);"));
         assertTrue(b.contains("LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, -2, 1.0F);"));
         assertTrue(b.contains("tlp.setMarginStart(this.dp(10));"));
         assertTrue(b.contains("t.setText(title);"));
         assertTrue(b.contains("t.setTextColor(selected ? this.col(color.accent) : this.col(color.text));"));
-        assertTrue(b.contains("t.setTypeface((Typeface)null, 1);"));
+        assertTrue(b.contains("t.setTypeface(null, Typeface.BOLD);"));
         assertTrue(b.contains("d.setText(desc);"));
         assertTrue(b.contains("d.setTextColor(this.col(color.muted));"));
         assertTrue(b.contains("row.addView(texts, tlp);"));

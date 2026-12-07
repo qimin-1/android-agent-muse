@@ -51,6 +51,8 @@ public class AiClientChatWithToolsStreamStructureTest {
             if (f.isFile()) {
                 out.addAll(normalized(readLines(f)));
                 out.add("");
+                out.addAll(normalized(readLines(new File(f.getParentFile(), "AiChatStream.java"))));
+                out.add("");
                 out.addAll(normalized(readLines(new File(f.getParentFile(), "AiStreamIo.java"))));
                 out.add("");
                 out.addAll(normalized(readLines(new File(f.getParentFile(), "AiDocIo.java"))));
@@ -89,13 +91,11 @@ public class AiClientChatWithToolsStreamStructureTest {
 
     /** 四个重载共用首行，按第四行是不是最终签名挑出真正的方法体。 */
     private static int mainDecl(List<String> lines) {
-        for (int i = 0; i + 3 < lines.size(); i++) {
-            if (lines.get(i).equals(SIG)
-                    && lines.get(i + 3).contains("final java.util.concurrent.atomic.AtomicBoolean stopFlag, String imageBase64Png")) {
-                return i;
-            }
+        String sig = "    private static ChatResult run(AppSettings settings, String systemPrompt,";
+        for (int i = 0; i < lines.size(); i++) {
+            if (lines.get(i).equals(sig)) return i;
         }
-        fail("chatWithToolsStream final overload not found");
+        fail("AiChatStream.run not found");
         return -1;
     }
 
@@ -157,15 +157,20 @@ public class AiClientChatWithToolsStreamStructureTest {
 
     @Test
     public void mainStillDrivesTheLoopWithTheFiveCallsInOrder() {
-        int retry = indexInMain("retryReasoningStyle(settings, body, contentBuf,");
-        int probe = indexInMain("probeMissingReasoning(settings, contentBuf, reasoning);");
-        int cont = indexInMain("startContinuation(content, roundCut, producedNew, continueRounds, maxContinues,");
-        int nudge = indexInMain("nudgeReplyIfNeeded(content, toolLog, sendTools, handler != null, !toolAcc.isEmpty(),");
-        int fallback = indexInMain("applyNoContentFallback(settings, systemPrompt, userText, toolLog, contentAll, tools, handler, stopFlag);");
+        int retry = indexInMain("retryReasoningStyle(settings, body, td.contentBuf,");
+        int probe = indexInMain("probeMissingReasoning(settings, td.contentBuf, reasoning);");
+        int round = indexInMain("evaluateRound(td, carry, completeConfirmed, continueRounds, maxContinues,");
+        int fallback = indexInMain("finishFallback(settings, systemPrompt, userText, tools, handler, stopFlag,");
         assertTrue(retry < probe);
-        assertTrue(probe < cont);
-        assertTrue(cont < nudge);
-        assertTrue(nudge < fallback);
+        assertTrue(probe < round);
+        assertTrue(round < fallback);
+
+        List<String> eval = bodyAt(sourceLines(), signatureAt(sourceLines(),
+                "    private static RoundStep evaluateRound(TurnData td, StringBuilder carry, boolean[] completeConfirmed,"));
+        String evalText = String.join("\n", eval);
+        int cont = evalText.indexOf("startContinuation(");
+        int nudge = evalText.indexOf("nudgeReplyIfNeeded(");
+        assertTrue("continuation must come before nudge", cont >= 0 && nudge > cont);
     }
 
     @Test
@@ -176,7 +181,7 @@ public class AiClientChatWithToolsStreamStructureTest {
                 b.size() <= 140);
         String all = String.join("\n", b);
         assertTrue("the iteration loop must stay in the main method", all.contains("for (int iter = 0; iter < iterations; iter++)"));
-        assertTrue("stop flag must stay checked each round", all.contains("if (stopFlag != null && stopFlag.get()) break;"));
+        assertTrue("stop flag must stay checked each round", all.contains("if (stopFlag != null && stopFlag.get()) {"));
     }
 
     private static List<String> panelLines() {

@@ -6,7 +6,7 @@ The open-source edition of **lin渊** ("lin-yuan"): a native Android AI assistan
 > The public release uses the name **linyuan-muse**; the app's display name on the phone stays **lin渊**.
 > The project folder, project name, source package (`com.linyuan.app`) and display name are all renamed. Only `applicationId` and the database/preferences file names keep their historical values, for **data compatibility** — see "Internal identifiers" below.
 
-Current version: `0.2.0` (minSdk 26 / targetSdk 35, 642 main source files / 120,455 lines of Java, plus 700 test files / 4,192 JVM tests, **no androidx in production**).
+Current version: `0.3.2` (minSdk 26 / targetSdk 35, 769 main source files / 128,254 lines of Java, plus 772 test sources / 5,165 JVM tests; **no androidx in production** — Robolectric only brings `androidx.test:monitor` on the test classpath).
 
 [中文说明 → README.md](README.md)
 
@@ -200,7 +200,7 @@ New images are saved to `Pictures/lin渊/`; images in the old `Pictures/VoiceCom
 
 ## Development conventions
 
-- **Framework-only project**: `android.useAndroidX=false`; androidx dependencies are not allowed (Markdown is span-ified by hand with commonmark, and FileProvider is home-grown).
+- **Framework-only project**: production code has no androidx dependency (Robolectric brings `androidx.test:monitor` on the test classpath only, so the Gradle switch is `android.useAndroidX=true`). Markdown is span-ified by hand with commonmark, and FileProvider is home-grown.
 - **Dependencies come in two kinds**: local jars/aars (Amap SDK, sherpa-onnx) plus a few **Maven packages that don't drag in androidx** — `kotlin-stdlib` (needed by sherpa-onnx), `commonmark` (Markdown rendering), `okhttp` (the PC-hand-off dsh WebSocket), `zxing core` (pairing QR decoding). Before adding a Maven dependency, check that it does not pull androidx in.
 - **Speech synthesis is not implemented in the repo**: only the `Tts.Provider` socket ships; no third-party speech endpoint, credential or signing algorithm is committed.
 - **Tests and gates**: `./gradlew :app:testDebugUnitTest` (2,260 cases) plus `bash scripts/verify.sh`; CI lives in `.github/workflows/ci.yml`.

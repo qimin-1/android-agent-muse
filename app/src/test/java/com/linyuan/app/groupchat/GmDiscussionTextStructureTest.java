@@ -13,8 +13,6 @@ import org.junit.Test;
 /** 锁住 r395：讨论生命周期系统文案改走 GmDiscussionText。 */
 public class GmDiscussionTextStructureTest {
 
-    private static final Path MANAGER =
-            Path.of("src/main/java/com/linyuan/app/groupchat/GroupChatManager.java");
     private static final Path HELPER =
             Path.of("src/main/java/com/linyuan/app/groupchat/GmDiscussionText.java");
 
@@ -24,7 +22,7 @@ public class GmDiscussionTextStructureTest {
 
     @Test
     public void managerDelegatesAllDiscussionTexts() throws IOException {
-        String src = read(MANAGER);
+        String src = GroupChatEngineSources.readAll();
         assertTrue(src.contains("GmDiscussionText.startedBanner()"));
         assertTrue(src.contains("GmDiscussionText.resumedFrom(rr0)"));
         assertTrue(src.contains("GmDiscussionText.messageLimit()"));

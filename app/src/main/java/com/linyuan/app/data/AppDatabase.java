@@ -15,7 +15,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-public class AppDatabase extends DbModels {
+public class AppDatabase extends DbModels implements GmChatStoreFacade, GmAdminStoreFacade,
+        MessageStoreFacade, MemoryStoreFacade {
 
     public static final int MSG_KIND_NORMAL = 0;
     public static final int MSG_KIND_DSH_TASK = 1;
@@ -65,7 +66,7 @@ public class AppDatabase extends DbModels {
     /** 同包 Store 用（SecretBox 加解密要 Context）。 */
     android.content.Context context() { return dbContext; }
 
-    private WebLoginStore webLoginStore() {
+    public WebLoginStore webLoginStore() {
         if (webLoginStore == null) webLoginStore = new WebLoginStore(this);
         return webLoginStore;
     }
@@ -85,7 +86,7 @@ public class AppDatabase extends DbModels {
         return userDocStore;
     }
 
-    private PhoneStore phoneStore() {
+    public PhoneStore phoneStore() {
         if (phoneStore == null) phoneStore = new PhoneStore(this);
         return phoneStore;
     }
@@ -95,22 +96,22 @@ public class AppDatabase extends DbModels {
         return dshTaskStore;
     }
 
-    private MessageStore messageStore() {
+    public MessageStore messageStore() {
         if (messageStore == null) messageStore = new MessageStore(this);
         return messageStore;
     }
 
-    private MemoryStore memoryStore() {
+    public MemoryStore memoryStore() {
         if (memoryStore == null) memoryStore = new MemoryStore(this);
         return memoryStore;
     }
 
-    private KnowledgeStore knowledgeStore() {
+    public KnowledgeStore knowledgeStore() {
         if (knowledgeStore == null) knowledgeStore = new KnowledgeStore(this);
         return knowledgeStore;
     }
 
-    private DiaryStore diaryStore() {
+    public DiaryStore diaryStore() {
         if (diaryStore == null) diaryStore = new DiaryStore(this);
         return diaryStore;
     }
@@ -120,47 +121,47 @@ public class AppDatabase extends DbModels {
         return perceptionTreeStore;
     }
 
-    private GmAdminStore gmAdminStore() {
+    public GmAdminStore gmAdminStore() {
         if (gmAdminStore == null) gmAdminStore = new GmAdminStore(this);
         return gmAdminStore;
     }
 
-    private GmQaStore gmQaStore() {
+    public GmQaStore gmQaStore() {
         if (gmQaStore == null) gmQaStore = new GmQaStore(this);
         return gmQaStore;
     }
 
-    private GmRoomStore gmRoomStore() {
+    public GmRoomStore gmRoomStore() {
         if (gmRoomStore == null) gmRoomStore = new GmRoomStore(this);
         return gmRoomStore;
     }
 
-    private GmMemberStore gmMemberStore() {
+    public GmMemberStore gmMemberStore() {
         if (gmMemberStore == null) gmMemberStore = new GmMemberStore(this);
         return gmMemberStore;
     }
 
-    private GmProviderStore gmProviderStore() {
+    public GmProviderStore gmProviderStore() {
         if (gmProviderStore == null) gmProviderStore = new GmProviderStore(this);
         return gmProviderStore;
     }
 
-    private GmDocStore gmDocStore() {
+    public GmDocStore gmDocStore() {
         if (gmDocStore == null) gmDocStore = new GmDocStore(this);
         return gmDocStore;
     }
 
-    private GmTemplateStore gmTemplateStore() {
+    public GmTemplateStore gmTemplateStore() {
         if (gmTemplateStore == null) gmTemplateStore = new GmTemplateStore(this);
         return gmTemplateStore;
     }
 
-    private GmPoolStore gmPoolStore() {
+    public GmPoolStore gmPoolStore() {
         if (gmPoolStore == null) gmPoolStore = new GmPoolStore(this);
         return gmPoolStore;
     }
 
-    private GmMessageStore gmMessageStore() {
+    public GmMessageStore gmMessageStore() {
         if (gmMessageStore == null) gmMessageStore = new GmMessageStore(this);
         return gmMessageStore;
     }
@@ -222,22 +223,7 @@ public class AppDatabase extends DbModels {
         return userDocStore().findByTitle(title);
     }
 
-    public List<MessageItem> listRecentMessagesSince(long sinceId, int limit) {
-        return messageStore().listRecentMessagesSince(sinceId, limit);
-    }
-
-    public long insertMessage(String role, String content, String audioPath, String model,
-                              int totalTokens, long conversationId) {
-        return messageStore().insertMessage(role, content, audioPath, model, totalTokens, conversationId);
-    }
-
-    public long insertMessage(String role, String content, String audioPath, String model,
-                              int totalTokens, long conversationId, boolean asst) {
-        return messageStore().insertMessage(role, content, audioPath, model, totalTokens, conversationId, asst);
-    }
-
-    public void updateAudioPath(long id, String path) { messageStore().updateAudioPath(id, path); }
-
+    
     public long insertDshTaskMessage(long conversationId, String requestId, String title) {
         return dshTaskStore().insertTaskMessage(conversationId, requestId, title);
     }
@@ -290,46 +276,7 @@ public class AppDatabase extends DbModels {
         dshTaskStore().deleteConversationData(conversationId);
     }
 
-    public void updateMessageContent(long id, String content) {
-        messageStore().updateMessageContent(id, content);
-    }
-
-    public List<MessageItem> listMessages(int limit) { return messageStore().listMessages(limit); }
-
-    public List<MessageItem> listRecentMessages(int limit) {
-        return messageStore().listRecentMessages(limit);
-    }
-
-    public long getMaxMessageId() { return messageStore().getMaxMessageId(); }
-
-    public String getMessageRole(long id) { return messageStore().getMessageRole(id); }
-
-    public List<MessageItem> listMessagesInConversation(long conversationId) {
-        return messageStore().listMessagesInConversation(conversationId);
-    }
-
-    public List<MessageItem> listMessagesInConversation(long conversationId, boolean assistant) {
-        return messageStore().listMessagesInConversation(conversationId, assistant);
-    }
-
-    public List<MessageItem> listRecentMessagesInConversation(long conversationId, int limit) {
-        return messageStore().listRecentMessagesInConversation(conversationId, limit);
-    }
-
-    public List<MessageItem> listMessagesInConversationBefore(long conversationId, long beforeId, int limit) {
-        return messageStore().listMessagesInConversationBefore(conversationId, beforeId, limit);
-    }
-
-    public int countMessagesInConversationBefore(long conversationId, long beforeId) {
-        return messageStore().countMessagesInConversationBefore(conversationId, beforeId);
-    }
-
-    public long lastUserMessageIdInConversation(long conversationId) {
-        return messageStore().lastUserMessageIdInConversation(conversationId);
-    }
-
-    public List<ConversationSummary> listConversations() { return messageStore().listConversations(); }
-
+    
     // ===== 记忆整理（mem_done）=====
 
     /**
@@ -410,80 +357,7 @@ public class AppDatabase extends DbModels {
         return 0;
     }
 
-    public int countMessagesWithoutConversation() {
-        return messageStore().countMessagesWithoutConversation();
-    }
-
-    public java.util.Map<Long, MemoryItem> getMemoriesByIds(java.util.Collection<Long> ids) {
-        return memoryStore().getMemoriesByIds(ids);
-    }
-
-    public long insertMemory(String content, String category) {
-        return memoryStore().insertMemory(content, category);
-    }
-
-    public long insertMemory(String content, String category, byte[] embedding, double importance) {
-        return memoryStore().insertMemory(content, category, embedding, importance);
-    }
-
-    public long insertMemory(String content, String category, byte[] embedding, double importance, String store) {
-        return memoryStore().insertMemory(content, category, embedding, importance, store);
-    }
-
-    public void updateMemoryEmbedding(long id, byte[] embedding) {
-        memoryStore().updateMemoryEmbedding(id, embedding);
-    }
-
-    public List<MemoryItem> listMemoriesWithoutEmbedding(int limit) {
-        return memoryStore().listMemoriesWithoutEmbedding(limit);
-    }
-
-    public int countMemoriesWithoutEmbedding() { return memoryStore().countMemoriesWithoutEmbedding(); }
-
-    public List<MemoryItem> listMemories(String query, boolean pinnedOnly, int limit) {
-        return memoryStore().listMemories(query, pinnedOnly, limit);
-    }
-
-    public int migrateUserDimToLongTerm() { return memoryStore().migrateUserDimToLongTerm(); }
-
-    public int migrateSelfDim() { return memoryStore().migrateSelfDim(); }
-
-    public int migrateMisstoredSelfMemories() { return memoryStore().migrateMisstoredSelfMemories(); }
-
-    public List<MemoryItem> listMemoriesFiltered(String query, boolean pinnedOnly, String store, int limit) {
-        return memoryStore().listMemoriesFiltered(query, pinnedOnly, store, limit);
-    }
-
-    public List<MemoryItem> listMemoriesFiltered(String query, boolean pinnedOnly, String store,
-                                                 int limit, boolean assistantOnly) {
-        return memoryStore().listMemoriesFiltered(query, pinnedOnly, store, limit, assistantOnly);
-    }
-
-    public List<MemoryItem> listMemoriesFiltered(String query, boolean pinnedOnly, String store,
-                                                 String category, int limit, boolean assistantOnly) {
-        return memoryStore().listMemoriesFiltered(query, pinnedOnly, store, category, limit, assistantOnly);
-    }
-
-    public List<MemoryItem> listAllMemoriesWithEmbeddings(int limit) {
-        return memoryStore().listAllMemoriesWithEmbeddings(limit);
-    }
-
-    public List<MemoryItem> listAllMemoriesWithEmbeddings(int limit, boolean assistantOnly) {
-        return memoryStore().listAllMemoriesWithEmbeddings(limit, assistantOnly);
-    }
-
-    public MemoryItem getMemory(long id) { return memoryStore().getMemory(id); }
-
-    public void touchMemory(long id) { memoryStore().touchMemory(id); }
-
-    public List<MemoryItem> listOldestMemories(int count) { return memoryStore().listOldestMemories(count); }
-
-    public int countMemories() { return memoryStore().countMemories(); }
-
-    public void togglePin(long id, boolean pinned) { memoryStore().togglePin(id, pinned); }
-
-    public void deleteMemory(long id) { memoryStore().deleteMemory(id); }
-
+    
     public void clearAll() {
         getWritableDatabase().delete("messages", null, null);
         getWritableDatabase().delete("memories", null, null);
@@ -526,69 +400,7 @@ public class AppDatabase extends DbModels {
         };
     }
 
-    public long upsertEntity(String name, String type, String attributes) {
-        return memoryStore().upsertEntity(name, type, attributes);
-    }
-
-    public List<EntityItem> listEntities(int limit) { return memoryStore().listEntities(limit); }
-
-    public void touchEntity(long id) { memoryStore().touchEntity(id); }
-
-    public List<MemoryItem> listMemoriesByStore(String store) {
-        return memoryStore().listMemoriesByStore(store);
-    }
-
-    public void setMemoryArchived(long id, boolean archived) {
-        memoryStore().setMemoryArchived(id, archived);
-    }
-
-    public void reassignMemoryStore(long id, String store, String category) {
-        memoryStore().reassignMemoryStore(id, store, category);
-    }
-
-    public int restoreRecentlyArchived(long newerThanMs) {
-        return memoryStore().restoreRecentlyArchived(newerThanMs);
-    }
-
-    public List<MemoryItem> listArchivedMemories(int limit) {
-        return memoryStore().listArchivedMemories(limit);
-    }
-
-    public List<MemoryItem> listArchivedMemories(int limit, boolean assistantOnly) {
-        return memoryStore().listArchivedMemories(limit, assistantOnly);
-    }
-
-    public int countArchivedMemories() { return memoryStore().countArchivedMemories(); }
-
-    public int countArchivedMemories(boolean assistantOnly) {
-        return memoryStore().countArchivedMemories(assistantOnly);
-    }
-
-    public List<MemoryItem> findArchiveCandidates(long olderThanMs, int minUseCount, int limit) {
-        return memoryStore().findArchiveCandidates(olderThanMs, minUseCount, limit);
-    }
-
-    public List<MemoryItem> findArchiveCandidates(long olderThanMs, int minUseCount, int limit,
-                                                  boolean assistantOnly) {
-        return memoryStore().findArchiveCandidates(olderThanMs, minUseCount, limit, assistantOnly);
-    }
-
-    public long insertMemoryStore(String content, String category, String store) {
-        return memoryStore().insertMemoryStore(content, category, store);
-    }
-
-    public List<Long> findMemoryIdsBySubstring(String store, String sub) {
-        return memoryStore().findMemoryIdsBySubstring(store, sub);
-    }
-
-    public void updateMemoryContent(long id, String content) {
-        memoryStore().updateMemoryContent(id, content);
-    }
-
-    public List<MessageItem> searchMessages(String query, int limit) {
-        return messageStore().searchMessages(query, limit);
-    }
-
+    
     /**
      * 按侧搜聊天记录。
      *
@@ -1150,35 +962,9 @@ public class AppDatabase extends DbModels {
 
 
     
-    public GmAgentMemory getGmAgentMemory(long roomId, long memberId) {
-        return gmPoolStore().getGmAgentMemory(roomId, memberId);
-    }
-
-    public boolean setGmAgentMemory(long roomId, long memberId, String content, boolean dropRaw) {
-        return gmPoolStore().setGmAgentMemory(roomId, memberId, content, dropRaw);
-    }
-
     
-    public long insertGmPoolItem(long roomId, String owner, String sourceTag, String content) {
-        return gmPoolStore().insertGmPoolItem(roomId, owner, sourceTag, content);
-    }
-
-    public long[] poolStats(long roomId) {
-        return gmPoolStore().poolStats(roomId);
-    }
-
-    public List<GmPoolItem> searchGmPool(long roomId, String keyword, int limit) {
-        return gmPoolStore().searchGmPool(roomId, keyword, limit);
-    }
-
-    public String fetchGmPoolContent(long roomId, long id, int offsetChars, int maxChars) {
-        return gmPoolStore().fetchGmPoolContent(roomId, id, offsetChars, maxChars);
-    }
-
-    public long gmPoolContentLen(long roomId, long id) {
-        return gmPoolStore().gmPoolContentLen(roomId, id);
-    }
-
+    
+    
     
     public long insertScheduledTask(String title, String prompt, int scheduleType, long timeMillis,
                                     int dayOfWeek, long conversationStart, boolean onlyIfImportant, boolean notify) {
@@ -1204,64 +990,7 @@ public class AppDatabase extends DbModels {
         scheduledTaskStore().markRun(id, success);
     }
 
-    public long insertGmDoc(long roomId, String title, String content, String modelName) {
-        return gmDocStore().insert(roomId, title, content, modelName);
-    }
-
-    public java.util.List<GmDocGroup> listAllGmDocsGrouped() {
-        return gmDocStore().listAllGrouped();
-    }
-
-    public java.util.List<GmDoc> listGmDocs(long roomId) {
-        return gmDocStore().list(roomId);
-    }
-
-    public GmDoc getGmDoc(long id) {
-        return gmDocStore().get(id);
-    }
-
-    public String getGmDocContent(long id) {
-        return gmDocStore().getContent(id);
-    }
-
-    public String getGmDocPreview(long id, int maxChars) {
-        return gmDocStore().getPreview(id, maxChars);
-    }
-
-    public void deleteGmDoc(long id) {
-        gmDocStore().delete(id);
-    }
-
     
-    public long insertGmProvider(String name, String baseUrl, String apiKey, String models) {
-        return gmProviderStore().insert(name, baseUrl, apiKey, models);
-    }
-
-    public void updateGmProvider(GmProvider p) {
-        gmProviderStore().update(p);
-    }
-
-    public void deleteGmProvider(long id) {
-        gmProviderStore().delete(id);
-    }
-
-    public List<GmProvider> listGmProviders() {
-        return gmProviderStore().list();
-    }
-
-    
-    public long insertCustomTemplate(String title, String avatar, String membersJson, String roomPrompt) {
-        return gmTemplateStore().insert(title, avatar, membersJson, roomPrompt);
-    }
-
-    public List<GmCustomTemplate> listCustomTemplates() {
-        return gmTemplateStore().list();
-    }
-
-    public void deleteCustomTemplate(long id) {
-        gmTemplateStore().delete(id);
-    }
-
     // ============================================================
     // 感知树（v59，2026-10-13 用户需求）
     // 一棵任意深度的标题树（知识图谱/思维导图骨架）：节点带标题+内容。
@@ -1270,22 +999,7 @@ public class AppDatabase extends DbModels {
     // ============================================================
 
     
-    public long insertGmInquiry(long roomId, String title, List<GmInquiryItem> items) {
-        return gmQaStore().insertGmInquiry(roomId, title, items);
-    }
-    public GmInquiry latestGmInquiry(long roomId) {
-        return gmQaStore().latestGmInquiry(roomId);
-    }
-    public GmInquiry getGmInquiry(long id) {
-        return gmQaStore().getGmInquiry(id);
-    }
-    public List<GmInquiry> listGmInquiries(long roomId) {
-        return gmQaStore().listGmInquiries(roomId);
-    }
-    public void updateGmInquiryAnswers(long inquiryId, List<GmInquiryItem> items, String status) {
-        gmQaStore().updateGmInquiryAnswers(inquiryId, items, status);
-    }
-    private GmInquiry cursorToInquiry(Cursor c) {
+        private GmInquiry cursorToInquiry(Cursor c) {
         return gmQaStore().cursorToInquiry(c);
     }
     private String inquiryItemsToJson(List<GmInquiryItem> items) {
@@ -1294,419 +1008,29 @@ public class AppDatabase extends DbModels {
     private List<GmInquiryItem> inquiryItemsFromJson(String json) {
         return gmQaStore().inquiryItemsFromJson(json);
     }
-    public long insertGmAdminMessage(long roomId, String role, String content, String reasoning) {
-        return gmAdminStore().insertGmAdminMessage(roomId, role, content, reasoning);
-    }
-    public long insertGmAdminMessage(long roomId, String role, String content, String reasoning, boolean unread) {
-        return gmAdminStore().insertGmAdminMessage(roomId, role, content, reasoning, unread);
-    }
-    public long insertGmAdminMessage(long roomId, String role, String content, String reasoning, boolean unread, String toolLog) {
-        return gmAdminStore().insertGmAdminMessage(roomId, role, content, reasoning, unread, toolLog);
-    }
-    public GmAdminConfig getGmAdminConfig(long roomId) {
-        return gmAdminStore().getGmAdminConfig(roomId);
-    }
-    public static boolean normalizeRepeat(GmAdminConfig cfg) {
+        public static boolean normalizeRepeat(GmAdminConfig cfg) {
         return GmAdminStore.normalizeRepeat(cfg);
     }
     private static ContentValues cfgValues(GmAdminConfig cfg) {
         return GmAdminStore.cfgValues(cfg);
     }
-    public void setGmAdminConfig(GmAdminConfig cfg) {
-        gmAdminStore().setGmAdminConfig(cfg);
-    }
-    public void insertGmAnomaly(long roomId, int round, long memberId, String memberName, String kind, String detail, String sample) {
-        gmAdminStore().insertGmAnomaly(roomId, round, memberId, memberName, kind, detail, sample);
-    }
-    public List<GmAnomaly> listGmAnomalies(long roomId, int limit) {
-        return gmAdminStore().listGmAnomalies(roomId, limit);
-    }
-    public int countGmAnomalies(long roomId) {
-        return gmAdminStore().countGmAnomalies(roomId);
-    }
-    public int countUnreadGmAdminMessages(long roomId) {
-        return gmAdminStore().countUnreadGmAdminMessages(roomId);
-    }
-    public java.util.HashMap<Long, Integer> mapUnreadGmAdminMessages() {
-        return gmAdminStore().mapUnreadGmAdminMessages();
-    }
-    public void markGmAdminMessagesRead(long roomId) {
-        gmAdminStore().markGmAdminMessagesRead(roomId);
-    }
-    public List<GmAdminMessage> listGmAdminMessages(long roomId, int limit) {
-        return gmAdminStore().listGmAdminMessages(roomId, limit);
-    }
-    private GmAdminMessage cursorToAdminMsg(Cursor c) {
+        private GmAdminMessage cursorToAdminMsg(Cursor c) {
         return gmAdminStore().cursorToAdminMsg(c);
     }
-    public void clearGmAdminMessages(long roomId) {
-        gmAdminStore().clearGmAdminMessages(roomId);
-    }
-    public long insertGmAdminProposal(long roomId, String kind, String payload, String summary) {
-        return gmAdminStore().insertGmAdminProposal(roomId, kind, payload, summary);
-    }
-    public List<GmAdminProposal> listPendingGmAdminProposals(long roomId) {
-        return gmAdminStore().listPendingGmAdminProposals(roomId);
-    }
-    public int countPendingGmAdminProposals(long roomId) {
-        return gmAdminStore().countPendingGmAdminProposals(roomId);
-    }
-    public void setGmAdminProposalStatus(long proposalId, String status) {
-        gmAdminStore().setGmAdminProposalStatus(proposalId, status);
-    }
-    private GmAdminProposal cursorToProposal(Cursor c) {
+        private GmAdminProposal cursorToProposal(Cursor c) {
         return gmAdminStore().cursorToProposal(c);
     }
-    public void setGmMemberSortOrder(long roomId, List<Long> orderedIds) {
-        gmAdminStore().setGmMemberSortOrder(roomId, orderedIds);
-    }
-    public long insertGmFeedback(long roomId, long memberId, String author, String avatar, String category, String title, String detail, String context) {
-        return gmAdminStore().insertGmFeedback(roomId, memberId, author, avatar, category, title, detail, context);
-    }
-    public List<GmFeedback> listGmFeedback(long roomId) {
-        return gmAdminStore().listGmFeedback(roomId);
-    }
-    public int countUnreadGmFeedback(long roomId) {
-        return gmAdminStore().countUnreadGmFeedback(roomId);
-    }
-    public void markGmFeedbackRead(long roomId) {
-        gmAdminStore().markGmFeedbackRead(roomId);
-    }
-    private GmFeedback cursorToGmFeedback(Cursor c) {
+        private GmFeedback cursorToGmFeedback(Cursor c) {
         return gmAdminStore().cursorToGmFeedback(c);
     }
-    public void addGmPendingQuestion(long roomId, long memberId, String asker, String question, List<String> options, boolean multi) {
-        gmAdminStore().addGmPendingQuestion(roomId, memberId, asker, question, options, multi);
-    }
-    private List<GmInquiryItem> queryPendingQuestions(long roomId, String where, String[] args) {
+        private List<GmInquiryItem> queryPendingQuestions(long roomId, String where, String[] args) {
         return gmAdminStore().queryPendingQuestions(roomId, where, args);
     }
-    public List<GmInquiryItem> listGmPendingQuestions(long roomId) {
-        return gmAdminStore().listGmPendingQuestions(roomId);
-    }
-    public List<GmInquiryItem> listGmUnansweredQuestions(long roomId) {
-        return gmAdminStore().listGmUnansweredQuestions(roomId);
-    }
-    public int countGmUnansweredQuestions(long roomId) {
-        return gmAdminStore().countGmUnansweredQuestions(roomId);
-    }
-    public long sumGmRoomTokens(long roomId) {
-        return gmAdminStore().sumGmRoomTokens(roomId);
-    }
-    public void markGmPendingQuestionsAsked(long roomId) {
-        gmAdminStore().markGmPendingQuestionsAsked(roomId);
-    }
-    public void markGmQuestionsAnswered(long roomId) {
-        gmAdminStore().markGmQuestionsAnswered(roomId);
-    }
-    public void clearGmPendingQuestions(long roomId) {
-        gmAdminStore().clearGmPendingQuestions(roomId);
-    }
-    public List<GmBasicInfo> listGmBasicInfo() {
-        return gmQaStore().listGmBasicInfo();
-    }
-    public long insertGmBasicInfo(String title, String content, String category) {
-        return gmQaStore().insertGmBasicInfo(title, content, category);
-    }
-    public void updateGmBasicInfo(long id, String title, String content, String category) {
-        gmQaStore().updateGmBasicInfo(id, title, content, category);
-    }
-    public void deleteGmBasicInfo(long id) {
-        gmQaStore().deleteGmBasicInfo(id);
-    }
-    public java.util.Set<Long> getInjectedBasicInfoIds(long roomId) {
-        return gmQaStore().getInjectedBasicInfoIds(roomId);
-    }
-    public void setInjectedBasicInfoIds(long roomId, java.util.Set<Long> ids) {
-        gmQaStore().setInjectedBasicInfoIds(roomId, ids);
-    }
-    public List<GmBasicInfo> listInjectedBasicInfo(long roomId) {
-        return gmQaStore().listInjectedBasicInfo(roomId);
-    }
-    public long insertGmQaArchive(long roomId, String roomTitle, String roomGoal, String asker, String question, List<String> options, String answer, long askedAt) {
-        return gmQaStore().insertGmQaArchive(roomId, roomTitle, roomGoal, asker, question, options, answer, askedAt);
-    }
-    public boolean gmQaArchiveExists(long roomId, String question) {
-        return gmQaStore().gmQaArchiveExists(roomId, question);
-    }
-    public void updateGmQaArchiveAnswer(long roomId, String question, String answer) {
-        gmQaStore().updateGmQaArchiveAnswer(roomId, question, answer);
-    }
-    public List<GmQaPair> listGmQaArchive() {
-        return gmQaStore().listGmQaArchive();
-    }
-    public List<GmQaPair> listGmQaArchiveByRoom(long roomId) {
-        return gmQaStore().listGmQaArchiveByRoom(roomId);
-    }
-    private List<GmQaPair> queryGmQaArchive(String sql, String[] args) {
+            private List<GmQaPair> queryGmQaArchive(String sql, String[] args) {
         return gmQaStore().queryGmQaArchive(sql, args);
-    }
-    public int countGmQaArchive() {
-        return gmQaStore().countGmQaArchive();
-    }
-    public int countGmQaArchiveRooms() {
-        return gmQaStore().countGmQaArchiveRooms();
-    }
-    public List<GmQaRoomBrief> searchGmQaRooms(String keyword, int limit) {
-        return gmQaStore().searchGmQaRooms(keyword, limit);
-    }
-    public List<GmQaPair> fetchGmQaPairs(long roomId, String keyword, int offset, int limit) {
-        return gmQaStore().fetchGmQaPairs(roomId, keyword, offset, limit);
-    }
-    public int countGmQaPairs(long roomId, String keyword) {
-        return gmQaStore().countGmQaPairs(roomId, keyword);
-    }
-    public String demandTextOfRoom(long roomId) {
-        return gmQaStore().demandTextOfRoom(roomId);
-    }
-    public int backfillGmQaArchiveFromInquiries() {
-        return gmQaStore().backfillGmQaArchiveFromInquiries();
-    }
-    public void insertGmCitation(long roomId, String memberName, long demandRoomId, String demandTitle, String demandGoal, long qaArchiveId, String asker, String question, String answer) {
-        gmQaStore().insertGmCitation(roomId, memberName, demandRoomId, demandTitle, demandGoal, qaArchiveId, asker, question, answer);
-    }
-    public int countUnreadGmCitations(long roomId) {
-        return gmQaStore().countUnreadGmCitations(roomId);
-    }
-    public List<GmCitation> listGmCitations(long roomId) {
-        return gmQaStore().listGmCitations(roomId);
-    }
-    public int countGmCitationDemands(long roomId) {
-        return gmQaStore().countGmCitationDemands(roomId);
-    }
-    public void markGmCitationsRead(long roomId) {
-        gmQaStore().markGmCitationsRead(roomId);
-    }
-    public long insertGmRoom(String title, int contextLimit, int maxTotalMsgs, int speakIntervalSec) {
-        return gmRoomStore().insertGmRoom(title, contextLimit, maxTotalMsgs, speakIntervalSec);
-    }
-    public long insertGmRoom(String title, int contextLimit, int maxTotalMsgs, int speakIntervalSec, String globalPrompt) {
-        return gmRoomStore().insertGmRoom(title, contextLimit, maxTotalMsgs, speakIntervalSec, globalPrompt);
-    }
-    public void setGmRoomGlobalPrompt(long roomId, String globalPrompt) {
-        gmRoomStore().setGmRoomGlobalPrompt(roomId, globalPrompt);
-    }
-    public GmRoom getGmRoom(long roomId) {
-        return gmRoomStore().getGmRoom(roomId);
-    }
-    public void setGmRoomGoalMode(long roomId, boolean on, String goalText) {
-        gmRoomStore().setGmRoomGoalMode(roomId, on, goalText);
-    }
-    public void setGmRoomExportState(long roomId, String state, String note) {
-        gmRoomStore().setGmRoomExportState(roomId, state, note);
-    }
-    public List<GmRoom> listGmRooms() {
-        return gmRoomStore().listGmRooms();
-    }
-    public void updateGmRoomSettings(long roomId, int contextLimit, int maxTotalMsgs, int speakIntervalSec) {
-        gmRoomStore().updateGmRoomSettings(roomId, contextLimit, maxTotalMsgs, speakIntervalSec);
-    }
-    public void updateGmRoomSettings(long roomId, int contextLimit, int maxTotalMsgs, int speakIntervalSec, int maxOutputTokens) {
-        gmRoomStore().updateGmRoomSettings(roomId, contextLimit, maxTotalMsgs, speakIntervalSec, maxOutputTokens);
-    }
-    public void setGmRoomNoInterval(long roomId, boolean on) {
-        gmRoomStore().setGmRoomNoInterval(roomId, on);
-    }
-    public void setGmRoomIntervalRange(long roomId, int minSec, int maxSec) {
-        gmRoomStore().setGmRoomIntervalRange(roomId, minSec, maxSec);
-    }
-    public void setGmRoomBlockedUntil(long roomId, long until) {
-        gmRoomStore().setGmRoomBlockedUntil(roomId, until);
-    }
-    public void setGmRoomLangMode(long roomId, int mode) {
-        gmRoomStore().setGmRoomLangMode(roomId, mode);
-    }
-    public void setGmRoomTitle(long roomId, String title) {
-        gmRoomStore().setGmRoomTitle(roomId, title);
-    }
-    public void setGmRoomStarted(long roomId, boolean started) {
-        gmRoomStore().setGmRoomStarted(roomId, started);
-    }
-    public void setGmRoomProgress(long roomId, int round, long memberId) {
-        gmRoomStore().setGmRoomProgress(roomId, round, memberId);
-    }
-    public void clearGmRoomProgress(long roomId) {
-        gmRoomStore().clearGmRoomProgress(roomId);
-    }
-    public int syncGmMembersToProvider(long roomId, String baseUrl, String apiKey, String model) {
-        return gmMemberStore().syncGmMembersToProvider(roomId, baseUrl, apiKey, model);
-    }
-    public int syncAllGmMembersToProvider(String baseUrl, String apiKey) {
-        return gmMemberStore().syncAllGmMembersToProvider(baseUrl, apiKey);
-    }
-    public int syncGmMembersByBaseUrl(String oldBaseUrl, String newBaseUrl, String newApiKey) {
-        return gmMemberStore().syncGmMembersByBaseUrl(oldBaseUrl, newBaseUrl, newApiKey);
-    }
-    public int countGmMembersByBaseUrl(String baseUrl) {
-        return gmMemberStore().countGmMembersByBaseUrl(baseUrl);
-    }
-    public void setGmMemberActive(long memberId, boolean active) {
-        gmMemberStore().setGmMemberActive(memberId, active);
-    }
-    public void setGmMemberActiveBySystem(long memberId, boolean active) {
-        gmMemberStore().setGmMemberActiveBySystem(memberId, active);
-    }
-    public void setAllGmMembersActive(long roomId, boolean active) {
-        gmMemberStore().setAllGmMembersActive(roomId, active);
-    }
-    public void deleteGmRoom(long roomId) {
-        gmRoomStore().deleteGmRoom(roomId);
-    }
-    public int cleanupOrphanGmData() {
-        return gmRoomStore().cleanupOrphanGmData();
-    }
-    public long duplicateGmRoom(long srcRoomId, String newTitle) {
-        return gmRoomStore().duplicateGmRoom(srcRoomId, newTitle);
-    }
-    public long insertGmMember(long roomId, String name, String avatar, String roleDesc, String prompt, String model, String baseUrl, String apiKey, boolean canSearch, int maxMsgs) {
-        return gmMemberStore().insertGmMember(roomId, name, avatar, roleDesc, prompt, model, baseUrl, apiKey, canSearch, maxMsgs);
-    }
-    public long insertGmMember(long roomId, String name, String avatar, String roleDesc, String prompt, String model, String baseUrl, String apiKey, boolean canSearch, int maxMsgs, boolean isDefault, int phase) {
-        return gmMemberStore().insertGmMember(roomId, name, avatar, roleDesc, prompt, model, baseUrl, apiKey, canSearch, maxMsgs, isDefault, phase);
-    }
-    public long insertGmMember(long roomId, String name, String avatar, String roleDesc, String prompt, String model, String baseUrl, String apiKey, boolean canSearch, int maxMsgs, boolean isDefault) {
-        return gmMemberStore().insertGmMember(roomId, name, avatar, roleDesc, prompt, model, baseUrl, apiKey, canSearch, maxMsgs, isDefault);
-    }
-    public void updateGmMember(GmMember m) {
-        gmMemberStore().updateGmMember(m);
-    }
-    public void setAllGmMembersThinkLevel(long roomId, int thinkLevel) {
-        gmMemberStore().setAllGmMembersThinkLevel(roomId, thinkLevel);
-    }
-    public int enableSearchForAllMembers() {
-        return gmMemberStore().enableSearchForAllMembers();
-    }
-    public void setAllGmMembersMaxMsgs(long roomId, int maxMsgs) {
-        gmMemberStore().setAllGmMembersMaxMsgs(roomId, maxMsgs);
-    }
-    public void markGmMemberInjected(long memberId) {
-        gmMemberStore().markGmMemberInjected(memberId);
-    }
-    public void addGmMemberUsage(long memberId, int msgs, long tokens) {
-        gmMemberStore().addGmMemberUsage(memberId, msgs, tokens);
-    }
-    public void deleteGmMember(long memberId) {
-        gmMemberStore().deleteGmMember(memberId);
-    }
-    public List<GmMember> listGmMembers(long roomId) {
-        return gmMemberStore().listGmMembers(roomId);
-    }
-    public GmMember getGmMember(long memberId) {
-        return gmMemberStore().getGmMember(memberId);
-    }
-    public void setGmMemberConfirmedRound(long memberId, int round) {
-        gmMemberStore().setGmMemberConfirmedRound(memberId, round);
-    }
-    public long insertGmMessage(long roomId, long memberId, String speaker, String avatar, String content, boolean isThought, String kind, int tokens) {
-        return gmMessageStore().insertGmMessage(roomId, memberId, speaker, avatar, content, isThought, kind, tokens);
-    }
-    public long insertGmMessage(long roomId, long memberId, String speaker, String avatar, String content, boolean isThought, String kind, int tokens, long durationMs) {
-        return gmMessageStore().insertGmMessage(roomId, memberId, speaker, avatar, content, isThought, kind, tokens, durationMs);
-    }
-    public long insertGmMessage(long roomId, long memberId, String speaker, String avatar, String content, boolean isThought, String kind, int tokens, long durationMs, int promptTokens) {
-        return gmMessageStore().insertGmMessage(roomId, memberId, speaker, avatar, content, isThought, kind, tokens, durationMs, promptTokens);
-    }
-    public long insertGmMessage(long roomId, long memberId, String speaker, String avatar, String content, boolean isThought, String kind, int tokens, long durationMs, int promptTokens, int completionTokens, long genMs) {
-        return gmMessageStore().insertGmMessage(roomId, memberId, speaker, avatar, content, isThought, kind, tokens, durationMs, promptTokens, completionTokens, genMs);
-    }
-    public List<GmMessage> listGmMessages(long roomId, int limit) {
-        return gmMessageStore().listGmMessages(roomId, limit);
     }
     public static boolean isGmSpeech(String kind) {
         return GmMessageStore.isGmSpeech(kind);
-    }
-    public int countGmSpeechesUpTo(long roomId, long msgId) {
-        return gmMessageStore().countGmSpeechesUpTo(roomId, msgId);
-    }
-    public int countGmMessagesUpTo(long roomId, long msgId) {
-        return gmMessageStore().countGmMessagesUpTo(roomId, msgId);
-    }
-    public List<GmMessage> listGmMessagesBySpeaker(long roomId, String speaker) {
-        return gmMessageStore().listGmMessagesBySpeaker(roomId, speaker);
-    }
-    public long sumGmMessageChars(long roomId) {
-        return gmMessageStore().sumGmMessageChars(roomId);
-    }
-    public long sumGmPublicTokens(long roomId) {
-        return gmMessageStore().sumGmPublicTokens(roomId);
-    }
-    public long sumGmPublicChars(long roomId) {
-        return gmMessageStore().sumGmPublicChars(roomId);
-    }
-    public long sumGmMemberChars(long roomId, long memberId) {
-        return gmMessageStore().sumGmMemberChars(roomId, memberId);
-    }
-    public java.util.HashMap<Long, Integer> mapGmMemberLastPromptTokens(long roomId) {
-        return gmMessageStore().mapGmMemberLastPromptTokens(roomId);
-    }
-    public java.util.HashMap<Long, Long> mapGmMemberToolTokens(long roomId) {
-        return gmMessageStore().mapGmMemberToolTokens(roomId);
-    }
-    public java.util.HashMap<Long, Long> mapGmMemberPrivateTokens(long roomId) {
-        return gmMessageStore().mapGmMemberPrivateTokens(roomId);
-    }
-    public java.util.HashMap<Long, Long> mapGmMemberPrivateChars(long roomId) {
-        return gmMessageStore().mapGmMemberPrivateChars(roomId);
-    }
-    public java.util.HashMap<Long, Long> mapGmMemberOwnTokens(long roomId) {
-        return gmMessageStore().mapGmMemberOwnTokens(roomId);
-    }
-    public void reconcileGmMemberUsage(long roomId) {
-        gmMessageStore().reconcileGmMemberUsage(roomId);
-    }
-    public GmMessage getFirstGmUserMessage(long roomId) {
-        return gmMessageStore().getFirstGmUserMessage(roomId);
-    }
-    public List<GmMessage> listGmUserMessages(long roomId) {
-        return gmMessageStore().listGmUserMessages(roomId);
-    }
-    public long getLastGmUserMessageId(long roomId) {
-        return gmMessageStore().getLastGmUserMessageId(roomId);
-    }
-    public GmMessage getLastGmSpeech(long roomId, long memberId) {
-        return gmMessageStore().getLastGmSpeech(roomId, memberId);
-    }
-    public int countGmTrailingThoughts(long roomId, long memberId) {
-        return gmMessageStore().countGmTrailingThoughts(roomId, memberId);
-    }
-    public void updateGmMessageContent(long msgId, String content) {
-        gmMessageStore().updateGmMessageContent(msgId, content);
-    }
-    public List<Long> listGmMessageIdsWithThinking() {
-        return gmMessageStore().listGmMessageIdsWithThinking();
-    }
-    public String getGmMessageContent(long msgId) {
-        return gmMessageStore().getGmMessageContent(msgId);
-    }
-    public List<GmMessage> listRecentGmMessages(int limit) {
-        return gmMessageStore().listRecentGmMessages(limit);
-    }
-    public int countAllGmMessages() {
-        return gmMessageStore().countAllGmMessages();
-    }
-    public int countGmMessages(long roomId) {
-        return gmMessageStore().countGmMessages(roomId);
-    }
-    public int countGmMemberSpeeches(long roomId, long memberId) {
-        return gmMessageStore().countGmMemberSpeeches(roomId, memberId);
-    }
-    public int countGmSpeeches(long roomId) {
-        return gmMessageStore().countGmSpeeches(roomId);
-    }
-    public long lastGmRoundBoundaryId(long roomId) {
-        return gmMessageStore().lastGmRoundBoundaryId(roomId);
-    }
-    public java.util.Set<Long> gmRoundMemberIds(long roomId, long afterMsgId, boolean isThought) {
-        return gmMessageStore().gmRoundMemberIds(roomId, afterMsgId, isThought);
-    }
-    public int countGmUserMessages(long roomId) {
-        return gmMessageStore().countGmUserMessages(roomId);
-    }
-    public int countGmMemberMessages(long roomId) {
-        return gmMessageStore().countGmMemberMessages(roomId);
-    }
-    public void clearGmMessages(long roomId) {
-        gmMessageStore().clearGmMessages(roomId);
     }
 
     public long insertPerceptionNode(long parentId, String title, String content) {

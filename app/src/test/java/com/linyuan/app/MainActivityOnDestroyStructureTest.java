@@ -23,9 +23,10 @@ import org.junit.Test;
  */
 public class MainActivityOnDestroyStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/MainActivity.java";
+    private static final String REL = "src/main/java/com/linyuan/app/MainLifecycle.java";
+    private static final String ACT_REL = "src/main/java/com/linyuan/app/MainActivity.java";
 
-    private static final String SIG = "    protected void onDestroy() {";
+    private static final String SIG = "    void onDestroy() {";
 
     private static final String SIG_PANELS = "    private void releaseUiPanels() {";
 
@@ -43,8 +44,6 @@ public class MainActivityOnDestroyStructureTest {
             "restoreAudioAndHandlers();",
             "releaseServicesAndEngines();",
             "shutdownExecutorsAndDb();",
-            "if (sCurrent != null && sCurrent.get() == this) sCurrent = null;",
-            "super.onDestroy();",
     };
 
     private static List<String> cache;
@@ -171,9 +170,9 @@ public class MainActivityOnDestroyStructureTest {
     public void panelsAreReleasedDefensively() {
         String b = bodyText(SIG_PANELS);
         assertTrue(b.contains("unregisterDshReceiver();"));
-        assertTrue(b.contains("if (browserPanel != null) browserPanel.destroy();"));
-        assertTrue(b.contains("if (mapPanel != null) mapPanel.onDestroy();"));
-        assertTrue(b.contains("SystemIslandService.get(this).onHostDestroyed();"));
+        assertTrue(b.contains("if (host.browserPanel() != null)") && b.contains("host.browserPanel().destroy();"));
+        assertTrue(b.contains("if (host.mapPanel() != null)") && b.contains("host.mapPanel().onDestroy();"));
+        assertTrue(b.contains("SystemIslandService.get(host.activity()).onHostDestroyed();"));
         assertEquals("panel releases must stay fault tolerant", 3, countOf(b, "catch (Throwable ignored)"));
     }
 
@@ -182,7 +181,7 @@ public class MainActivityOnDestroyStructureTest {
         String b = bodyText(SIG_CALL);
         assertTrue("通话状态机由 CallSession 统一收口", b.contains("callSession().forceStop();"));
         // L-011：声纹采集状态外提到 VoiceprintPanel，主类只留一句委托，细节在面板里。
-        assertTrue(b.contains("if (vrPanel != null) vrPanel.cancelForCall();"));
+        assertTrue(b.contains("if (host.vrPanel() != null)") && b.contains("host.vrPanel().cancelForCall();"));
         String panel = readPanel();
         assertTrue("vrCapturing = false;", panel.contains("vrCapturing = false;"));
         assertTrue("mainHandler.removeCallbacks(vrTimeoutRunnable);", panel.contains("mainHandler.removeCallbacks(vrTimeoutRunnable);"));
@@ -211,20 +210,20 @@ public class MainActivityOnDestroyStructureTest {
     @Test
     public void audioAndHandlerAreReset() {
         String b = bodyText(SIG_AUDIO);
-        assertTrue(b.contains("audioManager.setMode(AudioManager.MODE_NORMAL);"));
-        assertTrue(b.contains("audioManager.setSpeakerphoneOn(false);"));
-        assertTrue(b.contains("mainHandler.removeCallbacksAndMessages(null);"));
+        assertTrue(b.contains("host.audioManager().setMode(AudioManager.MODE_NORMAL);"));
+        assertTrue(b.contains("host.audioManager().setSpeakerphoneOn(false);"));
+        assertTrue(b.contains("host.mainHandler().removeCallbacksAndMessages(null);"));
     }
 
     @Test
     public void servicesAndEnginesAreReleased() {
         String b = bodyText(SIG_SERVICES);
-        assertTrue(b.contains("groupChat.shutdown();"));
+        assertTrue(b.contains("host.groupChat().shutdown();"));
         assertTrue(b.contains("ChatNotifier.releaseTonePlayer();"));
         assertTrue(b.contains("WorkSound.releaseAll();"));
-        assertTrue(b.contains("stopPlayback();"));
-        assertTrue(b.contains("shutdownStreamingSpeech();"));
-        assertTrue(b.contains("voiceInput().shutdown();"));
+        assertTrue(b.contains("host.playback().stopPlayback();"));
+        assertTrue(b.contains("host.playback().shutdownStreamingSpeech();"));
+        assertTrue(b.contains("host.voiceInput().shutdown();"));
         String flow = readFlow();
         assertTrue(flow.contains("recognizer.destroy();"));
         assertTrue(flow.contains("tts.shutdown();"));
@@ -233,23 +232,26 @@ public class MainActivityOnDestroyStructureTest {
     @Test
     public void dbAndPoolsGoLast() {
         String b = bodyText(SIG_DB);
-        assertTrue(b.contains("executor.shutdownNow();"));
-        assertTrue(b.contains("probeExecutor.shutdownNow();"));
-        assertTrue(b.contains("probeExecutor = null;"));
-        assertTrue(b.contains("db.close();"));
+        assertTrue(b.contains("host.executor().shutdownNow();"));
+        assertTrue(b.contains("host.probeExecutor().shutdownNow();"));
+        assertTrue(b.contains("host.clearProbeExecutor();"));
+        assertTrue(b.contains("host.db().close();"));
     }
 
     @Test
     public void fileStaysCrlf() {
         File dir = new File("").getAbsoluteFile();
         for (int i = 0; i < 10 && dir != null; i++) {
-            File f = new File(dir, REL);
+            File f = new File(dir, ACT_REL);
             if (f.isFile()) {
                 try {
                     String text = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
                     assertTrue("MainActivity.java must stay CRLF", text.contains("\r\n"));
                     assertEquals("no bare LF lines allowed in this file",
                             text.split("\r\n", -1).length - 1, text.split("\n", -1).length - 1);
+                    String life = new String(Files.readAllBytes(new File(dir, REL).toPath()),
+                            StandardCharsets.UTF_8);
+                    assertTrue("MainLifecycle.java must be LF", !life.contains("\r\n"));
                 } catch (Exception e) {
                     throw new RuntimeException(e);
                 }

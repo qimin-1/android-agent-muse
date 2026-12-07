@@ -31,7 +31,7 @@ public class BrowserPanel {
         try { android.util.Log.i(TAG, msg); } catch (Throwable ignored) { }
     }
 
-    private void dlog(String msg) {
+    void dlog(String msg) {
         dlogStatic(activity, msg);
     }
 
@@ -52,8 +52,8 @@ public class BrowserPanel {
         } catch (Throwable ignored) { }
     }
 
-    private final Activity activity;
-    private final Handler ui = new Handler(Looper.getMainLooper());
+final Activity activity;
+    final Handler ui = new Handler(Looper.getMainLooper());
 
     private final BrowserNavigator nav = new BrowserNavigator(new BrowserNavigator.Host() {
         @Override public android.os.Handler ui() { return ui; }
@@ -65,50 +65,32 @@ public class BrowserPanel {
         @Override public void raisePanel() { BrowserPanel.this.raisePanel(); }
         @Override public void dlog(String msg) { BrowserPanel.this.dlog(msg); }
     });
-    private FrameLayout panel;
-    private WebView web;
-    private ProgressBar progress;
-    private TextView statusText;
+    FrameLayout panel;
+    WebView web;
+    ProgressBar progress;
+    TextView statusText;
 
     // ==== 网页登录账号记忆（2026-10-18 用户要求，r630 起实现在 BrowserLoginFlow）====
     // 面板只保留底部预填条本身；检测/预填/忘记与 JS 桥都在 BrowserLoginFlow 里。
-    private TextView loginBar;
+    private BrowserOverlayViews overlays;
 
-    private final BrowserLoginFlow loginFlow;
+    final BrowserLoginFlow loginFlow;
 
-    private BrowserIslandView island;
-    private volatile boolean visible = false;
+    BrowserIslandView island;
+    volatile boolean visible = false;
 
-    private volatile boolean pageLoading = false;
+    volatile boolean pageLoading = false;
 
-    private volatile String lastTitle = "";
-    private volatile String lastUrl = "";
+    volatile String lastUrl = "";
+    volatile String lastTitle = "";
 
-    private boolean barWasVisible = false;
+    boolean barWasVisible = false;
 
-    private static final long PACE_MIN_MS = 2200;
-    private static final long PACE_JITTER_MS = 1800;
-
-    private long lastActionAt = 0L;
+    private final BrowserPageOps ops = new BrowserPageOps(this);
+    private final BrowserPanelVisibility visibility = new BrowserPanelVisibility(this);
 
     private long paceGate() {
-        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
-            dlog(BrowserText.paceGateSkipped());
-            return 0L;
-        }
-        long wait;
-        synchronized (this) {
-            long want = PACE_MIN_MS + (long) (Math.random() * PACE_JITTER_MS);
-            long since = System.currentTimeMillis() - lastActionAt;
-            wait = lastActionAt == 0L ? 0L : Math.max(0L, want - since);
-
-            lastActionAt = System.currentTimeMillis() + wait;
-        }
-        if (wait > 0) {
-            dlog(BrowserText.paceGateWaiting(wait));
-            try { Thread.sleep(wait); } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
-        }
-        return wait;
+        return ops.paceGate();
     }
 
     public BrowserPanel(Activity activity) {
@@ -162,7 +144,7 @@ public class BrowserPanel {
     }
 
     @SuppressLint("SetJavaScriptEnabled")
-    private void ensurePanel() {
+    void ensurePanel() {
         if (panel != null) {
             dlog("ensurePanel: reuse panel, parent=" + panel.getParent()
                     + " alpha=" + panel.getAlpha());
@@ -308,88 +290,11 @@ public class BrowserPanel {
     }
 
     private void addOverlayViews() {
-        addProgressBar();
-        addStatusText();
-        addIsland();
-        addBackButton();
-        addLoginBar();
-    }
-
-    /** 顶部 3dp 细进度条（首页加载进度）。 */
-    private void addProgressBar() {
-        progress = new ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal);
-        progress.setMax(100);
-        progress.setVisibility(View.GONE);
-        FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(3));
-        plp.gravity = Gravity.TOP;
-        panel.addView(progress, plp);
-    }
-
-    /** 进度条下面那条状态文字（白色半透明底）。 */
-    private void addStatusText() {
-        statusText = new TextView(activity);
-        statusText.setTextSize(11.5f);
-        statusText.setTextColor(color(R.color.text));
-        statusText.setBackgroundColor(0xE6FFFFFF);
-        statusText.setPadding(dp(14), dp(7), dp(14), dp(7));
-        statusText.setVisibility(View.GONE);
-        FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        slp.gravity = Gravity.TOP;
-        slp.topMargin = dp(3);
-        panel.addView(statusText, slp);
-    }
-
-    /** 顶部居中的 34dp 小岛（页面标题滚动条）。 */
-    private void addIsland() {
-        island = new BrowserIslandView(activity);
-        FrameLayout.LayoutParams ilp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, dp(34));
-        ilp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        ilp.topMargin = dp(10);
-        panel.addView(island, ilp);
-        island.setVisibility(View.GONE);
-    }
-
-    /** 左下角「‹」返回键（悬浮 42dp）。 */
-    private void addBackButton() {
-        Button back = new Button(activity);
-        back.setText("‹");
-        back.setTextSize(20f);
-        back.setAllCaps(false);
-        back.setBackgroundResource(R.drawable.btn_secondary);
-        back.setTextColor(color(R.color.text));
-        back.setMinWidth(0);
-        back.setMinimumWidth(0);
-        back.setAlpha(0.72f);
-        back.setPadding(0, 0, 0, dp(2));
-        back.setOnClickListener(v -> goBackOrClose());
-        FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(dp(42), dp(42));
-        blp.gravity = Gravity.BOTTOM | Gravity.START;
-        blp.setMargins(dp(10), 0, 0, dp(14));
-        panel.addView(back, blp);
-    }
-
-    /** 底部居中的「已存账号」预填条：点一下填，长按忘掉。 */
-    private void addLoginBar() {
-        loginBar = new TextView(activity);
-        loginBar.setTextSize(12f);
-        loginBar.setTextColor(color(R.color.text));
-        loginBar.setBackgroundResource(R.drawable.btn_secondary);
-        loginBar.setPadding(dp(14), dp(8), dp(14), dp(8));
-        loginBar.setSingleLine(true);
-        loginBar.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        loginBar.setAlpha(0.94f);
-        loginBar.setVisibility(View.GONE);
-        loginBar.setOnClickListener(v -> loginFlow.fillSavedLoginAsync());
-        loginBar.setOnLongClickListener(v -> { loginFlow.confirmForgetLogin(); return true; });
-        FrameLayout.LayoutParams glp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        glp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
-        glp.setMargins(dp(60), 0, dp(60), dp(16));
-        panel.addView(loginBar, glp);
-        loginFlow.bindBar(loginBar);
+        overlays = new BrowserOverlayViews(activity, panel, loginFlow, this::goBackOrClose);
+        overlays.addAll();
+        progress = overlays.progress();
+        statusText = overlays.statusText();
+        island = overlays.island();
     }
 
     private void attachPanelToRoot() {
@@ -412,46 +317,13 @@ public class BrowserPanel {
     }
 
     public String openUrlAndWait(final String url, long timeoutMs) {
-        if (TextUtils.isEmpty(url)) return "{\"ok\":false,\"error\":\"url is empty\"}";
-        final String u = BrowserJs.normalizeUrl(url);
-
-        long paced = paceGate();
-
-        final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
-        final String[] got = {"", ""};
-        navWaiter = new NavWaiter() {
-            @Override public void onDone(String finalUrl, String err) {
-                got[0] = finalUrl == null ? "" : finalUrl;
-                got[1] = err == null ? "" : err;
-                latch.countDown();
-            }
-        };
-        openUrl(u, true);
-        boolean finished;
-        try {
-            finished = latch.await(Math.max(1000, timeoutMs), java.util.concurrent.TimeUnit.MILLISECONDS);
-        } catch (InterruptedException ie) {
-            Thread.currentThread().interrupt();
-            finished = false;
-        }
-        navWaiter = null;
-        if (finished && (got[1] == null || got[1].isEmpty())) {
-            String t = lastTitle == null ? "" : lastTitle;
-            return "{\"ok\":true,\"url\":" + BrowserJs.jsonStr(got[0]) + ",\"title\":" + BrowserJs.jsonStr(t)
-                    + ",\"note\":" + BrowserJs.jsonStr(BrowserText.openedNote(paced)) + "}";
-        }
-        if (!finished) {
-
-            return "{\"ok\":false,\"pending\":true,\"url\":" + BrowserJs.jsonStr(u)
-                    + ",\"error\":" + BrowserJs.jsonStr(BrowserText.pendingError(timeoutMs)) + "}";
-        }
-        return "{\"ok\":false,\"url\":" + BrowserJs.jsonStr(got[0]) + ",\"error\":" + BrowserJs.jsonStr(got[1]) + "}";
+        return ops.openUrlAndWait(url, timeoutMs);
     }
 
-    private interface NavWaiter {
+    interface NavWaiter {
         void onDone(String finalUrl, String error);
     }
-    private volatile NavWaiter navWaiter;
+    volatile NavWaiter navWaiter;
 
     public void openUrl(final String url, final boolean show) { nav.openUrl(url, show); }
 
@@ -460,98 +332,22 @@ public class BrowserPanel {
     public void openSmart(String input, boolean show) { nav.openSmart(input, show); }
 
     public void showPanel() {
-        ui.post(this::raisePanel);
+        visibility.showPanel();
     }
 
     public void raisePanel() {
-        ensurePanel();
-        dlog("raisePanel: thread=" + Thread.currentThread().getName()
-                + " parent=" + panel.getParent());
-        View bar = activity.findViewById(R.id.settingsBackBar);
-
-        if (!visible && bar != null) {
-            barWasVisible = bar.getVisibility() == View.VISIBLE;
-        }
-        panel.setVisibility(View.VISIBLE);
-        panel.setAlpha(1f);
-        setTouchable(true);
-        visible = true;
-
-        if (island != null) {
-            island.requestLayout();
-            island.refreshNow();
-        }
-        dlog("raisePanel done: alpha=" + panel.getAlpha()
-                + " vis=" + panel.getVisibility()
-                + " webSize=" + (web == null ? "null" : web.getWidth() + "x" + web.getHeight())
-                + " parent=" + panel.getParent());
-        bringPanelToFront("raise+0ms");
-
-        ui.postDelayed(() -> bringPanelToFront("raise+600ms"), 600);
-
-        if (statusText != null && !hasPage()) {
-            statusText.setText(BrowserText.emptyStatus());
-            statusText.setVisibility(View.VISIBLE);
-        }
-        try {
-            if (web != null) {
-                web.onResume();
-                web.resumeTimers();
-                web.requestLayout();
-                web.invalidate();
-            }
-        } catch (Throwable ignored) { }
-
-        if (bar != null) bar.setVisibility(View.GONE);
-
-        if (hasPage()) loginFlow.startLoginDetect();
+        visibility.raisePanel();
     }
 
     public void close() {
-        ui.post(this::lowerPanel);
-    }
-
-    private void lowerPanel() {
-        dlog("lowerPanel: stack=" + android.util.Log.getStackTraceString(new Throwable()));
-        if (panel != null) {
-
-            panel.setAlpha(0f);
-            setTouchable(false);
-        }
-        visible = false;
-
-        View bar = activity.findViewById(R.id.settingsBackBar);
-        if (bar != null) bar.setVisibility(barWasVisible ? View.VISIBLE : View.GONE);
+        visibility.close();
     }
 
     private void setTouchable(boolean on) {
-
-        if (panel instanceof PassthroughFrame) ((PassthroughFrame) panel).setInterceptTouch(on);
-        try {
-            panel.setClickable(on);
-            panel.setFocusable(on);
-        } catch (Throwable ignored) { }
+        visibility.setTouchable(on);
     }
 
-    private void bringPanelToFront(String why) {
-        if (panel == null) return;
-        try {
-            ViewGroup p = (ViewGroup) panel.getParent();
-            if (p == null) { dlog("bringToFront(" + why + "): parent=null"); return; }
-            int idx = p.indexOfChild(panel);
-            int last = p.getChildCount() - 1;
-            if (idx != last) {
-                p.bringChildToFront(panel);
-                dlog("bringToFront(" + why + "): " + idx + " -> " + p.indexOfChild(panel) + " (last=" + last + ")");
-            } else {
-                dlog("bringToFront(" + why + "): already top idx=" + idx);
-            }
-        } catch (Throwable t) {
-            dlog("bringToFront(" + why + ") fail: " + t);
-        }
-    }
-
-    private static class PassthroughFrame extends FrameLayout {
+    static class PassthroughFrame extends FrameLayout {
         private boolean interceptTouch = true;
         PassthroughFrame(android.content.Context c) { super(c); }
         void setInterceptTouch(boolean on) { interceptTouch = on; }
@@ -578,24 +374,7 @@ public class BrowserPanel {
     }
 
     public boolean goBackInPage() {
-        final boolean[] ok = {false};
-
-        paceGate();
-
-        final String before = lastUrl == null ? "" : lastUrl;
-        final java.util.concurrent.CountDownLatch l = new java.util.concurrent.CountDownLatch(1);
-        ui.post(() -> {
-            try {
-                if (web != null && web.canGoBack()) {
-                    web.goBack();
-                    ok[0] = true;
-                }
-            } catch (Throwable ignored) { }
-            l.countDown();
-        });
-        try { l.await(3, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException ignored) { }
-        if (ok[0]) waitNav(before, 2500);
-        return ok[0];
+        return ops.goBackInPage();
     }
 
     public String currentInfo() {
@@ -606,16 +385,7 @@ public class BrowserPanel {
     }
 
     public String readText(int maxChars) {
-
-        if (web == null) return null;
-        final int cap = maxChars <= 0 ? 6000 : Math.min(maxChars, 30000);
-        String text = evalSync(
-                "(function(){try{var t=document.body?document.body.innerText:'';"
-                        + "return t.replace(/\\n{3,}/g,'\\n\\n').slice(0," + cap + ");}catch(e){return '';}})()",
-                6000);
-        if (text == null) return null;
-        text = text.trim();
-        return text.isEmpty() ? null : text;
+        return ops.readText(maxChars);
     }
 
     public boolean canGoBack() {
@@ -667,83 +437,19 @@ public class BrowserPanel {
     }
 
     private void loadUrl(String url) {
-        if (url == null || url.isEmpty()) return;
-        final java.util.concurrent.CountDownLatch l = new java.util.concurrent.CountDownLatch(1);
-        ui.post(() -> {
-            try {
-                if (web != null) web.loadUrl(url);
-            } catch (Throwable ignored) { }
-            l.countDown();
-        });
-        try { l.await(3, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException ignored) { }
+        ops.loadUrl(url);
     }
 
     private String waitNav(String beforeUrl, long maxMs) {
-        long step = 100;
-        long waited = 0;
-        boolean sawLoading = false;
-        while (waited < maxMs) {
-            if (pageLoading) sawLoading = true;
-            String now = lastUrl == null ? "" : lastUrl;
-            if (!now.equals(beforeUrl) && !now.isEmpty()) {
-                if (!pageLoading) return BrowserText.navDone(now);
-                sawLoading = true;
-            }
-            try { Thread.sleep(step); } catch (InterruptedException ignored) { }
-            waited += step;
-        }
-        if (pageLoading || sawLoading) {
-            return BrowserText.navStillLoading();
-        }
-        String now = lastUrl == null ? "" : lastUrl;
-        if (!now.equals(beforeUrl) && !now.isEmpty()) {
-            return BrowserText.navDoneAfterWait(now);
-        }
-        return BrowserText.navUnchanged();
+        return ops.waitNav(beforeUrl, maxMs);
     }
 
     public String listLinks(int limit) {
-        if (web == null) return null;
-        final int cap = limit <= 0 ? 40 : Math.min(limit, 120);
-        final String js = "(function(){try{"
-                + "function visible(el){var r=el.getBoundingClientRect();"
-                + "if(r.width<1||r.height<1)return false;var s=getComputedStyle(el);"
-                + "return s.visibility!=='hidden'&&s.display!=='none';}"
-                + "var out=[],seen={};"
-                + "var all=document.querySelectorAll('a,button,[role=button],input[type=submit]');"
-                + "for(var i=0;i<all.length&&out.length<" + cap + ";i++){var el=all[i];"
-                + "if(!visible(el))continue;"
-                + "var t=(el.innerText||el.value||el.getAttribute('aria-label')||'').replace(/\\s+/g,' ').trim();"
-                + "if(!t||t.length>60)continue;"
-                + "var key=t+'|'+(el.href||'');if(seen[key])continue;seen[key]=1;"
-                + "out.push(t+(el.href?(' -> '+String(el.href).slice(0,160)):''));}"
-                + "return out.join('\\n');"
-                + "}catch(e){return '';}})()";
-        return evalSync(js, 5000);
+        return ops.listLinks(limit);
     }
 
     private String evalSync(String js, long timeoutMs) {
-        if (web == null) return null;
-        final String[] out = new String[]{null};
-        final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
-        ui.post(() -> {
-            try {
-                web.evaluateJavascript(js, value -> {
-                    try {
-                        if (value != null && !"null".equals(value)) {
-
-                            out[0] = new org.json.JSONArray("[" + value + "]").optString(0, "");
-                        }
-                    } catch (Throwable ignored) { }
-                    latch.countDown();
-                });
-            } catch (Throwable t) {
-                latch.countDown();
-            }
-        });
-        try { latch.await(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS); }
-        catch (InterruptedException ignored) { }
-        return out[0];
+        return ops.evalSync(js, timeoutMs);
     }
 
     public String typeInto(String text, String into, boolean submit) {
@@ -765,23 +471,7 @@ public class BrowserPanel {
     }
 
     public void destroy() {
-        ui.post(() -> {
-            try {
-                if (web != null) {
-                    web.stopLoading();
-                    web.loadUrl("about:blank");
-                    web.destroy();
-                    web = null;
-                }
-            } catch (Throwable ignored) { }
-            try {
-                if (panel != null) {
-                    ViewGroup p = (ViewGroup) panel.getParent();
-                    if (p != null) p.removeView(panel);
-                }
-            } catch (Throwable ignored) { }
-            panel = null;
-        });
+        visibility.destroy();
     }
 }
 

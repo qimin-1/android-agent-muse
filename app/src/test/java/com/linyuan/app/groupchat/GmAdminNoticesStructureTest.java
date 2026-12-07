@@ -16,8 +16,6 @@ import org.junit.Test;
  */
 public class GmAdminNoticesStructureTest {
 
-    private static final Path MANAGER =
-            Path.of("src/main/java/com/linyuan/app/groupchat/GroupChatManager.java");
     private static final Path NOTICES =
             Path.of("src/main/java/com/linyuan/app/groupchat/GmAdminNotices.java");
 
@@ -27,7 +25,9 @@ public class GmAdminNoticesStructureTest {
 
     @Test
     public void managerDelegatesAllEscalationNotices() throws IOException {
-        String src = read(MANAGER);
+        // V3-032：basicInfoNote 的调用点随基础信息读写一起搬到 GmBasicInfoOps，
+        // 断言改为对「管理器 + Ops 文件组」整组生效。
+        String src = GroupChatEngineSources.readAll();
         assertTrue(src.contains("GmAdminNotices.repeatPausedBody("));
         assertTrue(src.contains("GmAdminNotices.repeatAlertTitle("));
         assertTrue(src.contains("GmAdminNotices.repeatAlertBody("));

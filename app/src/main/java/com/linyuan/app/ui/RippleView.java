@@ -96,6 +96,23 @@ public class RippleView extends View {
         int fillColor = darkTheme ? Color.parseColor("#FFFFFF") : Color.parseColor("#111111");
         int edgeColor = Color.parseColor("#3B82F6");
 
+        drawBars(canvas, now, count, barW, gap, maxH, baseY, fillColor, edgeColor);
+
+        if (calling && (targetLevel > 0.03f || currentLevel > 0.03f)) {
+            needsIdleRepaint = true;
+            postInvalidateDelayed(FRAME_MS);
+        } else {
+            animating = false;
+            if (needsIdleRepaint) {
+                needsIdleRepaint = false;
+                invalidate();
+            }
+        }
+    }
+
+    /** 一排竖条：高度随电平与正弦波动，外描边单独一圈。 */
+    private void drawBars(Canvas canvas, long now, int count, float barW, float gap,
+            float maxH, float baseY, int fillColor, int edgeColor) {
         for (int i = 0; i < count; i++) {
             float t = count <= 1 ? 0.5f : (float) i / (count - 1);
             float env = 0.35f + 0.65f * (float) Math.sin(Math.PI * t);
@@ -122,17 +139,6 @@ public class RippleView extends View {
             float edgeOut = edgeW / 2f;
             canvas.drawRoundRect(x - edgeOut, baseY - barH - edgeOut,
                     x + barW + edgeOut, baseY + edgeOut, radius + edgeOut, radius + edgeOut, edgePaint);
-        }
-
-        if (calling && (targetLevel > 0.03f || currentLevel > 0.03f)) {
-            needsIdleRepaint = true;
-            postInvalidateDelayed(FRAME_MS);
-        } else {
-            animating = false;
-            if (needsIdleRepaint) {
-                needsIdleRepaint = false;
-                invalidate();
-            }
         }
     }
 

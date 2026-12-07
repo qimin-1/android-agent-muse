@@ -183,7 +183,7 @@ public class SubAgentManagerPanelManagerDialogStructureTest {
         assertTrue(b.contains("t.setTextSize(15);"));
         assertTrue(b.contains("head.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));"));
         assertTrue(b.contains("TextView add = mkSheetBtn(SubAgentManagerText.newButton());"));
-        assertTrue(b.contains("add.setOnClickListener(v -> showSubAgentEditor(agentId, null, () -> {"));
+        assertTrue(b.contains("add.setOnClickListener(v -> editor.show(agentId, null, () -> {"));
         assertTrue(b.contains("if (refresh[0] != null) refresh[0].run();"));
         assertTrue(b.contains("if (onChanged != null) onChanged.run();"));
         assertTrue(b.contains("return head;"));

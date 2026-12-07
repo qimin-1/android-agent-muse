@@ -20,55 +20,20 @@ public class SubAgentRunner {
     public static final int DEFAULT_CTX_TOKENS = 1000000;
 
     public static JSONArray buildTools(SubAgentHost act, List<String> granted) {
-        JSONArray out = new JSONArray();
-        if (granted == null || granted.isEmpty()) return out;
-        JSONArray all = act.buildAssistantTools();
-        for (String name : granted) {
-            // 主助手侧不给主对话专属的定时任务三件套：旧 prefs 里存着也在这里排掉
-            if (SubAgentToolCatalog.isMainChatOnly(name)) continue;
-            for (int i = 0; i < all.length(); i++) {
-                JSONObject t = all.optJSONObject(i);
-                JSONObject fn = t == null ? null : t.optJSONObject("function");
-                if (fn != null && name.equals(fn.optString("name"))) {
-                    out.put(t);
-                    break;
-                }
-            }
-        }
-        return out;
+        return SubAgentCatalog.buildTools(act, granted);
     }
 
     /** 主助手在面板里勾选的那套工具（派活/管理两个由 fullAssistantTools 单独补）。 */
     static List<String> grantedToolsFromPrefs(android.content.Context c) {
-        String raw = c.getSharedPreferences(AssistantPanel.PREFS, android.content.Context.MODE_PRIVATE)
-                .getString("mainTools", "");
-        List<String> out = new ArrayList<>();
-        for (String s : raw.split(",")) {
-            String t = s.trim();
-            if (!t.isEmpty() && SubAgentToolCatalog.knownTool(t)) out.add(t);
-        }
-        return out;
+        return SubAgentCatalog.grantedToolsFromPrefs(c);
     }
 
-    /** 面板里说话用的那一整套工具：勾选的 + 派活 + 管理。
-     *  后台（定时任务 / 定时激活）在主助手还活着时也用它，这样"定时唤醒"跟"当面说"是同一套能力。 */
+    /** 面板里说话用的那一整套工具：勾选的 + 派活 + 管理。 */
     public static JSONArray fullAssistantTools(SubAgentHost act, String agentId) throws Exception {
-        JSONArray tools = buildTools(act, grantedToolsFromPrefs(act.context()));
-        JSONArray subTools = buildTool(SubAgentStore.list(act.context(), agentId));
-        for (int i = 0; i < subTools.length(); i++) tools.put(subTools.get(i));
-        List<String> grantable = SubAgentToolCatalog.grantableNames(true);
-        List<String> provNames = new ArrayList<>();
-        for (AsstProviderStore.Prov pvd : AsstProviderStore.list(act.context())) {
-            provNames.add(pvd.name + "（" + joinText(pvd.modelList()) + "）");
-        }
-        JSONArray mgTools = buildManageTool(grantable, provNames);
-        for (int i = 0; i < mgTools.length(); i++) tools.put(mgTools.get(i));
-        return tools;
+        return SubAgentCatalog.fullAssistantTools(act, agentId);
     }
 
-    static int ctxOf(SubAgentStore.Sub sub) {
-        return sub != null && sub.ctxTokens > 0 ? sub.ctxTokens : DEFAULT_CTX_TOKENS;
-    }
+    static int ctxOf(SubAgentStore.Sub sub) { return SubAgentBits.ctxOf(sub); }
 
     public static String run(SubAgentHost act, SubAgentStore.Sub sub, String task) {
         return run(act, sub, task, "");
@@ -238,12 +203,7 @@ public class SubAgentRunner {
      * <p>2026-10-17 改：原来这里写死 8、定时激活写死 6、面板夹在 20 —— 三个数各管一段，
      * 用户在设置里填多少都不作数。现在只有一处可配，全读它。
      */
-    public static int maxIters(android.content.Context c) {
-        int v = c.getSharedPreferences("voice_companion", android.content.Context.MODE_PRIVATE)
-                .getInt("maxToolIterations", 500);
-        if (v <= 0) v = 500;
-        return v;
-    }
+    public static int maxIters(android.content.Context c) { return SubAgentBits.maxIters(c); }
 
     public static final class Job {
         public final String id;
@@ -272,28 +232,11 @@ public class SubAgentRunner {
     }
 
     /** 给主助手看的"现在有哪些活儿在跑"。 */
-    public static String jobsText() {
-        List<Job> list = jobs();
-        if (list.isEmpty()) return SubAgentJobText.jobsNone();
-        StringBuilder sb = new StringBuilder(SubAgentJobText.jobsHeader());
-        for (Job j : list) {
-            long sec = (System.currentTimeMillis() - j.startedAt) / 1000;
-            sb.append(SubAgentJobText.jobHead(j.sub == null ? "?" : j.sub.name, j.id));
-            if (j.dueAt > 0) {
-                long leftMin = Math.max(0, (j.dueAt - System.currentTimeMillis() + 59_999L) / 60_000L);
-                sb.append(SubAgentJobText.jobDue(leftMin, j.state));
-            } else {
-                sb.append(SubAgentJobText.jobElapsed(sec, j.state));
-            }
-            sb.append(SubAgentJobText.jobTaskTail(brief(j.task, 80)));
-        }
-        return sb.toString();
-    }
+    public static String jobsText() { return SubAgentBits.jobsText(); }
 
     /** 带屏幕工具的活儿（屏幕操作员）—— 灵动岛连点三下只暂停这些。 */
     private static boolean usesScreenTools(SubAgentStore.Sub sub) {
-        if (sub == null) return false;
-        return SubAgentToolCatalog.usesScreenTools(sub.toolList());
+        return SubAgentBits.usesScreenTools(sub);
     }
 
     /**
@@ -501,289 +444,52 @@ public class SubAgentRunner {
         }
     }
 
-    private static String reportFraming() {
-        return "\n[A sub-agent you dispatched has just reported back - the user did NOT just speak to you]\n"
-                + "Below is its report. This is your next turn: decide what to do and answer the user in your normal voice\n"
-                + "(what came back, what it means for him, whether anything needs a follow-up dispatch).\n"
-                + "If it failed or came back incomplete, say so plainly and say what you will do differently - do not dress it up as success.\n"
-                + "If there is genuinely nothing worth telling the user, write one short line and stop.\n";
-    }
+    private static String reportFraming() { return SubAgentBits.reportFraming(); }
 
     /** 交回来的是不是"过程碎碎念"（不是汇报）——这种不许标 ok（用户 2026-10-16 定）。 */
-    private static boolean looksLikeNarration(String out) {
-        if (out == null) return false;
-        String s = out.trim();
-        if (s.length() < 80) return false;
-        String head = s.length() > 240 ? s.substring(0, 240) : s;
-        if (head.contains(SubAgentRunText.reportMarkerDo())
-                || head.contains(SubAgentRunText.reportMarkerResultFull())
-                || head.contains(SubAgentRunText.reportMarkerResultHalf())) {
-            return false;
-        }
-        String[] openers = {"I'll ", "I will ", "Let me ", "Sure, ", "Okay, ", "OK, ", "First, ", "Let's "};
-        for (String o : openers) {
-            if (head.startsWith(o)) return true;
-        }
-        return false;
-    }
+    private static boolean looksLikeNarration(String out) { return SubAgentBits.looksLikeNarration(out); }
 
     private static void finish(SubAgentHost act, SubAgentStore.Sub sub, SubAgentLog.Run log,
                                long startAt, String out, boolean cut) {
-        log.costMs = System.currentTimeMillis() - startAt;
-        log.nodes = log.steps.size();
-        if (cut && log.lesson.isEmpty()) {
-            log.lesson = SubAgentRunText.lessonTruncated();
-        }
-        try {
-            SubAgentLog.add(act.context(), sub.id, log);
-        } catch (Throwable t) {
-            android.util.Log.w("VC_SUBAGENT", SubAgentRunText.writeRunLogFailed(t.getMessage()));
-        }
+        SubAgentBits.finish(act, sub, log, startAt, out, cut);
     }
 
     private static void appendToolNodes(SubAgentLog.Run log, AgentToolHandler handler,
                                         AiClient.ChatResult r) {
-        List<String> hits = handler.searchDigests();
-        int failed = handler.failedCount();
-        for (String h : hits) {
-            boolean bad = h.startsWith(SubAgentRunText.failedToolPrefix());
-            log.steps.add(node(bad ? "EXCEPTION" : "ACT", SubAgentRunText.judgeToolChoice(),
-                    h, bad ? SubAgentRunText.resultFail() : SubAgentRunText.resultSuccess(),
-                    bad ? SubAgentRunText.remarkStepFailed() : ""));
-        }
-        if (failed > 0) {
-            log.steps.add(node("EXCEPTION", SubAgentRunText.judgeSomeStepsFailed(),
-                    SubAgentRunText.actionStepsFailed(failed),
-                    SubAgentRunText.resultRecordedHonestly(), SubAgentRunText.remarkNotPretend()));
-        }
-        if (r != null && r.toolLog != null && !r.toolLog.trim().isEmpty()) {
-            int n = countLines(r.toolLog);
-            if (n > hits.size()) {
-                log.steps.add(node("ACT", SubAgentRunText.judgeNeedPageText(),
-                        SubAgentRunText.actionMoreToolCalls(n - hits.size()),
-                        SubAgentRunText.resultSuccess(), ""));
-            }
-        }
+        SubAgentBits.appendToolNodes(log, handler, r);
     }
 
-    private static int countLines(String s) {
-        if (s == null || s.trim().isEmpty()) return 0;
-        int n = 0;
-        for (String line : s.split("\n")) {
-            if (line.trim().startsWith("🔧") || line.contains("🔧 ")) n++;
-        }
-        return n;
-    }
+    private static int countLines(String s) { return SubAgentBits.countLines(s); }
 
     private static SubAgentLog.Node node(String type, String judge, String action,
                                          String result, String remark) {
-        SubAgentLog.Node n = new SubAgentLog.Node();
-        n.type = type;
-        n.judge = judge;
-        n.action = action;
-        n.result = result;
-        n.remark = remark;
-        return n;
+        return SubAgentBits.node(type, judge, action, result, remark);
     }
 
-    static String brief(String s, int max) {
-        if (s == null) return "";
-        String t = s.replace('\n', ' ').trim();
-        return t.length() <= max ? t : t.substring(0, max) + "…";
-    }
+    static String brief(String s, int max) { return SubAgentBits.brief(s, max); }
 
 
 
-    private static String err(String msg) {
-        try {
-            return new JSONObject().put("success", false).put("error", msg).toString();
-        } catch (Exception e) {
-            return "{\"success\":false,\"error\":\"" + msg + "\"}";
-        }
-    }
+    private static String err(String msg) { return SubAgentBits.err(msg); }
 
     public static JSONArray buildTool(List<SubAgentStore.Sub> subs) {
-        JSONArray arr = new JSONArray();
-        List<SubAgentStore.Sub> usable = new ArrayList<>();
-        if (subs != null) for (SubAgentStore.Sub s : subs) if (s != null && s.usable()) usable.add(s);
-        if (usable.isEmpty()) return arr;
-        try {
-            JSONObject fn = new JSONObject();
-            fn.put("name", "call_subagent");
-            fn.put("description", "Dispatch a task to a dedicated sub-agent. This returns IMMEDIATELY with a dispatch receipt - "
-                    + "the job runs in the background and you are NOT waiting for it. "
-                    + "Say in your reply who you dispatched and what for, then end your turn normally; when the job finishes it comes back to you as a new message "
-                    + "and you get another turn to decide (report it to the user, dispatch the next step, or wrap up). "
-                    + "You may dispatch several sub-agents in a row - they run in parallel - so never hold one job open waiting for another one. "
-                    + "Never state its result before it has reported back - you do not know it yet. "
-                    + "Fits work that has an owner or needs repeated research, e.g. checking the latest news, dedicated lookup work, or organizing things in a fixed routine. "
-                    + "task must be a self-contained, complete task description - the sub-agent cannot see your conversation with the user, "
-                    + "so spell out the background, the requirements, and the format you want.");
-
-            JSONObject props = new JSONObject();
-            JSONArray names = new JSONArray();
-            StringBuilder who = new StringBuilder("Which sub-agent to dispatch to. Options: ");
-            for (int i = 0; i < usable.size(); i++) {
-                SubAgentStore.Sub s = usable.get(i);
-                names.put(s.name);
-                who.append(i == 0 ? "" : "; ").append(s.name);
-                if (s.purpose != null && !s.purpose.trim().isEmpty()) {
-                    who.append(" (").append(s.purpose.trim()).append(")");
-                }
-            }
-            who.append(".");
-            JSONObject agentProp = new JSONObject();
-            agentProp.put("type", "string");
-            agentProp.put("enum", names);
-            agentProp.put("description", who.toString());
-            props.put("agent", agentProp);
-            props.put("task", new JSONObject().put("type", "string")
-                    .put("description", "The concrete task for it to do: self-contained, with background and requirements spelled out"));
-            props.put("delay_minutes", new JSONObject().put("type", "integer")
-                    .put("description", "Optional. When the user says to do it later (\"6 minutes from now\", \"after 9\"), "
-                            + "put the number of minutes here - the system holds the job and it starts on its own at that time. "
-                            + "Do NOT dispatch it immediately and tell it to wait in the task text; pass delay_minutes instead. "
-                            + "0 or omitted = start right now. Max 1440."));
-
-            fn.put("parameters", new JSONObject().put("type", "object")
-                    .put("properties", props)
-                    .put("required", new JSONArray().put("agent").put("task")));
-            arr.put(new JSONObject().put("type", "function").put("function", fn));
-        } catch (Exception ignored) { }
-        return arr;
+        return SubAgentCatalog.buildTool(subs);
     }
 
     public static String promptBlock(List<SubAgentStore.Sub> subs, List<String> toolNames,
                               List<String> providers) {
-        StringBuilder sb = new StringBuilder();
-        sb.append("\n[Your sub-agents]\n");
-        List<SubAgentStore.Sub> usable = new ArrayList<>();
-        if (subs != null) for (SubAgentStore.Sub s : subs) if (s != null && s.usable()) usable.add(s);
-        if (usable.isEmpty()) {
-            sb.append("You currently have no workers. For jobs that need repeated research - checking the latest news, "
-                    + "dedicated lookup work, organizing things in a fixed routine - rather than researching from scratch yourself, "
-                    + "first create a dedicated sub-agent with manage_subagent, then dispatch the job to it.\n");
-        } else {
-            sb.append("These dedicated sub-agents work for you; use call_subagent to dispatch specialized tasks to them:\n");
-            sb.append(listText(usable));
-            sb.append("Rule of thumb: if a job has a dedicated owner or needs repeated research, dispatch it to the matching sub-agent "
-                    + "instead of researching from scratch yourself; when dispatching, write the task description in full (they cannot see your conversation with the user).\n");
-            // 2026-10-17 加：把"已经派出去、还没回报"的活儿直接写进提示词。
-            // 用户反馈的"旧任务又被拉起来"真相就是：助手没有派发记录，看到 job 空跑就重派一遍。
-            // 有了这一段，它每次开口前就知道自己手里还有谁在跑。
-            String live = jobsText();
-            if (!live.startsWith(SubAgentJobText.jobsNone())) {
-                sb.append("**Jobs you have already dispatched (still not reported back)**:\n").append(live)
-                        .append("Do NOT dispatch the same work again while it is listed here - it will report back on its own.\n\n");
-            }
-            sb.append("**Dispatch is asynchronous**: call_subagent returns at once with a receipt - tell the user what you sent and to whom, then stop. "
-                    + "When the job finishes it comes back to you as a new message and you get another turn to decide how to report it. "
-                    + "Several sub-agents can run in parallel - never dispatch one and sit waiting, and never state a result before it has reported back.\n");
-            sb.append("**Do not create a new agent when an existing one already covers the role**: if someone above already handles this kind of work, "
-                    + "use that one instead of building another that does the same thing - two agents on the same capability "
-                    + "fight over the same tools and the same screen, and each keeps its own duplicate log. "
-                    + SubAgentPromptText.screenOperatorExample()
-                    + "if a dedicated researcher already exists, do not create another one. "
-                    + SubAgentPromptText.builtinCannotModify()
-                    + "you may only assign work within their fixed role; to add requirements for them, the user must write the extra requirements themselves under Sub-agents.\n");
-        }
-        sb.append("Use manage_subagent to create, modify, or remove agents: "
-                + "grant tool permissions based on what the task actually needs (tools takes tool names; if omitted, it gets only web search and page fetching); "
-                + "you also set the context window and thinking level according to task difficulty.");
-        if (toolNames != null && !toolNames.isEmpty()) {
-            sb.append("Tools you can grant right now: ").append(joinText(toolNames)).append(".");
-        }
-        if (providers != null && !providers.isEmpty()) {
-            sb.append("\nWhen creating a sub-agent you can pick which provider and model to use (provider / model). "
-                    + "These providers are reserved for you: ").append(joinText(providers))
-                    .append(". If not specified, the one you are currently using applies.");
-        }
-        sb.append("\n");
-        return sb.toString();
+        return SubAgentCatalog.promptBlock(subs, toolNames, providers);
     }
 
     public static String joinText(List<String> list) {
-        if (list == null || list.isEmpty()) return "";
-        StringBuilder sb = new StringBuilder();
-        for (String s : list) {
-            if (sb.length() > 0) sb.append("、");
-            sb.append(s);
-        }
-        return sb.toString();
+        return SubAgentCatalog.joinText(list);
     }
 
     public static JSONArray buildManageTool(List<String> grantable, List<String> providers) {
-        JSONArray arr = new JSONArray();
-        try {
-            JSONObject fn = new JSONObject();
-            fn.put("name", "manage_subagent");
-            fn.put("description", "Create / modify / delete your own sub-agents. "
-                    + "When a kind of work (repeated research, organizing in a fixed routine, watching a source) will keep coming up, "
-                    + "create a dedicated sub-agent for it and dispatch to it later via call_subagent; "
-                    + "you can also change its role, prompt, context, thinking level and tool permissions at any time, or delete it. "
-                    + "After creating one, tell the user in the same reply what you created and which tools you enabled for it.\n"
-                    + "**Check the existing agents before creating one**: if an existing sub-agent already covers this kind of work "
-                    + SubAgentPromptText.existingScreenOperator()
-                    + "two agents on the same job fight over tools and the screen, and their logs split in two. "
-                    + "To make an existing one work more to your liking: ones you created can be changed with action=update, "
-                    + "but built-in (fixed) ones cannot be changed by you - only the user can write extra requirements for them. "
-                    + "action=create makes a new one (name required, the rest optional); "
-                    + "action=update modifies an existing one (agent required to say which); "
-                    + "action=delete removes one (agent required); "
-                    + "action=jobs lists what is running right now (use it when the user asks what is going on); "
-                    + "action=stop stops a running job (agent required - that sub-agent's current job is dropped). "
-                    + SubAgentPromptText.fixedBuiltinNote()
-                    + "can be neither modified nor deleted by you - only assigned work within their fixed role; "
-                    + "to adjust their rules, the user must change them under Sub-agents themselves.");
-
-            JSONObject props = new JSONObject();
-            props.put("action", new JSONObject().put("type", "string")
-                    .put("enum", new JSONArray().put("create").put("update").put("delete")
-                            .put("jobs").put("stop"))
-                    .put("description", "create = new, update = modify, delete = remove, "
-                            + "jobs = list running jobs, stop = stop a running job"));
-            props.put("agent", new JSONObject().put("type", "string")
-                    .put("description", "Name of the sub-agent to modify/delete (not needed for create)"));
-            props.put("name", new JSONObject().put("type", "string")
-                    .put("description", "The sub-agent's name, e.g. \"Finance News Briefer\""));
-            props.put("purpose", new JSONObject().put("type", "string")
-                    .put("description", "Its role: one sentence saying what it is dedicated to"));
-            props.put("prompt", new JSONObject().put("type", "string")
-                    .put("description", "Extra work requirements (optional), e.g. output format or decision criteria"));
-            props.put("tools", new JSONObject().put("type", "array")
-                    .put("items", new JSONObject().put("type", "string"))
-                    .put("description", "Tool permissions to grant it; pick as needed. Omitted = only web_search and fetch_url. "
-                            + "Available: " + (grantable == null ? "" : joinText(grantable))));
-            props.put("provider", new JSONObject().put("type", "string")
-                    .put("description", "Which provider to use (optional). Available: "
-                            + (providers == null || providers.isEmpty() ? "(none configured yet; if omitted, the provider this assistant currently uses applies)"
-                            : joinText(providers))));
-            props.put("model", new JSONObject().put("type", "string")
-                    .put("description", "Which model to use (optional); must be in the model list of the provider above"));
-            props.put("think_level", new JSONObject().put("type", "integer")
-                    .put("description", "Thinking level: 0=off 1=low 2=medium 3=high 4=max; set by task difficulty"));
-            props.put("ctx_tokens", new JSONObject().put("type", "integer")
-                    .put("description", "Context window in tokens; set by task size. Default 1000000"));
-
-            fn.put("parameters", new JSONObject().put("type", "object")
-                    .put("properties", props)
-                    .put("required", new JSONArray().put("action")));
-            arr.put(new JSONObject().put("type", "function").put("function", fn));
-        } catch (Exception ignored) { }
-        return arr;
+        return SubAgentCatalog.buildManageTool(grantable, providers);
     }
 
     public static String listText(List<SubAgentStore.Sub> subs) {
-        if (subs == null || subs.isEmpty()) return "";
-        StringBuilder sb = new StringBuilder();
-        for (SubAgentStore.Sub s : subs) {
-            sb.append("· ").append(s.name);
-            if (s.fixed) sb.append(" [built-in - you cannot modify it]");
-            if (s.purpose != null && !s.purpose.trim().isEmpty()) {
-                sb.append(" (").append(s.purpose.trim()).append(")");
-            }
-            sb.append("\n");
-        }
-        return sb.toString();
+        return SubAgentCatalog.listText(subs);
     }
 }

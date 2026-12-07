@@ -24,7 +24,7 @@ import org.junit.Test;
  */
 public class GmProviderPanelModelRowStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/groupchat/GmProviderPanel.java";
+    private static final String REL = "src/main/java/com/linyuan/app/groupchat/GmProviderEditorPanel.java";
 
     private static final String SIG = "   private void buildModelRow(final LinearLayout modelListBox, final String mName,";
 
@@ -43,7 +43,7 @@ public class GmProviderPanelModelRowStructureTest {
     private static final String[] MAIN = {
             "LinearLayout rowM = buildModelRowBox();",
             "LinearLayout top = new LinearLayout(this.activity);",
-            "top.setOrientation(0);",
+            "top.setOrientation(LinearLayout.HORIZONTAL);",
             "top.setGravity(16);",
             "top.addView(buildModelCheckbox(mName, checkedModels), new LinearLayout.LayoutParams(-2, -2));",
             "top.addView(buildModelNameView(mName), new LinearLayout.LayoutParams(0, -2, 1.0F));",
@@ -152,7 +152,7 @@ public class GmProviderPanelModelRowStructureTest {
     @Test
     public void rowBoxKeepsEditStyle() {
         String b = bodyText(SIG_BOX);
-        assertTrue(b.contains("rowM.setOrientation(1);"));
+        assertTrue(b.contains("rowM.setOrientation(LinearLayout.VERTICAL);"));
         assertTrue(b.contains("rowM.setBackgroundResource(drawable.bg_edit);"));
         assertTrue(b.contains("rowM.setPadding(this.dp(10), this.dp(8), this.dp(10), this.dp(8));"));
         assertTrue(b.contains("rmlp.setMargins(0, this.dp(4), 0, 0);"));
@@ -163,7 +163,10 @@ public class GmProviderPanelModelRowStructureTest {
     public void checkboxAndNameKeepRules() {
         String cb = bodyText(SIG_CB);
         assertTrue(cb.contains("cb.setChecked(checkedModels.contains(mName));"));
-        assertTrue(cb.contains("if (on) checkedModels.add(mName); else checkedModels.remove(mName);"));
+        assertTrue(cb.contains("if (on) {"));
+        assertTrue(cb.contains("checkedModels.add(mName);"));
+        assertTrue(cb.contains("} else {"));
+        assertTrue(cb.contains("checkedModels.remove(mName);"));
         assertTrue(cb.contains("return cb;"));
         String nm = bodyText(SIG_NAME);
         assertTrue(nm.contains("name.setText(GmProviderText.modelName(mName));"));

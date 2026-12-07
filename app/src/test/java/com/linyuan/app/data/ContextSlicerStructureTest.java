@@ -179,8 +179,10 @@ public class ContextSlicerStructureTest {
     @Test
     public void mainActivityDelegatesAndDropsOldSlicer() {
         String src = read(MAIN_REL);
+        String chatMedia = read("src/main/java/com/linyuan/app/MainChatMedia.java");
         assertTrue(src.contains("private final com.linyuan.app.data.ContextSlicer contextSlicer ="));
-        assertEquals(7, occurrences(src, "contextSlicer.build("));
+        assertEquals(3, occurrences(src, "contextSlicer.build("));
+        assertEquals(5, occurrences(chatMedia, "host.contextSlice("));
         assertFalse(src.contains("buildContextByTokenBudget"));
         assertFalse(src.contains("private List<AppDatabase.MessageItem> buildContextByTokenBudget"));
     }

@@ -27,32 +27,33 @@ import org.junit.Test;
  */
 public class GmMessageCardFailureCardStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/groupchat/GmMessageCard.java";
-    private static final String SIG = "      void appendFailureCard(long roomId) {";
+    private static final String REL = "src/main/java/com/linyuan/app/groupchat/GmFailureCardView.java";
+    private static final String SIG = "   void append(long roomId) {";
 
     /** 7 个新私有方法，顺序 = 调用顺序。 */
     private static final String[] HELPER_SIGS = {
-        "      private String scanFailureReason(long roomId) {",
-        "      private String cleanFailureReason(String reason, String failedName) {",
-        "      private LinearLayout buildFailureCard(long roomId, String failedName, String reason, int cdSec) {",
-        "      private void addFailureTitle(LinearLayout card, String failedName) {",
-        "      private void addFailureBody(LinearLayout card, String reason) {",
-        "      private void addFailureHint(LinearLayout card, String failedName, int cdSec) {",
-        "      private void addFailureRetry(LinearLayout card, long roomId) {",
+        "   private String scanFailureReason(long roomId) {",
+        "   private String cleanFailureReason(String reason, String failedName) {",
+        "   private LinearLayout buildFailureCard(long roomId, String failedName, String reason, int cdSec) {",
+        "   private void addFailureTitle(LinearLayout card, String failedName) {",
+        "   private void addFailureBody(LinearLayout card, String reason) {",
+        "   private void addFailureHint(LinearLayout card, String failedName, int cdSec) {",
+        "   private void addFailureRetry(LinearLayout card, long roomId) {",
     };
 
     /** 每个方法必须留下的语句（真实调用 + 常量 + 文案），一一对应。 */
     private static final String[][] REQUIRED = {
         {
             "String reason = \"\";",
-            "List<AppDatabase.GmMessage> msgs = this.db.listGmMessages(roomId, 200);",
-            "if (!\"system\".equals(m.kind == null ? \"\" : m.kind)) break;",
-            "String c = m.content == null ? \"\" : m.content;",
-            "if (c.contains(GmMessageText.failureMarker())) { reason = c; break; }",
+            "List<AppDatabase.GmMessage> msgs = c.db().listGmMessages(roomId, 200);",
+            "if (!\"system\".equals(m.kind == null ? \"\" : m.kind)) {",
+            "String content = m.content == null ? \"\" : m.content;",
+            "if (content.contains(GmMessageText.failureMarker())) {",
+            "reason = content;",
             "return reason;",
         },
         {
-            "reason = this.h.stripCooldownMarker(reason);",
+            "reason = c.host().stripCooldownMarker(reason);",
             "reason = reason.replaceFirst(\"^",
             "String prefix = GmMessageText.failurePrefixColon(failedName);",
             "String prefix2 = GmMessageText.failurePrefixAscii(failedName);",
@@ -60,42 +61,42 @@ public class GmMessageCardFailureCardStructureTest {
             "return reason;",
         },
         {
-            "LinearLayout card = new LinearLayout(this.activity);",
-            "card.setOrientation(1);",
+            "LinearLayout card = new LinearLayout(c.activity());",
+            "card.setOrientation(LinearLayout.VERTICAL);",
             "bg.setColor(0x14FF5252);",
-            "bg.setCornerRadius((float) this.dp(14));",
-            "bg.setStroke(this.dp(1), this.col(color.danger));",
-            "card.setPadding(this.dp(14), this.dp(12), this.dp(14), this.dp(8));",
+            "bg.setCornerRadius((float) c.dp(14));",
+            "bg.setStroke(c.dp(1), c.col(color.danger));",
+            "card.setPadding(c.dp(14), c.dp(12), c.dp(14), c.dp(8));",
             "return card;",
         },
         {
-            "TextView title = new TextView(this.activity);",
+            "TextView title = new TextView(c.activity());",
             "title.setText(GmMessageText.failureTitle(failedName));",
             "title.setTextSize(13.0F);",
-            "title.setTypeface((Typeface) null, 1);",
+            "title.setTypeface(null, Typeface.BOLD);",
             "card.addView(title);",
         },
         {
-            "TextView body = new TextView(this.activity);",
+            "TextView body = new TextView(c.activity());",
             "body.setText(reason.isEmpty() ? GmMessageText.failureBodyEmpty() : reason);",
             "body.setTextSize(11.5F);",
             "card.addView(body);",
         },
         {
-            "TextView hint = new TextView(this.activity);",
+            "TextView hint = new TextView(c.activity());",
             "String hintText = GmMessageText.retryHint(failedName);",
             "if (cdSec > 0) {",
-            "this.h.fmtDuration(cdSec)",
+            "c.host().fmtDuration(cdSec)",
             "hint.setTextSize(10.5F);",
             "card.addView(hint);",
         },
         {
-            "Button retry = this.primaryButton(",
+            "Button retry = c.primaryButton(",
             "retry.setTextSize(12.0F);",
-            "row.setGravity(8388613);",
-            "new LinearLayout.LayoutParams(-2, this.dp(32))",
+            "row.setGravity(android.view.Gravity.END);",
+            "new LinearLayout.LayoutParams(-2, c.dp(32))",
             "card.addView(row);",
-            "retry.setOnClickListener((v) -> this.h.onRetryButtonClick(roomId));",
+            "retry.setOnClickListener((v) -> c.host().onRetryButtonClick(roomId));",
         },
     };
 
@@ -185,14 +186,14 @@ public class GmMessageCardFailureCardStructureTest {
         assertTrue("appendFailureCard must stay small (was 88 lines): " + body.size(),
                 body.size() <= 25);
         String[] order = {
-            "this.h.pendingFailureRoleName(roomId)",
-            "if (failedName == null) return;",
+            "c.host().pendingFailureRoleName(roomId)",
+            "if (failedName == null) {",
             "String rawReason = this.scanFailureReason(roomId);",
             "int cdSec = HttpErrorRules.parseCooldownSeconds(rawReason);",
             "String reason = this.cleanFailureReason(rawReason, failedName);",
             "LinearLayout card = this.buildFailureCard(roomId, failedName, reason, cdSec);",
             "card.setLayoutParams(clp);",
-            "this.h.chatList().addView(card);",
+            "c.host().chatList().addView(card);",
             "android.util.Log.w(\"VC_GM\", GmMessageText.failureLog(e.getMessage()));",
         };
         int from = 0;
@@ -256,7 +257,7 @@ public class GmMessageCardFailureCardStructureTest {
         for (String call : VISUAL_ORDER) {
             int at = indexOfLineFrom(bc, call, from);
             assertTrue("the card must add its sections top-to-bottom: " + call, at >= 0);
-            assertEquals("section added more than once: " + call, 1, countLines(bc, "         " + call));
+            assertEquals("section added more than once: " + call, 1, countLines(bc, "      " + call));
             from = at + 1;
         }
     }
@@ -268,7 +269,7 @@ public class GmMessageCardFailureCardStructureTest {
             {"GmMessageText.failureTitle(failedName)", "1"},
             {"GmMessageText.failureBodyEmpty()", "1"},
             {"GmMessageText.retryHint(failedName)", "1"},
-            {"GmMessageText.retryHintCooldown(this.h.fmtDuration(cdSec), failedName)", "1"},
+            {"GmMessageText.retryHintCooldown(c.host().fmtDuration(cdSec), failedName)", "1"},
             {"GmMessageText.retryButton()", "1"},
             {"GmMessageText.failurePrefixColon(failedName)", "1"},
             {"GmMessageText.failurePrefixAscii(failedName)", "1"},
@@ -287,16 +288,18 @@ public class GmMessageCardFailureCardStructureTest {
         List<String> helperBody = body(sourceLines(), HELPER_SIGS[1]);
         boolean strip = false;
         boolean prefixes = 0 < 1;
-        boolean truncate = false;
+        boolean lengthCheck = false;
+        boolean substring = false;
         for (String l : helperBody) {
             String t = l.trim();
             if (t.startsWith("reason = reason.replaceFirst(\"^") && t.endsWith(").trim();")) strip = true;
             if (t.startsWith("if (reason.startsWith(prefix")) prefixes = true;
-            if (t.contains("reason.length() > 300") && t.contains("substring(0, 300)")) truncate = true;
+            if (t.contains("reason.length() > 300")) lengthCheck = true;
+            if (t.contains("substring(0, 300)")) substring = true;
         }
         assertTrue("the leading warning/space strip is gone", strip);
         assertTrue("the old name+failed prefixes must still be cut off", prefixes);
-        assertTrue("the 300-char truncation is gone", truncate);
+        assertTrue("the 300-char truncation is gone", lengthCheck && substring);
     }
 
     @Test
@@ -304,7 +307,7 @@ public class GmMessageCardFailureCardStructureTest {
         List<String> lines = sourceLines();
         // 扫描多少条、只认 system、最多展示 300 字 —— 这三个数决定「卡片里到底显示什么」
         String[] facts = {
-            "this.db.listGmMessages(roomId, 200)",
+            "c.db().listGmMessages(roomId, 200)",
             "reason.length() > 300",
             "reason.substring(0, 300)",
             "HttpErrorRules.parseCooldownSeconds(rawReason)",

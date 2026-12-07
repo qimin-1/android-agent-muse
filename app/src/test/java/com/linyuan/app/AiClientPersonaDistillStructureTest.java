@@ -31,13 +31,13 @@ public class AiClientPersonaDistillStructureTest {
             "    public static String distillUserPersona(String personaModel, String personaBaseUrl, String personaApiKey,";
 
     private static final String SIG_BODY =
-            "    private static JSONObject buildPersonaDistillBody(String personaModel, String base, JSONArray messages,";
+            "    static JSONObject buildPersonaDistillBody(String personaModel, String base, JSONArray messages,";
 
     private static final String SIG_POST =
             "    private static String postPersonaDistill(String endpoint, String personaApiKey, String bodyJson) throws Exception {";
 
     private static final String SIG_PARSE =
-            "    private static String parsePersonaDistillResponse(String responseText) throws Exception {";
+            "    static String parsePersonaDistillResponse(String responseText) throws Exception {";
 
     private static final String[] MAIN = {
             "String base = isBlank(personaBaseUrl) ? \"https://dashscope.aliyuncs.com/compatible-mode/v1\" : personaBaseUrl.trim();",
@@ -57,7 +57,11 @@ public class AiClientPersonaDistillStructureTest {
         File dir = new File("").getAbsoluteFile();
         for (int i = 0; i < 10 && dir != null; i++) {
             File f = new File(dir, REL);
-            if (f.isFile()) return cache = readLines(f);
+            if (f.isFile()) {
+                List<String> all = new ArrayList<String>(readLines(f));
+                all.addAll(readLines(new File(f.getParentFile(), "PersonaDistillClient.java")));
+                return cache = all;
+            }
             dir = dir.getParentFile();
         }
         fail("AiClient.java not found from " + new File("").getAbsolutePath());
@@ -122,6 +126,15 @@ public class AiClientPersonaDistillStructureTest {
         return out;
     }
 
+    private static int personaDecl(List<String> lines) {
+        String sig = "    static String distill(String personaModel, String personaBaseUrl, String personaApiKey,";
+        for (int i = 0; i < lines.size(); i++) {
+            if (lines.get(i).equals(sig)) return i;
+        }
+        fail("PersonaDistillClient.distill not found");
+        return -1;
+    }
+
     private static String bodyText(String sig) {
         List<String> lines = sourceLines();
         return String.join("\n", bodyAt(lines, signatureAt(lines, sig)));
@@ -130,7 +143,7 @@ public class AiClientPersonaDistillStructureTest {
     @Test
     public void mainOnlyBuildsMessagesAndCallsThreeSteps() {
         List<String> lines = sourceLines();
-        List<String> b = bodyAt(lines, distillDecl(lines, true));
+        List<String> b = bodyAt(lines, personaDecl(lines));
         assertTrue("distillUserPersona must stay small (was 59 lines): " + b.size(), b.size() <= 12);
         assertEquals("main statement list changed", Arrays.asList(MAIN), statements(b));
     }
@@ -138,7 +151,7 @@ public class AiClientPersonaDistillStructureTest {
     @Test
     public void mainNoLongerOpensConnections() {
         List<String> lines = sourceLines();
-        String all = String.join("\n", bodyAt(lines, distillDecl(lines, true)));
+        String all = String.join("\n", bodyAt(lines, personaDecl(lines)));
         assertFalse("main must not open HTTP", all.contains("openConnection()"));
         assertFalse("main must not parse choices", all.contains("optJSONArray(\"choices\")"));
         assertFalse("main must not hold the thinking separator", all.contains("endThink"));
@@ -147,7 +160,7 @@ public class AiClientPersonaDistillStructureTest {
     @Test
     public void helpersFollowTheMainMethodInPipelineOrder() {
         List<String> lines = sourceLines();
-        int main = distillDecl(lines, true);
+        int main = personaDecl(lines);
         int body = signatureAt(lines, SIG_BODY);
         int post = signatureAt(lines, SIG_POST);
         int parse = signatureAt(lines, SIG_PARSE);

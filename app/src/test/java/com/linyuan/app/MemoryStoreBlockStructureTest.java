@@ -18,12 +18,12 @@ import org.junit.Test;
  */
 public class MemoryStoreBlockStructureTest {
 
-    private static final String MAIN = "src/main/java/com/linyuan/app/MainActivity.java";
+    private static final String MAIN = "src/main/java/com/linyuan/app/MemoryPromptAssembler.java";
 
     private static final String HELPER = "src/main/java/com/linyuan/app/core/MemoryStoreBlock.java";
 
     private static final String SIG =
-            "    private String buildStoreBlock(String store, String title, int budget) {";
+            "    String buildStoreBlock(String store, String title, int budget) {";
 
     private static File find(String rel) {
         File dir = new File("").getAbsoluteFile();
@@ -76,11 +76,11 @@ public class MemoryStoreBlockStructureTest {
     @Test
     public void mainDelegatesSortingBudgetAndHeader() {
         String b = bodyText(SIG);
-        assertTrue(b.contains("com.linyuan.app.core.MemoryStoreBlock.Item("));
-        assertTrue(b.contains("displayScore(it), estimateTokens(it.content)"));
+        assertTrue(b.contains("new MemoryStoreBlock.Item("));
+        assertTrue(b.contains("host.displayScore(it), host.estimateTokens(it.content)"));
         assertTrue(b.contains(
-                "com.linyuan.app.core.MemoryStoreBlock.build(title, budget, planned)"));
-        assertTrue(b.contains("lastInjectedMemoryIds.addAll(plan.injectedIds)"));
+                "MemoryStoreBlock.build(title, budget, planned)"));
+        assertTrue(b.contains("host.lastInjectedMemoryIds().addAll(plan.injectedIds)"));
         assertTrue(b.contains("return plan.text;"));
         assertFalse(b.contains("pinned != b.pinned"));
         assertFalse(b.contains("tokens used"));

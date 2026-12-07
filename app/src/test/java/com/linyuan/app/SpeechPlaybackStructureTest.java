@@ -29,6 +29,10 @@ public class SpeechPlaybackStructureTest {
 
     private static final String REL = "src/main/java/com/linyuan/app/voice/SpeechPlayback.java";
 
+    /** V3-021：流式/回放逻辑分别外提到两个核心类，逻辑断言读这两份。 */
+    private static final String STREAM_REL = "src/main/java/com/linyuan/app/voice/SpeechStreamCore.java";
+    private static final String FILE_REL = "src/main/java/com/linyuan/app/voice/SpeechFileCore.java";
+
     private static final String MAIN_REL = "src/main/java/com/linyuan/app/MainActivity.java";
 
     /** Host 的 25 个口子，顺序 = 声明顺序，一个都不许少、不许换位置。 */
@@ -96,10 +100,22 @@ public class SpeechPlaybackStructureTest {
 
     private static List<String> cache;
     private static List<String> mainCache;
+    private static List<String> facadeCache;
 
     private static synchronized List<String> sourceLines() {
-        if (cache == null) cache = read(new File(REL));
+        if (cache == null) {
+            List<String> merged = new ArrayList<String>();
+            merged.addAll(read(new File(STREAM_REL)));
+            merged.add("");
+            merged.addAll(read(new File(FILE_REL)));
+            cache = merged;
+        }
         return cache;
+    }
+
+    private static synchronized List<String> facadeLines() {
+        if (facadeCache == null) facadeCache = read(new File(REL));
+        return facadeCache;
     }
 
     private static synchronized List<String> mainLines() {
@@ -172,26 +188,28 @@ public class SpeechPlaybackStructureTest {
 
     @Test
     public void classShapeIsTheVoiceLayer() {
-        List<String> l = sourceLines();
+        List<String> l = facadeLines();
         assertEquals("package com.linyuan.app.voice;", l.get(0));
         assertTrue("must stay a final host-injected class", l.contains("public final class SpeechPlayback {"));
         assertTrue("constructor must take the Host", l.contains("    public SpeechPlayback(Host host) {"));
         assertTrue("host must be the only collaborator", l.contains("    private final Host host;"));
                 StringBuilder code = new StringBuilder();
-        for (String line : l) {
+        List<String> all = new ArrayList<String>(l);
+        all.addAll(sourceLines());
+        for (String line : all) {
             String t = line.trim();
             if (t.startsWith("//") || t.startsWith("*") || t.startsWith("/*") || t.startsWith("*/")) continue;
             code.append(line).append("\n");
         }
-        String all = code.toString();
-        assertFalse("no Activity reference allowed", all.contains("MainActivity"));
-        assertFalse("no Context downcast", all.contains("(MainActivity)"));
-        assertFalse("no global app context reaching back", all.contains("getApplicationContext"));
+        String text = code.toString();
+        assertFalse("no Activity reference allowed", text.contains("MainActivity"));
+        assertFalse("no Context downcast", text.contains("(MainActivity)"));
+        assertFalse("no global app context reaching back", text.contains("getApplicationContext"));
     }
 
     @Test
     public void hostContractHasExactlyTwentyFiveMembersInOrder() {
-        List<String> l = sourceLines();
+        List<String> l = facadeLines();
         List<String> hostBody = bodyAt(l, "    public interface Host {");
         List<String> members = new ArrayList<String>();
         for (String s : hostBody) {
@@ -315,7 +333,7 @@ public class SpeechPlaybackStructureTest {
         assertTrue("start must arm the stream", start.contains("speechStreamActive = true;"));
         assertTrue("start must reset interrupt", start.contains("speechInterrupted = false;"));
         String finish = String.join("\n", bodyAt(l, "    public boolean finishStreamingSpeech() {"));
-        assertTrue("finish must短-circuit before the tail", finish.contains("if (!speechStreamActive) return speechOwned;"));
+        assertTrue("finish must短-circuit before the tail", finish.contains("if (!speechStreamActive) { return speechOwned; }"));
         String abort = String.join("\n", bodyAt(l, "    public void abortStreamingSpeech() {"));
         assertTrue("abort must drop queues", abort.contains("clearSpeechQueues();"));
         assertTrue("abort must resume listening", abort.contains("host.resumeCallListening();"));
@@ -330,7 +348,7 @@ public class SpeechPlaybackStructureTest {
         String b = String.join("\n", bodyAt(sourceLines(), "    private void synthWorkerLoop() {"));
         String[] order = {
             "sentence = speakTextQueue.pollFirst();",
-            "if (speechInterrupted || !host.callActive()) break;",
+            "if (speechInterrupted || !host.callActive()) { break; }",
             "String toSay = cleanForSpeech(sentence).trim();",
             "File.createTempFile(\"stream_\", \".mp3\", host.context().getCacheDir());",
             "AiClient.synthesize(host.settings(), toSay, out);",
@@ -381,7 +399,7 @@ public class SpeechPlaybackStructureTest {
         List<String> l = sourceLines();
         String stream = String.join("\n", bodyAt(l,
                 "    private final Runnable streamProgressRunnable = new Runnable() {"));
-        assertTrue("stream progress must tick", stream.contains("if (playingStreamClip) mainHandler.postDelayed(this, 200);"));
+        assertTrue("stream progress must tick", stream.contains("if (playingStreamClip) { mainHandler.postDelayed(this, 200); }"));
         assertTrue("stream progress must push speech index", stream.contains("host.pushIslandSpoken(currentSpeakingText, idx);"));
         assertTrue("stream progress must compute index from position", stream.contains(
                 "int idx = (int) ((long) currentSpeakingText.length() * pos / dur);"));
@@ -398,7 +416,7 @@ public class SpeechPlaybackStructureTest {
         String b = String.join("\n", bodyAt(sourceLines(), "    public void replayMessage(AppDatabase.MessageItem item) {"));
         List<String> lines = Arrays.asList(b.split("\n"));
         String[] order = {
-            "if (speechStreamActive || speechOwned || playingStreamClip || synthWorkerRunning.get()) {",
+            "if (stream.streamActive() || stream.isOwned() || stream.isPlayingClip() || stream.synthFlag().get()) {",
             "abortStreamingSpeech();",
             "if (playingMessageId == item.id && mediaPlayer != null && mediaPlayer.isPlaying()) {",
             "pauseReplay(item);",
@@ -436,24 +454,25 @@ public class SpeechPlaybackStructureTest {
 
     @Test
     public void newFileIsLfOnly() {
-        List<String> ignored = sourceLines();
-        // L-010：文件已降到 800 行以内；这里守住 v2 上限，而不是旧的「必须 >800」。
-        assertTrue("SpeechPlayback.java must stay within 800 lines", ignored.size() <= 800);
-        assertTrue(ignored.size() > 100);
-        File dir = new File("").getAbsoluteFile();
-        for (int i = 0; i < 10 && dir != null; i++) {
-            File f = new File(dir, REL);
-            if (f.isFile()) {
-                try {
-                    String text = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
-                    assertFalse("SpeechPlayback.java must stay LF", text.contains("\r\n"));
-                } catch (Exception e) {
-                    throw new RuntimeException(e);
+        for (String rel : new String[]{REL, STREAM_REL, FILE_REL}) {
+            List<String> ignored = read(new File(rel));
+            // V3-021：三个文件都必须各自留在 500 行以内。
+            assertTrue(rel + " must stay within 500 lines", ignored.size() <= 500);
+            assertTrue(ignored.size() > 100);
+            File dir = new File("").getAbsoluteFile();
+            for (int i = 0; i < 10 && dir != null; i++) {
+                File f = new File(dir, rel);
+                if (f.isFile()) {
+                    try {
+                        String text = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
+                        assertFalse(rel + " must stay LF", text.contains("\r\n"));
+                    } catch (Exception e) {
+                        throw new RuntimeException(e);
+                    }
+                    break;
                 }
-                return;
+                dir = dir.getParentFile();
             }
-            dir = dir.getParentFile();
         }
-        fail("SpeechPlayback.java not found");
     }
 }

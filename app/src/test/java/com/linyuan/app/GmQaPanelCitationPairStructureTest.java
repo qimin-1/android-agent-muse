@@ -24,7 +24,7 @@ import org.junit.Test;
  */
 public class GmQaPanelCitationPairStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/groupchat/GmQaPanel.java";
+    private static final String REL = "src/main/java/com/linyuan/app/groupchat/GmCitationPanel.java";
 
     private static final String SIG = "   private void addCitationPair(LinearLayout demandBody, AppDatabase.GmCitation x, int cAsk, int cQ, int cA, int cABg, int cQBg) {";
 
@@ -36,7 +36,7 @@ public class GmQaPanelCitationPairStructureTest {
 
     private static final String[] MAIN = {
             "LinearLayout pair = new LinearLayout(this.activity);",
-            "pair.setOrientation(1);",
+            "pair.setOrientation(LinearLayout.VERTICAL);",
             "GradientDrawable pbg = new GradientDrawable();",
             "pbg.setColor(this.col(color.surface));",
             "pbg.setCornerRadius((float) this.dp(11));",

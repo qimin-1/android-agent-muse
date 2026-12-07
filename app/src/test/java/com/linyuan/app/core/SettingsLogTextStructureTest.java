@@ -15,6 +15,10 @@ import org.junit.Test;
 public class SettingsLogTextStructureTest {
 
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** V3-030：相关实现已外提。 */
+    private static final Path HIDER = Path.of("src/main/java/com/linyuan/app/SettingsSectionHider.java");
+    /** V3-082：密钥打码/SHA1 日志外提到 AuxSettingsBinder。 */
+    private static final Path BINDER = Path.of("src/main/java/com/linyuan/app/ui/AuxSettingsBinder.java");
     private static final Path HELPER =
             Path.of("src/main/java/com/linyuan/app/core/SettingsLogText.java");
 
@@ -27,15 +31,15 @@ public class SettingsLogTextStructureTest {
 
     @Test
     public void activityDelegatesSettingsLogTexts() throws IOException {
-        String src = read(ACTIVITY);
+        String src = read(ACTIVITY) + read(HIDER) + read(BINDER);
         assertEquals(1, count(read(CHROME),
                 "android.util.Log.w(\"VC_SETTINGS\", SettingsLogText.pasteButtonInitFailed(t));"));
         assertEquals(1, count(src,
                 "android.util.Log.w(\"VC_SETTINGS\", "
-                        + "com.linyuan.app.core.SettingsLogText.secretMaskInitFailed(e.getMessage()));"));
+                        + "SettingsLogText.secretMaskInitFailed(e.getMessage()));"));
         assertEquals(1, count(src,
                 "android.util.Log.w(\"VC_SETTINGS\", "
-                        + "com.linyuan.app.core.SettingsLogText.amapSha1Failed(e.getMessage()));"));
+                        + "SettingsLogText.amapSha1Failed(e.getMessage()));"));
         assertEquals(1, count(src,
                 "android.util.Log.i(\"VC_SETTINGS\", "
                         + "com.linyuan.app.core.SettingsLogText.basicSettingsHidden());"));

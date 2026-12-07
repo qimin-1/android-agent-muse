@@ -9,9 +9,6 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.Map;
 
 public class ReasoningNegotiator {
 
@@ -241,7 +238,7 @@ public class ReasoningNegotiator {
         }
     };
 
-    private static final Style[] CANDIDATES = new Style[]{
+    static final Style[] CANDIDATES = new Style[]{
             STYLE_REASONING_EFFORT,
             STYLE_REASONING_EFFORT_PLAIN,
             STYLE_ENABLE_THINKING,
@@ -269,7 +266,7 @@ public class ReasoningNegotiator {
         if (level < LEVEL_LOW) return;
         if (failureFresh(baseUrl, model)) return;
         if (!suspectCachedStyle) {
-            CacheEntry cached = CACHE.get(cacheKey(baseUrl, model));
+            ReasoningStyleCache.Entry cached = ReasoningStyleCache.get(baseUrl, model);
             if (cached != null && !cached.isFailure()) return;
         } else {
 
@@ -318,204 +315,39 @@ public class ReasoningNegotiator {
 
     public static int probeMaxAttempts() { return PROBE_MAX_ATTEMPTS; }
 
-    private static class CacheEntry {
-        final Style style;
-        final int valueIndex;
-        final long at;
-        CacheEntry(Style s, int vi, long t) { style = s; valueIndex = vi; at = t; }
-        boolean isFailure() { return style == null; }
-    }
-
-    private static final int CACHE_MAX = 64;
-
-    private static final long FAIL_TTL_MS = 10 * 60 * 1000L;
-
-    private static final Map<String, CacheEntry> CACHE = Collections.synchronizedMap(
-            new LinkedHashMap<String, CacheEntry>(16, 0.75f, true) {
-                @Override protected boolean removeEldestEntry(Map.Entry<String, CacheEntry> e) {
-                    return size() > CACHE_MAX;
-                }
-            });
-
-    private static final String PREFS_NAME = "reasoning_negotiator";
-    private static final String KEY_PREFIX = "style_";
-    private static android.content.Context appCtx;
-
     public static synchronized void init(android.content.Context ctx) {
-        if (ctx == null) return;
-        appCtx = ctx.getApplicationContext();
-        migrateCacheIfNeeded();
-        loadFromDisk();
-    }
-
-    private static final int CACHE_FORMAT_VERSION = 3;
-    private static final String KEY_VERSION = "cache_format_version";
-
-    private static void migrateCacheIfNeeded() {
-        if (appCtx == null) return;
-        try {
-            android.content.SharedPreferences sp =
-                    appCtx.getSharedPreferences(PREFS_NAME, android.content.Context.MODE_PRIVATE);
-            int v = sp.getInt(KEY_VERSION, 1);
-            if (v >= CACHE_FORMAT_VERSION) return;
-
-            android.content.SharedPreferences.Editor ed = sp.edit();
-            for (String k : sp.getAll().keySet()) {
-                if (k != null && k.startsWith(KEY_PREFIX)) ed.remove(k);
-            }
-            ed.putInt(KEY_VERSION, CACHE_FORMAT_VERSION).apply();
-            android.util.Log.i("VC_REASON", ReasoningText.cacheMigrated(v, CACHE_FORMAT_VERSION));
-        } catch (Exception e) {
-            android.util.Log.w("VC_REASON", ReasoningText.cacheMigrationFailed(e.getMessage()));
-        }
-    }
-
-    private static String diskKey(String baseUrl, String model) {
-        return KEY_PREFIX + Integer.toHexString(cacheKey(baseUrl, model).hashCode());
-    }
-
-    private static void loadFromDisk() {
-        if (appCtx == null) return;
-        try {
-            android.content.SharedPreferences sp =
-                    appCtx.getSharedPreferences(PREFS_NAME, android.content.Context.MODE_PRIVATE);
-            int n = 0;
-            for (Map.Entry<String, ?> e : sp.getAll().entrySet()) {
-                String k = e.getKey();
-                if (k == null || !k.startsWith(KEY_PREFIX)) continue;
-
-                String v = String.valueOf(e.getValue());
-                String[] parts = v.split("\n", -1);
-                if (parts.length != 4) continue;
-                int valueIndex;
-                try { valueIndex = Integer.parseInt(parts[3]); }
-                catch (Exception ex) { continue; }
-                Style s = styleById(parts[2]);
-                if (s == null) continue;
-                CACHE.put(cacheKey(parts[0], parts[1]),
-                        new CacheEntry(s, valueIndex, System.currentTimeMillis()));
-                ++n;
-            }
-            android.util.Log.i("VC_REASON", ReasoningText.cacheRestored(n));
-        } catch (Exception ex) {
-            android.util.Log.w("VC_REASON", ReasoningText.cacheRestoreFailed(ex.getMessage()));
-        }
-    }
-
-    private static void saveToDisk(String baseUrl, String model, Style style, int valueIndex) {
-        if (appCtx == null || style == null) return;
-        try {
-            String raw = cacheKey(baseUrl, model);
-            appCtx.getSharedPreferences(PREFS_NAME, android.content.Context.MODE_PRIVATE)
-                    .edit()
-                    .putString(KEY_PREFIX + Integer.toHexString(raw.hashCode()),
-                            (baseUrl == null ? "" : baseUrl.trim()) + "\n"
-                                    + (model == null ? "" : model.trim()) + "\n"
-                                    + style.id + "\n" + valueIndex)
-                    .apply();
-        } catch (Exception ignored) { }
-    }
-
-    private static Style styleById(String id) {
-        for (Style s : CANDIDATES) {
-            if (s != null && s.id != null && s.id.equals(id)) return s;
-        }
-        return null;
-    }
-
-    private static String cacheKey(String baseUrl, String model) {
-        return (baseUrl == null ? "" : baseUrl.trim()) + "|" + (model == null ? "" : model.trim());
+        ReasoningStyleCache.init(ctx);
     }
 
     public static void remember(String baseUrl, String model, Style style, int valueIndex) {
-        CACHE.put(cacheKey(baseUrl, model), new CacheEntry(style, valueIndex, System.currentTimeMillis()));
-        saveToDisk(baseUrl, model, style, valueIndex);
+        ReasoningStyleCache.remember(baseUrl, model, style, valueIndex);
     }
 
     public static void rememberFailure(String baseUrl, String model) {
-        CACHE.put(cacheKey(baseUrl, model), new CacheEntry(null, 0, System.currentTimeMillis()));
+        ReasoningStyleCache.rememberFailure(baseUrl, model);
     }
 
     public static void forget(String baseUrl, String model) {
-        CACHE.remove(cacheKey(baseUrl, model));
-
-        if (appCtx != null) {
-            try {
-                appCtx.getSharedPreferences(PREFS_NAME, android.content.Context.MODE_PRIVATE)
-                        .edit().remove(diskKey(baseUrl, model)).apply();
-            } catch (Exception ignored) { }
-        }
+        ReasoningStyleCache.forget(baseUrl, model);
     }
 
     public static void clearAll() {
-        CACHE.clear();
-
-        if (appCtx != null) {
-            try {
-                android.content.SharedPreferences sp =
-                        appCtx.getSharedPreferences(PREFS_NAME, android.content.Context.MODE_PRIVATE);
-                android.content.SharedPreferences.Editor ed = sp.edit();
-                for (String k : sp.getAll().keySet()) {
-                    if (k != null && k.startsWith(KEY_PREFIX)) ed.remove(k);
-                }
-                ed.apply();
-            } catch (Exception ignored) { }
-        }
+        ReasoningStyleCache.clearAll();
     }
 
     private static boolean failureFresh(String baseUrl, String model) {
-        CacheEntry e = CACHE.get(cacheKey(baseUrl, model));
-        return e != null && e.isFailure() && (System.currentTimeMillis() - e.at) < FAIL_TTL_MS;
+        return ReasoningStyleCache.failureFresh(baseUrl, model);
     }
 
     public static Applied applyReasoning(JSONObject body, String baseUrl, String model,
                                          int level, int attempt) throws Exception {
-        int lv = clampLevel(level);
-        if (lv < LEVEL_LOW) return null;
-
-        Style style;
-        int valueIndex = 0;
-
-        if (attempt <= 0) {
-            CacheEntry cached = CACHE.get(cacheKey(baseUrl, model));
-            if (cached != null && !cached.isFailure()) {
-                style = cached.style;
-                valueIndex = cached.valueIndex;
-            } else {
-                style = CANDIDATES[0];
-            }
-        } else {
-
-            CacheEntry cached = CACHE.get(cacheKey(baseUrl, model));
-            int baseStyle = 0;
-            int baseValue = 0;
-            if (cached != null && !cached.isFailure()) {
-                baseStyle = indexOf(cached.style);
-                baseValue = cached.valueIndex;
-            }
-            int flat = baseStyle + baseValue * CANDIDATES.length + attempt;
-            int flatMax = CANDIDATES.length * Math.max(1, ladderDepth(lv));
-            if (flat >= flatMax) return null;
-            style = CANDIDATES[flat % CANDIDATES.length];
-            valueIndex = flat / CANDIDATES.length;
-        }
-
-        style.apply(body, lv, valueIndex);
-        return new Applied(style, valueIndex);
+        return ReasoningStylePicker.apply(body, baseUrl, model, level, attempt);
     }
 
     public static final class Applied {
         public final Style style;
         public final int valueIndex;
         Applied(Style s, int vi) { this.style = s; this.valueIndex = vi; }
-    }
-
-    private static int indexOf(Style s) {
-        if (s == null) return 0;
-        for (int i = 0; i < CANDIDATES.length; i++) {
-            if (CANDIDATES[i] == s) return i;
-        }
-        return 0;
     }
 
     public static boolean shouldRetry(int level, int reasoningLength, int attempt, String baseUrl, String model) {

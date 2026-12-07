@@ -84,7 +84,7 @@ public final class AiVisionClient {
     }
 
     /** 单图请求体：默认中文描述提示词、PNG data URL、模型默认 shijue、max_tokens 1000、非流式。 */
-    private static JSONObject buildVisionBody(AppSettings settings, String base64Png, String userPrompt) throws Exception {
+    static JSONObject buildVisionBody(AppSettings settings, String base64Png, String userPrompt) throws Exception {
         String prompt = AiClient.isBlank(userPrompt)
                 ? "Describe the contents of this image in detail. Answer in Chinese."
                 : userPrompt.trim();
@@ -121,7 +121,7 @@ public final class AiVisionClient {
     }
 
     /** 取 choices[0].message.content；缺 choices / 缺 message / 空正文分别报错。 */
-    private static String parseVisionResponse(String responseText) throws Exception {
+    static String parseVisionResponse(String responseText) throws Exception {
         JSONObject root = new JSONObject(responseText);
         JSONArray choices = root.optJSONArray("choices");
         if (choices == null || choices.length() == 0) {

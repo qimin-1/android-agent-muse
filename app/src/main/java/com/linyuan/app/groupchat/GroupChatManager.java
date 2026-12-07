@@ -1,5 +1,20 @@
 package com.linyuan.app.groupchat;
 
+import static com.linyuan.app.groupchat.GmLoopModels.ADMIN_TAKEOVER_WAIT_MS;
+import static com.linyuan.app.groupchat.GmLoopModels.AdminWait;
+import static com.linyuan.app.groupchat.GmLoopModels.DiscussionStart;
+import static com.linyuan.app.groupchat.GmLoopModels.FailureVerdict;
+import static com.linyuan.app.groupchat.GmLoopModels.INSTANT_QUESTION_FROM_ROUND;
+import static com.linyuan.app.groupchat.GmLoopModels.MAX_ADMIN_TAKEOVER;
+import static com.linyuan.app.groupchat.GmLoopModels.MAX_DISCUSSION_ROUNDS;
+import static com.linyuan.app.groupchat.GmLoopModels.MemberTurn;
+import static com.linyuan.app.groupchat.GmLoopModels.RoundOutcome;
+import static com.linyuan.app.groupchat.GmLoopModels.RoundTally;
+import static com.linyuan.app.groupchat.GmLoopModels.SpeakAttempt;
+import static com.linyuan.app.groupchat.GmLoopModels.SpeakErrorStep;
+import static com.linyuan.app.groupchat.GmLoopModels.SpeakGate;
+import static com.linyuan.app.groupchat.GmLoopModels.SpeakOutcome;
+
 import com.linyuan.app.core.StyledDialog;
 import com.linyuan.app.core.GmExportText;
 import com.linyuan.app.core.AppSettings;
@@ -78,18 +93,18 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 public class GroupChatManager {
-   private final Activity activity;
-   private final AppDatabase db;
+   final Activity activity;
+   final AppDatabase db;
 
    volatile AppSettings settings;
    private LinearLayout gmPanel;
    private FrameLayout content;
-   private TextView titleText;
+   TextView titleText;
    private Button membersButton;
    private Button settingsButton;
    private Button adminButton;
    private Button backButton;
-   private final Handler ui = new Handler(Looper.getMainLooper());
+   final Handler ui = new Handler(Looper.getMainLooper());
    private GmUiKit uiKit;
    private GmQaPanel qaPanel;
    private GmProviderPanel providerPanel;
@@ -131,14 +146,14 @@ public class GroupChatManager {
       }, LIVE_REPAINT_MS - since);
    }
 
-   private final ExecutorService executor = Executors.newFixedThreadPool(5);
+   final ExecutorService executor = Executors.newFixedThreadPool(5);
 
    private final ExecutorService discussExecutor =
            Executors.newFixedThreadPool(MAX_PARALLEL_ROOMS + 1);
 
    private volatile boolean shutDown = false;
 
-   private void bgExecute(ExecutorService pool, Runnable task) {
+   void bgExecute(ExecutorService pool, Runnable task) {
       if (task == null || pool == null || this.shutDown) return;
       if (pool.isShutdown() || pool.isTerminated()) return;
       try {
@@ -151,23 +166,11 @@ public class GroupChatManager {
    private final java.util.concurrent.ConcurrentHashMap<Long, Integer> pendingStartTries =
            new java.util.concurrent.ConcurrentHashMap<>();
 
-   private Convergence computeConvergence(long roomId, RoomRun run) {
-      Convergence c = new Convergence();
-      for (AppDatabase.GmMember m : this.db.listGmMembers(roomId)) {
-         if (!m.active) continue;
-         c.active++;
-         if (m.confirmedRound > 0) {
-            c.confirmed++;
-         } else {
-            c.notConfirmed.add(m.name);
-
-            if (this.db.countGmTrailingThoughts(roomId, m.id) >= 2) c.notConfirmedButSilent2++;
-         }
-      }
-      return c;
+   Convergence computeConvergence(long roomId, RoomRun run) {
+      return GmConvergenceOps.compute(this.db, roomId, run);
    }
 
-   private List<AppDatabase.GmMember> orderMembersForRound(List<AppDatabase.GmMember> members) {
+   List<AppDatabase.GmMember> orderMembersForRound(List<AppDatabase.GmMember> members) {
       return GmRoundPlan.orderMembers(members);
    }
 
@@ -176,26 +179,20 @@ public class GroupChatManager {
       return GmRoundPlan.minority(orderedMembers, c.confirmed, c.notConfirmed);
    }
 
-   private String buildPullableNames(long roomId, RoomRun run) {
-      if (run == null || !run.minorityPhase) return null;
-      List<AppDatabase.GmMember> all = this.orderMembersForRound(this.db.listGmMembers(roomId));
-      Convergence c = this.computeConvergence(roomId, run);
-      return GmRoundPlan.pullableNames(all, c.notConfirmed, run.pulledMemberIds);
+   String buildPullableNames(long roomId, RoomRun run) {
+      return GmConvergenceOps.pullableNames(this.db, roomId, run);
    }
 
-   private final java.util.concurrent.ConcurrentHashMap<Long, RoomRun> roomRuns = new java.util.concurrent.ConcurrentHashMap<>();
+   final java.util.concurrent.ConcurrentHashMap<Long, RoomRun> roomRuns = new java.util.concurrent.ConcurrentHashMap<>();
 
    private static final int MAX_PARALLEL_ROOMS = 20;
 
-   private static final int INSTANT_QUESTION_FROM_ROUND = 3;
-
+   
    private static final int MINORITY_SPLIT_FROM_ROUND = 3;
 
-   private static final long ADMIN_TAKEOVER_WAIT_MS = 600000L;
-
-   private static final int MAX_ADMIN_TAKEOVER = 2;
-
-   private static final java.util.Random RANDOM = new java.util.Random();
+   
+   
+   static final java.util.Random RANDOM = new java.util.Random();
 
    private android.os.PowerManager.WakeLock discussWakeLock;
 
@@ -220,25 +217,14 @@ public class GroupChatManager {
       }
    }
 
-   private final java.util.Set<String> bgWorkActive =
-           java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
+   private final BgWorkLedger bgWork = new BgWorkLedger();
 
-   private void beginBgWork(String who) {
-      boolean first;
-      synchronized (this.bgWorkActive) {
-         first = this.bgWorkActive.isEmpty();
-         this.bgWorkActive.add(who);
-      }
-      if (first) this.acquireDiscussWakeLock();
+   void beginBgWork(String who) {
+      if (this.bgWork.begin(who)) this.acquireDiscussWakeLock();
    }
 
-   private void endBgWork(String who) {
-      boolean none;
-      synchronized (this.bgWorkActive) {
-         this.bgWorkActive.remove(who);
-         none = this.bgWorkActive.isEmpty();
-      }
-      if (none) this.releaseDiscussWakeLock();
+   void endBgWork(String who) {
+      if (this.bgWork.end(who)) this.releaseDiscussWakeLock();
    }
 
    private void releaseDiscussWakeLock() {
@@ -275,17 +261,10 @@ public class GroupChatManager {
 
 
    private int roomStatusOf(long roomId) {
-      boolean exportDone = false;
-      try {
-         AppDatabase.GmRoom r = this.db.getGmRoom(roomId);
-         exportDone = r != null && "done".equals(r.exportState);
-      } catch (Exception ignored) { }
       boolean running = this.isRoomRunning(roomId);
-
-      int pendingQ = 0;
-      try { pendingQ = this.db.countGmUnansweredQuestions(roomId); } catch (Exception ignored) { }
       boolean allConfirmed = running && this.isRoomDelivered(roomId);
-      return GmRoomStatus.of(exportDone, running, pendingQ, allConfirmed);
+      return GmRoomStatus.of(GmRoomViewOps.exportDone(this.db, roomId), running,
+              GmRoomViewOps.unanswered(this.db, roomId), allConfirmed);
    }
 
    private boolean isRoomDelivered(long roomId) {
@@ -324,14 +303,14 @@ public class GroupChatManager {
       return r == null || r.stop.get();
    }
 
-   private volatile boolean running = false;
+   volatile boolean running = false;
 
-   private volatile long runningRoomId = 0L;
-   private long currentRoomId = 0L;
+   volatile long runningRoomId = 0L;
+   long currentRoomId = 0L;
    private Runnable onExitToSettings = () -> {
    };
    private int pageBeforeSub = 1;
-   private int currentPage = 0;
+   int currentPage = 0;
 
    private FrameLayout renderTarget;
    private boolean inHub = false;
@@ -409,12 +388,12 @@ public class GroupChatManager {
       b.tool.setLength(0);
    }
 
-   private void resetRoomBuf(long roomId) {
+   void resetRoomBuf(long roomId) {
       if (roomId <= 0L) this.liveBufs.clear();
       else this.liveBufs.remove(roomId);
    }
 
-   private volatile long viewRoomId = 0L;
+   volatile long viewRoomId = 0L;
 
    private Button confirmButton;
 
@@ -595,38 +574,8 @@ public class GroupChatManager {
       return this.roomFactory;
    }
 
-   private void announcePhaseIfNeeded(long roomId, int round) {
-      AppDatabase.GmRoom room = this.db.getGmRoom(roomId);
-      int budget = room == null || room.contextLimit <= 0 ? 1000000 : room.contextLimit;
-      int usedPct = (int) Math.min(100L, this.estimateRoomTokens(roomId) * 100L / Math.max(1, budget));
-      RoomRun run = this.runOf(roomId);
-      Convergence conv = this.computeConvergence(roomId, run);
-      int wantPhase = conv.phase(usedPct);
-      if (wantPhase == 0) return;
-
-      if (run.announcedPhases.contains(wantPhase)) return;
-
-      int memberPhaseNow = GmPhaseNotice.memberPhaseFor(wantPhase);
-      List<AppDatabase.GmMember> members = this.db.listGmMembers(roomId);
-
-      List<String> pending = GmPhaseNotice.pendingNames(members, memberPhaseNow);
-
-      String stageName = Convergence.phaseName(wantPhase);
-      String marker = GmPhaseNotice.marker(stageName);
-
-      try {
-         for (AppDatabase.GmMessage gm : this.db.listGmMessages(roomId, 400)) {
-            if ("system".equals(gm.kind) && gm.content != null && gm.content.contains(marker)) {
-               run.announcedPhases.add(wantPhase);
-               return;
-            }
-         }
-      } catch (Exception ignored) { }
-      run.announcedPhases.add(wantPhase);
-
-      this.db.insertGmMessage(roomId, 0L, GmShellText.systemRole(), GmIcons.pin(),
-              GmPhaseNotice.text(stageName, conv.confirmed, conv.active, pending),
-              false, "system", 0);
+   void announcePhaseIfNeeded(long roomId, int round) {
+      GmPhaseAnnouncer.announceIfNeeded(this.db, roomId, this::estimateRoomTokens, this::runOf);
    }
 
 
@@ -664,16 +613,16 @@ public class GroupChatManager {
       Dialog dlg = this.showDialog(box);
       cancel.setOnClickListener((v) -> dlg.dismiss());
       ok.setOnClickListener((v) -> {
-
-         this.stopDiscussion(r.id);
-
-         this.resetRoomBuf(r.id);
-         if (this.viewRoomId == r.id) {
-            this.detachLiveMemberCard();
-         }
-         this.db.deleteGmRoom(r.id);
-         dlg.dismiss();
-         this.showRoomList();
+         GmRoomDeleteOps.cascade(this.db, r.id, () -> {
+            this.stopDiscussion(r.id);
+            this.resetRoomBuf(r.id);
+            if (this.viewRoomId == r.id) {
+               this.detachLiveMemberCard();
+            }
+         }, () -> {
+            dlg.dismiss();
+            this.showRoomList();
+         });
       });
    }
 
@@ -683,7 +632,7 @@ public class GroupChatManager {
       this.webToolHandler = h;
    }
 
-   private String handleAdminTool(long roomId, String name, org.json.JSONObject args) throws Exception {
+   String handleAdminTool(long roomId, String name, org.json.JSONObject args) throws Exception {
       return adminTools().handleAdminTool(roomId, name, args);
    }
 
@@ -741,12 +690,7 @@ public class GroupChatManager {
       Long boxed = this.roomSpeakMemberId.get(roomId);
       long mid = boxed == null ? 0L : boxed;
       if (mid <= 0L) return null;
-      try {
-         for (AppDatabase.GmMember m : this.db.listGmMembers(roomId)) {
-            if (m.id == mid) return GmShellText.memberName(m.name);
-         }
-      } catch (Exception ignored) { }
-      return GmShellText.memberName(null);
+      return GmRoomViewOps.speakerName(this.db, roomId, mid);
    }
 
    public void setAttachListener(AttachListener l) {
@@ -962,7 +906,7 @@ public class GroupChatManager {
       });
    }
 
-   private void refreshConfirmButton() {
+   void refreshConfirmButton() {
       if (this.confirmButton == null) return;
       final long roomId = this.currentRoomId;
       if (roomId <= 0) return;
@@ -1000,24 +944,12 @@ public class GroupChatManager {
          return;
       }
       List<AppDatabase.GmMember> members = this.orderMembersForRound(this.db.listGmMembers(roomId));
-      List<String> labels = new ArrayList<>();
-      final List<Integer> seqs = new ArrayList<>();
-      int waiting = 0;
-      for (AppDatabase.GmMember m : members) {
-         if (!m.active || c.notConfirmed.indexOf(m.name) < 0) continue;
-         waiting++;
-         labels.add(GmConfirmText.pending(m.name));
-         seqs.add(this.lastSeqOf(roomId, m.id));
-      }
-      for (AppDatabase.GmMember m : members) {
-         if (!m.active || c.notConfirmed.indexOf(m.name) >= 0) continue;
-         labels.add(GmConfirmText.confirmed(m.name));
-         seqs.add(this.lastSeqOf(roomId, m.id));
-      }
+      GmConfirmListOps.Plan plan = GmConfirmListOps.build(members, c.notConfirmed,
+              mid -> this.lastSeqOf(roomId, mid));
 
-      String title = GmConfirmText.title(c.confirmed, c.active, waiting);
-      this.showActionSheet(title, labels.toArray(new String[0]), (w) -> {
-         if (w >= 0 && w < seqs.size() && seqs.get(w) > 0) this.jumpToMessageSeq(seqs.get(w));
+      String title = GmConfirmText.title(c.confirmed, c.active, plan.waiting);
+      this.showActionSheet(title, plan.labels.toArray(new String[0]), (w) -> {
+         if (w >= 0 && w < plan.seqs.size() && plan.seqs.get(w) > 0) this.jumpToMessageSeq(plan.seqs.get(w));
       });
    }
 
@@ -1030,30 +962,14 @@ public class GroupChatManager {
       }
    }
 
-   private void notifyInquiry(long roomId, int count) {      final boolean watching = this.isVisible() && this.viewRoomId == roomId;
-      if (watching) {
-
-         try {
-            com.linyuan.app.groupchat.ChatNotifier.playSound(
-                    this.activity.getApplicationContext(),
-                    com.linyuan.app.groupchat.ChatNotifier.soundUri(this.activity.getApplicationContext(), true));
-         } catch (Exception ignored) { }
-         return;
-      }
-      try {
-         AppDatabase.GmRoom r = this.db.getGmRoom(roomId);
-         String t = GmShellText.roomTitle(r == null ? null : r.title);
-         com.linyuan.app.groupchat.ChatNotifier.notifyGroupDone(
-                 this.activity.getApplicationContext(), roomId + 100, t,
-                 GmShellText.inquiryBody(count));
-      } catch (Exception e) {
-         android.util.Log.w("VC_GM", GmRunLog.inquiryReminderFailed(e.getMessage()));
-      }
+   private void notifyInquiry(long roomId, int count) {
+      final boolean watching = this.isVisible() && this.viewRoomId == roomId;
+      GmRoomNotifyOps.inquiry(this.activity.getApplicationContext(), this.db, roomId, count, watching);
    }
 
    private void showFeedbackInbox(long roomId) { feedback().showFeedbackInbox(roomId); }
 
-   private void showAdminPage() { adminPage().showAdminPage(); }
+   void showAdminPage() { adminPage().showAdminPage(); }
 
    private GmLocalFiles localFiles;
 
@@ -1078,15 +994,7 @@ public class GroupChatManager {
    }
 
    private String resolveLibraryPrompt(String nm, String promptOrAsset, String desc) {
-      if (promptOrAsset == null) return desc == null ? "" : desc;
-      if (!promptOrAsset.startsWith("@@ASSET:")) return promptOrAsset;
-      String file = promptOrAsset.substring("@@ASSET:".length()).trim();
-      String body = this.readAssetPrompt(file, null);
-      if (body == null || body.trim().isEmpty()) {
-         android.util.Log.w("VC_GM", GmRunLog.assetsPromptMissing(nm, file));
-         return desc == null ? "" : desc;
-      }
-      return body;
+      return GmLibraryPromptOps.resolve(nm, promptOrAsset, desc, this::readAssetPrompt);
    }
 
    private void confirmApplyAllProposals(List<AppDatabase.GmAdminProposal> pend) {
@@ -1138,56 +1046,11 @@ public class GroupChatManager {
       this.showAdminPage();
       this.beginLiveAdminCard(roomId);
 
-      this.bgExecute(this.executor, () -> this.runAdminTurn(roomId, userText, stopFlag));
+      this.bgExecute(this.executor, () -> GmAdminOps.runAdminTurn(this, roomId, userText, stopFlag));
    }
 
-   private void runAdminTurn(final long roomId, final String userText,
-                             final java.util.concurrent.atomic.AtomicBoolean stopFlag) {
-      final StringBuilder thinkBuf = new StringBuilder();
-      final StringBuilder toolBuf = new StringBuilder();
-      final String[] streamed = new String[]{""};
-
-      this.beginBgWork("admin");
-      try {
-         AppSettings st = this.adminSettings(roomId);
-         int ctxLimit = this.adminContextLimit(roomId);
-
-         List<AppDatabase.GmMember> members = this.db.listGmMembers(roomId);
-         int active = 0;
-         for (AppDatabase.GmMember m : members) if (m.active) active++;
-         AppDatabase.GmRoom room = this.db.getGmRoom(roomId);
-         String sys = AiClient.buildAdminSystemPrompt(
-                 GmShellText.roomTitle(room == null ? null : room.title), members.size(), active)
-                 + GmContextText.capNote(ctxLimit);
-
-         List<AppDatabase.MessageItem> history =
-                 GmAdminHistory.build(this.db.listGmAdminMessages(roomId, 1000), userText);
-
-         final AiClient.StreamListener listen = adminTurnListener(roomId, thinkBuf, toolBuf, streamed);
-         AiClient.ChatResult res = AiClient.chatWithToolsStream(
-                 st, sys, history, userText,
-                 AiClient.buildAdminTools(), (name, args) -> this.handleAdminTool(roomId, name, args),
-                 adminIters(st), listen, stopFlag);
-
-         res = this.recheckPhantomClaim(roomId, res, st, sys, history, userText, listen, stopFlag);
-
-         final boolean paused = stopFlag.get();
-         String answer = GmAdminAnswerText.choose(
-                 res != null ? res.content : null, streamed[0], paused);
-
-         String toolLog = res != null && res.toolLog != null && !res.toolLog.trim().isEmpty()
-                 ? res.toolLog.trim() : toolBuf.toString().trim();
-
-         saveAdminTurnResult(roomId, stopFlag, userText, answer,
-                 res != null && res.reasoning != null && !res.reasoning.isEmpty()
-                         ? res.reasoning : thinkBuf.toString(),
-                 toolLog);
-      } catch (Exception e) {
-         saveAdminTurnFailure(roomId, stopFlag, userText, e, toolBuf);
-      }
-   }
-
-   private AiClient.StreamListener adminTurnListener(final long roomId, final StringBuilder thinkBuf,
+   
+   AiClient.StreamListener adminTurnListener(final long roomId, final StringBuilder thinkBuf,
                                                      final StringBuilder toolBuf, final String[] streamed) {
       return new AiClient.StreamListener() {
          public void onReasoningDelta(String delta) {
@@ -1216,7 +1079,7 @@ public class GroupChatManager {
       };
    }
 
-   private void saveAdminTurnResult(long roomId, java.util.concurrent.atomic.AtomicBoolean stopFlag,
+   void saveAdminTurnResult(long roomId, java.util.concurrent.atomic.AtomicBoolean stopFlag,
                                     String userText, String answer, String reasoning, String toolLog) {
       final boolean stillCurrent = (this.adminGeneratingStop == stopFlag);
       if (stillCurrent) {
@@ -1236,7 +1099,7 @@ public class GroupChatManager {
       this.endBgWork("discuss");
    }
 
-   private void saveAdminTurnFailure(long roomId, java.util.concurrent.atomic.AtomicBoolean stopFlag,
+   void saveAdminTurnFailure(long roomId, java.util.concurrent.atomic.AtomicBoolean stopFlag,
                                      String userText, Exception e, StringBuilder toolBuf) {
       final String err = e.getMessage() == null ? e.toString() : e.getMessage();
       if (this.adminGeneratingStop == stopFlag) {
@@ -1255,7 +1118,7 @@ public class GroupChatManager {
    }
 
    
-   private AiClient.ChatResult recheckPhantomClaim(long roomId, AiClient.ChatResult res,
+   AiClient.ChatResult recheckPhantomClaim(long roomId, AiClient.ChatResult res,
            AppSettings st, String sys, List<AppDatabase.MessageItem> history, String userText,
            AiClient.StreamListener listen, java.util.concurrent.atomic.AtomicBoolean stopFlag) {
       try {
@@ -1284,19 +1147,7 @@ public class GroupChatManager {
    }
 
    private String phantomClaim(String answer, String toolLog, long roomId) {
-      boolean hasPending = false, hasOrder = false, hasConfig = false;
-      try {
-         List<AppDatabase.GmAdminProposal> pend = this.db.listPendingGmAdminProposals(roomId);
-         if (pend != null) {
-            for (AppDatabase.GmAdminProposal pr : pend) {
-               if (pr == null) continue;
-               hasPending = true;
-               if ("order".equals(pr.kind)) hasOrder = true;
-               if ("member_config".equals(pr.kind)) hasConfig = true;
-            }
-         }
-      } catch (Exception ignored) { }
-      return GmPhantomClaim.detect(answer, toolLog, hasPending, hasOrder, hasConfig);
+      return GmPhantomClaimOps.claim(this.db, answer, toolLog, roomId);
    }
 
    private GmLiveAdminCard liveAdmin;
@@ -1334,7 +1185,7 @@ public class GroupChatManager {
 
    private volatile boolean rebuildingAdminPage = false;
 
-   private final java.util.Set<Long> adminApprovedRetry =
+   final java.util.Set<Long> adminApprovedRetry =
            java.util.Collections.synchronizedSet(new java.util.HashSet<Long>());
 
    private volatile boolean adminForceFollowOnce = false;
@@ -1427,89 +1278,14 @@ public class GroupChatManager {
    }
 
    private String adminReadBasicInfo(long roomId) {
-      StringBuilder sb = new StringBuilder();
-      sb.append("{\"basic_info\":[");
-      try {
-         List<AppDatabase.GmBasicInfo> all = this.db.listGmBasicInfo();
-         java.util.Set<Long> injected = this.db.getInjectedBasicInfoIds(roomId);
-         for (int i = 0; i < all.size(); i++) {
-            AppDatabase.GmBasicInfo b = all.get(i);
-            if (i > 0) sb.append(",");
-            sb.append(GmAdminJson.basicInfo(b.id, b.title, b.content, b.category,
-                    injected.contains(b.id)));
-         }
-      } catch (Exception e) {
-         android.util.Log.w("VC_GM", GmRunLog.adminReadBasicInfoFailed(e.getMessage()));
-      }
-      sb.append("],\"user_archive_demands\":[");
-      try {
-
-         List<AppDatabase.GmQaRoomBrief> briefs = this.db.searchGmQaRooms("", 100);
-         boolean first = true;
-         for (AppDatabase.GmQaRoomBrief b : briefs) {
-            if (b.roomId == roomId) continue;
-            if (!first) sb.append(",");
-            first = false;
-            sb.append(GmAdminJson.demand(b.roomId, b.roomTitle, b.pairCount, b.answeredCount));
-         }
-      } catch (Exception e) {
-         android.util.Log.w("VC_GM", GmRunLog.adminReadArchiveFailed(e.getMessage()));
-      }
-      sb.append("],");
-      sb.append(GmAdminJson.hintField());
-      sb.append("}");
-      return sb.toString();
+      return GmBasicInfoOps.read(this.db, roomId);
    }
 
    private String adminApplyBasicInfo(long roomId, org.json.JSONObject args) {
-      try {
-
-         if (args == null || !args.has("ids")) {
-            return GmAdminJson.missingIdsError();
-         }
-         String idsStr = args.optString("ids", "").trim();
-         java.util.Set<Long> want = com.linyuan.app.core.IdSetText.parse(idsStr);
-         java.util.Set<Long> before = this.db.getInjectedBasicInfoIds(roomId);
-         this.db.setInjectedBasicInfoIds(roomId, want);
-
-         StringBuilder names = new StringBuilder();
-         int matched = collectBasicInfoNames(want, names);
-         int added = 0, removed = 0;
-         for (Long id : want) if (!before.contains(id)) ++added;
-         for (Long id : before) if (!want.contains(id)) ++removed;
-
-         String note = basicInfoNote(want, matched, names, added, removed);
-         this.db.insertGmMessage(roomId, 0L, GmShellText.systemRole(), GmIcons.pin(), note, false, "system", 0);
-         this.ui.post(this::renderChat);
-         return new org.json.JSONObject()
-                 .put("success", true)
-                 .put("injected_count", matched)
-                 .put("message", GmAdminJson.appliedMessage(note))
-                 .toString();
-      } catch (Exception e) {
-         return GmAdminJson.applyBasicInfoError(e.getMessage());
-      }
+      return GmBasicInfoOps.apply(this, roomId, args);
    }
 
-   private int collectBasicInfoNames(java.util.Set<Long> want, StringBuilder names) {
-      int matched = 0;
-      try {
-         for (AppDatabase.GmBasicInfo b : this.db.listGmBasicInfo()) {
-            if (!want.contains(b.id)) continue;
-            ++matched;
-            if (names.length() > 0) names.append(GmIcons.separator());
-            names.append(b.title == null ? "" : b.title.trim());
-         }
-      } catch (Exception ignored) { }
-      return matched;
-   }
-
-   private String basicInfoNote(java.util.Set<Long> want, int matched, StringBuilder names, int added, int removed) {
-      return GmAdminNotices.basicInfoNote(
-              want.size(), matched, String.valueOf(names), added, removed);
-   }
-
-   private void processRoundEndOrderRequests(long roomId, int round) {
+   void processRoundEndOrderRequests(long roomId, int round) {
       List<AppDatabase.GmFeedback> all;
       try { all = this.db.listGmFeedback(roomId); } catch (Exception e) { return; }
 
@@ -1538,11 +1314,11 @@ public class GroupChatManager {
       this.bgExecute(this.executor, () -> {
          this.beginBgWork("order");
          try {
-            this.runAdminOrderReview(roomId, round, orders);
+            GmAdminOps.runAdminOrderReview(this, roomId, round, orders);
          } catch (Exception e) {
             android.util.Log.w("VC_GM", GmRunLog.orderEvalFailed(e.getMessage()));
          } finally {
-            this.endBgWork("discuss");
+            this.endBgWork("order");
          }
       });
    }
@@ -1550,63 +1326,7 @@ public class GroupChatManager {
    private final java.util.Set<Long> handledOrderFeedback =
            java.util.Collections.synchronizedSet(new java.util.HashSet<Long>());
 
-   private void runAdminOrderReview(long roomId, int round, List<AppDatabase.GmFeedback> orders) throws Exception {
-      AppDatabase.GmRoom room = this.db.getGmRoom(roomId);
-      List<AppDatabase.GmMember> members = this.db.listGmMembers(roomId);
-      int active = 0;
-      for (AppDatabase.GmMember m : members) if (m.active) active++;
-      String sys = AiClient.buildAdminSystemPrompt(
-              GmShellText.roomTitle(room == null ? null : room.title), members.size(), active);
-
-      String task = GmAdminPrompts.orderReview(round, orders);
-
-      AppSettings st = this.adminSettings(roomId);
-      final StringBuilder thinkBuf = new StringBuilder();
-      final StringBuilder toolBuf = new StringBuilder();
-      final String[] streamed = new String[]{""};
-      AiClient.ChatResult res = AiClient.chatWithToolsStream(
-              st, sys, new ArrayList<AppDatabase.MessageItem>(), task.toString(),
-              AiClient.buildAdminTools(), (name, args) -> this.handleAdminTool(roomId, name, args),
-              adminIters(st), new AiClient.StreamListener() {
-                 public void onReasoningDelta(String delta) { thinkBuf.append(delta); }
-                 public void onContentDelta(String delta) { streamed[0] += delta; }
-                 public void onToolStart(String name, String argSummary) {
-                    if (toolBuf.length() > 0) toolBuf.append("\n");
-                    toolBuf.append(GmText.toolCallLine(name, argSummary));
-                 }
-                 public void onToolEnd(String name, String resultSummary) {
-                    if (toolBuf.length() > 0) toolBuf.append("\n");
-                    toolBuf.append(GmText.toolResultLine(name, resultSummary));
-                 }
-              });
-
-      String answer = res != null && res.content != null && !res.content.trim().isEmpty()
-              ? res.content.trim() : streamed[0].trim();
-      if (answer.isEmpty()) answer = GmAdminNotices.orderReviewFallback();
-      String toolLog = res != null && res.toolLog != null && !res.toolLog.trim().isEmpty()
-              ? res.toolLog.trim() : toolBuf.toString().trim();
-
-      this.db.insertGmAdminMessage(roomId, "assistant",
-              GmAdminNotices.orderReviewMessage(round, answer),
-              res != null && res.reasoning != null ? res.reasoning : thinkBuf.toString(),
-              true, toolLog);
-
-      final String firstLine = GmAdminNotices.alertPreview(answer);
-      try {
-         com.linyuan.app.groupchat.ChatNotifier.notifyGroupFailure(
-                 this.activity.getApplicationContext(), roomId,
-                 GmShellText.roomTitle(room == null ? null : room.title),
-                 GmAdminNotices.adminAlertTitle(),
-                 firstLine + GmAdminNotices.adminAlertOpenHint());
-      } catch (Exception ignored) { }
-
-      this.ui.post(() -> {
-         this.refreshAdminButtonBadge();
-         this.refreshAdminCardBadges();
-         if (this.currentRoomId == roomId && this.currentPage == 7) this.showAdminPage();
-      });
-   }
-
+   
    private AppSettings adminSettings() {
       return this.adminSettings(this.currentRoomId);
    }
@@ -1620,24 +1340,24 @@ public class GroupChatManager {
       return this.adminConfigResolver;
    }
 
-   private AppSettings adminSettings(long roomId) {
+   AppSettings adminSettings(long roomId) {
       return resolver().adminSettings(roomId);
    }
 
    /** 管理员那几轮的轮数：跟全局同一个值（2026-10-17：原来 5 处硬编码 500）。 */
-   private int adminIters(AppSettings st) {
+   int adminIters(AppSettings st) {
       return resolver().adminIters(st);
    }
 
-   private int adminContextLimit(long roomId) {
+   int adminContextLimit(long roomId) {
       return resolver().adminContextLimit(roomId);
    }
 
-   private AiClient.SpeakLimits speakLimitsFor(long roomId) {
+   AiClient.SpeakLimits speakLimitsFor(long roomId) {
       return resolver().speakLimitsFor(roomId);
    }
 
-   private void askAdminForRepeatFailure(long roomId, AppDatabase.GmMember member, int round,
+   void askAdminForRepeatFailure(long roomId, AppDatabase.GmMember member, int round,
                                          String sample, int count) {
       final String who = member == null ? GmShellText.expertFallback() : member.name;
 
@@ -1668,7 +1388,7 @@ public class GroupChatManager {
          try {
             this.runAdminRepeatReview(roomId, round, who, sample, count);
          } finally {
-            this.endBgWork("discuss");
+            this.endBgWork("repeat");
          }
       });
    }
@@ -1707,7 +1427,7 @@ public class GroupChatManager {
       }
    }
 
-   private void askAdminToHandleFailure(long roomId, AppDatabase.GmMember member, int round,
+   void askAdminToHandleFailure(long roomId, AppDatabase.GmMember member, int round,
                                         String errShown, boolean rateLimited, int cooldownSec, int attempts) {
       final String who = member == null ? GmShellText.expertFallback() : member.name;
 
@@ -1735,7 +1455,7 @@ public class GroupChatManager {
          try {
             this.runAdminFailureTakeover(roomId, member, round, errShown, rateLimited, cooldownSec, attempts);
          } finally {
-            this.endBgWork("discuss");
+            this.endBgWork("takeover");
          }
       });
    }
@@ -1801,7 +1521,7 @@ public class GroupChatManager {
       }
    }
 
-   private void refreshAdminCardBadges() {
+   void refreshAdminCardBadges() {
       try {
          java.util.HashMap<Long, Integer> unread = this.db.mapUnreadGmAdminMessages();
          for (java.util.Map.Entry<Long, Integer> e : unread.entrySet()) {
@@ -1882,7 +1602,7 @@ public class GroupChatManager {
       }
    }
 
-   private void refreshAdminButtonBadge() {
+   void refreshAdminButtonBadge() {
       if (this.adminButton == null || this.currentRoomId <= 0L) return;
 
       int n = 0;
@@ -1895,7 +1615,7 @@ public class GroupChatManager {
 
    private long startButtonRoomId = 0L;
 
-   private void refreshStartButton() {
+   void refreshStartButton() {
       if (this.startButton == null || this.startButtonRoomId <= 0L) return;
       AppDatabase.GmRoom r = this.db.getGmRoom(this.startButtonRoomId);
       if (r == null) return;
@@ -1911,7 +1631,7 @@ public class GroupChatManager {
       }
    }
 
-   private void refreshRetryButton() {
+   void refreshRetryButton() {
 
       this.renderChat();
    }
@@ -2000,7 +1720,7 @@ public class GroupChatManager {
       return GmRetryPolicy.stripCooldownMarker(err);
    }
 
-   private void renderChat() { roomPage().renderChat(); }
+   void renderChat() { roomPage().renderChat(); }
 
 
    private void jumpToMessageSeq(final int seq) {
@@ -2338,7 +2058,7 @@ public class GroupChatManager {
 
          android.util.Log.i("VC_GM", GmRunLog.threadStarted(roomId, this.discussPoolStat()));
          try {
-            this.runDiscussionLoop(roomId, run);
+            GmDiscussionOps.runDiscussionLoop(this, roomId, run);
          } catch (Throwable t) {
             handleDiscussionCrash(roomId, t);
          }
@@ -2365,86 +2085,10 @@ public class GroupChatManager {
       } catch (Throwable ignored) { }
    }
 
-   private static final class SpeakGate {
-      enum Kind { SKIP_MEMBER, BREAK, END_LIMIT, DELIVERED }
-
-      final Kind kind;
-      final SpeakOutcome outcome;
-
-      SpeakGate(Kind kind, SpeakOutcome outcome) {
-         this.kind = kind;
-         this.outcome = outcome;
-      }
-   }
-
-   private SpeakGate speakMemberTurn(final long roomId, final int round,
-                                     final AppDatabase.GmMember mem, final RoomRun run,
-                                     final int ctxBudget, final String pullableNamesThisRound)
-           throws InterruptedException {
-      AppDatabase.GmMember memNow = this.db.getGmMember(mem.id);
-      if (memNow == null) memNow = mem;
-
-      int spokenNow = memNow.maxMsgs > 0 ? this.db.countGmMemberSpeeches(roomId, memNow.id) : 0;
-      if (!(memNow.active && (memNow.maxMsgs <= 0 || spokenNow < memNow.maxMsgs))) {
-         return new SpeakGate(SpeakGate.Kind.SKIP_MEMBER, null);
-      }
-
-      AppDatabase.GmRoom roomNow = this.db.getGmRoom(roomId);
-      if (roomNow != null && roomNow.maxTotalMsgs > 0 && this.db.countGmMessages(roomId) >= roomNow.maxTotalMsgs) {
-         this.db.insertGmMessage(roomId, 0L, GmShellText.systemRole(), GmIcons.gear(), GmDiscussionText.messageLimit(), false, "system", 0);
-         return new SpeakGate(SpeakGate.Kind.END_LIMIT, null);
-      }
-
-      if (!this.waitWhilePaused(roomId)) {
-         return new SpeakGate(SpeakGate.Kind.BREAK, null);
-      }
-
-      long paceWaitMs = GmSpeakPacing.waitMs(roomNow, run.lastTurnEndAt,
-              System.currentTimeMillis(), RANDOM);
-      if (paceWaitMs > 0L) {
-         this.ui.post(() -> {
-            if (this.titleText != null && this.currentRoomId == roomId) {
-               this.titleText.setText(GmShellText.waitingTitle(mem.name, paceWaitMs));
-            }
-
-         });
-         long end = System.currentTimeMillis() + paceWaitMs;
-
-         boolean waitOk = true;
-         while(System.currentTimeMillis() < end && !run.stop.get()) {
-            if (!this.waitWhilePaused(roomId)) { waitOk = false; break; }
-            Thread.sleep(300L);
-         }
-
-         if (run.stop.get() || !waitOk) {
-            return new SpeakGate(SpeakGate.Kind.BREAK, null);
-         }
-      }
-
-      try { WorkSound.resetTurn(); } catch (Exception ignored) {}
-
-      SpeakOutcome outcome = this.speakMemberWithRetries(roomId, round, mem, run, ctxBudget, pullableNamesThisRound);
-      if (outcome.skipped) {
-         return new SpeakGate(SpeakGate.Kind.SKIP_MEMBER, outcome);
-      }
-      return new SpeakGate(SpeakGate.Kind.DELIVERED, outcome);
-   }
-
-   /** 一次发言请求的结果：成功时带 res 与耗时，失败时带异常（不重试）。 */
-   private static final class SpeakAttempt {
-      final AiClient.GmSpeakResult res;
-      final long durationMs;
-      final Exception error;
-
-      SpeakAttempt(AiClient.GmSpeakResult res, long durationMs, Exception error) {
-         this.res = res;
-         this.durationMs = durationMs;
-         this.error = error;
-      }
-   }
-
+   
+   
    /** 真正发一次发言请求：拼上下文、发请求、记耗时。失败原样返回，由调用方决定重试。 */
-   private SpeakAttempt speakMemberAttempt(final long roomId, final int round,
+   SpeakAttempt speakMemberAttempt(final long roomId, final int round,
                                            final AppDatabase.GmMember cur, final RoomRun run,
                                            final int ctxBudget, final String pullableNamesThisRound,
                                            final boolean retrying, final AiClient.SpeakLimits speakLimits) {
@@ -2480,92 +2124,9 @@ public class GroupChatManager {
    }
 
    /** 单个成员的一次发言（含重试、重复退化、管理员接管），返回最终结果。 */
-   private SpeakOutcome speakMemberWithRetries(final long roomId, final int round,
-                                              final AppDatabase.GmMember mem, final RoomRun run,
-                                              final int ctxBudget, final String pullableNamesThisRound) {
-      AiClient.GmSpeakResult res = null;
-      long speakDurMs = 0L;
-      int retryCount = 0;
-      boolean skipped = false;
-
-      int repeatRetryCount = 0;
-
-      String lastRepeatSample = null;
-      int lastRepeatCount = 0;
-
-      int takeoverCount = 0;
-      while (true) {
-         AppDatabase.GmMember fetched = this.db.getGmMember(mem.id);
-         if (fetched == null) fetched = mem;
-         if (fetched == null) { skipped = true; break; }
-
-         final AppDatabase.GmMember cur = fetched;
-         final AiClient.SpeakLimits speakLimits = this.speakLimitsFor(roomId);
-         if (cur.name != null && cur.name.contains(GmShellText.roleProbeMarker())) {
-            speakLimits.toolMaxIter = 100;
-         }
-
-         SpeakAttempt attempt = this.speakMemberAttempt(roomId, round, cur, run, ctxBudget,
-                 pullableNamesThisRound, retryCount > 0, speakLimits);
-
-         if (attempt.error != null) {
-            SpeakErrorStep step = handleSpeakError(roomId, round, cur, attempt.error,
-                    retryCount, takeoverCount, run.stop.get());
-            takeoverCount = step.takeoverCount;
-            if (step.retry) {
-               ++retryCount;
-               continue;
-            }
-            if (step.waitThenRetry) {
-               if (!this.waitWhilePaused(roomId)) { skipped = true; break; }
-               ++retryCount;
-               continue;
-            }
-            skipped = true;
-            break;
-         }
-
-         res = attempt.res;
-         speakDurMs = attempt.durationMs;
-
-         if (res != null && res.repeatAborted) {
-            lastRepeatSample = res.repeatSample;
-            lastRepeatCount = res.repeatCount;
-            if (retryAfterRepeatAbort(roomId, round, cur, res, speakLimits, repeatRetryCount)) {
-               ++repeatRetryCount;
-               continue;
-            }
-            this.askAdminForRepeatFailure(roomId, cur, round, lastRepeatSample, lastRepeatCount);
-            skipped = true;
-            break;
-         }
-
-         if (res != null && res.toolFailCount > 0) {
-            if (retryAfterToolFail(roomId, round, cur, res, speakLimits, repeatRetryCount)) {
-               ++repeatRetryCount;
-               continue;
-            }
-         }
-
-         break;
-      }
-      return new SpeakOutcome(res, speakDurMs, skipped);
-   }
-
-   private static final class SpeakErrorStep {
-      final int takeoverCount;
-      final boolean retry;
-      final boolean waitThenRetry;
-
-      SpeakErrorStep(int takeoverCount, boolean retry, boolean waitThenRetry) {
-         this.takeoverCount = takeoverCount;
-         this.retry = retry;
-         this.waitThenRetry = waitThenRetry;
-      }
-   }
 
    /** 一次请求失败后的处置：记账/通知/必要时找管理员，返回下一步是重试、等待后重试还是跳过。 */
-   private SpeakErrorStep handleSpeakError(final long roomId, final int round,
+   SpeakErrorStep handleSpeakError(final long roomId, final int round,
                                            final AppDatabase.GmMember cur, final Throwable error,
                                            final int retryCount, final int takeoverCount,
                                            final boolean stopped) {
@@ -2580,8 +2141,8 @@ public class GroupChatManager {
          return new SpeakErrorStep(takeoverCount, false, false);
       }
 
-      FailureVerdict verdict = this.handleSpeakFailure(
-              roomId, round, cur, err, retryCount, takeoverCount);
+      FailureVerdict verdict = GmDiscussionOps.handleSpeakFailure(
+              this, roomId, round, cur, err, retryCount, takeoverCount);
       if (verdict.kind == FailureVerdict.Kind.RETRY) {
          return new SpeakErrorStep(verdict.takeoverCount, true, false);
       }
@@ -2592,7 +2153,7 @@ public class GroupChatManager {
    }
 
    /** 生成退化重复：记异常；还能原参数重跑就返回 true（调用方负责计数后 continue）。 */
-   private boolean retryAfterRepeatAbort(final long roomId, final int round,
+   boolean retryAfterRepeatAbort(final long roomId, final int round,
                                          final AppDatabase.GmMember cur, final AiClient.GmSpeakResult res,
                                          final AiClient.SpeakLimits speakLimits, final int repeatRetryCount) {
       this.clearLiveMemberCard(roomId);
@@ -2613,7 +2174,7 @@ public class GroupChatManager {
    }
 
    /** 本轮有工具调用失败：还能重跑就返回 true；用尽则照常采信本轮产出。 */
-   private boolean retryAfterToolFail(final long roomId, final int round,
+   boolean retryAfterToolFail(final long roomId, final int round,
                                       final AppDatabase.GmMember cur, final AiClient.GmSpeakResult res,
                                       final AiClient.SpeakLimits speakLimits, final int repeatRetryCount) {
       this.db.insertGmAnomaly(roomId, round, cur.id, cur.name, "tool_fail",
@@ -2629,58 +2190,9 @@ public class GroupChatManager {
    }
 
    /** 一次请求失败后的处置：通知/记账/找管理员；返回下一步是重试、等待后重试，还是跳过该角色。 */
-   private FailureVerdict handleSpeakFailure(final long roomId, final int round,
-                                             final AppDatabase.GmMember cur, String err,
-                                             int retryCount, int takeoverCount) {
-      final GmRetryPolicy.Decision pd = GmRetryPolicy.decide(retryCount, err, cur.name);
-      final int cooldownSec = pd.cooldownSec;
-      final boolean rateLimited = pd.rateLimited;
-      final boolean canAutoRetry = pd.canAutoRetry;
-      final long waitMs = pd.waitMs;
-
-      if (canAutoRetry) {
-         this.db.setGmRoomBlockedUntil(roomId, System.currentTimeMillis() + waitMs);
-      }
-      String errShown = GmRetryPolicy.stripCooldownMarker(err);
-
-      final String cardTip = pd.tip;
-
-      recordSpeakFailure(roomId, round, cur, err, errShown, retryCount, cooldownSec, rateLimited, canAutoRetry);
-
-      notifySpeakFailure(roomId, cur, errShown, cardTip);
-
-      this.ui.post(() -> { this.renderChat(); this.refreshStartButton(); });
-      if (canAutoRetry) {
-         return new FailureVerdict(FailureVerdict.Kind.WAIT_THEN_RETRY, takeoverCount);
-      }
-
-      this.askAdminToHandleFailure(roomId, cur, round, errShown,
-              rateLimited, cooldownSec, retryCount + 1);
-
-      if (takeoverCount < MAX_ADMIN_TAKEOVER) {
-         ++takeoverCount;
-         this.db.setGmRoomBlockedUntil(roomId,
-                 System.currentTimeMillis() + ADMIN_TAKEOVER_WAIT_MS);
-         AdminWait wait = this.awaitAdminRetryDecision(roomId);
-         this.adminApprovedRetry.remove(roomId);
-         if (wait == AdminWait.STOPPED) {
-            try { this.db.setGmRoomBlockedUntil(roomId, 0L); } catch (Exception ignored) { }
-            return new FailureVerdict(FailureVerdict.Kind.SKIP, takeoverCount);
-         }
-         if (wait == AdminWait.APPROVED) {
-            android.util.Log.i("VC_GM", GmRunLog.adminApprovedRetry(cur.name));
-            return new FailureVerdict(FailureVerdict.Kind.RETRY, takeoverCount);
-         }
-         try { this.db.setGmRoomBlockedUntil(roomId, 0L); } catch (Exception ignored) { }
-      } else {
-         android.util.Log.w("VC_GM", GmRunLog.takeoverExhausted(cur.name, takeoverCount));
-      }
-      android.util.Log.w("VC_GM", GmRunLog.skipUnapproved(cur.name));
-      return new FailureVerdict(FailureVerdict.Kind.SKIP, takeoverCount);
-   }
-
+   
    /** 失败记账：聊天里插系统提示 + 日志一行 + 异常表一条。 */
-   private void recordSpeakFailure(long roomId, int round, AppDatabase.GmMember cur, String err,
+   void recordSpeakFailure(long roomId, int round, AppDatabase.GmMember cur, String err,
                                    String errShown, int retryCount, int cooldownSec,
                                    boolean rateLimited, boolean canAutoRetry) {
       this.db.insertGmMessage(roomId, 0L, GmShellText.systemRole(), GmIcons.warn(),
@@ -2694,7 +2206,7 @@ public class GroupChatManager {
    }
 
    /** 失败通知：群聊标题 + 角色 + 原因 + 卡片提示，通知异常只记日志。 */
-   private void notifySpeakFailure(long roomId, AppDatabase.GmMember cur, String errShown, String cardTip) {
+   void notifySpeakFailure(long roomId, AppDatabase.GmMember cur, String errShown, String cardTip) {
       final String failRole = cur.name;
       final String failWhy = errShown;
       try {
@@ -2708,18 +2220,7 @@ public class GroupChatManager {
       }
    }
 
-   private static final class FailureVerdict {
-      enum Kind { RETRY, WAIT_THEN_RETRY, SKIP }
-
-      final Kind kind;
-      final int takeoverCount;
-
-      FailureVerdict(Kind kind, int takeoverCount) {
-         this.kind = kind;
-         this.takeoverCount = takeoverCount;
-      }
-   }
-
+   
    /** 成员发言的流式回调：实时思考/正文、工具行、整轮丢弃。 */
    private AiClient.StreamListener memberSpeakListener(final long roomId, final AppDatabase.GmMember cur) {
       return new AiClient.StreamListener() {
@@ -2745,10 +2246,9 @@ public class GroupChatManager {
       };
    }
 
-   private enum AdminWait { APPROVED, REJECTED, STOPPED }
-
+   
    /** 管理员接管后等结果：批准重试、明确拒绝，或房间已停/被删。 */
-   private AdminWait awaitAdminRetryDecision(long roomId) {
+   AdminWait awaitAdminRetryDecision(long roomId) {
       while (true) {
          if (this.isRoomStopped(roomId)) return AdminWait.STOPPED;
          if (this.adminApprovedRetry.contains(roomId)) {
@@ -2764,33 +2264,10 @@ public class GroupChatManager {
    }
 
    /** 成员发言的最终结果；skipped=true 表示本轮跳过该成员。 */
-   private static final class SpeakOutcome {
-      final AiClient.GmSpeakResult res;
-      final long durationMs;
-      final boolean skipped;
-
-      SpeakOutcome(AiClient.GmSpeakResult res, long durationMs, boolean skipped) {
-         this.res = res;
-         this.durationMs = durationMs;
-         this.skipped = skipped;
-      }
-   }
-
-   private enum RoundOutcome { CONTINUE, SKIPPED_TO_NEXT, AWAITING_INQUIRY, END, STOP }
-
-   private static final class MemberTurn {
-      final boolean spoke;
-      final boolean askedNewQuestion;
-      final boolean urgent;
-
-      MemberTurn(boolean spoke, boolean askedNewQuestion, boolean urgent) {
-         this.spoke = spoke;
-         this.askedNewQuestion = askedNewQuestion;
-         this.urgent = urgent;
-      }
-   }
-
-   private MemberTurn applySpeakResult(final long roomId, final int round,
+   
+   
+   
+   MemberTurn applySpeakResult(final long roomId, final int round,
                                        final AppDatabase.GmMember mem, final AiClient.GmSpeakResult res,
                                        final RoomRun run, final long speakDurMs) {
       boolean spoke = res.speech != null && !res.speech.trim().isEmpty();
@@ -2900,51 +2377,9 @@ public class GroupChatManager {
       }
    }
 
-   private RoundOutcome finishRound(final long roomId, final int round, final boolean anySpokeThisRound,
-                                    final int resumeSkipped, final boolean brokeForQuestion,
-                                    final boolean urgentQuestion, final RoomRun run) {
-      if (run.stop.get()) {
-         return RoundOutcome.STOP;
-      }
-
-      boolean onlyResumeSkipped = GmRoundEnd.onlyResumeSkipped(anySpokeThisRound, resumeSkipped, brokeForQuestion);
-      if (onlyResumeSkipped) {
-
-         this.db.setGmRoomProgress(roomId, round + 1, 0L);
-         this.db.insertGmMessage(roomId, 0L, GmShellText.systemRole(), GmIcons.gear(),
-                 GmRoundText.resumeSkipped(resumeSkipped, round + 1),
-                 false, "system", 0);
-         this.ui.post(this::renderChat);
-         return RoundOutcome.SKIPPED_TO_NEXT;
-      }
-
-      if (pauseForRoundInquiry(roomId, round, urgentQuestion, run)) {
-         return RoundOutcome.AWAITING_INQUIRY;
-      }
-
-      this.processRoundEndOrderRequests(roomId, round);
-
-      RoundOutcome minorityEnd = this.advanceMinorityPhase(roomId, round, run);
-      if (minorityEnd != null) return minorityEnd;
-
-      Convergence conv = this.computeConvergence(roomId, run);
-      if (!anySpokeThisRound) {
-         run.allSilentRounds++;
-      } else {
-         run.allSilentRounds = 0;
-      }
-      GmRoundEnd.Kind endKind = GmRoundEnd.decide(conv, anySpokeThisRound, run.allSilentRounds);
-      if (announceRoundEnd(roomId, conv, endKind)) return RoundOutcome.END;
-
-      this.db.insertGmMessage(roomId, 0L, GmShellText.systemRole(), GmIcons.gear(),
-              GmRoundText.roundSummary(round, conv.confirmed, conv.active),
-              false, "system", 0);
-      this.ui.post(this::renderChat);
-      return RoundOutcome.CONTINUE;
-   }
-
+   
    /** 轮末还有问题待确认：汇总成询问稿（或沿用没答完的那份）并挂起本轮，返回 true。 */
-   private boolean pauseForRoundInquiry(final long roomId, final int round,
+   boolean pauseForRoundInquiry(final long roomId, final int round,
                                         final boolean urgentQuestion, final RoomRun run) {
       List<AppDatabase.GmInquiryItem> pend = this.db.listGmPendingQuestions(roomId);
       AppDatabase.GmInquiry openInq = this.db.latestGmInquiry(roomId);
@@ -2982,7 +2417,7 @@ public class GroupChatManager {
    }
 
    /** 轮末判定为「该结束了」时插一条对应文案，返回 true。 */
-   private boolean announceRoundEnd(final long roomId, final Convergence conv,
+   boolean announceRoundEnd(final long roomId, final Convergence conv,
                                     final GmRoundEnd.Kind endKind) {
       if (endKind == GmRoundEnd.Kind.DONE) {
          this.db.insertGmMessage(roomId, 0L, GmShellText.systemRole(), GmIcons.check(),
@@ -3014,7 +2449,7 @@ public class GroupChatManager {
     *
     * @return 需要直接结束整场讨论时返回 {@link RoundOutcome#END}；否则 null（继续常规判定）
     */
-   private RoundOutcome advanceMinorityPhase(long roomId, int round, RoomRun run) {
+   RoundOutcome advanceMinorityPhase(long roomId, int round, RoomRun run) {
       if (!run.minorityPhase && round < MINORITY_SPLIT_FROM_ROUND) return null;
 
       List<AppDatabase.GmMember> orderedAll = this.orderMembersForRound(this.db.listGmMembers(roomId));
@@ -3047,85 +2482,16 @@ public class GroupChatManager {
    }
 
    /** 一轮里所有成员的发言汇总，供轮末收尾使用。 */
-   private static final class RoundTally {
-      boolean anySpoke;
-      boolean urgent;
-      boolean brokeForQuestion;
-      boolean endLimit;
-      int resumeSkipped;
-   }
-
+   
    /**
     * 跑完一轮里的所有成员：续跑跳过、配额门槛、单成员发言、结果落库与界面刷新。
     * 这里只做「这一轮内」的事，轮末的收尾交给 finishRound。
     */
-   private RoundTally runRoundMembers(long roomId, int round, int startRound, long resumeAfterMemberId,
-         List<AppDatabase.GmMember> members, RoomRun run, int ctxBudget, String pullableNamesThisRound)
-         throws InterruptedException {
-      RoundTally tally = new RoundTally();
-      int resumeSkipUntil = round == startRound
-              ? GmResumeAnchor.skipUntilIndex(members, resumeAfterMemberId) : -1;
-      for (int mi = 0; mi < members.size(); mi++) {
-         final AppDatabase.GmMember mem = members.get(mi);
-         if (run.stop.get()) break;
-
-         if (round == startRound && GmResumeAnchor.skipForResume(
-                 mi, mem.id, resumeSkipUntil, resumeAfterMemberId)) {
-            ++tally.resumeSkipped;
-            continue;
-         }
-
-         SpeakGate gate = this.speakMemberTurn(roomId, round, mem, run, ctxBudget, pullableNamesThisRound);
-         if (gate.kind == SpeakGate.Kind.SKIP_MEMBER) continue;
-         if (gate.kind == SpeakGate.Kind.BREAK) break;
-         if (gate.kind == SpeakGate.Kind.END_LIMIT) {
-            tally.endLimit = true;
-            run.stop.set(true);
-            break;
-         }
-         AiClient.GmSpeakResult res = gate.outcome.res;
-         long speakDurMs = gate.outcome.durationMs;
-
-         if (run.stop.get()) break;
-         if (res == null) continue;
-
-         MemberTurn turn = this.applySpeakResult(roomId, round, mem, res, run, speakDurMs);
-         if (turn.spoke) tally.anySpoke = true;
-         if (turn.urgent) tally.urgent = true;
-
-         if (round >= INSTANT_QUESTION_FROM_ROUND && turn.askedNewQuestion) {
-            tally.brokeForQuestion = true;
-            break;
-         }
-
-         this.ui.post(() -> {
-            this.renderChat();
-            this.refreshRetryButton();
-            this.refreshConfirmButton();
-         });
-      }
-      return tally;
-   }
-
-   /** 讨论主循环的起点：词元预算、硬停线、断点轮次与「从哪位成员之后继续」。 */
-   private static final class DiscussionStart {
-      final int ctxBudget;
-      final int ctxHardStop;
-      final int startRound;
-      final long resumeAfterMemberId;
-
-      DiscussionStart(int ctxBudget, int ctxHardStop, int startRound, long resumeAfterMemberId) {
-         this.ctxBudget = ctxBudget;
-         this.ctxHardStop = ctxHardStop;
-         this.startRound = startRound;
-         this.resumeAfterMemberId = resumeAfterMemberId;
-      }
-   }
-
-   private static final int MAX_DISCUSSION_ROUNDS = 9999;
-
+   
+   
+   
    /** 读房间配置、算断点起点，续跑时插一条系统消息。 */
-   private DiscussionStart prepareDiscussion(final long roomId, final RoomRun run) {
+   DiscussionStart prepareDiscussion(final long roomId, final RoomRun run) {
       AppDatabase.GmRoom roomCfg = this.db.getGmRoom(roomId);
 
       final int ctxBudget = roomCfg == null || roomCfg.contextLimit <= 0 ? 1000000 : roomCfg.contextLimit;
@@ -3156,7 +2522,7 @@ public class GroupChatManager {
    }
 
    /** 上一轮提问还没答完：展开问句草稿并挂起本轮，返回 true。 */
-   private boolean pauseForPendingInquiry(final long roomId, final RoomRun run) {
+   boolean pauseForPendingInquiry(final long roomId, final RoomRun run) {
       AppDatabase.GmInquiry openInq0 = this.db.latestGmInquiry(roomId);
       if (openInq0 == null || !"pending".equals(openInq0.status)) return false;
       final long iq0 = openInq0.id;
@@ -3172,7 +2538,7 @@ public class GroupChatManager {
    }
 
    /** 上下文接近上限：插一条系统提示并返回 true（调用方结束讨论）。 */
-   private boolean stopForContextLimit(final long roomId, final int ctxBudget, final int ctxHardStop) {
+   boolean stopForContextLimit(final long roomId, final int ctxBudget, final int ctxHardStop) {
       if (!GmRunNotices.hitsContextLimit(this.estimateRoomTokens(roomId), ctxHardStop)) return false;
       this.db.insertGmMessage(roomId, 0L, GmShellText.systemRole(), GmIcons.pin(),
               GmRunNotices.contextLimitNotice(ctxBudget),
@@ -3180,120 +2546,10 @@ public class GroupChatManager {
       return true;
    }
 
-   private void runDiscussionLoop(final long roomId, final RoomRun run) {
-      final DiscussionStart start = prepareDiscussion(roomId, run);
-      boolean naturalEnd = false;
-
-      try {
-
-         if (pauseForPendingInquiry(roomId, run)) return;
-         for (int round = start.startRound; round <= MAX_DISCUSSION_ROUNDS && !run.stop.get(); ++round) {
-
-            if (stopForContextLimit(roomId, start.ctxBudget, start.ctxHardStop)) {
-               naturalEnd = true;
-               break;
-            }
-
-            this.announcePhaseIfNeeded(roomId, round);
-
-            List<AppDatabase.GmMember> members = this.orderMembersForRound(this.db.listGmMembers(roomId));
-
-            if (run.minorityPhase) {
-               Convergence leaveConv = this.computeConvergence(roomId, run);
-               members = GmRoundPlan.narrowToMinority(
-                       members, leaveConv.notConfirmed, run.pulledMemberIds);
-            }
-            final String pullableNamesThisRound = run.minorityPhase ? this.buildPullableNames(roomId, run) : null;
-
-            RoundTally tally = this.runRoundMembers(roomId, round, start.startRound, start.resumeAfterMemberId,
-                    members, run, start.ctxBudget, pullableNamesThisRound);
-            if (tally.endLimit) naturalEnd = true;
-
-            RoundOutcome roundOutcome = this.finishRound(roomId, round, tally.anySpoke,
-                    tally.resumeSkipped, tally.brokeForQuestion, tally.urgent, run);
-            if (roundOutcome == RoundOutcome.SKIPPED_TO_NEXT) {
-               continue;
-            }
-            if (roundOutcome == RoundOutcome.AWAITING_INQUIRY) {
-               return;
-            }
-            if (roundOutcome == RoundOutcome.END) {
-               naturalEnd = true;
-               break;
-            }
-            if (roundOutcome == RoundOutcome.STOP) {
-               break;
-            }
-         }
-
-         if (!run.stop.get()) {
-            naturalEnd = true;
-         }
-      } catch (Throwable t) {
-         String msg = String.valueOf(t.getMessage());
-         try {
-            this.db.insertGmMessage(roomId, 0L, GmShellText.systemRole(), GmIcons.warn(), GmRunNotices.crashNotice(msg), false, "system", 0);
-         } catch (Throwable ignored) {
-
-         }
-      } finally {
-         this.teardownDiscussion(roomId, run, naturalEnd);
-      }
-   }
-
+   
    /** 讨论收尾：清理断点/运行态、收前台服务、重置缓冲、必要时发结束通知并刷新界面。 */
-   private void teardownDiscussion(final long roomId, final RoomRun run, boolean naturalEnd) {
-      if (naturalEnd) {
-         try { this.db.clearGmRoomProgress(roomId); } catch (Throwable ignored) { }
-      }
-
-      this.roomRuns.remove(roomId);
-
-      if (this.roomRuns.isEmpty()) {
-         this.endBgWork("discuss");
-      }
-
-      this.ui.post(() -> this.resetRoomBuf(roomId));
-      if (this.runningRoomId == roomId) {
-         this.running = false;
-         this.runningRoomId = 0L;
-      }
-      try { this.db.setGmRoomBlockedUntil(roomId, 0L); } catch (Throwable ignored) { }
-
-      final boolean wasWatching = this.isVisible() && this.viewRoomId == roomId;
-      if (!wasWatching && !run.awaitingInquiry) {
-         try {
-            AppDatabase.GmRoom room = this.db.getGmRoom(roomId);
-            if (room != null) {
-               String t = GmShellText.roomTitle(room.title);
-
-               try { WorkSound.play(this.activity, WorkSound.EV_DONE, true); } catch (Exception ignored) {}
-
-               com.linyuan.app.groupchat.ChatNotifier.playAlertInApp(
-                       this.activity.getApplicationContext(), true);
-               com.linyuan.app.groupchat.ChatNotifier.notifyGroupDone(
-                       this.activity.getApplicationContext(), roomId, t, GmNotifyText.doneTitle());
-            }
-         } catch (Exception e) {
-            android.util.Log.w("VC_GM", GmRunLog.endNotifyFailed(e.getMessage()));
-         }
-      }
-      this.ui.post(() -> {
-         try {
-            if (this.activity.isFinishing() || this.activity.isDestroyed()) return;
-            this.renderChat();
-            this.refreshStartButton();
-            AppDatabase.GmRoom r = this.db.getGmRoom(roomId);
-            if (this.titleText != null && r != null && this.currentRoomId == roomId) {
-               this.titleText.setText(GmShellText.roomTitle(r.title));
-            }
-         } catch (Throwable ignored) {
-
-         }
-      });
-   }
-
-   private boolean waitWhilePaused(long roomId) {
+   
+   boolean waitWhilePaused(long roomId) {
       while (true) {
          if (this.isRoomStopped(roomId)) return false;
 
@@ -3311,11 +2567,11 @@ public class GroupChatManager {
       }
    }
 
-   private String buildRoomContext(long roomId, int contextLimit, long forMemberId) {
+   String buildRoomContext(long roomId, int contextLimit, long forMemberId) {
       return this.buildRoomContext(roomId, contextLimit, forMemberId, 0);
    }
 
-   private String buildRoomContext(long roomId, int contextLimit, long forMemberId, int round) {
+   String buildRoomContext(long roomId, int contextLimit, long forMemberId, int round) {
       return this.contextBuilder().buildRoomContext(roomId, contextLimit, forMemberId, round);
    }
 
@@ -3359,7 +2615,7 @@ public class GroupChatManager {
    private final java.util.concurrent.ConcurrentHashMap<Long, Long> memStoreTokOf =
            new java.util.concurrent.ConcurrentHashMap<>();
 
-   private String firstUserAsk(List<AppDatabase.GmMessage> msgs) {
+   String firstUserAsk(List<AppDatabase.GmMessage> msgs) {
       return GmQuestionBoard.firstUserAsk(msgs);
    }
 
@@ -3402,7 +2658,7 @@ public class GroupChatManager {
          } catch (Exception e) {
             this.ui.post(() -> this.showToast(GmVisionText.retryError(e.getMessage())));
          } finally {
-            this.endBgWork("discuss");
+            this.endBgWork("vision");
          }
       });
    }
@@ -3499,76 +2755,7 @@ public class GroupChatManager {
       return files().saveTextToDownloads(fileName, content);
    }
 
-   private void runClarification(final long roomId, final String asker, final String question,
-                                 final String priorLog, final String ask,
-                                 final java.util.function.BiConsumer<String, String> onDone) {
-      this.bgExecute(this.executor, () -> {
-
-         this.beginBgWork("clarify");
-         try {
-            AppDatabase.GmMember gm = null;
-            for (AppDatabase.GmMember mm : this.db.listGmMembers(roomId)) {
-               if (mm.name != null && mm.name.equals(asker)) { gm = mm; break; }
-            }
-            String base = gm != null && gm.baseUrl != null && !gm.baseUrl.trim().isEmpty() ? gm.baseUrl.trim() : this.settings.chatBaseUrl;
-            String key = gm != null && gm.apiKey != null && !gm.apiKey.trim().isEmpty() ? gm.apiKey : this.settings.chatApiKey;
-            String mdl = gm != null && gm.model != null && !gm.model.trim().isEmpty() ? gm.model : this.settings.chatModel;
-            if (base == null || base.trim().isEmpty()) base = "https://dashscope.aliyuncs.com/compatible-mode/v1";
-
-            String goalLine = "";
-            try {
-               AppDatabase.GmRoom rr = this.db.getGmRoom(roomId);
-               List<AppDatabase.GmMessage> all = this.db.listGmMessages(roomId, 500);
-               String anchor = rr != null && rr.goalText != null && !rr.goalText.trim().isEmpty()
-                       ? rr.goalText.trim() : this.firstUserAsk(all);
-               if (anchor != null && !anchor.isEmpty()) {
-
-                  goalLine = anchor;
-               }
-            } catch (Exception ignored) { }
-            String ctx = null;
-            try {
-               ctx = this.buildRoomContext(roomId, 1000000, gm != null ? gm.id : 0L, 0);
-            } catch (Exception ignored) { }
-
-            String sys = GmClarifyPrompt.system(
-                    asker,
-                    gm == null ? null : gm.roleDesc,
-                    gm == null ? null : gm.prompt,
-                    goalLine, ctx, priorLog);
-            String usr = GmClarifyPrompt.user(question, ask);
-            JSONObject b = new JSONObject();
-            b.put("model", mdl);
-            org.json.JSONArray ms = new org.json.JSONArray();
-            ms.put(new JSONObject().put("role", "system").put("content", sys));
-            ms.put(new JSONObject().put("role", "user").put("content", usr));
-            b.put("messages", ms);
-            b.put("stream", false);
-            b.put("temperature", 0.5);
-            b.put("max_tokens", 110000);
-            b.put("enable_thinking", false);
-            String reply = AiClient.simpleChat(base, key, b.toString());
-            if (reply == null || reply.trim().isEmpty()) reply = GmClarifyPrompt.emptyReply();
-
-            this.db.insertGmMessage(roomId, 0L, GmShellText.selfRole(), GmIcons.hand(), GmClarifyPrompt.mine(ask), false, "chat", 0);
-            long gmId = gm != null ? gm.id : 0L;
-            String av = gm != null && gm.avatar != null ? gm.avatar : GmIcons.robot();
-            this.db.insertGmMessage(roomId, gmId, GmShellText.memberName(asker), av,
-                    GmClarifyPrompt.response(reply), false, "chat", 0);
-            final String rp = reply.trim();
-            this.ui.post(() -> {
-               this.renderChat();
-               if (onDone != null) onDone.accept(rp, null);
-            });
-         } catch (Exception e) {
-            final String em = e.getMessage();
-            this.ui.post(() -> { if (onDone != null) onDone.accept(null, em); });
-         } finally {
-            this.endBgWork("discuss");
-         }
-      });
-   }
-
+   
    private void showPlanReadyDialog(long docId) {
 
       AppDatabase.GmDoc doc = this.db.getGmDoc(docId);
@@ -3875,6 +3062,7 @@ public class GroupChatManager {
             public void saveRoomAsTemplate() { GroupChatManager.this.saveRoomAsTemplate(); }
             public void showRoleLibraryPicker() { GroupChatManager.this.showRoleLibraryPicker(); }
             public void showBatchPanel() { GroupChatManager.this.showBatchPanel(); }
+            public void showMemberManager() { GroupChatManager.this.showMemberManager(); }
             public List<AppDatabase.GmMember> orderMembersForRound(List<AppDatabase.GmMember> m) {
                return GroupChatManager.this.orderMembersForRound(m);
             }
@@ -3979,7 +3167,7 @@ public class GroupChatManager {
          this.inquiryPanel = new GmInquiryPanel(new GmInquiryPanel.Host() {
             public void runClarification(long roomId, String asker, String question, String priorLog,
                                          String ask, java.util.function.BiConsumer<String, String> onDone) {
-               GroupChatManager.this.runClarification(roomId, asker, question, priorLog, ask, onDone);
+               GmClarifyOps.runClarification(GroupChatManager.this, roomId, asker, question, priorLog, ask, onDone);
             }
             public void resumeAfterInquiry(long roomId) {
                GroupChatManager.this.resumeAfterInquiry(roomId);

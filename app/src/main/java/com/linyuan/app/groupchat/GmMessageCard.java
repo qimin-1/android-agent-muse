@@ -3,7 +3,6 @@ package com.linyuan.app.groupchat;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.View;
-import android.widget.FrameLayout;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -11,10 +10,7 @@ import android.widget.TextView;
 import com.linyuan.app.R.color;
 import com.linyuan.app.R.drawable;
 import com.linyuan.app.ai.AiClient;
-import com.linyuan.app.ai.HttpErrorRules;
 import com.linyuan.app.data.AppDatabase;
-import com.linyuan.app.ui.MarkdownRenderer;
-import com.linyuan.app.ui.NestedLimitScrollView;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -42,10 +38,13 @@ final class GmMessageCard {
    private final android.app.Activity activity;
    private final AppDatabase db;
    private final GmUiKit kit;
+   private final GmMessageSections sections;
 
    Host host() { return h; }
 
    android.app.Activity activity() { return activity; }
+
+   AppDatabase db() { return db; }
 
    Button primaryButton(String t, int c) { return kit.primaryButton(t, c); }
 
@@ -54,6 +53,7 @@ final class GmMessageCard {
       this.activity = activity;
       this.db = db;
       this.kit = kit;
+      this.sections = new GmMessageSections(this);
    }
 
    int dp(int v) { return kit.dp(v); }
@@ -442,331 +442,30 @@ final class GmMessageCard {
       }
    }
 
-   LinearLayout addGmSection(LinearLayout parent, String title, String bodyText, int accentColor, int bgColor, boolean startCollapsed, boolean mono) {
-      return this.addGmSection(parent, title, bodyText, accentColor, bgColor, startCollapsed, mono, 0L, null);
+   LinearLayout addGmSection(LinearLayout parent, String title, String bodyText, int accentColor,
+                             int bgColor, boolean startCollapsed, boolean mono) {
+      return this.sections.addGmSection(parent, title, bodyText, accentColor, bgColor, startCollapsed, mono);
    }
 
-   LinearLayout addGmSection(LinearLayout parent, String title, String bodyText, int accentColor, int bgColor, boolean startCollapsed, boolean mono, long msgId, String sectionTag) {
-      LinearLayout wrap = new LinearLayout(this.activity);
-      wrap.setOrientation(1);
-      LinearLayout box = buildSectionBox(bgColor);
-      wrap.addView(box);
-      GmSectionHead sh = buildSectionHead(box, title, accentColor);
-      TextView body = new TextView(this.activity);
-
-      buildSectionBody(body, bodyText, mono);
-      NestedLimitScrollView sv = buildSectionScroll(box, body, mono);
-
-      final String skey = (msgId > 0L && sectionTag != null) ? GroupChatRules.sectionKey(msgId, sectionTag) : null;
-      wireSectionToggle(sh, sv, title, skey, startCollapsed);
-      LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(-1, -2);
-      wlp.setMargins(0, this.dp(6), 0, 0);
-      parent.addView(wrap, wlp);
-      return wrap;
-   }
-
-   /** 折叠小节的标题行句柄。 */
-   private static final class GmSectionHead {
-      final LinearLayout head;
-      final TextView title;
-
-      GmSectionHead(LinearLayout head, TextView title) {
-         this.head = head;
-         this.title = title;
-      }
-   }
-
-   /** 小节卡片的底色容器。 */
-   private LinearLayout buildSectionBox(int bgColor) {
-      LinearLayout box = new LinearLayout(this.activity);
-      box.setOrientation(1);
-      GradientDrawable bg = new GradientDrawable();
-      bg.setColor(bgColor);
-      bg.setCornerRadius((float)this.dp(10));
-      box.setBackground(bg);
-      box.setPadding(this.dp(10), this.dp(6), this.dp(10), this.dp(6));
-      return box;
-   }
-
-   /** 小节标题行：色条 + 标题（默认收起箭头）。 */
-   private GmSectionHead buildSectionHead(LinearLayout box, String title, int accentColor) {
-      LinearLayout head = new LinearLayout(this.activity);
-      head.setOrientation(0);
-      head.setGravity(16);
-      View bar = new View(this.activity);
-      bar.setBackgroundColor(accentColor);
-      LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(this.dp(3), this.dp(14));
-      barLp.setMarginEnd(this.dp(8));
-      head.addView(bar, barLp);
-      TextView titleView = new TextView(this.activity);
-      titleView.setText(title + "  ▾");
-      titleView.setTextColor(accentColor);
-      titleView.setTextSize(12.0F);
-      titleView.setTypeface((Typeface)null, 1);
-      head.addView(titleView);
-      box.addView(head);
-      return new GmSectionHead(head, titleView);
-   }
-
-   /** 小节正文：Markdown 渲染 + 字号/行距/内边距。 */
-   private void buildSectionBody(TextView body, String bodyText, boolean mono) {
-      body.setText(MarkdownRenderer.render(bodyText, this.col(color.text2),
-              this.col(color.muted), this.col(color.accent), mono));
-      body.setTextColor(this.col(color.text2));
-      body.setTextSize(mono ? 11.0F : 12.0F);
-      body.setLineSpacing((float)this.dp(2), 1.15F);
-      body.setPadding(this.dp(11), this.dp(6), 0, this.dp(2));
-   }
-
-   /** 小节正文的滚动容器：限高 + 高度变化时自动滚到底（用户正在触摸时不打扰）。 */
-   private NestedLimitScrollView buildSectionScroll(LinearLayout box, TextView body, boolean mono) {
-      NestedLimitScrollView sv = new NestedLimitScrollView(this.activity);
-      sv.setMaxHeightPx(this.dp(mono ? 120 : 200));
-      sv.addView(body, new FrameLayout.LayoutParams(-1, -2));
-      body.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
-         if (b - t != ob - ot) {
-            sv.post(() -> {
-               if (!sv.isUserTouching()) {
-                  sv.fullScroll(130);
-               }
-
-            });
-         }
-
-      });
-      box.addView(sv);
-      return sv;
-   }
-
-   /** 展开/收起：箭头、可见性与记忆集合同步。 */
-   private void wireSectionToggle(GmSectionHead sh, NestedLimitScrollView sv, String title, String skey,
-                                  boolean startCollapsed) {
-      boolean openNow = (skey != null && this.h.expandedSections().contains(skey)) ? true : !startCollapsed;
-      final boolean[] open = new boolean[]{openNow};
-      sv.setVisibility(open[0] ? 0 : 8);
-      sh.title.setText(title + (open[0] ? "  ▴" : "  ▾"));
-      sh.head.setOnClickListener((v) -> {
-         open[0] = !open[0];
-         sv.setVisibility(open[0] ? 0 : 8);
-         sh.title.setText(title + (open[0] ? "  ▴" : "  ▾"));
-
-         if (skey != null) {
-            if (open[0]) this.h.expandedSections().add(skey);
-            else this.h.expandedSections().remove(skey);
-         }
-      });
+   LinearLayout addGmSection(LinearLayout parent, String title, String bodyText, int accentColor,
+                             int bgColor, boolean startCollapsed, boolean mono, long msgId, String sectionTag) {
+      return this.sections.addGmSection(parent, title, bodyText, accentColor, bgColor, startCollapsed,
+              mono, msgId, sectionTag);
    }
 
    LinearLayout addToolSection(LinearLayout parent, String toolLog, long msgId) {
-      return GmToolCardView.add(this, parent, toolLog, msgId);
+      return this.sections.addToolSection(parent, toolLog, msgId);
    }
 
       void appendInquiryCard(long roomId) {
-      try {
-         final AppDatabase.GmInquiry q = this.db.latestGmInquiry(roomId);
-         if (q == null || !"pending".equals(q.status)) return;
-
-         int[] progress = inquiryProgress(q);
-         LinearLayout card = buildInquiryCard(q, progress[0], progress[1], inquiryAskers(q));
-         this.h.chatList().addView(card);
-      } catch (Exception e) {
-         android.util.Log.w("VC_GM", GmMessageText.inquiryLog(e.getMessage()));
-      }
+      GmInquiryCardView.append(this, roomId);
    }
-
-      /** 问题总数与已填数。 */
-      private int[] inquiryProgress(AppDatabase.GmInquiry q) {
-         int total = 0, filled = 0;
-         if (q.items != null) {
-            for (AppDatabase.GmInquiryItem it : q.items) {
-               ++total;
-               if (it.answer != null && !it.answer.trim().isEmpty()) ++filled;
-            }
-         }
-         return new int[]{total, filled};
-      }
-
-      /** 提问者去重（中文顿号连接）。 */
-      private String inquiryAskers(AppDatabase.GmInquiry q) {
-         String who = "";
-         if (q.items != null && !q.items.isEmpty() && q.items.get(0).asker != null) {
-            java.util.LinkedHashSet<String> askers = new java.util.LinkedHashSet<>();
-            for (AppDatabase.GmInquiryItem it : q.items) {
-               if (it.asker != null && !it.asker.trim().isEmpty()) askers.add(it.asker.trim());
-            }
-            who = String.join("、", askers);
-         }
-         return who;
-      }
-
-      /** 待回复卡片：标题 + 统计正文 + 「问答」按钮行。 */
-      private LinearLayout buildInquiryCard(AppDatabase.GmInquiry q, int total, int filled, String who) {
-         LinearLayout card = new LinearLayout(this.activity);
-         card.setOrientation(1);
-         GradientDrawable bg = new GradientDrawable();
-         bg.setColor(0x1A2F6BE6);
-         bg.setCornerRadius((float) this.dp(14));
-         bg.setStroke(this.dp(1), this.col(color.accent));
-         card.setBackground(bg);
-         card.setPadding(this.dp(14), this.dp(12), this.dp(14), this.dp(8));
-
-         TextView title = new TextView(this.activity);
-         title.setText(GmMessageText.inquiryTitle(q.title));
-         title.setTextColor(this.col(color.accent));
-         title.setTextSize(13.0F);
-         title.setTypeface((Typeface) null, 1);
-         card.addView(title);
-
-         TextView body = new TextView(this.activity);
-         body.setText(GmMessageText.inquiryBody(total, filled, who));
-         body.setTextColor(this.col(color.text2));
-         body.setTextSize(11.5F);
-         body.setLineSpacing((float) this.dp(2), 1.0F);
-         body.setPadding(0, this.dp(6), 0, 0);
-         card.addView(body);
-         card.addView(buildInquiryButtonRow(q));
-         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, -2);
-         clp.setMargins(0, this.dp(10), 0, 0);
-         card.setLayoutParams(clp);
-         return card;
-      }
-
-      /** 「问答」按钮行：点开草稿窗。 */
-      private LinearLayout buildInquiryButtonRow(AppDatabase.GmInquiry q) {
-         Button ask = this.primaryButton(GmMessageText.inquiryButton(), this.col(color.onAccent));
-         ask.setTextSize(12.0F);
-         ask.setPadding(this.dp(14), 0, this.dp(14), 0);
-         ask.setMinWidth(0);
-         ask.setMinimumWidth(0);
-         ask.setMinHeight(0);
-         ask.setMinimumHeight(0);
-         LinearLayout row = new LinearLayout(this.activity);
-         row.setOrientation(0);
-         row.setGravity(8388613);
-         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-2, this.dp(32));
-         rlp.setMargins(0, this.dp(10), 0, 0);
-         row.addView(ask, rlp);
-         ask.setOnClickListener((v) -> this.h.showInquiryDraft(q.id));
-         return row;
-      }
 
       void appendVisionRetryCard(long roomId) {
       GmVisionRetryCardView.append(this, roomId);
    }
 
       void appendFailureCard(long roomId) {
-      try {
-         final String failedName = this.h.pendingFailureRoleName(roomId);
-         if (failedName == null) return;
-
-         String rawReason = this.scanFailureReason(roomId);
-
-         int cdSec = HttpErrorRules.parseCooldownSeconds(rawReason);
-
-         String reason = this.cleanFailureReason(rawReason, failedName);
-
-         LinearLayout card = this.buildFailureCard(roomId, failedName, reason, cdSec);
-
-         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, -2);
-         clp.setMargins(0, this.dp(10), 0, this.dp(6));
-         card.setLayoutParams(clp);
-         this.h.chatList().addView(card);
-      } catch (Exception e) {
-         android.util.Log.w("VC_GM", GmMessageText.failureLog(e.getMessage()));
-      }
-   }
-
-      private String scanFailureReason(long roomId) {
-         String reason = "";
-         try {
-            List<AppDatabase.GmMessage> msgs = this.db.listGmMessages(roomId, 200);
-            for (int i = msgs.size() - 1; i >= 0; --i) {
-               AppDatabase.GmMessage m = msgs.get(i);
-               if (!"system".equals(m.kind == null ? "" : m.kind)) break;
-               String c = m.content == null ? "" : m.content;
-               if (c.contains(GmMessageText.failureMarker())) { reason = c; break; }
-            }
-         } catch (Exception ignored) { }
-         return reason;
-   }
-
-      private String cleanFailureReason(String reason, String failedName) {
-         reason = this.h.stripCooldownMarker(reason);
-         reason = reason.replaceFirst("^\\s*(?:\u26a0\ufe0f|\u26a0|\\s)+", "").trim();
-         String prefix = GmMessageText.failurePrefixColon(failedName);
-         if (reason.startsWith(prefix)) reason = reason.substring(prefix.length()).trim();
-         String prefix2 = GmMessageText.failurePrefixAscii(failedName);
-         if (reason.startsWith(prefix2)) reason = reason.substring(prefix2.length()).trim();
-         if (reason.length() > 300) reason = reason.substring(0, 300) + GmMessageText.ellipsis();
-         return reason;
-   }
-
-      private LinearLayout buildFailureCard(long roomId, String failedName, String reason, int cdSec) {
-         LinearLayout card = new LinearLayout(this.activity);
-         card.setOrientation(1);
-         GradientDrawable bg = new GradientDrawable();
-         bg.setColor(0x14FF5252);
-         bg.setCornerRadius((float) this.dp(14));
-         bg.setStroke(this.dp(1), this.col(color.danger));
-         card.setBackground(bg);
-         card.setPadding(this.dp(14), this.dp(12), this.dp(14), this.dp(8));
-
-         this.addFailureTitle(card, failedName);
-         this.addFailureBody(card, reason);
-         this.addFailureHint(card, failedName, cdSec);
-         this.addFailureRetry(card, roomId);
-         return card;
-   }
-
-      private void addFailureTitle(LinearLayout card, String failedName) {
-         TextView title = new TextView(this.activity);
-         title.setText(GmMessageText.failureTitle(failedName));
-         title.setTextColor(this.col(color.danger));
-         title.setTextSize(13.0F);
-         title.setTypeface((Typeface) null, 1);
-         card.addView(title);
-   }
-
-      private void addFailureBody(LinearLayout card, String reason) {
-         TextView body = new TextView(this.activity);
-         body.setText(reason.isEmpty() ? GmMessageText.failureBodyEmpty() : reason);
-         body.setTextColor(this.col(color.text2));
-         body.setTextSize(11.5F);
-         body.setLineSpacing((float) this.dp(2), 1.0F);
-         body.setPadding(0, this.dp(6), 0, 0);
-         card.addView(body);
-   }
-
-      private void addFailureHint(LinearLayout card, String failedName, int cdSec) {
-         TextView hint = new TextView(this.activity);
-
-         String hintText = GmMessageText.retryHint(failedName);
-         if (cdSec > 0) {
-            hintText = GmMessageText.retryHintCooldown(this.h.fmtDuration(cdSec), failedName);
-         }
-         hint.setText(hintText);
-         hint.setTextColor(this.col(color.muted));
-         hint.setTextSize(10.5F);
-         hint.setPadding(0, this.dp(6), 0, 0);
-         card.addView(hint);
-   }
-
-      private void addFailureRetry(LinearLayout card, long roomId) {
-         Button retry = this.primaryButton(GmMessageText.retryButton(), this.col(color.onAccent));
-         retry.setTextSize(12.0F);
-         retry.setPadding(this.dp(14), 0, this.dp(14), 0);
-         retry.setMinWidth(0);
-         retry.setMinimumWidth(0);
-         retry.setMinHeight(0);
-         retry.setMinimumHeight(0);
-         LinearLayout row = new LinearLayout(this.activity);
-         row.setOrientation(0);
-         row.setGravity(8388613);
-         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-2, this.dp(32));
-         rlp.setMargins(0, this.dp(10), 0, 0);
-         row.addView(retry, rlp);
-         card.addView(row);
-
-         retry.setOnClickListener((v) -> this.h.onRetryButtonClick(roomId));
+      GmFailureCardView.append(this, roomId);
    }
 }

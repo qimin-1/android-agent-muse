@@ -23,13 +23,15 @@ import org.junit.Test;
  */
 public class MainActivityKnowledgeContextStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/MainActivity.java";
+    private static final String REL = "src/main/java/com/linyuan/app/MemoryPromptAssembler.java";
+
+    private static final String MAIN_REL = "src/main/java/com/linyuan/app/MainActivity.java";
 
     private static final String SEARCH_REL = "src/main/java/com/linyuan/app/data/KnowledgeSearch.java";
 
-    private static final String SIG = "    private List<String> loadKnowledgeContext(String queryText) {";
+    private static final String SIG = "    List<String> loadKnowledgeContext(String queryText) {";
 
-    private static final String SIG_BUDGET = "    private int knowledgeContextBudget() {";
+    private static final String SIG_BUDGET = "    int knowledgeContextBudget() {";
 
     private static final String SIG_HITS =
             "    public List<AppDatabase.KnowledgeItem> collect(String queryText, Set<Long> seen) {";
@@ -40,12 +42,14 @@ public class MainActivityKnowledgeContextStructureTest {
     private static final String[] MAIN = {
             "List<String> result = new ArrayList<>();",
             "try {",
-            "int total = db.countKnowledge();",
-            "if (total == 0) return result;",
+            "int total = host.db().countKnowledge();",
+            "if (total == 0) {",
+            "return result;",
+            "}",
             "int budget = knowledgeContextBudget();",
             "java.util.Set<Long> seen = new java.util.HashSet<>();",
-            "List<AppDatabase.KnowledgeItem> hits = knowledgeSearch.collect(queryText, seen);",
-            "knowledgeSearch.append(result, hits, budget);",
+            "List<AppDatabase.KnowledgeItem> hits = host.knowledgeSearch().collect(queryText, seen);",
+            "host.knowledgeSearch().append(result, hits, budget);",
             "} catch (Exception e) {",
             "android.util.Log.w(\"VC_KB\", \"loadKnowledgeContext error: \" + e.getMessage());",
             "}",
@@ -165,7 +169,7 @@ public class MainActivityKnowledgeContextStructureTest {
     @Test
     public void budgetKeepsFifthAndFloor() {
         String b = bodyText(REL, SIG_BUDGET);
-        assertTrue(b.contains("KnowledgeBudget.fromMemoryStore(settings.memoryStoreBudgetTokens)"));
+        assertTrue(b.contains("KnowledgeBudget.fromMemoryStore(host.settings().memoryStoreBudgetTokens)"));
         assertFalse(b.contains(": 8000"));
         assertFalse(b.contains("/ 5"));
         assertFalse(b.contains("if (budget < 500)"));
@@ -212,7 +216,7 @@ public class MainActivityKnowledgeContextStructureTest {
 
     @Test
     public void mainActivityDelegatesAndFileStaysCrlf() {
-        String src = read(REL);
+        String src = read(MAIN_REL);
         assertTrue(src.contains("private final com.linyuan.app.data.KnowledgeSearch knowledgeSearch ="));
         assertFalse(src.contains("private List<AppDatabase.KnowledgeItem> collectKnowledgeHits("));
         assertFalse(src.contains("private void appendKnowledgeHits("));

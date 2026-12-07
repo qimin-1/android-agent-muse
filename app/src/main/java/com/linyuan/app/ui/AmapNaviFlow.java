@@ -456,7 +456,7 @@ final class AmapNaviFlow {
                 o.put("distance", AmapGeoText.fmtDist(st.getLength()));
                 o.put("time", Math.max(1, st.getTime() / 60) + " min");
 
-                o.put("turn", turnText(st.getIconType()));
+                o.put("turn", AmapGeoText.turnText(st.getIconType()));
                 arr.put(o);
                 shown++;
             }
@@ -465,38 +465,6 @@ final class AmapNaviFlow {
             }
         } catch (Throwable ignored) { }
         return arr;
-    }
-
-    private static String turnText(int iconType) {
-        switch (iconType) {
-            case 0: return "continue";
-            case 1: return "follow the navigation";
-            case 2: return "turn left";
-            case 3: return "turn right";
-            case 4: return "bear left";
-            case 5: return "bear right";
-            case 6: return "sharp left";
-            case 7: return "sharp right";
-            case 8: return "make a U-turn";
-            case 9: return "go straight";
-            case 10: return "arrived at waypoint";
-            case 11: return "enter the roundabout";
-            case 12: return "exit the roundabout";
-            case 13: return "arrived at service area";
-            case 14: return "arrived at toll station";
-            case 15: return "arrived at destination";
-            case 16: return "enter tunnel";
-            case 19: return "make a U-turn";
-            case 20: return "keep going straight";
-            case 29: return "cross the pedestrian crossing";
-            case 30: return "get on the overpass";
-            case 31: return "take the underpass";
-            case 38: return "take the passage";
-            case 45: return "cross the bridge";
-            case 46: return "take the ferry";
-            case 47: return "take the subway";
-            default: return "follow the navigation";
-        }
     }
 
     private final AMapNaviViewListener naviViewListener = new AMapNaviViewListener() {

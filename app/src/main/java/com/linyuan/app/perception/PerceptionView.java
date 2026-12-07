@@ -11,24 +11,19 @@ import android.app.Dialog;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
-import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-import java.util.ArrayList;
 import java.util.Date;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
 /**
  * 「感知树」弹窗（2026-10-13 用户需求）。
@@ -227,154 +222,7 @@ public class PerceptionView {
 
     private void showNodeEditor(long nodeId, long parentId, String initTitle, String initContent,
                                 Runnable onDone) {
-        final boolean isNew = nodeId <= 0;
-
-        LinearLayout box = buildNodeEditorBox();
-        box.addView(buildNodeEditorHeader(isNew, parentId, initTitle));
-        buildNodeFieldLabel(box, PerceptionText.titleLabel(), 12);
-        final EditText titleEd = addNodeTitleField(box, initTitle);
-        buildNodeFieldLabel(box, PerceptionText.contentLabel(), 10);
-        final EditText contentEd = addNodeContentField(box, initContent);
-
-        final Dialog dlg = new Dialog(act);
-        Button save = addNodeEditorFooter(box, dlg);
-        wireNodeSave(dlg, save, titleEd, contentEd, nodeId, parentId, isNew, onDone);
-
-        dlg.setContentView(box);
-        applyNodeEditorWindow(dlg);
-        dlg.show();
-    }
-
-    private LinearLayout buildNodeEditorBox() {
-        LinearLayout box = new LinearLayout(act);
-        box.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(host.col(R.color.surface));
-        bg.setCornerRadius(host.dp(20));
-        bg.setStroke(host.dp(1), host.col(R.color.border));
-        box.setBackground(bg);
-        box.setPadding(host.dp(18), host.dp(16), host.dp(18), host.dp(12));
-        return box;
-    }
-
-    private TextView buildNodeEditorHeader(boolean isNew, long parentId, String initTitle) {
-        TextView h = new TextView(act);
-        if (isNew) {
-            if (parentId > 0) {
-                h.setText(PerceptionText.newChildHeader(PerceptionStore.pathOfId(db, parentId)));
-            } else {
-                h.setText(PerceptionText.newRootHeader());
-            }
-        } else {
-            h.setText(PerceptionText.editHeader(initTitle));
-        }
-        h.setTextColor(host.col(R.color.text));
-        h.setTextSize(15);
-        h.setTypeface(null, Typeface.BOLD);
-        return h;
-    }
-
-    private TextView buildNodeFieldLabel(LinearLayout box, String label, int topMarginDp) {
-        TextView lt = new TextView(act);
-        lt.setText(label);
-        lt.setTextColor(host.col(R.color.muted));
-        lt.setTextSize(11);
-        LinearLayout.LayoutParams ltlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        ltlp.topMargin = host.dp(topMarginDp);
-        lt.setLayoutParams(ltlp);
-        box.addView(lt);
-        return lt;
-    }
-
-    private EditText addNodeTitleField(LinearLayout box, String initTitle) {
-        final EditText titleEd = new EditText(act);
-        titleEd.setText(initTitle == null ? "" : initTitle);
-        titleEd.setTextColor(host.col(R.color.text));
-        titleEd.setTextSize(14);
-        titleEd.setBackgroundResource(R.drawable.bg_edit);
-        titleEd.setPadding(host.dp(12), host.dp(9), host.dp(12), host.dp(9));
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tlp.topMargin = host.dp(6);
-        box.addView(titleEd, tlp);
-        return titleEd;
-    }
-
-    private EditText addNodeContentField(LinearLayout box, String initContent) {
-        final EditText contentEd = new EditText(act);
-        contentEd.setText(initContent == null ? "" : initContent);
-        contentEd.setTextColor(host.col(R.color.text));
-        contentEd.setTextSize(13);
-        contentEd.setGravity(Gravity.TOP | Gravity.START);
-        contentEd.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
-                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        contentEd.setBackgroundResource(R.drawable.bg_edit);
-        contentEd.setPadding(host.dp(12), host.dp(9), host.dp(12), host.dp(9));
-        contentEd.setMinLines(4);
-        MaxHeightScrollView cs = new MaxHeightScrollView(act);
-        cs.setMaxHeightPx((int) (act.getResources().getDisplayMetrics().heightPixels * 0.30f));
-        cs.addView(contentEd, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        clp.topMargin = host.dp(6);
-        box.addView(cs, clp);
-        return contentEd;
-    }
-
-    private Button addNodeEditorFooter(LinearLayout box, final Dialog dlg) {
-        Button cancel = smallBtn(CommonLabels.cancel());
-        Button save = smallBtn(CommonLabels.save());
-        save.setTextColor(host.col(R.color.onAccent));
-        save.setBackgroundResource(R.drawable.btn_primary);
-        LinearLayout row = new LinearLayout(act);
-        row.setGravity(Gravity.END);
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rlp.topMargin = host.dp(12);
-        row.setLayoutParams(rlp);
-        row.addView(cancel);
-        row.addView(save);
-        box.addView(row);
-        cancel.setOnClickListener(v -> dlg.dismiss());
-        return save;
-    }
-
-    private void wireNodeSave(final Dialog dlg, Button save, final EditText titleEd,
-                              final EditText contentEd, final long nodeId, final long parentId,
-                              final boolean isNew, final Runnable onDone) {
-        save.setOnClickListener(v -> {
-            String ttl = titleEd.getText() == null ? "" : titleEd.getText().toString().trim();
-            String body = contentEd.getText() == null ? "" : contentEd.getText().toString().trim();
-            if (ttl.isEmpty()) { host.toast(PerceptionText.needTitle()); return; }
-            // 固定标准节点的标题是保留名：新建/改名都不允许占用，否则会出现重名根
-            if (parentId == 0 && PerceptionStore.FRAMEWORK_TITLE.equalsIgnoreCase(ttl)
-                    && !PerceptionStore.isFrameworkNode(db, nodeId)) {
-                host.toast(PerceptionText.reservedName(PerceptionStore.FRAMEWORK_TITLE));
-                return;
-            }
-            if (isNew) {
-                long nid = db.insertPerceptionNode(parentId, ttl, body);
-                if (nid <= 0) { host.toast(PerceptionText.saveFailed()); return; }
-                host.toast(PerceptionText.savedNew());
-            } else {
-                db.updatePerceptionNode(nodeId, ttl, body);
-                host.toast(PerceptionText.saved());
-            }
-            dlg.dismiss();
-            if (onDone != null) onDone.run();
-        });
-    }
-
-    private void applyNodeEditorWindow(final Dialog dlg) {
-        if (dlg.getWindow() != null) {
-            dlg.getWindow().setBackgroundDrawable(new ColorDrawable(0));
-            WindowManager.LayoutParams lp = dlg.getWindow().getAttributes();
-            lp.width = host.dialogWidthPx(0.92F);
-            lp.height = WindowManager.LayoutParams.WRAP_CONTENT;
-            dlg.getWindow().setAttributes(lp);
-        }
+        new PerceptionNodeEditor(act, host, db).show(nodeId, parentId, initTitle, initContent, onDone);
     }
 
     // ------------------------------------------------------------

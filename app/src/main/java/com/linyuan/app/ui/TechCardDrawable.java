@@ -59,7 +59,13 @@ class TechCardDrawable extends Drawable {
         p.setShader(null);
 
         cv.clipPath(round);
+        drawGridAndScan(cv, r);
+        cv.restoreToCount(sc);
+        drawBorderAndBrackets(cv, r, round);
+    }
 
+    /** 上半部渐隐网格，以及深色版才有的扫描线。 */
+    private void drawGridAndScan(Canvas cv, RectF r) {
         // 网格：只在上半部，往下渐隐（用 DST_OUT 擦，避免逐条算 alpha）
         int cell = Math.max(1, Math.round(26 * density));
         int fadeH = Math.max(1, Math.round(r.height() * 0.42f));
@@ -86,10 +92,10 @@ class TechCardDrawable extends Drawable {
                 cv.drawRect(r.left, y, r.right, Math.min(y + Math.max(1f, density), r.bottom), p);
             }
         }
+    }
 
-        cv.restoreToCount(sc);
-
-        // 描边 + 左上/右下角标（画在裁剪之外，保证线宽完整）
+    /** 描边 + 左上/右下角标（画在裁剪之外，保证线宽完整）。 */
+    private void drawBorderAndBrackets(Canvas cv, RectF r, Path round) {
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(Math.max(1f, density));
         p.setColor(pal.border);

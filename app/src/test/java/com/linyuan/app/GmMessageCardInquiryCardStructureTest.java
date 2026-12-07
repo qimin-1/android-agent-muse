@@ -24,26 +24,28 @@ import org.junit.Test;
  */
 public class GmMessageCardInquiryCardStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/groupchat/GmMessageCard.java";
+    private static final String REL = "src/main/java/com/linyuan/app/groupchat/GmInquiryCardView.java";
 
-    private static final String SIG = "      void appendInquiryCard(long roomId) {";
+    private static final String SIG = "   void append(long roomId) {";
 
-    private static final String SIG_PROGRESS = "      private int[] inquiryProgress(AppDatabase.GmInquiry q) {";
+    private static final String SIG_PROGRESS = "   private int[] inquiryProgress(AppDatabase.GmInquiry q) {";
 
-    private static final String SIG_ASKERS = "      private String inquiryAskers(AppDatabase.GmInquiry q) {";
+    private static final String SIG_ASKERS = "   private String inquiryAskers(AppDatabase.GmInquiry q) {";
 
     private static final String SIG_CARD =
-            "      private LinearLayout buildInquiryCard(AppDatabase.GmInquiry q, int total, int filled, String who) {";
+            "   private LinearLayout buildInquiryCard(AppDatabase.GmInquiry q, int total, int filled, String who) {";
 
-    private static final String SIG_ROW = "      private LinearLayout buildInquiryButtonRow(AppDatabase.GmInquiry q) {";
+    private static final String SIG_ROW = "   private LinearLayout buildInquiryButtonRow(AppDatabase.GmInquiry q) {";
 
     private static final String[] MAIN = {
             "try {",
-            "final AppDatabase.GmInquiry q = this.db.latestGmInquiry(roomId);",
-            "if (q == null || !\"pending\".equals(q.status)) return;",
+            "final AppDatabase.GmInquiry q = c.db().latestGmInquiry(roomId);",
+            "if (q == null || !\"pending\".equals(q.status)) {",
+            "return;",
+            "}",
             "int[] progress = inquiryProgress(q);",
             "LinearLayout card = buildInquiryCard(q, progress[0], progress[1], inquiryAskers(q));",
-            "this.h.chatList().addView(card);",
+            "c.host().chatList().addView(card);",
             "} catch (Exception e) {",
             "android.util.Log.w(\"VC_GM\", GmMessageText.inquiryLog(e.getMessage()));",
             "}",
@@ -119,7 +121,7 @@ public class GmMessageCardInquiryCardStructureTest {
     @Test
     public void mainOnlyDelegatesTheCard() {
         List<String> b = bodyAt(sourceLines(), signatureAt(sourceLines(), SIG));
-        assertTrue("appendInquiryCard must stay small (was 70 lines): " + b.size(), b.size() <= 14);
+        assertTrue("appendInquiryCard must stay small (was 70 lines): " + b.size(), b.size() <= 16);
         assertEquals("inquiry card statement list changed", Arrays.asList(MAIN), statements(b));
     }
 
@@ -146,10 +148,12 @@ public class GmMessageCardInquiryCardStructureTest {
     @Test
     public void progressCountsItemsAndAnswered() {
         String b = bodyText(SIG_PROGRESS);
-        assertTrue(b.contains("int total = 0, filled = 0;"));
+        assertTrue(b.contains("int total = 0;"));
+        assertTrue(b.contains("int filled = 0;"));
         assertTrue(b.contains("if (q.items != null) {"));
         assertTrue(b.contains("++total;"));
-        assertTrue(b.contains("if (it.answer != null && !it.answer.trim().isEmpty()) ++filled;"));
+        assertTrue(b.contains("if (it.answer != null && !it.answer.trim().isEmpty()) {"));
+        assertTrue(b.contains("++filled;"));
         assertTrue(b.contains("return new int[]{total, filled};"));
     }
 
@@ -159,7 +163,8 @@ public class GmMessageCardInquiryCardStructureTest {
         assertTrue(b.contains("String who = \"\";"));
         assertTrue(b.contains("q.items != null && !q.items.isEmpty() && q.items.get(0).asker != null"));
         assertTrue(b.contains("new java.util.LinkedHashSet<>()"));
-        assertTrue(b.contains("if (it.asker != null && !it.asker.trim().isEmpty()) askers.add(it.asker.trim());"));
+        assertTrue(b.contains("if (it.asker != null && !it.asker.trim().isEmpty()) {"));
+        assertTrue(b.contains("askers.add(it.asker.trim());"));
         assertTrue(b.contains("who = String.join(\"、\", askers);"));
         assertTrue(b.contains("return who;"));
     }
@@ -168,27 +173,27 @@ public class GmMessageCardInquiryCardStructureTest {
     public void cardKeepsColorCornersAndThreePartBody() {
         String b = bodyText(SIG_CARD);
         assertTrue(b.contains("bg.setColor(0x1A2F6BE6);"));
-        assertTrue(b.contains("bg.setCornerRadius((float) this.dp(14));"));
-        assertTrue(b.contains("bg.setStroke(this.dp(1), this.col(color.accent));"));
-        assertTrue(b.contains("card.setPadding(this.dp(14), this.dp(12), this.dp(14), this.dp(8));"));
+        assertTrue(b.contains("bg.setCornerRadius((float) c.dp(14));"));
+        assertTrue(b.contains("bg.setStroke(c.dp(1), c.col(color.accent));"));
+        assertTrue(b.contains("card.setPadding(c.dp(14), c.dp(12), c.dp(14), c.dp(8));"));
         assertTrue(b.contains("title.setText(GmMessageText.inquiryTitle(q.title));"));
         assertTrue(b.contains("body.setText(GmMessageText.inquiryBody(total, filled, who));"));
         assertTrue(b.contains("card.addView(buildInquiryButtonRow(q));"));
         assertTrue(b.contains("LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, -2);"));
-        assertTrue(b.contains("clp.setMargins(0, this.dp(10), 0, 0);"));
+        assertTrue(b.contains("clp.setMargins(0, c.dp(10), 0, 0);"));
         assertTrue(b.contains("return card;"));
     }
 
     @Test
     public void buttonRowKeepsSizeAndDraftAction() {
         String b = bodyText(SIG_ROW);
-        assertTrue(b.contains("Button ask = this.primaryButton("));
+        assertTrue(b.contains("Button ask = c.primaryButton("));
         assertTrue(b.contains("ask.setMinimumWidth(0);"));
         assertTrue(b.contains("ask.setMinimumHeight(0);"));
-        assertTrue(b.contains("row.setGravity(8388613);"));
-        assertTrue(b.contains("LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-2, this.dp(32));"));
-        assertTrue(b.contains("rlp.setMargins(0, this.dp(10), 0, 0);"));
-        assertTrue(b.contains("ask.setOnClickListener((v) -> this.h.showInquiryDraft(q.id));"));
+        assertTrue(b.contains("row.setGravity(android.view.Gravity.END);"));
+        assertTrue(b.contains("LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-2, c.dp(32));"));
+        assertTrue(b.contains("rlp.setMargins(0, c.dp(10), 0, 0);"));
+        assertTrue(b.contains("ask.setOnClickListener((v) -> c.host().showInquiryDraft(q.id));"));
         assertTrue(b.contains("return row;"));
     }
 

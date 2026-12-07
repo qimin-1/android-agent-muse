@@ -16,6 +16,10 @@ public class ModelConfigTextStructureTest {
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
     /** L-011：人格蒸馏区外提到 PersonaPanel。 */
     private static final Path PANEL = Path.of("src/main/java/com/linyuan/app/PersonaPanel.java");
+    /** V3-081：记忆整理设置块外提到 MemorySettingsBinder。 */
+    private static final Path BINDER = Path.of("src/main/java/com/linyuan/app/ui/MemorySettingsBinder.java");
+    /** V3-082：压缩模型保存外提到 AuxSettingsBinder。 */
+    private static final Path AUX = Path.of("src/main/java/com/linyuan/app/ui/AuxSettingsBinder.java");
     private static final Path HELPER = Path.of("src/main/java/com/linyuan/app/core/ModelConfigText.java");
 
     private static String read(Path path) throws IOException {
@@ -24,10 +28,10 @@ public class ModelConfigTextStructureTest {
 
     @Test
     public void activityDelegatesModelConfigTexts() throws IOException {
-        String src = read(ACTIVITY) + read(PANEL);
+        String src = read(ACTIVITY) + read(PANEL) + read(BINDER) + read(AUX);
         assertTrue(src.contains("toast(com.linyuan.app.core.ModelConfigText.personaSaved());"));
-        assertTrue(src.contains("toast(com.linyuan.app.core.ModelConfigText.compactSaved());"));
-        assertTrue(src.contains("toast(com.linyuan.app.core.ModelConfigText.memorySaved());"));
+        assertTrue(src.contains("host.toast(ModelConfigText.compactSaved());"));
+        assertTrue(src.contains("host.toast(ModelConfigText.memorySaved());"));
         assertTrue(src.contains("toast(com.linyuan.app.core.ModelConfigText.noModelsHint());"));
         assertTrue(src.contains("toast(com.linyuan.app.core.ModelConfigText.taskWillUse(modelOut[0]));"));
 

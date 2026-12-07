@@ -127,7 +127,7 @@ public class AutoReplyServiceToolAccessibilityStructureTest {
             }
         }
         assertTrue("buildAutoReplyTools not found", start >= 0);
-        List<String> end = body(lines, lines.get(start));
+        List<String> end = lines.subList(start, lines.size());
         Pattern p = Pattern.compile("\\.put\\(\"([a-z_]+)\"\\)");
         List<String> acts = new ArrayList<String>();
         boolean inEnum = false;

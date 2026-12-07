@@ -25,9 +25,9 @@ import org.junit.Test;
  */
 public class MainActivityMemoryContentsStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/MainActivity.java";
+    private static final String REL = "src/main/java/com/linyuan/app/MemoryPromptAssembler.java";
 
-    private static final String SIG = "    private List<String> loadMemoryContents(String queryText) {";
+    private static final String SIG = "    List<String> loadMemoryContents(String queryText) {";
 
     private static final String SIG_SORT =
             "    private void sortMemoriesForInjection(List<AppDatabase.MemoryItem> items, String queryText) {";
@@ -39,11 +39,14 @@ public class MainActivityMemoryContentsStructureTest {
 
     private static final String[] MAIN = {
             "List<String> result = new ArrayList<>();",
-            "if (!settings.memoryEnabled) return result;",
-            "int budgetMemory = longTermBudget();",
+            "if (!host.settings().memoryEnabled) {",
+            "return result;",
+            "}",
+            "int budgetMemory = host.longTermBudget();",
             "int budgetUser = budgetMemory;",
-            "int budgetSelf = settings.selfStoreBudgetTokens > 0 ? settings.selfStoreBudgetTokens : 100000;",
-            "List<AppDatabase.MemoryItem> items = db.listAllMemoriesWithEmbeddings(1000);",
+            "int budgetSelf = host.settings().selfStoreBudgetTokens > 0",
+            "? host.settings().selfStoreBudgetTokens : 100000;",
+            "List<AppDatabase.MemoryItem> items = host.db().listAllMemoriesWithEmbeddings(1000);",
             "sortMemoriesForInjection(items, queryText);",
             "appendMemoryItems(result, items, budgetMemory, budgetUser, budgetSelf);",
             "appendEntityBlock(result);",
@@ -149,42 +152,50 @@ public class MainActivityMemoryContentsStructureTest {
     @Test
     public void sortKeepsPinnedThenUserDimThenScore() {
         String b = bodyText(SIG_SORT);
-        assertTrue(b.contains("if (settings.memoryUseVector && queryText != null && !queryText.trim().isEmpty()) {"));
-        assertTrue(b.contains("try { queryVec = EmbeddingClient.embed(settings, queryText.trim()); }"));
+        assertTrue(b.contains("if (host.settings().memoryUseVector && queryText != null && !queryText.trim().isEmpty()) {"));
+        assertTrue(b.contains("queryVec = EmbeddingClient.embed(host.settings(), queryText.trim());"));
         assertTrue(b.contains(
                 "com.linyuan.app.core.EmbeddingLogText.memoryQueryVectorFailed(e.getMessage())"));
-        assertTrue(b.contains("settings.memoryTimeDecay > 0 ? settings.memoryTimeDecay : 0.95"));
-        assertTrue(b.contains("if (a.pinned != b.pinned) return a.pinned ? -1 : 1;"));
-        assertTrue(b.contains("if (aProfile != bProfile) return aProfile ? -1 : 1;"));
+        assertTrue(b.contains("host.settings().memoryTimeDecay > 0 ? host.settings().memoryTimeDecay : 0.95"));
+        assertTrue(b.contains("if (a.pinned != b.pinned) {"));
+        assertTrue(b.contains("return a.pinned ? -1 : 1;"));
+        assertTrue(b.contains("if (aProfile != bProfile) {"));
+        assertTrue(b.contains("return aProfile ? -1 : 1;"));
         assertTrue(b.contains("return Double.compare(scoreB, scoreA);"));
     }
 
     @Test
     public void itemsKeepThreePoolsAndFirstAlwaysIn() {
         String b = bodyText(SIG_ITEMS);
-        assertTrue(b.contains("int usedMemory = 0, usedUser = 0, usedSelf = 0;"));
+        assertTrue(b.contains("int usedMemory = 0;"));
+        assertTrue(b.contains("int usedUser = 0;"));
+        assertTrue(b.contains("int usedSelf = 0;"));
         assertTrue(b.contains("String store = item.store == null ? \"memory\" : item.store;"));
-        assertTrue(b.contains("if (\"user\".equals(store)) { used = usedUser; cap = budgetUser; }"));
-        assertTrue(b.contains("else if (\"self\".equals(store)) { used = usedSelf; cap = budgetSelf; }"));
-        assertTrue(b.contains("else { used = usedMemory; cap = budgetMemory; }"));
-        assertTrue(b.contains("if (used + t > cap && used > 0) continue;"));
+        assertTrue(b.contains("if (\"user\".equals(store)) {"));
+        assertTrue(b.contains("used = usedUser;"));
+        assertTrue(b.contains("else if (\"self\".equals(store)) {"));
+        assertTrue(b.contains("used = usedSelf;"));
+        assertTrue(b.contains("used = usedMemory;"));
+        assertTrue(b.contains("cap = budgetMemory;"));
+        assertTrue(b.contains("if (used + t > cap && used > 0) {"));
+        assertTrue(b.contains("continue;"));
         assertTrue(b.contains("result.add(\"[\" + item.category + \"] \" + item.content);"));
-        assertTrue(b.contains("db.touchMemory(item.id);"));
-        assertTrue(b.contains("if (\"user\".equals(store)) usedUser += t;"));
-        assertTrue(b.contains("else if (\"self\".equals(store)) usedSelf += t;"));
-        assertTrue(b.contains("else usedMemory += t;"));
+        assertTrue(b.contains("host.db().touchMemory(item.id);"));
+        assertTrue(b.contains("usedUser += t;"));
+        assertTrue(b.contains("usedSelf += t;"));
+        assertTrue(b.contains("usedMemory += t;"));
     }
 
     @Test
     public void entityBlockKeepsNullAttributeGuard() {
         String b = bodyText(SIG_ENTITY);
-        assertTrue(b.contains("if (settings.entityEnabled) {"));
-        assertTrue(b.contains("List<AppDatabase.EntityItem> entities = db.listEntities(100);"));
-        assertTrue(b.contains("com.linyuan.app.core.ContextBlockText.entityBlock("
+        assertTrue(b.contains("if (host.settings().entityEnabled) {"));
+        assertTrue(b.contains("List<AppDatabase.EntityItem> entities = host.db().listEntities(100);"));
+        assertTrue(b.contains("ContextBlockText.entityBlock("
                 + "ent.type, ent.name, ent.attributes)"));
         assertFalse(b.contains("!ent.attributes.equals(\"null\")"));
         assertFalse(b.contains("\" — \" + ent.attributes"));
-        assertTrue(b.contains("db.touchEntity(ent.id);"));
+        assertTrue(b.contains("host.db().touchEntity(ent.id);"));
     }
 
     @Test
@@ -195,9 +206,8 @@ public class MainActivityMemoryContentsStructureTest {
             if (f.isFile()) {
                 try {
                     String text = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
-                    assertTrue("MainActivity.java must stay CRLF", text.contains("\r\n"));
-                    assertEquals("no bare LF lines allowed in this file",
-                            text.split("\r\n", -1).length - 1, text.split("\n", -1).length - 1);
+                    assertTrue("MemoryPromptAssembler.java must stay LF", !text.contains("\r\n"));
+                    assertEquals("no stray CR when LF is used", 0, text.split("\r", -1).length - 1);
                 } catch (Exception e) {
                     throw new RuntimeException(e);
                 }
@@ -205,6 +215,6 @@ public class MainActivityMemoryContentsStructureTest {
             }
             dir = dir.getParentFile();
         }
-        fail("MainActivity.java not found");
+        fail("MemoryPromptAssembler.java not found");
     }
 }

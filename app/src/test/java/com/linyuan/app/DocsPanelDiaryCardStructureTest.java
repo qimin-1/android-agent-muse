@@ -23,7 +23,7 @@ import org.junit.Test;
  */
 public class DocsPanelDiaryCardStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/ui/DocsPanel.java";
+    private static final String REL = "src/main/java/com/linyuan/app/ui/DocsExtraViews.java";
 
     private static final String SIG = "    private View buildDiaryCard(final AppDatabase.DiaryEntry e) {";
 
@@ -155,7 +155,7 @@ public class DocsPanelDiaryCardStructureTest {
         String b = bodyText(SIG_SHELL);
         assertTrue(b.contains("card.setOrientation(LinearLayout.VERTICAL);"));
         assertTrue(b.contains("card.setBackgroundResource(R.drawable.card);"));
-        assertTrue(b.contains("card.setPadding(host.dp(14), host.dp(12), host.dp(14), host.dp(12));"));
+        assertTrue(b.contains("card.setPadding(p.host.dp(14), p.host.dp(12), p.host.dp(14), p.host.dp(12));"));
         assertTrue(b.contains("return card;"));
     }
 
@@ -164,56 +164,58 @@ public class DocsPanelDiaryCardStructureTest {
         String title = bodyText(SIG_TITLE);
         assertTrue(title.contains("titleView.setText(DocsText.diaryTitle(e.title));"));
         assertTrue(title.contains("titleView.setTextSize(14.0F);"));
-        assertTrue(title.contains("titleView.setTypeface(null, android.graphics.Typeface.BOLD);"));
+        assertTrue(title.contains("titleView.setTypeface(null, Typeface.BOLD);"));
 
         String meta = bodyText(SIG_META);
-        assertTrue(meta.contains("new SimpleDateFormat(\"yyyy-MM-dd HH:mm\", java.util.Locale.CHINA)"));
+        assertTrue(meta.contains("new SimpleDateFormat(\"yyyy-MM-dd HH:mm\", Locale.CHINA)"));
         assertTrue(meta.contains("meta.setText(DocsText.charsMeta(when, e.chars));"));
         assertTrue(meta.contains("meta.setTextSize(11.0F);"));
-        assertTrue(meta.contains("meta.setPadding(0, host.dp(4), 0, 0);"));
+        assertTrue(meta.contains("meta.setPadding(0, p.host.dp(4), 0, 0);"));
     }
 
     @Test
     public void peekKeepsFlatteningAndEllipsis() {
         String b = bodyText(SIG_PEEK);
         assertTrue(b.contains("String pv = e.preview == null ? \"\" : e.preview.replace('\\n', ' ').trim();"));
-        assertTrue(b.contains("if (pv.length() >= 140) pv = pv + \"…\";"));
+        assertTrue(b.contains("if (pv.length() >= 140) {"));
+        assertTrue(b.contains("pv = pv + \"…\";"));
         assertTrue(b.contains("peek.setText(pv);"));
-        assertTrue(b.contains("peek.setLineSpacing(host.dp(2), 1.1F);"));
+        assertTrue(b.contains("peek.setLineSpacing(p.host.dp(2), 1.1F);"));
         assertTrue(b.contains("peek.setTextSize(12.0F);"));
     }
 
     @Test
     public void rowKeepsEndGravity() {
         String b = bodyText(SIG_ROW);
-        assertTrue(b.contains("row.setGravity(android.view.Gravity.END);"));
-        assertTrue(b.contains("rlp.setMargins(0, host.dp(10), 0, 0);"));
+        assertTrue(b.contains("row.setGravity(Gravity.END);"));
+        assertTrue(b.contains("rlp.setMargins(0, p.host.dp(10), 0, 0);"));
         assertTrue(b.contains("return row;"));
     }
 
     @Test
     public void deleteKeepsConfirmCopy() {
         String b = bodyText(SIG_DEL);
-        assertTrue(b.contains("Button del = ghostBtn(CommonLabels.delete());"));
-        assertTrue(b.contains("del.setTextColor(host.col(R.color.danger));"));
-        assertTrue(b.contains("host.showStyledConfirm(DocsText.deleteDiaryTitle(),"));
+        assertTrue(b.contains("Button del = p.ghostBtn(CommonLabels.delete());"));
+        assertTrue(b.contains("del.setTextColor(p.host.col(R.color.danger));"));
+        assertTrue(b.contains("p.host.showStyledConfirm(DocsText.deleteDiaryTitle(),"));
         assertTrue(b.contains("DocsText.deleteDiaryMessage(e.title, e.chars),"));
-        assertTrue(b.contains("host.db().deleteDiaryEntry(e.id);"));
-        assertTrue(b.contains("renderDocsUi();"));
-        assertTrue(b.contains("host.toast(DocsText.deletedDiary(e.title));"));
+        assertTrue(b.contains("p.host.db().deleteDiaryEntry(e.id);"));
+        assertTrue(b.contains("p.renderDocsUi();"));
+        assertTrue(b.contains("p.host.toast(DocsText.deletedDiary(e.title));"));
         assertTrue(b.contains("row.addView(del);"));
     }
 
     @Test
     public void peekAndExportKeepTargets() {
         String peek = bodyText(SIG_PEEK_BTN);
-        assertTrue(peek.contains("Button peekBtn = ghostBtn(DocsText.peekFull());"));
-        assertTrue(peek.contains("showDocContent(DocsText.diaryIcon(), e.title, host.db().getDiaryContent(e.id))"));
-        assertTrue(peek.contains("p0.setMarginStart(host.dp(6));"));
+        assertTrue(peek.contains("Button peekBtn = p.ghostBtn(DocsText.peekFull());"));
+        assertTrue(peek.contains("p.showDocContent(DocsText.diaryIcon(), e.title,"));
+        assertTrue(peek.contains("p.host.db().getDiaryContent(e.id)));"));
+        assertTrue(peek.contains("p0.setMarginStart(p.host.dp(6));"));
         assertTrue(peek.contains("row.addView(peekBtn, p0);"));
 
         String export = bodyText(SIG_EXPORT);
-        assertTrue(export.contains("Button export = primaryBtn(DocsText.export(), host.col(R.color.onAccent));"));
+        assertTrue(export.contains("Button export = p.primaryBtn(DocsText.export(), p.host.col(R.color.onAccent));"));
         assertTrue(export.contains("export.setOnClickListener(v -> saveDiaryToDownloads(e));"));
         assertTrue(export.contains("row.addView(export, p1);"));
     }

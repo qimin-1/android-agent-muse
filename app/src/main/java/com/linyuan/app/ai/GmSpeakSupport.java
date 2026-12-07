@@ -258,48 +258,22 @@ final class GmSpeakSupport {
     /** token 用量、退化与工具失败计数的统一落点（正常收尾与轮次用尽共用）。 */
     static void fillSpeakMeta(AiClient.GmSpeakResult r, int prompt, int completion, int total,
             int context, long genMs, boolean repeatTripped, RepeatGuard repeatGuard, int toolFailCount) {
-        r.promptTokens = prompt;
-        r.completionTokens = completion;
-        r.tokens = total;
-        r.contextTokens = context;
-        r.genMs = genMs;
-        r.repeatAborted = repeatTripped;
-        r.toolFailCount = toolFailCount;
-        if (repeatTripped) {
-            r.repeatSample = repeatGuard.hitSample();
-            r.repeatCount = repeatGuard.hitCount();
-        }
+        GmSpeakAssembly.fillSpeakMeta(r, prompt, completion, total, context, genMs,
+                repeatTripped, repeatGuard, toolFailCount);
     }
 
     /** 提问列表 → 结果字段。{@code numbered} 只在正常收尾时为 true（多条时加序号）。 */
     static void fillQuestions(AiClient.GmSpeakResult r, List<AiClient.GmQuestion> questions, boolean numbered) {
-        if (questions == null || questions.isEmpty()) return;
-        r.questions.clear();
-        r.questions.addAll(questions);
-        StringBuilder qb = new StringBuilder();
-        for (int qi = 0; qi < questions.size(); qi++) {
-            if (qi > 0) qb.append("\n");
-            if (numbered && questions.size() > 1) qb.append(qi + 1).append(". ");
-            qb.append(questions.get(qi).text);
-        }
-        r.question = qb.toString().trim();
-        AiClient.GmQuestion headQ = r.questions.get(0);
-        r.questionOptions = new java.util.ArrayList<>(headQ.options);
-        r.questionMulti = headQ.multi;
+        GmSpeakAssembly.fillQuestions(r, questions, numbered);
     }
 
     static void fillFeedback(AiClient.GmSpeakResult r, List<AiClient.GmFeedbackItem> feedback) {
-        if (feedback == null || feedback.isEmpty()) return;
-        r.feedback.clear();
-        r.feedback.addAll(feedback);
+        GmSpeakAssembly.fillFeedback(r, feedback);
     }
 
     static void fillPulled(AiClient.GmSpeakResult r, java.util.List<String> pulled,
             java.util.Map<String, String> reasons) {
-        r.pulledExperts.clear();
-        r.pulledExperts.addAll(pulled);
-        r.pulledReasons.clear();
-        r.pulledReasons.putAll(reasons);
+        GmSpeakAssembly.fillPulled(r, pulled, reasons);
     }
 
     // ==================== 流式传输 ====================
@@ -459,32 +433,27 @@ final class GmSpeakSupport {
         if (args.has(AiClient.ARGS_BROKEN_KEY)) return AiClient.argsBrokenJson(args);
 
         if ("pull_expert".equals(name)) return handlePullExpert(args, st, pullableNames);
-        if ("ask_user".equals(name)) return handleAskUser(args, st);
-        if ("confirm_convergence".equals(name)) return handleConfirmConvergence(name, args, st, handler);
-        if ("pass_round".equals(name)) return handlePassRound(args, st);
-        if ("report_to_user".equals(name)) return handleReportToUser(args, st);
+        if ("ask_user".equals(name)) return GmSpeakToolFlow.handleAskUser(args, st);
+        if ("confirm_convergence".equals(name)) {
+            return GmSpeakToolFlow.handleConfirmConvergence(name, args, st, handler);
+        }
+        if ("pass_round".equals(name)) return GmSpeakToolFlow.handlePassRound(args, st);
+        if ("report_to_user".equals(name)) return GmSpeakToolFlow.handleReportToUser(args, st);
         return handleWebTool(name, args, st, handler, stopFlag);
     }
 
-    /** 抓取类工具（fetch_url 与用户档案）单独计数，其余工具算「本轮用过别的工具」。 */
     private static void countFetchTool(String name, AiClient.SpeakToolState st) {
-        if ("fetch_url".equals(name) || "search_user_archive".equals(name)
-                || "fetch_user_archive".equals(name)) {
-            ++st.fetchToolCount;
-            ++st.fetchInThisRound;
-        } else {
-            st.roundHadOtherTool = true;
-        }
+        GmSpeakToolFlow.countFetchTool(name, st);
     }
 
     /** pull_expert：把已经确认并离场的专家拉回讨论。 */
     private static String handlePullExpert(JSONObject args, AiClient.SpeakToolState st, String pullableNames) {
-        String pName = stripAsides(AiClient.safeOptString(args, "name")).trim();
-        String pReason = stripAsides(AiClient.safeOptString(args, "reason")).trim();
+        String pName = GmSpeakToolFlow.stripAsides(AiClient.safeOptString(args, "name")).trim();
+        String pReason = GmSpeakToolFlow.stripAsides(AiClient.safeOptString(args, "reason")).trim();
         if (pName.isEmpty()) {
             return GmToolReplies.pullEmptyName();
         }
-        if (!nameInList(pullableNames, pName)) {
+        if (!GmSpeakToolFlow.nameInList(pullableNames, pName)) {
             return GmToolReplies.pullNotInList(pName);
         }
         if (st.pulled.size() >= 5) {
@@ -496,65 +465,6 @@ final class GmSpeakSupport {
         st.pulled.add(pName);
         if (!pReason.isEmpty()) st.pullReasons.put(pName, pReason);
         return GmToolReplies.pullScheduled(pName);
-    }
-
-    /** ask_user：记一条待用户拍板的问题（汇总进询问稿）。 */
-    private static String handleAskUser(JSONObject args, AiClient.SpeakToolState st) {
-        String qText = stripAsides(AiClient.safeOptString(args, "question"));
-        String opts = AiClient.safeOptString(args, "options");
-        boolean multi = args.optBoolean("multi", false);
-        if (qText.isEmpty()) {
-            return GmToolReplies.askEmpty();
-        }
-        if (st.questions.size() >= 8) {
-            return GmToolReplies.askLimit();
-        }
-        AiClient.GmQuestion gq = new AiClient.GmQuestion(qText);
-        if (!opts.isEmpty()) applyOptions(gq, multi, opts);
-        st.questions.add(gq);
-        return GmToolReplies.askRecorded();
-    }
-
-    /** confirm_convergence：走群工具通道确认收敛。 */
-    private static String handleConfirmConvergence(String name, JSONObject args, AiClient.SpeakToolState st,
-                                                   AiClient.ToolHandler handler) {
-        String rr;
-        try {
-            rr = (handler == null) ? AiClient.toolErrorJson(GmToolReplies.confirmUnsupported())
-                    : handler.handle(name, args);
-        } catch (Exception e) {
-            rr = AiClient.toolErrorJson(e.getMessage());
-        }
-        if (rr == null || rr.trim().isEmpty()) rr = AiClient.toolErrorJson(GmToolReplies.confirmNoResult());
-        boolean okConf = false;
-        try { okConf = new JSONObject(rr).optBoolean("success", false); } catch (Exception ignored) { }
-        if (okConf) st.confirmed = true;
-        return rr;
-    }
-
-    /** pass_round：这一轮我沉默。 */
-    private static String handlePassRound(JSONObject args, AiClient.SpeakToolState st) {
-        st.passedRound = true;
-        String prReason = stripAsides(AiClient.safeOptString(args, "reason")).trim();
-        if (!prReason.isEmpty()) st.passReason = prReason;
-        return GmToolReplies.passRecorded();
-    }
-
-    /** report_to_user：给用户提一条反馈（不打断讨论）。 */
-    private static String handleReportToUser(JSONObject args, AiClient.SpeakToolState st) {
-        String cat = GmToolRules.feedbackCategory(AiClient.safeOptString(args, "category"));
-        String title = stripAsides(AiClient.safeOptString(args, "title")).trim();
-        String detail = stripAsides(AiClient.safeOptString(args, "detail")).trim();
-        String ctxTag = AiClient.safeOptString(args, "context").trim();
-        if (title.isEmpty() && detail.isEmpty()) {
-            return GmToolReplies.reportEmpty();
-        }
-        if (st.feedback.size() >= 5) {
-            return GmToolReplies.reportLimit();
-        }
-        if (title.isEmpty()) title = detail.length() > 30 ? detail.substring(0, 30) + "…" : detail;
-        st.feedback.add(new AiClient.GmFeedbackItem(cat, title, detail, ctxTag));
-        return GmToolReplies.reportRecorded();
     }
 
     /** 联网与档案类工具：交给 handler（带搜索限流）。 */
@@ -571,44 +481,5 @@ final class GmSpeakSupport {
         } catch (Exception e) {
             return AiClient.toolErrorJson(e.getMessage());
         }
-    }
-
-    private static boolean nameInList(String list, String name) {
-        if (list == null || list.isEmpty() || name == null || name.isEmpty()) return false;
-        for (String ln : list.split("\n")) {
-            if (ln.trim().equals(name)) return true;
-        }
-        return false;
-    }
-
-    private static void applyOptions(AiClient.GmQuestion g, boolean multi, String raw) {
-        if (g == null || raw == null) return;
-        String body = raw.trim();
-        if (body.isEmpty()) return;
-
-        String[] parts = body.contains("|") ? body.split("\\|")
-                : (body.split("[A-Za-z]\\s*[\\u3001\\.]").length >= 3 ? body.split("(?=[A-Za-z]\\s*[\\u3001\\.])")
-                                                                       : body.split("[\\uff0c,\\uff1b;]"));
-        for (String part : parts) {
-            String s = part == null ? "" : part.trim();
-
-            s = s.replaceFirst("^[A-Za-z0-9]\\s*[\\u3001.\\u3002\\)\\uff09]\\s*", "").trim();
-            s = s.replaceAll("[\\uff0c,\\uff1b;]+$", "").trim();
-            if (!s.isEmpty() && !g.options.contains(s)) g.options.add(s);
-        }
-        g.multi = multi;
-        if (g.options.size() < 2) { g.options.clear(); g.multi = false; }
-    }
-
-    private static String stripAsides(String text) {
-        if (text == null) return "";
-        String t = text;
-
-        t = t.replaceAll("[（(][^）)\\n]*(?:其他人|其他角色|别让用户|别轮着打扰|一次问清|一并提出|攒一波)[^）)\\n]*[）)]", "");
-
-        t = t.replaceAll("(?m)^\\s*[^\\n？?]*(?:其他人如有疑问|其他角色如还有疑问|别轮着打扰用户)[^\\n]*$", "");
-
-        t = t.replace("**", "");
-        return t.trim();
     }
 }

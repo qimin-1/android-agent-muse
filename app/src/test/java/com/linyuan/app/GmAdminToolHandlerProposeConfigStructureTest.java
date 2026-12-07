@@ -23,10 +23,10 @@ import org.junit.Test;
  */
 public class GmAdminToolHandlerProposeConfigStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/groupchat/GmAdminToolHandler.java";
+    private static final String REL = "src/main/java/com/linyuan/app/groupchat/GmAdminToolTailHandler.java";
 
     private static final String SIG =
-            "   private String handleProposeMemberConfig(long roomId, org.json.JSONObject args) throws Exception {";
+            "   String handleProposeMemberConfig(long roomId, JSONObject args) throws Exception {";
 
     private static final String SIG_BUILD =
             "   private MemberChange buildMemberChange(String line, List<AppDatabase.GmMember> members, List<String> bad) throws Exception {";
@@ -98,11 +98,11 @@ public class GmAdminToolHandlerProposeConfigStructureTest {
     public void mainStaysSmallAndKeepsTheFlow() {
         String b = bodyText(SIG);
         int lines = bodyAt(sourceLines(), signatureAt(sourceLines(), SIG)).size();
-        assertTrue("handleProposeMemberConfig must stay small (was 61 lines): " + lines, lines <= 26);
+        assertTrue("handleProposeMemberConfig must stay small (was 61 lines): " + lines, lines <= 30);
         String compact = String.join("\n", b.trim().split("\\s*\n\\s*"));
         String[] order = {
                 "MemberChange ch = buildMemberChange(line, members, bad);",
-                "if (ch == null) continue;",
+                "if (ch == null) {",
                 "arr.put(ch.json);",
                 "human.add(ch.human);",
                 "if (arr.length() == 0) {",
@@ -142,8 +142,10 @@ public class GmAdminToolHandlerProposeConfigStructureTest {
     @Test
     public void changeKeepsFieldRules() {
         String b = bodyText(SIG_BUILD);
-        assertTrue(b.contains("if (parts.length < 3) { bad.add(s); return null; }"));
-        assertTrue(b.contains("if (hit == null) { bad.add(nm); return null; }"));
+        assertTrue(b.contains("if (parts.length < 3) {"));
+        assertTrue(b.contains("bad.add(s);"));
+        assertTrue(b.contains("if (hit == null) {"));
+        assertTrue(b.contains("bad.add(nm);"));
         assertTrue(b.contains("if (\"provider\".equals(field)) {"));
         assertTrue(b.contains("String found = lookupProviderValue(val, bad);"));
         assertTrue(b.contains("} else if (\"model\".equals(field)) {"));

@@ -76,7 +76,7 @@ adb install -r /tmp/app-x86-aligned.apk
 ## 4. 代码规则
 
 - Java 17，4 空格缩进，跟随现有文件风格；不要整文件重排。
-- **不引 androidx**（`android.useAndroidX=false`），也不默认引入 Room/Hilt/Compose/协程。需要新依赖先在 Issue 里说明理由。
+- **生产代码不引 androidx**（Robolectric 只在测试 classpath 带入 `androidx.test:monitor`，故 Gradle 开关为 `android.useAndroidX=true`），也不默认引入 Room/Hilt/Compose/协程。需要新依赖先在 Issue 里说明理由。
 - 注释可以中文；涉及边界情况的原因要写清楚。**搬代码时注释跟着走**，不要删。
 - 不要改 `applicationId`、`namespace`、数据库 schema、权限声明。
 - **不要搬 Android 组件**（Activity/Service/Receiver/IME/无障碍/通知监听/FileProvider）。组件的完整类名是系统识别它的身份，搬了会丢用户已授予的权限。完整清单见 `ARCHITECTURE.md` 第 5 节。

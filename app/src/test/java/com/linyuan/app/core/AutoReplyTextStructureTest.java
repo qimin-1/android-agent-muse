@@ -19,8 +19,10 @@ public class AutoReplyTextStructureTest {
 
     private static final String PANEL = "src/main/java/com/linyuan/app/ui/TaskPanel.java";
 
-    /** r629 起自动回复的开关/权限/编辑器外提到这个类，文案消费方随之搬家。 */
+    /** r629 起自动回复的开关/权限/编辑器外提到这个类，文案消费方随之搬家；V3-013 起卡片在 TaskCardViews。 */
     private static final String EDITOR = "src/main/java/com/linyuan/app/ui/AutoReplyEditor.java";
+
+    private static final String CARDS = "src/main/java/com/linyuan/app/ui/TaskCardViews.java";
 
     private static final String HELPER = "src/main/java/com/linyuan/app/core/AutoReplyText.java";
 
@@ -47,7 +49,7 @@ public class AutoReplyTextStructureTest {
 
     @Test
     public void panelDelegatesEveryAutoReplyText() {
-        String src = read(PANEL) + "\n" + read(EDITOR);
+        String src = read(PANEL) + "\n" + read(EDITOR) + "\n" + read(CARDS);
         assertEquals(34, count(src, "AutoReplyText."));
         String[] gone = {
             "已开启：在时段内收到微信消息会自动回复",

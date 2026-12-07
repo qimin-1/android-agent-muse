@@ -92,7 +92,7 @@ public class AppSettings {
 
     // 语音只剩两条（用户 2026-10-20 定案）：
     //   · 语音转文字 = 端上离线 SenseVoice（OfflineAsr，无设置项）
-    //   · 语音合成   = Edge-TTS（免费，无设置项）
+    //   · 语音合成   = 可插拔 Tts.Provider（开源版不内置实现）
     // 腾讯云/豆包/阿里云/百炼/密钥池/额度池等付费通道已整体移除。
 
     public String visionBaseUrl = "https://dashscope.aliyuncs.com/compatible-mode/v1";

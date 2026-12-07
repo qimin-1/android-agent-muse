@@ -27,8 +27,8 @@ public class KnowledgeBudgetStructureTest {
 
     @Test
     public void activityDelegatesAndKeepsNoInlineRule() throws IOException {
-        String src = read(ACTIVITY);
-        assertTrue(src.contains("KnowledgeBudget.fromMemoryStore(settings.memoryStoreBudgetTokens)"));
+        String src = read(ACTIVITY) + "\n" + read(Path.of("src/main/java/com/linyuan/app/MemoryPromptAssembler.java"));
+        assertTrue(src.contains("KnowledgeBudget.fromMemoryStore(host.settings().memoryStoreBudgetTokens)"));
         assertFalse(src.contains("if (budget < 500)"));
         assertFalse(src.contains(": 8000) / 5"));
     }

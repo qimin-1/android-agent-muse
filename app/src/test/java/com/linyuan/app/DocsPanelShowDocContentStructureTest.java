@@ -25,7 +25,7 @@ public class DocsPanelShowDocContentStructureTest {
 
     private static final String REL = "src/main/java/com/linyuan/app/ui/DocsPanel.java";
 
-    private static final String SIG = "    private void showDocContent(final String icon, final String title, final String text) {";
+    private static final String SIG = "    void showDocContent(final String icon, final String title, final String text) {";
 
     private static final String SIG_ROOT = "    private LinearLayout buildDocDialogRoot() {";
 

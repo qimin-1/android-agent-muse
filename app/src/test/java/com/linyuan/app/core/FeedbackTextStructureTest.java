@@ -15,6 +15,8 @@ import org.junit.Test;
 public class FeedbackTextStructureTest {
 
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** V3-030：单聊回合外提到 MainChatRunner。 */
+    private static final Path RUNNER = Path.of("src/main/java/com/linyuan/app/MainChatRunner.java");
     /** L-011 起声纹采集流程住在 VoiceprintPanel。 */
     private static final Path PANEL = Path.of("src/main/java/com/linyuan/app/VoiceprintPanel.java");
     /** r637 起灵动岛推送在 IslandBridge。 */
@@ -34,10 +36,10 @@ public class FeedbackTextStructureTest {
     @Test
     public void activityDelegatesFeedbackTexts() throws IOException {
         // L-011：声纹采集流程外提到 VoiceprintPanel，两处合起来看。
-        String src = read(ACTIVITY) + read(PANEL);
+        String src = read(ACTIVITY) + read(PANEL) + read(RUNNER);
         String bridge = read(BRIDGE);
         assertEquals(1, count(src,
-                "toast(com.linyuan.app.core.AiErrorText.localDemoFallback(failure));"));
+                "toast(AiErrorText.localDemoFallback(failure));"));
         assertEquals(1, count(src,
                 "v.pushStatus(com.linyuan.app.core.IslandStatusText.navigation(status));"));
         assertEquals(1, count(bridge,

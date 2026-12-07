@@ -18,6 +18,8 @@ public class TimerPromptTextStructureTest {
 
     private static final Path ACTIVITY =
             Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** V3-030：相关实现已外提。 */
+    private static final Path ASSIST = Path.of("src/main/java/com/linyuan/app/AssistantSupport.java");
     private static final Path TEXT =
             Path.of("src/main/java/com/linyuan/app/core/TimerPromptText.java");
 
@@ -27,9 +29,9 @@ public class TimerPromptTextStructureTest {
 
     @Test
     public void activityDelegatesAndStillAppendsLiveState() throws IOException {
-        String src = read(ACTIVITY);
+        String src = read(ACTIVITY) + read(ASSIST);
         assertTrue(src.contains("TimerPromptText.header()"));
-        assertTrue(src.contains("AssistAutoRunner.appendTimerStatePublic(sb, this)"));
+        assertTrue(src.contains("AssistAutoRunner.appendTimerStatePublic(sb, host.context())"));
         assertFalse(src.contains("【定时激活】"));
         assertFalse(src.contains("给 delay_minutes"));
         assertFalse(src.contains("每次排的时间只响一次"));

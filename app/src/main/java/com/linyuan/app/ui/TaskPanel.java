@@ -51,12 +51,18 @@ public class TaskPanel extends ContextWrapper {
     private final Activity act;
     final Host host;
     final AutoReplyEditor autoReplyEditor;
+    private final TaskCardViews cardViews;
 
     public TaskPanel(Activity act, Host host) {
         super(act);
         this.act = act;
         this.host = host;
         this.autoReplyEditor = new AutoReplyEditor(this, makeEditorHost());
+        this.cardViews = new TaskCardViews(this);
+    }
+
+    Activity activity() {
+        return act;
     }
 
     private AutoReplyEditor.Host makeEditorHost() {
@@ -191,7 +197,7 @@ public class TaskPanel extends ContextWrapper {
         return cBtn;
     }
 
-    private android.widget.Switch buildAutoReplyTopBar(LinearLayout root) {
+    android.widget.Switch buildAutoReplyTopBar(LinearLayout root) {
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
@@ -209,144 +215,20 @@ public class TaskPanel extends ContextWrapper {
         return master;
     }
 
-    private void showAutoReplyManager() {
-        final android.app.Dialog dlg = new android.app.Dialog(act);
-        LinearLayout root = buildAutoReplyManagerRoot();
-
-        final android.widget.Switch master = this.buildAutoReplyTopBar(root);
-
-        addHiddenHint(root);
-
-        final TextView perm = addPermHint(root);
-        addLastEventLine(root);
-
-        addNewRuleButton(root, dlg);
-        LinearLayout list = addRuleList(root);
-        addRuleListContent(list, dlg);
-
-        Button cBtn = addManagerCloseRow(root);
-
-        dlg.setContentView(root);
-        this.applyDialogWindow(dlg, 0.84f);
-
-        cBtn.setOnClickListener(v -> {
-            dlg.dismiss();
-            showTaskManager();
-        });
-
-        wireMasterSwitch(master, perm);
-
-        dlg.show();
-    }
-
-    private LinearLayout buildAutoReplyManagerRoot() {
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(host.col(R.color.surface));
-        bg.setCornerRadius(host.dp(20));
-        bg.setStroke(host.dp(1), host.col(R.color.border));
-        root.setBackground(bg);
-        root.setPadding(host.dp(16), host.dp(16), host.dp(16), host.dp(12));
-        return root;
-    }
-
-    /** 预留的一段说明位（目前恒隐藏，保留占位）。 */
-    private void addHiddenHint(LinearLayout root) {
-        TextView hint = new TextView(this);
-        hint.setVisibility(android.view.View.GONE);
-        hint.setTextColor(host.col(R.color.muted));
-        hint.setTextSize(11);
-        hint.setLineSpacing(host.dp(3), 1f);
-        hint.setPadding(0, host.dp(8), 0, 0);
-        root.addView(hint);
-    }
-
-    private TextView addPermHint(LinearLayout root) {
-        final TextView perm = new TextView(this);
-        perm.setTextSize(11);
-        perm.setLineSpacing(host.dp(3), 1f);
-        perm.setPadding(0, host.dp(8), 0, 0);
-        root.addView(perm);
-        refreshAutoReplyPermHint(perm);
-        return perm;
-    }
-
-    private void addLastEventLine(LinearLayout root) {
-        final TextView lastEv = new TextView(this);
-        lastEv.setTextSize(11);
-        lastEv.setLineSpacing(host.dp(3), 1f);
-        lastEv.setPadding(0, host.dp(8), 0, 0);
-        refreshAutoReplyLastEvent(lastEv);
-        root.addView(lastEv);
-    }
-
-    private void addNewRuleButton(LinearLayout root, final android.app.Dialog dlg) {
-        LinearLayout barRow = new LinearLayout(this);
-        barRow.setGravity(Gravity.END);
-        LinearLayout.LayoutParams brlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        brlp.setMargins(0, host.dp(10), 0, 0);
-        Button add = host.primaryBtn(com.linyuan.app.core.AutoReplyText.newRuleButton(), host.col(R.color.onAccent));
-        add.setOnClickListener(v -> {
-
-            dlg.dismiss();
-            showAutoReplyEditor(null);
-        });
-        barRow.addView(add);
-        root.addView(barRow, brlp);
-    }
-
-    private LinearLayout addRuleList(LinearLayout root) {
-        ScrollView sv = new ScrollView(this);
-        LinearLayout list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        sv.addView(list);
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
-        slp.setMargins(0, host.dp(10), 0, 0);
-        root.addView(sv, slp);
-        return list;
-    }
-
-    private void addRuleListContent(LinearLayout list, android.app.Dialog dlg) {
-        List<AutoReplyRule> rules = AutoReplyRule.list(this, false);
-        if (rules.isEmpty()) {
-            TextView empty = new TextView(this);
-            empty.setText(com.linyuan.app.core.TaskFormText.ruleEmpty());
-            empty.setTextColor(host.col(R.color.muted));
-            empty.setTextSize(13);
-            empty.setLineSpacing(host.dp(3), 1f);
-            LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            elp.setMargins(0, host.dp(12), 0, 0);
-            list.addView(empty, elp);
-        } else {
-            for (final AutoReplyRule r : rules) {
-                this.addAutoReplyCard(list, dlg, r, false);
-            }
-        }
-    }
-
-    private Button addManagerCloseRow(LinearLayout root) {
-        LinearLayout cRow = new LinearLayout(this);
-        cRow.setGravity(Gravity.END);
-        Button cBtn = host.ghostBtn(CommonLabels.close());
-        cRow.addView(cBtn);
-        root.addView(cRow);
-        return cBtn;
+    void showAutoReplyManager() {
+        this.cardViews.showAutoReplyManager();
     }
 
     /** 总开关：没权限时弹提示并回弹；开/关都要刷新权限提示行。 */
-    private void wireMasterSwitch(final android.widget.Switch master, final TextView perm) {
+    void wireMasterSwitch(final android.widget.Switch master, final TextView perm) {
         autoReplyEditor.wireMasterSwitch(master, perm);
     }
 
-    private void refreshAutoReplyLastEvent(TextView tv) {
+    void refreshAutoReplyLastEvent(TextView tv) {
         autoReplyEditor.refreshLastEvent(tv);
     }
 
-    private void refreshAutoReplyPermHint(TextView tv) {
+    void refreshAutoReplyPermHint(TextView tv) {
         autoReplyEditor.refreshPermHint(tv);
     }
 
@@ -356,7 +238,7 @@ public class TaskPanel extends ContextWrapper {
 
     
     
-    private void showAutoReplyEditor(final AutoReplyRule existing) {
+    void showAutoReplyEditor(final AutoReplyRule existing) {
         autoReplyEditor.showEditor(existing);
     }
 
@@ -365,11 +247,11 @@ public class TaskPanel extends ContextWrapper {
         autoReplyEditor.maybeShowBlockedNotice();
     }
 
-    private String scheduleText(AppDatabase.ScheduledTask t) {
+    String scheduleText(AppDatabase.ScheduledTask t) {
         return com.linyuan.app.core.TaskScheduleText.scheduleText(t.scheduleType, t.timeMillis, t.dayOfWeek);
     }
 
-    private void showTaskEditor(final AppDatabase.ScheduledTask existing) {
+    void showTaskEditor(final AppDatabase.ScheduledTask existing) {
 
         showNormalTaskEditor(existing);
     }
@@ -582,214 +464,14 @@ public class TaskPanel extends ContextWrapper {
         dlg.getWindow().setAttributes(lp);
     }
 
-    private void addAutoReplyCard(LinearLayout list, final android.app.Dialog dlg, final AutoReplyRule r,
-                                    final boolean masterNote) {
-        LinearLayout card = buildAutoReplyCardShell(r);
-        card.addView(buildAutoReplyTitle(r, masterNote));
-        card.addView(buildAutoReplyWhen(r));
-        card.addView(buildAutoReplyButtonRow(dlg, r, masterNote));
-
-        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        clp.setMargins(0, 0, 0, host.dp(10));
-        list.addView(card, clp);
+    void addAutoReplyCard(LinearLayout list, final android.app.Dialog dlg, final AutoReplyRule r,
+                          final boolean masterNote) {
+        this.cardViews.addAutoReplyCard(list, dlg, r, masterNote);
     }
 
-    /** 时段卡片外壳：竖排、14dp 圆角、1dp 描边（启用/暂停用不同色）。 */
-    private LinearLayout buildAutoReplyCardShell(AutoReplyRule r) {
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable cbg = new GradientDrawable();
-        cbg.setColor(host.col(R.color.surface));
-        cbg.setCornerRadius(host.dp(14));
-        cbg.setStroke(host.dp(1), r.enabled ? host.col(R.color.border) : host.col(R.color.borderStrong));
-        card.setBackground(cbg);
-        card.setPadding(host.dp(14), host.dp(12), host.dp(14), host.dp(10));
-        return card;
-    }
-
-    /** 标题：📱 + 名称 +（已暂停）+（总开关关着），暂停时字色转灰。 */
-    private TextView buildAutoReplyTitle(AutoReplyRule r, boolean masterNote) {
-        TextView title = new TextView(this);
-        String nm = (r.name == null || r.name.isEmpty()) ? com.linyuan.app.core.TaskFormText.defaultRuleName() : r.name;
-        title.setText(com.linyuan.app.core.AutoReplyText.cardTitle(nm, r.enabled,
-                masterNote && !AutoReply.enabled(this)));
-        title.setTextColor(r.enabled ? host.col(R.color.text) : host.col(R.color.muted));
-        title.setTextSize(15);
-        title.setTypeface(null, android.graphics.Typeface.BOLD);
-        return title;
-    }
-
-    /** 时段行：describe 文本 + 命中窗口且启用时追加窗口提示（文案在 whenLine）。 */
-    private TextView buildAutoReplyWhen(AutoReplyRule r) {
-        TextView when = new TextView(this);
-        boolean nowIn = AutoReply.inTimeWindow(this, System.currentTimeMillis());
-        when.setText(com.linyuan.app.core.AutoReplyText.whenLine(r.describe(), nowIn, r.enabled));
-        when.setTextColor(nowIn && r.enabled ? host.col(R.color.accent) : host.col(R.color.text2));
-        when.setTextSize(12);
-        when.setPadding(0, host.dp(5), 0, 0);
-        return when;
-    }
-
-    /** 右下操作行：删除（二次确认）/ 暂停启用 / 编辑，改动后回到来源页。 */
-    private LinearLayout buildAutoReplyButtonRow(final android.app.Dialog dlg, final AutoReplyRule r,
-                                                  final boolean masterNote) {
-        LinearLayout row = new LinearLayout(this);
-        row.setGravity(Gravity.END);
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rlp.setMargins(0, host.dp(8), 0, 0);
-        row.setLayoutParams(rlp);
-
-        Button del = host.smallButton(CommonLabels.delete());
-        del.setTextColor(host.col(R.color.danger));
-        del.setOnClickListener(v -> host.showStyledConfirm(
-                com.linyuan.app.core.AutoReplyText.deleteTitle(),
-                com.linyuan.app.core.AutoReplyText.deleteBody(
-                        (r.name == null || r.name.isEmpty())
-                                ? com.linyuan.app.core.TaskFormText.defaultRuleName() : r.name,
-                        r.describe()),
-                CommonLabels.delete(), true, () -> {
-                    AutoReplyRule.delete(this, r.id);
-                    dlg.dismiss();
-                    if (masterNote) showTaskManager(); else showAutoReplyManager();
-                }));
-        row.addView(del);
-
-        Button toggle = host.smallButton(com.linyuan.app.core.AutoReplyText.toggleLabel(r.enabled));
-        toggle.setTextColor(host.col(R.color.accent));
-        toggle.setOnClickListener(v -> {
-            r.enabled = !r.enabled;
-            AutoReplyRule.upsert(this, r);
-            dlg.dismiss();
-                    if (masterNote) showTaskManager(); else showAutoReplyManager();
-            host.toast(com.linyuan.app.core.AutoReplyText.toggleToast(r.enabled));
-        });
-        row.addView(toggle);
-
-        Button edit = host.smallButton(CommonLabels.edit());
-        edit.setTextColor(host.col(R.color.accent));
-        edit.setOnClickListener(v -> {
-            dlg.dismiss();
-            showAutoReplyEditor(r);
-        });
-        row.addView(edit);
-        return row;
-    }
-
-    private void buildTaskCard(LinearLayout list, final android.app.Dialog dlg,
-                               final AppDatabase.ScheduledTask t, java.text.SimpleDateFormat fmt) {
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(host.col(R.color.surface));
-        bg.setCornerRadius(host.dp(14));
-        bg.setStroke(host.dp(1), t.enabled ? host.col(R.color.border) : host.col(R.color.borderStrong));
-        card.setBackground(bg);
-        card.setPadding(host.dp(14), host.dp(12), host.dp(14), host.dp(10));
-
-        this.addTaskCardHeader(card, t, fmt);
-
-        this.addTaskCardButtons(card, dlg, t);
-
-        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        clp.setMargins(0, 0, 0, host.dp(10));
-        list.addView(card, clp);
-    }
-
-
-    private void addTaskCardHeader(LinearLayout card, AppDatabase.ScheduledTask t,
-                                   java.text.SimpleDateFormat fmt) {
-        TextView title = new TextView(this);
-        title.setText(com.linyuan.app.core.TaskCardText.title(t.title, t.enabled));
-        title.setTextColor(t.enabled ? host.col(R.color.text) : host.col(R.color.muted));
-        title.setTextSize(15);
-        title.setTypeface(null, android.graphics.Typeface.BOLD);
-        card.addView(title);
-
-        TextView when = new TextView(this);
-        long next = TaskScheduler.nextTriggerAt(t);
-        when.setText(scheduleText(t) + (next > 0
-                ? com.linyuan.app.core.TaskCardText.nextSuffix(fmt.format(new Date(next))) : ""));
-        when.setTextColor(host.col(R.color.accent));
-        when.setTextSize(11);
-        when.setPadding(0, host.dp(4), 0, 0);
-        card.addView(when);
-
-        TextView prompt = new TextView(this);
-        prompt.setText(com.linyuan.app.core.TaskCardText.promptLine(t.prompt));
-        prompt.setTextColor(host.col(R.color.text2));
-        prompt.setTextSize(12);
-        prompt.setLineSpacing(host.dp(2), 1.1f);
-        prompt.setPadding(0, host.dp(6), 0, 0);
-        card.addView(prompt);
-
-        TextView stat = new TextView(this);
-        stat.setText(com.linyuan.app.core.TaskCardText.statusLine(t.runCount, t.failCount, t.onlyIfImportant));
-        stat.setTextColor(host.col(R.color.faint));
-        stat.setTextSize(10);
-        stat.setPadding(0, host.dp(4), 0, 0);
-        card.addView(stat);
-
-        if ((t.model != null && !t.model.isEmpty()) || t.thinkLevel >= 0) {
-            TextView mdl = new TextView(this);
-            mdl.setText(com.linyuan.app.core.TaskCardText.modelLine(t.model, t.thinkLevel));
-            mdl.setTextColor(host.col(R.color.accent));
-            mdl.setTextSize(10);
-            mdl.setPadding(0, host.dp(3), 0, 0);
-            card.addView(mdl);
-        }
-    }
-
-    private void addTaskCardButtons(LinearLayout card, final android.app.Dialog dlg,
-                                    final AppDatabase.ScheduledTask t) {
-        LinearLayout row = new LinearLayout(this);
-        row.setGravity(Gravity.END);
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rlp.setMargins(0, host.dp(8), 0, 0);
-        row.setLayoutParams(rlp);
-
-        Button del = host.smallButton(CommonLabels.delete());
-        del.setTextColor(host.col(R.color.danger));
-        del.setOnClickListener(v -> host.showStyledConfirm(
-                com.linyuan.app.core.TaskCardText.deleteTitle(),
-                com.linyuan.app.core.TaskCardText.deleteBody(t.title, scheduleText(t)),
-                CommonLabels.delete(), true, () -> {
-                    TaskScheduler.cancel(this, t.id);
-                    host.db().deleteScheduledTask(t.id);
-
-                    dlg.dismiss();
-                    showTaskManager();
-                }));
-        row.addView(del);
-
-        Button toggle = host.smallButton(com.linyuan.app.core.AutoReplyText.toggleLabel(t.enabled));
-        toggle.setTextColor(host.col(R.color.accent));
-        toggle.setOnClickListener(v -> {
-            boolean nowEnabled = !t.enabled;
-            host.db().setScheduledTaskEnabled(t.id, nowEnabled);
-            if (nowEnabled) {
-                AppDatabase.ScheduledTask fresh = host.db().getScheduledTask(t.id);
-                TaskScheduler.schedule(this, fresh);
-            } else {
-                TaskScheduler.cancel(this, t.id);
-            }
-            dlg.dismiss();
-            showTaskManager();
-            host.toast(com.linyuan.app.core.AutoReplyText.taskToggleToast(nowEnabled));
-        });
-        row.addView(toggle);
-
-        Button edit = host.smallButton(CommonLabels.edit());
-        edit.setTextColor(host.col(R.color.accent));
-        edit.setOnClickListener(v -> {
-            dlg.dismiss();
-            showTaskEditor(t);
-        });
-        row.addView(edit);
-        card.addView(row);
+    void buildTaskCard(LinearLayout list, final android.app.Dialog dlg,
+                       final AppDatabase.ScheduledTask t, java.text.SimpleDateFormat fmt) {
+        this.cardViews.buildTaskCard(list, dlg, t, fmt);
     }
 
 }

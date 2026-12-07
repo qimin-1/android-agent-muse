@@ -92,10 +92,24 @@ public class BallWaveView extends View {
 
         canvas.drawCircle(cx, cy, ballR - dp(1f), strokePaint);
 
-        boolean active = false;
-        if (loading) {
-            active = true;
+        boolean active = drawBall(canvas, cx, cy, ballR, now, lv);
 
+        if (active) {
+            needsIdleRepaint = true;
+            postInvalidateDelayed(FRAME_MS);
+        } else {
+
+            animating = false;
+            if (needsIdleRepaint) {
+                needsIdleRepaint = false;
+                invalidate();
+            }
+        }
+    }
+
+    /** 加载态（填充球）或电平态（扩散环+中心点）；返回是否还在动画。 */
+    private boolean drawBall(Canvas canvas, float cx, float cy, float ballR, long now, float lv) {
+        if (loading) {
             float p = (now % LOAD_CYCLE_MS) / (float) LOAD_CYCLE_MS;
             float fillR = Math.max(dp(1f), p * ballR);
 
@@ -110,9 +124,9 @@ public class BallWaveView extends View {
                 fillEdgePaint.setStrokeWidth(dp(2.5f));
                 canvas.drawCircle(cx, cy, fillR, fillEdgePaint);
             }
-        } else if (lv > 0.03f) {
-            active = true;
-
+            return true;
+        }
+        if (lv > 0.03f) {
             float ringMaxR = ballR * 0.93f;
             for (int i = 0; i < RING_COUNT; i++) {
 
@@ -131,19 +145,9 @@ public class BallWaveView extends View {
             dotPaint.setColor(Color.WHITE);
             dotPaint.setAlpha((int) (120 + lv * 135));
             canvas.drawCircle(cx, cy, Math.max(dp(3f), ballR * (0.18f + lv * 0.05f)), dotPaint);
+            return true;
         }
-
-        if (active) {
-            needsIdleRepaint = true;
-            postInvalidateDelayed(FRAME_MS);
-        } else {
-
-            animating = false;
-            if (needsIdleRepaint) {
-                needsIdleRepaint = false;
-                invalidate();
-            }
-        }
+        return false;
     }
 
     private int dp(float value) {

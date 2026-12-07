@@ -23,7 +23,7 @@ import org.junit.Test;
  */
 public class DocsPanelGmDocGroupStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/ui/DocsPanel.java";
+    private static final String REL = "src/main/java/com/linyuan/app/ui/DocsExtraViews.java";
 
     private static final String SIG = "    private View buildGmDocGroup(final AppDatabase.GmDocGroup g) {";
 
@@ -32,16 +32,18 @@ public class DocsPanelGmDocGroupStructureTest {
     private static final String SIG_CARDS = "    private void addGmDocCards(LinearLayout box, AppDatabase.GmDocGroup g) {";
 
     private static final String[] MAIN = {
-            "final boolean expanded = docsExpandedRooms.contains(g.roomId);",
-            "LinearLayout box = new LinearLayout(this);",
+            "final boolean expanded = p.expandedRooms().contains(g.roomId);",
+            "LinearLayout box = new LinearLayout(p);",
             "box.setOrientation(LinearLayout.VERTICAL);",
             "LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(",
             "ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);",
-            "blp.setMargins(0, 0, 0, host.dp(10));",
+            "blp.setMargins(0, 0, 0, p.host.dp(10));",
             "box.setLayoutParams(blp);",
             "box.addView(buildGmDocGroupHead(g, expanded), new LinearLayout.LayoutParams(",
             "ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));",
-            "if (!expanded) return box;",
+            "if (!expanded) {",
+            "return box;",
+            "}",
             "addGmDocCards(box, g);",
             "return box;",
     };
@@ -143,14 +145,16 @@ public class DocsPanelGmDocGroupStructureTest {
     public void headKeepsToggleAndLabels() {
         String b = bodyText(SIG_HEAD);
         assertTrue(b.contains("head.setBackgroundResource(R.drawable.bg_panel);"));
-        assertTrue(b.contains("head.setPadding(host.dp(12), host.dp(11), host.dp(12), host.dp(11));"));
+        assertTrue(b.contains("head.setPadding(p.host.dp(12), p.host.dp(11), p.host.dp(12), p.host.dp(11));"));
         assertTrue(b.contains("head.setClickable(true);"));
-        assertTrue(b.contains("if (docsExpandedRooms.contains(g.roomId)) docsExpandedRooms.remove(g.roomId);"));
-        assertTrue(b.contains("else docsExpandedRooms.add(g.roomId);"));
-        assertTrue(b.contains("renderDocsUi();"));
+        assertTrue(b.contains("Set<Long> expandedRooms = p.expandedRooms();"));
+        assertTrue(b.contains("if (expandedRooms.contains(g.roomId)) {"));
+        assertTrue(b.contains("expandedRooms.remove(g.roomId);"));
+        assertTrue(b.contains("expandedRooms.add(g.roomId);"));
+        assertTrue(b.contains("p.renderDocsUi();"));
         assertTrue(b.contains("arrow.setText(expanded ? DocsText.collapseGlyph() : DocsText.expandGlyph());"));
-        assertTrue(b.contains("name.setText(DocsText.groupTitle(isBlank(g.roomTitle) ? DocsText.unnamedRoom() : g.roomTitle));"));
-        assertTrue(b.contains("nlp.setMargins(host.dp(8), 0, host.dp(8), 0);"));
+        assertTrue(b.contains("name.setText(DocsText.groupTitle(DocsPanel.isBlank(g.roomTitle) ? DocsText.unnamedRoom() : g.roomTitle));"));
+        assertTrue(b.contains("nlp.setMargins(p.host.dp(8), 0, p.host.dp(8), 0);"));
         assertTrue(b.contains("count.setText(DocsText.groupCount(g.docs.size()));"));
         assertTrue(b.contains("return head;"));
     }
@@ -159,7 +163,7 @@ public class DocsPanelGmDocGroupStructureTest {
     public void cardsKeepIndent() {
         String b = bodyText(SIG_CARDS);
         assertTrue(b.contains("for (AppDatabase.GmDoc d : g.docs) {"));
-        assertTrue(b.contains("dlp.setMargins(host.dp(10), host.dp(8), 0, 0);"));
+        assertTrue(b.contains("dlp.setMargins(p.host.dp(10), p.host.dp(8), 0, 0);"));
         assertTrue(b.contains("View c = buildGmDocCard(d);"));
         assertTrue(b.contains("c.setLayoutParams(dlp);"));
         assertTrue(b.contains("box.addView(c);"));

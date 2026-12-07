@@ -24,8 +24,8 @@ import org.junit.Test;
  */
 public class MainActivityHandleUserTextStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/MainActivity.java";
-    private static final String SIG = "    private void handleUserText(String text) {";
+    private static final String REL = "src/main/java/com/linyuan/app/MainChatRunner.java";
+    private static final String SIG = "    void handleUserText(String text) {";
 
     /** 2 个新私有方法，顺序 = 调用顺序。 */
     private static final String[] HELPER_SIGS = {
@@ -39,22 +39,22 @@ public class MainActivityHandleUserTextStructureTest {
     /** 每个方法必须留下的语句，一一对应 HELPER_SIGS。 */
     private static final String[][] REQUIRED = {
         {
-            "renderAllMessages();",
-            "statusText.setText(com.linyuan.app.core.ChatRunText.thinking());",
-            "liveTranscript.setText(\"\");",
-            "isGenerating = true;",
-            "acquireChatWakeLock();",
-            "generatingStop = new java.util.concurrent.atomic.AtomicBoolean(false);",
-            "updateSendButtonMode();",
-            "if (callSession().isActive()) FloatBallService.postLoading(true);",
+            "host.renderAllMessages();",
+            "host.setStatusText(ChatRunText.thinking());",
+            "host.setLiveTranscript(\"\");",
+            "host.setGenerating(true);",
+            "host.acquireChatWakeLock();",
+            "host.setGeneratingStop(new AtomicBoolean(false));",
+            "host.updateSendButtonMode();",
+            "if (host.callActive()) {", "host.setCallLoading(true);",
         },
         {
             "AiClient.bindGenerationToken(stopToken);",
-            "contextSlicer.build(userMsgId)",
-            "com.linyuan.app.core.InterruptedReplyContext",
+            "host.contextSlice(userMsgId)",
+            "InterruptedReplyContext",
             "AiClient.resetLiveToolLog();",
             "runChatLadder(userText, modelText, recent, stopToken)",
-            "rememberContextTokens(fr.contextTokens);",
+            "host.rememberContextTokens(fr.contextTokens);",
             "describeAiError(e)",
             "MemoryExtractor.mockReply(userText, new ArrayList<>())",
             "AiClient.takeLiveToolLog();",
@@ -153,15 +153,15 @@ public class MainActivityHandleUserTextStructureTest {
         List<String> body = body(sourceLines(), SIG, 0);
         assertTrue("handleUserText must stay small (was 83 lines): " + body.size(), body.size() <= 30);
         String[] order = {
-            "if (text.trim().isEmpty()) return;",
-            "if (isGenerating) {",
-            "db.insertMessage(\"user\", text.trim(), null, null, 0, textConvId)",
+            "if (text.trim().isEmpty()) {",
+            "if (host.isGenerating()) {",
+            "host.db().insertMessage(\"user\", text.trim(), null, null, 0, textConvId)",
             "enterGeneratingState();",
-            "interruptedReplyText = null;",
-            "showLiveProcess();",
-            "com.linyuan.app.core.DurationMarker.strip(text).trim()",
-            "inputModeHint()",
-            "bgExecute(() -> runUserTurn(",
+            "host.clearInterruptedReply();",
+            "host.showLiveProcess();",
+            "DurationMarker.strip(text).trim()",
+            "host.inputModeHint()",
+            "host.runInBackground(() -> runUserTurn(",
         };
         int from = 0;
         for (String needle : order) {
@@ -210,14 +210,14 @@ public class MainActivityHandleUserTextStructureTest {
     public void enterGeneratingStateFlipsEveryFlagInOrder() {
         List<String> b = body(sourceLines(), HELPER_SIGS[0], 0);
         String[] order = {
-            "renderAllMessages();",
-            "statusText.setText(",
-            "liveTranscript.setText(\"\");",
-            "isGenerating = true;",
-            "acquireChatWakeLock();",
-            "generatingStop = new java.util.concurrent.atomic.AtomicBoolean(false);",
-            "updateSendButtonMode();",
-            "if (callSession().isActive()) FloatBallService.postLoading(true);",
+            "host.renderAllMessages();",
+            "host.setStatusText(",
+            "host.setLiveTranscript(\"\");",
+            "host.setGenerating(true);",
+            "host.acquireChatWakeLock();",
+            "host.setGeneratingStop(new AtomicBoolean(false));",
+            "host.updateSendButtonMode();",
+            "if (host.callActive()) {", "host.setCallLoading(true);",
         };
         int from = 0;
         for (String needle : order) {
@@ -252,7 +252,7 @@ public class MainActivityHandleUserTextStructureTest {
         List<String> body = body(sourceLines(), SIG, 0);
         String[] moved = {
             "runChatLadder(",
-            "contextSlicer.build(",
+            "contextSlice(",
             "AiClient.bindGenerationToken(",
             "describeAiError(",
             "MemoryExtractor.mockReply(",
@@ -267,11 +267,11 @@ public class MainActivityHandleUserTextStructureTest {
     public void guardFactsAreUnchanged() {
         List<String> body = body(sourceLines(), SIG, 0);
         String[] facts = {
-            "if (text.trim().isEmpty()) return;",
-            "if (isGenerating) {",
-            "toast(com.linyuan.app.core.ChatRunText.busyGenerating());",
-            "db.insertMessage(\"user\", text.trim(), null, null, 0, textConvId)",
-            "final java.util.concurrent.atomic.AtomicBoolean stopToken = generatingStop;",
+            "if (text.trim().isEmpty()) {",
+            "if (host.isGenerating()) {",
+            "host.toast(ChatRunText.busyGenerating());",
+            "host.db().insertMessage(\"user\", text.trim(), null, null, 0, textConvId)",
+            "final AtomicBoolean stopToken = host.generatingStop();",
         };
         for (String f : facts) {
             assertTrue("lost: " + f, indexOfFrom(body, f, 0) >= 0);

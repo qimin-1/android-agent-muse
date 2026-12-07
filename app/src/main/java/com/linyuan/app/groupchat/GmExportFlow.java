@@ -64,11 +64,13 @@ final class GmExportFlow {
    private final Host h;
    private final android.app.Activity activity;
    private final GmUiKit kit;
+   private final GmExportTranscript transcript;
 
    GmExportFlow(Host h, android.app.Activity activity, GmUiKit kit) {
       this.h = h;
       this.activity = activity;
       this.kit = kit;
+      this.transcript = new GmExportTranscript(h);
    }
 
    private int dp(int v) { return kit.dp(v); }
@@ -99,19 +101,7 @@ final class GmExportFlow {
    }
 
    long estimateExportTokens() {
-      try {
-         long total = 0L;
-         for (AppDatabase.GmMessage m : this.h.db().listGmMessages(this.h.currentRoomId(), 1000000)) {
-            if ("system".equals(m.kind)) continue;
-
-            String c = AiClient.stripMarkersPublic(m.content).trim();
-            if (c.isEmpty()) continue;
-            total += AiClient.estimateTokensText(c) + 8L;
-         }
-         return total;
-      } catch (Exception e) {
-         return 0L;
-      }
+      return this.transcript.estimateTokens();
    }
 
    void pickModelThenExport(Long reExportOf) {
@@ -373,7 +363,7 @@ final class GmExportFlow {
       } finally {
          this.h.setExportRunning(false);
          this.h.setExportLiveRoomId(0L);
-         this.h.endBgWork("discuss");
+         this.h.endBgWork("export");
       }
    }
 
@@ -492,21 +482,7 @@ final class GmExportFlow {
    }
 
    String buildFullTranscript(long roomId) {
-      AppDatabase.GmRoom room = this.h.db().getGmRoom(roomId);
-      String roomTitle = room == null || room.title == null ? GmExportText.roomFallback() : room.title;
-      List<AppDatabase.GmMessage> msgs = this.h.db().listGmMessages(roomId, 100000);
-      StringBuilder sb = new StringBuilder(GmExportText.transcriptHeader(roomTitle));
-      SimpleDateFormat fmt = new SimpleDateFormat("MM-dd HH:mm", Locale.CHINA);
-      int n = 0;
-      for (AppDatabase.GmMessage m : msgs) {
-         String body = AiClient.stripMarkersPublic(m.content).trim();
-         if (body.isEmpty()) continue;
-         String who = m.speaker == null ? GmExportText.memberFallback() : m.speaker;
-         sb.append(GmExportText.transcriptLine(m.seq, who, fmt.format(new Date(m.createdAt))));
-         sb.append(body).append("\n\n---\n\n");
-         n++;
-      }
-      return n == 0 ? "" : sb.toString();
+      return this.transcript.buildFullTranscript(roomId);
    }
 
    void startExportFlow(Long reExportOf) {

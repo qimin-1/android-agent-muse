@@ -15,6 +15,10 @@ import org.junit.Test;
 public class StreamRunTextStructureTest {
 
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** V3-030：文档/图片回合外提到 MainChatMedia。 */
+    private static final Path CHAT_MEDIA = Path.of("src/main/java/com/linyuan/app/MainChatMedia.java");
+    /** V3-030：单聊回合外提到 MainChatRunner。 */
+    private static final Path RUNNER = Path.of("src/main/java/com/linyuan/app/MainChatRunner.java");
     private static final Path CLIENT = Path.of("src/main/java/com/linyuan/app/ai/AiClient.java");
     private static final Path HELPER =
             Path.of("src/main/java/com/linyuan/app/core/StreamRunText.java");
@@ -25,19 +29,18 @@ public class StreamRunTextStructureTest {
 
     @Test
     public void activityDelegatesStreamRunTexts() throws IOException {
-        String src = read(ACTIVITY);
+        String src = read(ACTIVITY) + "\n" + read(CHAT_MEDIA) + "\n" + read(RUNNER);
         assertEquals(2, count(src,
-                "android.util.Log.e(\"VC_STREAM\", "
-                        + "com.linyuan.app.core.StreamRunText.requestFailed(err), e);"));
+                "StreamRunText.requestFailed(err), e);"));
         assertTrue(src.contains(
-                "android.util.Log.i(\"VC_STREAM\", com.linyuan.app.core.StreamRunText.pausedDiscard());"));
+                "android.util.Log.i(\"VC_STREAM\", StreamRunText.pausedDiscard());"));
         assertTrue(src.contains(
-                "android.util.Log.w(\"VC_STREAM\", com.linyuan.app.core.StreamRunText.rateLimitedRetry(em));"));
+                "android.util.Log.w(\"VC_STREAM\", StreamRunText.rateLimitedRetry(em));"));
         assertTrue(src.contains(
                 "android.util.Log.i(\"VC_STREAM\", "
-                        + "com.linyuan.app.core.StreamRunText.pausedDuringRateLimit());"));
+                        + "StreamRunText.pausedDuringRateLimit());"));
         assertTrue(src.contains(
-                "android.util.Log.w(\"VC_STREAM\", com.linyuan.app.core.StreamRunText.retryDowngraded("
+                "android.util.Log.w(\"VC_STREAM\", StreamRunText.retryDowngraded("
                         + "se2.getMessage()));"));
 
         assertFalse(src.contains("\"对话请求失败: \" + err"));

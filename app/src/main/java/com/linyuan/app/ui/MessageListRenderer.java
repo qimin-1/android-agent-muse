@@ -66,7 +66,9 @@ public final class MessageListRenderer {
 
     private static final int CHAT_PAGE_SIZE = 40;
 
-    private final Host host;
+    final Host host;
+
+    private final MessageRenderHosts hosts;
 
     private long chatRenderOldestId = 0L;
 
@@ -80,6 +82,7 @@ public final class MessageListRenderer {
 
     public MessageListRenderer(Host host) {
         this.host = host;
+        this.hosts = new MessageRenderHosts(this);
     }
 
     /** 外部（如跳转某条消息）要求下一次重绘不滚到底。 */
@@ -323,7 +326,7 @@ public final class MessageListRenderer {
         final boolean hasThinkingSection =
                 addThinkingAndToolSections(shell, item, parts, toolLog, headerInfoCard);
         if (isImageGenMsg) {
-            addImageGenSection(bubble, item, imgPaths, genImgModel);
+            hosts.addImageGenSection(bubble, item, imgPaths, genImgModel);
         }
         boolean hasMemoryReceipt = addMessageMemorySections(shell, item, isUser, backfillText);
 
@@ -349,11 +352,11 @@ public final class MessageListRenderer {
                                        String docBody, boolean isImageGenMsg) {
         final LinearLayout bubble = shell.bubble;
         if (imagePath != null && new File(imagePath).exists() && !isImageGenMsg) {
-            MessageMediaViews.addImageAttachment(mediaViewsHost(), shell.wrapper, isUser, item.id, imagePath);
+            MessageMediaViews.addImageAttachment(hosts.media(), shell.wrapper, isUser, item.id, imagePath);
         }
 
         if (docName != null) {
-            MessageMediaViews.addDocAttachment(mediaViewsHost(), bubble, docName, docBody);
+            MessageMediaViews.addDocAttachment(hosts.media(), bubble, docName, docBody);
         }
     }
 
@@ -408,54 +411,18 @@ public final class MessageListRenderer {
         boolean longReply = !isUser && displayContent != null
                 && displayContent.length() > REPLY_FOLD_CHARS;
 
-        MessageBodyView.add(messageBodyHost(), shell.bubble, item.id, isUser, selfBackfill,
+        MessageBodyView.add(hosts.body(), shell.bubble, item.id, isUser, selfBackfill,
                 hasUpperSection, longReply, displayContent, modelNameFinal);
 
         long durMs = com.linyuan.app.core.DurationMarker.durationMs(item.content);
 
         final AppDatabase.MessageItem footerItem = item;
-        MessageFooterView.add(messageFooterHost(), shell.bubble, isUser, hasHeaderInfo,
+        MessageFooterView.add(hosts.footer(), shell.bubble, isUser, hasHeaderInfo,
                 selfBackfill, !item.content.trim().isEmpty(), longReply, hasUpperSection,
                 host.formatMessageTime(item.createdAt), tokenText,
                 durMs > 0 ? host.formatDur(durMs) : null,
                 (actionRow, progressHost, showChip) ->
                         host.addPlayControls(actionRow, progressHost, footerItem, showChip));
-    }
-
-    private MessageFooterView.Host messageFooterHost() {
-        return new MessageFooterView.Host() {
-            @Override public Activity activity() { return host.activity(); }
-
-            @Override public int dp(int value) { return host.dp(value); }
-
-            @Override public int col(int colorRes) { return host.col(colorRes); }
-
-            @Override public int fade(int color, int alpha) { return host.fade(color, alpha); }
-
-            @Override public LinearLayout buildInfoCard(String timeText, String tokenText) {
-                return host.buildInfoCard(timeText, tokenText);
-            }
-        };
-    }
-
-    private MessageBodyView.Host messageBodyHost() {
-        return new MessageBodyView.Host() {
-            @Override public Activity activity() { return host.activity(); }
-
-            @Override public int dp(int value) { return host.dp(value); }
-
-            @Override public int col(int colorRes) { return host.col(colorRes); }
-
-            @Override public int fade(int color, int alpha) { return host.fade(color, alpha); }
-
-            @Override public TextView buildModelChip(String modelName) {
-                return host.buildModelChip(modelName);
-            }
-
-            @Override public ScrollView wrapLiveScroll(View body, int maxHeightDp) {
-                return host.wrapLiveScroll(body, maxHeightDp);
-            }
-        };
     }
 
     private MessageSectionsView.Host messageSectionsHost() {
@@ -484,60 +451,7 @@ public final class MessageListRenderer {
         };
     }
 
-    private MessageMediaViews.Host mediaViewsHost() {
-        return new MessageMediaViews.Host() {
-            @Override public Activity activity() { return host.activity(); }
-
-            @Override public int dp(int value) { return host.dp(value); }
-
-            @Override public int col(int colorRes) { return host.col(colorRes); }
-
-            @Override public android.graphics.Bitmap decodeScaled(String path, int maxSide) {
-                return host.decodeScaled(path, maxSide);
-            }
-
-            @Override public void showFullscreenImages(long msgId, String path) {
-                host.showFullscreenImages(msgId, path);
-            }
-
-            @Override public void scrollToMessage(long msgId) {
-                host.scrollToMessage(msgId);
-            }
-        };
-    }
-
-    private void addImageGenSection(LinearLayout parent, AppDatabase.MessageItem item,
-                                    java.util.List<String> paths, String genModel) {
-        ImageGenSectionView.add(new ImageGenSectionView.Host() {
-            @Override public Activity activity() { return host.activity(); }
-
-            @Override public int dp(int value) { return host.dp(value); }
-
-            @Override public int col(int colorRes) { return host.col(colorRes); }
-
-            @Override public int screenContentWidthPx() {
-                return MessageListRenderer.this.screenContentWidthPx();
-            }
-
-            @Override public android.graphics.Bitmap decodeScaled(String path, int maxSide) {
-                return host.decodeScaled(path, maxSide);
-            }
-
-            @Override public TextView buildModelChip(String modelName) {
-                return host.buildModelChip(modelName);
-            }
-
-            @Override public void showFullscreenImages(long msgId, String path) {
-                host.showFullscreenImages(msgId, path);
-            }
-
-            @Override public void scrollToMessage(long msgId) {
-                host.scrollToMessage(msgId);
-            }
-        }, parent, item.id, paths, genModel);
-    }
-
-    private int screenContentWidthPx() {
+    int screenContentWidthPx() {
         try {
             View c = host.callMessagesContainer() != null ? host.callMessagesContainer() : host.messagesContainer();
             if (c != null && c.getWidth() > 0) return c.getWidth();

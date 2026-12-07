@@ -19,7 +19,6 @@ import com.linyuan.app.core.CommonLabels;
 import com.linyuan.app.core.StyledDialog;
 import com.linyuan.app.data.AppDatabase;
 import com.linyuan.app.ui.DshPickers;
-import com.linyuan.app.ui.DshTaskCard;
 import com.linyuan.app.ui.MarkdownRenderer;
 import com.linyuan.app.ui.NestedLimitScrollView;
 
@@ -86,14 +85,7 @@ public final class DshControl {
     }
 
     public void onDshEntry() {
-        if (!DshStore.isPaired(host.context())) {
-            StyledDialog.confirm(host.activity(), DshControlText.pairTitle(),
-                    DshControlText.pairMessage(DshStore.DEFAULT_BASE_URL),
-                    DshControlText.pairAction(), false,
-                    () -> host.startPairing());
-            return;
-        }
-        showDshStatusDialog();
+        DshControlFlows.onEntry(host, this::showDshStatusDialog);
     }
 
     public String dshStateLabel(String state) {
@@ -178,13 +170,7 @@ public final class DshControl {
         TextView status = StyledDialog.body(host.activity(), DshControlText.loading());
         card.addView(status);
 
-        TextView hint = new TextView(host.activity());
-        hint.setText(DshControlText.controlHint());
-        hint.setTextColor(host.col(R.color.muted));
-        hint.setTextSize(11);
-        hint.setLineSpacing(host.dp(2), 1f);
-        hint.setPadding(0, host.dp(8), 0, 0);
-        card.addView(hint);
+        card.addView(DshControlFlows.controlHint(host));
 
         Button modelBtn = StyledDialog.primaryBtn(host.activity(), DshControlText.modelButton());
         Button presetBtn = StyledDialog.ghostBtn(host.activity(), DshControlText.presetButton());
@@ -221,46 +207,7 @@ public final class DshControl {
     }
 
     private void loadDshControlStatus(TextView body) {
-        body.setText(DshControlText.loading());
-        JSONObject args = new JSONObject();
-        try { args.put("conversationId", host.conversationId()); } catch (Throwable ignored) { }
-        host.dshRpc("status", args, (ok, result, error) -> {
-            if (!ok || result == null) {
-                body.setText(DshControlText.readFailed(error));
-                return;
-            }
-            JSONObject model = result.optJSONObject("model");
-            JSONObject catalog = result.optJSONObject("catalogDefault");
-            JSONObject presets = result.optJSONObject("presets");
-            JSONObject binding = result.optJSONObject("binding");
-            StringBuilder sb = new StringBuilder();
-            if (model == null) {
-                sb.append(DshControlText.modelUnknown());
-            } else {
-                sb.append(DshControlText.modelLine(host.jsonText(model, "provider"), host.jsonText(model, "model")));
-                String effort = host.jsonText(model, "reasoningEffort");
-                if (!effort.isEmpty()) sb.append(DshControlText.effortSuffix(effort));
-                if (catalog != null && (!host.jsonText(catalog, "provider").equals(host.jsonText(model, "provider"))
-                        || !host.jsonText(catalog, "model").equals(host.jsonText(model, "model")))) {
-                    sb.append(DshControlText.catalogLine(host.jsonText(catalog, "provider"), host.jsonText(catalog, "model")));
-                }
-            }
-            if (binding == null) {
-                sb.append(DshControlText.convNoBinding());
-            } else {
-                sb.append(DshControlText.sessionLine(shortSession(host.jsonText(binding, "sessionId"))));
-                String preset = host.jsonText(binding, "agentPreset");
-                if (!preset.isEmpty()) sb.append(DshControlText.presetSuffix(preset));
-            }
-            if (presets != null) {
-                String preferred = host.jsonText(presets, "preferred");
-                sb.append(DshControlText.presetsLine(preferred, host.jsonText(presets, "default"),
-                        presets.optInt("count")));
-            }
-            int pluginCount = result.optInt("plugins", -1);
-            if (pluginCount >= 0) sb.append(DshControlText.pluginsLine(pluginCount));
-            body.setText(sb.toString());
-        });
+        DshControlFlows.loadControlStatus(host, body, sid -> shortSession(sid));
     }
 
     private void showDshInventoryDialog() {
@@ -347,58 +294,13 @@ public final class DshControl {
         return sb2.toString();
     }
     public void addDshTaskCard(LinearLayout container, AppDatabase.MessageItem item) {
-        DshTaskCard.add(new DshTaskCard.Host() {
-            @Override public Activity activity() { return host.activity(); }
-
-            @Override public int dp(int value) { return host.dp(value); }
-
-            @Override public int col(int colorRes) { return host.col(colorRes); }
-
-            @Override public AppDatabase.DshTask task(String taskId) {
-                return taskId == null ? null : host.db().getDshTask(taskId);
-            }
-
-            @Override public String statusLabel(String status) { return dshTaskStatusLabel(status); }
-
-            @Override public String shortSession(String sessionId) {
-                return shortSession(sessionId);
-            }
-
-            @Override public Button smallGhost(String text) {
-                return smallGhost(text);
-            }
-
-            @Override public boolean cancelTask(String requestId) {
-                return DshClient.get(host.context()).cancelTask(requestId);
-            }
-
-            @Override public void showDetail(AppDatabase.DshTask t) { showDshTaskDetailDialog(t); }
-
-            @Override public String resend(String title, String prompt) {
-                return host.sendTask(title, prompt);
-            }
-
-            @Override public void toast(String msg) { host.toast(msg); }
-        }, container, item.id, item.taskId);
+        DshControlFlows.addTaskCard(host, container, item,
+                DshControl::dshTaskStatusLabel, sid -> shortSession(sid),
+                this::showDshTaskDetailDialog);
     }
 
     private Button smallGhost(String text) {
-        Button b = new Button(host.activity());
-        b.setText(text);
-        b.setTextSize(11);
-        b.setAllCaps(false);
-        b.setTextColor(host.col(R.color.accent));
-        b.setBackgroundResource(R.drawable.btn_ghost);
-        b.setMinWidth(0);
-        b.setMinimumWidth(0);
-        b.setMinHeight(0);
-        b.setMinimumHeight(0);
-        b.setPadding(host.dp(10), host.dp(4), host.dp(10), host.dp(4));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.leftMargin = host.dp(6);
-        b.setLayoutParams(lp);
-        return b;
+        return DshControlFlows.smallGhost(host, text);
     }
 
     private static String dshTaskStatusLabel(String status) {
@@ -590,21 +492,6 @@ public final class DshControl {
     }
 
     public void handleDshIntent(Intent intent) {
-        if (intent == null) return;
-        long conv = intent.getLongExtra("dshConversationId", 0);
-        String requestId = intent.getStringExtra("dshRequestId");
-        if (conv <= 0) return;
-        if (conv != host.conversationId()) {
-            host.switchConversation(conv);
-        }
-        final String req = requestId;
-        host.postDelayed(() -> {
-            if (req == null || req.isEmpty()) {
-                host.scrollToBottom();
-                return;
-            }
-            long mid = host.db().findDshTaskMessageId(req);
-            if (mid > 0) host.scrollToMessage(mid);
-        }, 300);
+        DshControlFlows.handleIntent(host, intent);
     }
 }

@@ -25,6 +25,11 @@ public class DbModelsSplitStructureTest {
 
     private static final String MODELS = "src/main/java/com/linyuan/app/data/DbModels.java";
 
+    /** V3-016：模型类型按两批外提为接口，DbModels 实现它们；接口成员类型会被实现类继承。 */
+    private static final String MODEL_TYPES = "src/main/java/com/linyuan/app/data/DbModelTypes.java";
+
+    private static final String MODEL_TYPES_GM = "src/main/java/com/linyuan/app/data/DbModelTypesGm.java";
+
     private static final String DB = "src/main/java/com/linyuan/app/data/AppDatabase.java";
 
     private static final String[] TYPES = {
@@ -68,7 +73,9 @@ public class DbModelsSplitStructureTest {
 
     @Test
     public void baseOwnsEveryModelType() {
-        String models = String.join("\n", lines(MODELS));
+        String models = String.join("\n", lines(MODELS))
+                + "\n" + String.join("\n", lines(MODEL_TYPES))
+                + "\n" + String.join("\n", lines(MODEL_TYPES_GM));
         for (String type : TYPES) {
             assertTrue(type + " must live in DbModels",
                     models.contains("class " + type + " {"));
@@ -102,7 +109,8 @@ public class DbModelsSplitStructureTest {
     public void facadeExtendsTheBaseAndKeepsPublicApi() {
         List<String> db = lines(DB);
         String all = String.join("\n", db);
-        assertTrue(all.contains("public class AppDatabase extends DbModels {"));
+        assertTrue(all.contains("public class AppDatabase extends DbModels implements GmChatStoreFacade, GmAdminStoreFacade,"));
+        assertTrue(all.contains("MessageStoreFacade, MemoryStoreFacade {"));
         assertTrue(all.contains("public AppDatabase(Context context) {"));
         assertTrue("public constants stay on the facade",
                 all.contains("public static final int MSG_KIND_NORMAL = 0;"));
@@ -115,7 +123,7 @@ public class DbModelsSplitStructureTest {
 
     @Test
     public void lineEndingsStayConsistent() {
-        for (String rel : new String[]{MODELS, DB}) {
+        for (String rel : new String[]{MODELS, DB, MODEL_TYPES, MODEL_TYPES_GM}) {
             String text = raw(rel);
             int crlf = text.split("\r\n", -1).length - 1;
             int lf = text.split("\n", -1).length - 1;

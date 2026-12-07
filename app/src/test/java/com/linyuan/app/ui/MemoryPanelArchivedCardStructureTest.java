@@ -23,72 +23,71 @@ import org.junit.Test;
  */
 public class MemoryPanelArchivedCardStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/ui/MemoryPanel.java";
+    private static final String REL = "src/main/java/com/linyuan/app/ui/MemoryArchivedDialog.java";
 
     private static final String[] MAIN_SIG = {
-        "    private void buildArchivedCard(LinearLayout list, final android.app.Dialog dlg,",
-        "                                    final AppDatabase.MemoryItem it, java.text.SimpleDateFormat fmt,",
-        "                                    final java.util.LinkedHashSet<Long> pickedIds,",
-        "                                    final java.util.List<Long> cardIds,",
-        "                                    final java.util.List<java.util.function.Consumer<Boolean>> checkSetters,",
-        "                                    final Runnable[] syncBar) {",
+        "    private void buildCard(LinearLayout list, final android.app.Dialog dlg,",
+        "                           final AppDatabase.MemoryItem it, SimpleDateFormat fmt,",
+        "                           final java.util.LinkedHashSet<Long> pickedIds,",
+        "                           final java.util.List<Long> cardIds,",
+        "                           final java.util.List<Consumer<Boolean>> checkSetters,",
+        "                           final Runnable[] syncBar) {",
     };
 
     private static final String[] PAINTER_SIG = {
-        "    private Runnable makeCardPainter(final LinearLayout card, final boolean[] checked) {",
+        "    private Runnable makePainter(final LinearLayout card, final boolean[] checked) {",
     };
 
     private static final String[] SELECTOR_SIG = {
-        "    private java.util.function.Consumer<Boolean> makeCardSelector(final boolean[] checked,",
-        "                                                                  final AppDatabase.MemoryItem it,",
-        "                                                                  final Runnable paint,",
-        "                                                                  final java.util.LinkedHashSet<Long> pickedIds,",
-        "                                                                  final Runnable[] syncBar) {",
+        "    private Consumer<Boolean> makeSelector(final boolean[] checked,",
+        "                                           final AppDatabase.MemoryItem it,",
+        "                                           final Runnable paint,",
+        "                                           final java.util.LinkedHashSet<Long> pickedIds,",
+        "                                           final Runnable[] syncBar) {",
     };
 
     private static final String[] CONTENT_SIG = {
-        "    private void addArchivedContent(final LinearLayout card, final AppDatabase.MemoryItem it) {",
+        "    private void addContent(final LinearLayout card, final AppDatabase.MemoryItem it) {",
     };
 
     private static final String[] META_SIG = {
-        "    private void addArchivedMeta(final LinearLayout card, final AppDatabase.MemoryItem it,",
-        "                                 java.text.SimpleDateFormat fmt) {",
+        "    private void addMeta(final LinearLayout card, final AppDatabase.MemoryItem it, SimpleDateFormat fmt) {",
     };
 
     private static final String[] ACTION_SIG = {
-        "    private void addArchivedActionRow(final LinearLayout card, final AppDatabase.MemoryItem it,",
-        "                                      final android.app.Dialog dlg) {",
+        "    private void addActionRow(final LinearLayout card, final AppDatabase.MemoryItem it,",
+        "                              final android.app.Dialog dlg) {",
     };
 
     private static final String[] MAIN = {
         "final boolean[] checked = {false};",
-        "LinearLayout card = new LinearLayout(this);",
+        "LinearLayout card = new LinearLayout(p);",
         "card.setOrientation(LinearLayout.VERTICAL);",
-        "card.setPadding(host.dp(12), host.dp(12), host.dp(12), host.dp(8));",
+        "card.setPadding(p.host().dp(12), p.host().dp(12), p.host().dp(12), p.host().dp(8));",
         "// 勾选态用底色+描边表示（和群聊那边的可选行一致），不再塞一个复选框：",
         "// 卡片本身可点，少一个要精确命中的小目标。",
-        "final Runnable paint = makeCardPainter(card, checked);",
+        "final Runnable paint = makePainter(card, checked);",
         "// 唯一改勾选的地方：改状态 -> 同步 id 集合 -> 重绘 -> 刷新计数",
-        "final java.util.function.Consumer<Boolean> setSel = makeCardSelector(checked, it, paint, pickedIds, syncBar);",
+        "final Consumer<Boolean> setSel = makeSelector(checked, it, paint, pickedIds, syncBar);",
         "cardIds.add(it.id);",
         "checkSetters.add(setSel);",
         "paint.run();",
-        "addArchivedContent(card, it);",
-        "addArchivedMeta(card, it, fmt);",
+        "addContent(card, it);",
+        "addMeta(card, it, fmt);",
         "card.setOnClickListener(v -> setSel.accept(!checked[0]));",
-        "addArchivedActionRow(card, it, dlg);",
+        "addActionRow(card, it, dlg);",
         "LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(",
         "ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);",
-        "clp.setMargins(0, 0, 0, host.dp(10));",
+        "clp.setMargins(0, 0, 0, p.host().dp(10));",
         "list.addView(card, clp);",
     };
 
     private static final String[] PAINTER = {
         "return () -> {",
         "GradientDrawable cbg = new GradientDrawable();",
-        "cbg.setColor(host.col(checked[0] ? R.color.accentSoft : R.color.surface));",
-        "cbg.setCornerRadius(host.dp(14));",
-        "cbg.setStroke(host.dp(1), host.col(checked[0] ? R.color.accent : R.color.border));",
+        "cbg.setColor(p.host().col(checked[0] ? R.color.accentSoft : R.color.surface));",
+        "cbg.setCornerRadius(p.host().dp(14));",
+        "cbg.setStroke(p.host().dp(1), p.host().col(checked[0] ? R.color.accent : R.color.border));",
         "card.setBackground(cbg);",
         "};",
     };
@@ -96,59 +95,65 @@ public class MemoryPanelArchivedCardStructureTest {
     private static final String[] SELECTOR = {
         "return value -> {",
         "checked[0] = value;",
-        "if (value) pickedIds.add(it.id); else pickedIds.remove(it.id);",
+        "if (value) {",
+        "pickedIds.add(it.id);",
+        "} else {",
+        "pickedIds.remove(it.id);",
+        "}",
         "paint.run();",
-        "if (syncBar[0] != null) syncBar[0].run();",
+        "if (syncBar[0] != null) {",
+        "syncBar[0].run();",
+        "}",
         "};",
     };
 
     private static final String[] CONTENT = {
-        "TextView content = new TextView(this);",
+        "TextView content = new TextView(p);",
         "content.setText(it.content);",
-        "content.setTextColor(host.col(R.color.text));",
+        "content.setTextColor(p.host().col(R.color.text));",
         "content.setTextSize(13);",
         "content.setLineSpacing(0f, 1.2f);",
         "card.addView(content);",
     };
 
     private static final String[] META = {
-        "TextView meta = new TextView(this);",
+        "TextView meta = new TextView(p);",
         "// 既然两侧混列，就逐条标清归属。",
         "boolean isAsstRow = it.store != null && it.store.startsWith(\"asst:\");",
-        "meta.setText(com.linyuan.app.core.MemoryPanelText.archivedMeta(",
+        "meta.setText(MemoryPanelText.archivedMeta(",
         "isAsstRow, it.category, fmt.format(new Date(it.createdAt)), it.useCount));",
-        "meta.setTextColor(host.col(R.color.faint));",
+        "meta.setTextColor(p.host().col(R.color.faint));",
         "meta.setTextSize(11);",
-        "meta.setPadding(0, host.dp(6), 0, 0);",
+        "meta.setPadding(0, p.host().dp(6), 0, 0);",
         "card.addView(meta);",
     };
 
     private static final String[] ACTION = {
-        "LinearLayout row = new LinearLayout(this);",
+        "LinearLayout row = new LinearLayout(p);",
         "row.setGravity(Gravity.END);",
         "LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(",
         "ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);",
-        "rlp.setMargins(0, host.dp(8), 0, 0);",
+        "rlp.setMargins(0, p.host().dp(8), 0, 0);",
         "row.setLayoutParams(rlp);",
-        "Button restore = host.smallButton(MemoryPanelText.restoreUse());",
-        "restore.setTextColor(host.col(R.color.accent));",
+        "Button restore = p.host().smallButton(MemoryPanelText.restoreUse());",
+        "restore.setTextColor(p.host().col(R.color.accent));",
         "restore.setOnClickListener(v -> {",
-        "host.db().setMemoryArchived(it.id, false);",
+        "p.host().db().setMemoryArchived(it.id, false);",
         "dlg.dismiss();",
-        "showArchived();",
-        "load();",
-        "host.toast(MemoryPanelText.restored());",
+        "p.showArchived();",
+        "p.load();",
+        "p.host().toast(MemoryPanelText.restored());",
         "});",
         "row.addView(restore);",
-        "Button del = host.smallButton(MemoryPanelText.deleteForever());",
-        "del.setTextColor(host.col(R.color.danger));",
+        "Button del = p.host().smallButton(MemoryPanelText.deleteForever());",
+        "del.setTextColor(p.host().col(R.color.danger));",
         "final String preview = it.content.length() > 60 ? it.content.substring(0, 60) + \"…\" : it.content;",
-        "del.setOnClickListener(v -> host.showStyledConfirm(MemoryPanelText.deleteForeverTitle(),",
+        "del.setOnClickListener(v -> p.host().showStyledConfirm(MemoryPanelText.deleteForeverTitle(),",
         "MemoryPanelText.deleteForeverMessage(preview),",
         "CommonLabels.delete(), true, () -> {",
-        "host.db().deleteMemory(it.id);",
+        "p.host().db().deleteMemory(it.id);",
         "dlg.dismiss();",
-        "showArchived();",
+        "p.showArchived();",
         "}));",
         "row.addView(del);",
         "card.addView(row);",
@@ -263,8 +268,8 @@ public class MemoryPanelArchivedCardStructureTest {
     @Test
     public void helpersAreDeclaredAndCalledOnce() {
         List<String> lines = sourceLines();
-        String[] names = {"makeCardPainter", "makeCardSelector", "addArchivedContent",
-                "addArchivedMeta", "addArchivedActionRow"};
+        String[] names = {"makePainter", "makeSelector", "addContent",
+                "addMeta", "addActionRow"};
         for (String h : names) {
             int decl = 0;
             for (String l : lines) {
@@ -293,8 +298,8 @@ public class MemoryPanelArchivedCardStructureTest {
     @Test
     public void mainCallsHelpersInOrder() {
         List<String> lines = sourceLines();
-        String[] order = {"makeCardPainter", "makeCardSelector", "addArchivedContent",
-                "addArchivedMeta", "addArchivedActionRow"};
+        String[] order = {"makePainter", "makeSelector", "addContent",
+                "addMeta", "addActionRow"};
         int from = signatureAt(lines, MAIN_SIG);
         for (String h : order) {
             int at = indexOfFrom(lines, h + "(", from);

@@ -26,6 +26,8 @@ public class DshControlStructureTest {
     private static final String ACT_REL = "src/main/java/com/linyuan/app/MainActivity.java";
 
     private static final String CTRL_REL = "src/main/java/com/linyuan/app/dsh/DshControl.java";
+    private static final String DSH_REL = "src/main/java/com/linyuan/app/DshBridge.java";
+    private static final String LIFE_REL = "src/main/java/com/linyuan/app/MainLifecycle.java";
 
     private static final String[] SIGS = {
             "    public void onDshEntry() {",
@@ -60,6 +62,10 @@ public class DshControlStructureTest {
 
     private static synchronized List<String> actLines() {
         if (cacheAct == null) cacheAct = readLines(ACT_REL);
+        if (cacheAct != null) {
+            cacheAct.addAll(readLines(DSH_REL));
+            cacheAct.addAll(readLines(LIFE_REL));
+        }
         return cacheAct;
     }
 
@@ -135,7 +141,7 @@ public class DshControlStructureTest {
         for (String keep : new String[]{"private void dshRpc(String op, JSONObject args, DshClient.RpcCallback cb) {",
                 "private JSONObject dshRpcSync(String op, JSONObject args) throws Exception {",
                 "private String sendDshTaskInternal(String title, String prompt) {",
-                "private DshToolHandler.Host dshTools() {"}) {
+                "DshToolHandler.Host dshTools() {"}) {
             assertTrue("plumbing must stay: " + keep, all.contains(keep));
         }
         for (String gone : new String[]{"private void onDshEntry()", "private String dshStateLabel(",

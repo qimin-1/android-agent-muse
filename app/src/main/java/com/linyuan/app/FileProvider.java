@@ -11,11 +11,13 @@ import java.io.FileNotFoundException;
 
 public class FileProvider extends ContentProvider {
 
+    /** 旧版固定 authority；实际 Uri 以当前包名为准（见 getUriForFile），以便 devtest 等变体并存。 */
     public static final String AUTHORITY = "com.linyuan.app.fileprovider";
 
     public static Uri getUriForFile(android.content.Context ctx, String authority, File file) {
-
-        return Uri.parse("content://" + AUTHORITY).buildUpon().appendPath(file.getName()).build();
+        String pkg = ctx == null ? "com.voicecompanion.app" : ctx.getPackageName();
+        return Uri.parse("content://" + pkg + ".fileprovider").buildUpon()
+                .appendPath(file.getName()).build();
     }
 
     private File rootDir() {

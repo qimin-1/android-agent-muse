@@ -250,7 +250,7 @@
 
         <provider
             android:name=".FileProvider"
-            android:authorities="com.linyuan.app.fileprovider"
+            android:authorities="${applicationId}.fileprovider"
             android:exported="false"
             android:grantUriPermissions="true" />
     </application>

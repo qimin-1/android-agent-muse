@@ -38,6 +38,7 @@ public class SettingsLoaderTest {
     private static final String LOADER_REL = "src/main/java/com/linyuan/app/core/SettingsLoader.java";
 
     private static final String MAIN_REL = "src/main/java/com/linyuan/app/MainActivity.java";
+    private static final String PROVIDER_REL = "src/main/java/com/linyuan/app/ProviderWiring.java";
 
     private static final class FakeSource implements SettingsLoader.Source {
         final Map<String, Object> values = new LinkedHashMap<String, Object>();
@@ -89,7 +90,10 @@ public class SettingsLoaderTest {
     }
 
     private static synchronized List<String> mainLines() {
-        if (cacheMain == null) cacheMain = readLines(MAIN_REL);
+        if (cacheMain == null) {
+            cacheMain = readLines(MAIN_REL);
+            cacheMain.addAll(readLines(PROVIDER_REL));
+        }
         return cacheMain;
     }
 

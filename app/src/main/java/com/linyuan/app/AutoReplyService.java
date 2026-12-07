@@ -32,10 +32,8 @@ import java.util.List;
 public class AutoReplyService extends Service {
 
     private static final String TAG = "VC_AUTOREPLY";
-    private static final String CHANNEL_ID = "vc_autoreply_run";
     private static final int NOTIFY_ID = 9311;
 
-    private PowerManager.WakeLock wakeLock;
     private volatile boolean running = false;
 
     public static void start(Context ctx) {
@@ -52,7 +50,7 @@ public class AutoReplyService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
 
-        startForeground(NOTIFY_ID, buildNotification(AutoReplyText.watching()));
+        startForeground(NOTIFY_ID, AutoReplyRuntime.notification(this, AutoReplyText.watching()));
 
         if (running) return START_NOT_STICKY;
         running = true;
@@ -63,7 +61,7 @@ public class AutoReplyService extends Service {
 
         try { WorkSound.play(this, WorkSound.EV_THINK, false); } catch (Throwable ignored) { }
 
-        acquireWakeLock();
+        AutoReplyRuntime.acquireWakeLock(this);
         new Thread(() -> {
 
             String outcome = AutoReplyText.unfinished();
@@ -82,7 +80,7 @@ public class AutoReplyService extends Service {
                 try { WorkSound.play(this, WorkSound.EV_DONE, true); } catch (Throwable ignored) { }
                 running = false;
                 try { stopForeground(true); } catch (Throwable ignored) { }
-                releaseWakeLock();
+                AutoReplyRuntime.releaseWakeLock();
                 stopSelf();
             }
         }, "auto-reply").start();
@@ -90,76 +88,8 @@ public class AutoReplyService extends Service {
         return START_NOT_STICKY;
     }
 
-    private void applyRuleModel(AppSettings settings) {
-        try {
-            AutoReplyRule hit = null;
-            for (AutoReplyRule r : AutoReplyRule.list(this, true)) {
-                if (r.model != null && !r.model.trim().isEmpty()) { hit = r; break; }
-            }
-            if (hit == null) return;
-            settings.model = hit.model.trim();
-            settings.chatModel = hit.model.trim();
-            if (hit.baseUrl != null && !hit.baseUrl.trim().isEmpty()) {
-                settings.baseUrl = hit.baseUrl.trim();
-                settings.chatBaseUrl = hit.baseUrl.trim();
-            }
-            if (hit.apiKey != null && !hit.apiKey.trim().isEmpty()) {
-                settings.apiKey = hit.apiKey.trim();
-                settings.chatApiKey = hit.apiKey.trim();
-            }
-            if (hit.thinkLevel >= 0) settings.thinkLevel = hit.thinkLevel;
-            android.util.Log.i(TAG, AutoReplyLog.ruleModel(settings.chatModel, settings.thinkLevel));
-        } catch (Throwable t) {
-            android.util.Log.w(TAG, AutoReplyLog.ruleModelFailed(t));
-        }
-    }
-
     private String runAutoReply() throws Exception {
-        AppSettings settings = loadSettingsHeadless(this);
-        AppDatabase db = new AppDatabase(this);
-        try {
-
-            if (!AssistantAccessibilityService.isEnabled()) {
-                AutoReplyNotice.markBlocked(this, AutoReplyText.blockedReason());
-                return AutoReplyText.blockedOutcome();
-            }
-
-            String sys = buildAutoReplyPrompt(this, db, settings);
-
-            String userText = AutoReplyPrompts.wakeupText();
-
-            // 轮数跟全局一个值（2026-10-17：原来这里夹在 12~20，用户设 500 也不作数）
-            int maxIter = settings.maxToolIterations > 0 ? settings.maxToolIterations : 500;
-
-            applyRuleModel(settings);
-            AiClient.ChatResult result = AiClient.chatWithToolsStream(
-                    settings, sys, null, userText,
-                    buildAutoReplyTools(), this::handleTool, maxIter, null);
-
-            String reply = result == null || result.content == null ? "" : result.content.trim();
-            android.util.Log.i(TAG, AutoReplyLog.result(reply));
-
-            try {
-                long cid = 0;
-                // 列表现在是"最新在前"，最近的会话是第 0 个（用户 2026-10-16 定）。
-                // 旧写法取 size()-1，排序一改就会把自动回复写进最旧的那个会话。
-                List<AppDatabase.ConversationSummary> convs = db.listConversations();
-                if (convs != null && !convs.isEmpty()) {
-                    cid = convs.get(0).conversationId;
-                }
-                if (cid > 0) {
-                    db.insertMessage("assistant",
-                            AutoReplyText.replyCardHeader()
-                                    + (reply.isEmpty() ? AutoReplyText.noContent() : reply),
-                            null, null, 0, cid);
-                }
-            } catch (Throwable t) {
-                android.util.Log.w(TAG, AutoReplyLog.writeFailed(t));
-            }
-            return reply.isEmpty() ? AutoReplyText.doneNoContent() : AutoReplyText.done();
-        } finally {
-            try { db.close(); } catch (Throwable ignored) { }
-        }
+        return AutoReplyRunner.run(this);
     }
 
     private static String buildAutoReplyPrompt(Context ctx, AppDatabase db, AppSettings settings) {
@@ -310,75 +240,90 @@ public class AutoReplyService extends Service {
         }
     }
 
+    static String buildPromptForRunner(Context ctx, AppDatabase db, AppSettings settings) {
+        return buildAutoReplyPrompt(ctx, db, settings);
+    }
+
+    static JSONArray buildToolsForRunner() {
+        return buildAutoReplyTools();
+    }
+
     private static JSONArray buildAutoReplyTools() {
         JSONArray tools = new JSONArray();
         try {
-
-            JSONObject oa = new JSONObject();
-            oa.put("name", "open_app");
-            oa.put("description", AutoReplyPrompts.openAppDescription());
-            JSONObject op = new JSONObject();
-            op.put("app", new JSONObject().put("type", "string")
-                    .put("description", AutoReplyPrompts.openAppParam()));
-            oa.put("parameters", new JSONObject().put("type", "object").put("properties", op)
-                    .put("required", new JSONArray().put("app")));
-            tools.put(new JSONObject().put("type", "function").put("function", oa));
-
-            JSONObject ax = new JSONObject();
-            ax.put("name", "accessibility");
-            ax.put("description", AutoReplyPrompts.accessibilityDescription());
-            JSONObject axp = new JSONObject();
-            axp.put("action", new JSONObject().put("type", "string")
-                    .put("enum", new JSONArray().put("tap").put("swipe").put("click_text")
-                            .put("back").put("home").put("read_screen").put("type").put("set_text")
-                            .put("copy_clipboard").put("paste")));
-            axp.put("x", new JSONObject().put("type", "number").put("description", "tap/swipe start x (screen percentage 0-100)"));
-            axp.put("y", new JSONObject().put("type", "number").put("description", "tap/swipe start y (screen percentage 0-100)"));
-            axp.put("x2", new JSONObject().put("type", "number").put("description", "swipe end x (percentage)"));
-            axp.put("y2", new JSONObject().put("type", "number").put("description", "swipe end y (percentage)"));
-            axp.put("text", new JSONObject().put("type", "string").put("description", "Text for click_text to tap"));
-            axp.put("input", new JSONObject().put("type", "string").put("description", "Text to type for the type action"));
-            axp.put("value", new JSONObject().put("type", "string").put("description", "Text for set_text / content to put on the clipboard before paste"));
-            axp.put("duration", new JSONObject().put("type", "integer").put("description", "swipe duration in ms, default 300"));
-            axp.put("send", new JSONObject().put("type", "boolean")
-                    .put("description", AutoReplyPrompts.accessibilitySendParam()));
-            ax.put("parameters", new JSONObject().put("type", "object").put("properties", axp)
-                    .put("required", new JSONArray().put("action")));
-            tools.put(new JSONObject().put("type", "function").put("function", ax));
-
-            JSONObject ss = new JSONObject();
-            ss.put("name", "take_screenshot");
-            ss.put("description", AutoReplyPrompts.screenshotDescription());
-            JSONObject sp = new JSONObject();
-            sp.put("keep", new JSONObject().put("type", "boolean")
-                    .put("description", AutoReplyPrompts.screenshotKeepParam()));
-            ss.put("parameters", new JSONObject().put("type", "object").put("properties", sp));
-            tools.put(new JSONObject().put("type", "function").put("function", ss));
-
-            JSONObject sm = new JSONObject();
-            sm.put("name", "search_memory");
-            sm.put("description", AutoReplyPrompts.searchMemoryDescription());
-            JSONObject smp = new JSONObject();
-            smp.put("query", new JSONObject().put("type", "string")
-                    .put("description", AutoReplyPrompts.searchQueryParam()));
-            smp.put("limit", new JSONObject().put("type", "integer")
-                    .put("description", AutoReplyPrompts.searchLimitParam()));
-            sm.put("parameters", new JSONObject().put("type", "object").put("properties", smp)
-                    .put("required", new JSONArray().put("query")));
-            tools.put(new JSONObject().put("type", "function").put("function", sm));
-
+            addAutoReplyDeviceTools(tools);
+            addAutoReplyLookupTools(tools);
         } catch (Throwable t) {
             android.util.Log.w(TAG, AutoReplyLog.buildToolsFailed(t));
         }
         return tools;
     }
 
-    private String handleTool(String name, JSONObject args) throws Exception {
+    /** open_app / accessibility：自动回复能动手的两个工具。 */
+    private static void addAutoReplyDeviceTools(JSONArray tools) throws Exception {
+        JSONObject oa = new JSONObject();
+        oa.put("name", "open_app");
+        oa.put("description", AutoReplyPrompts.openAppDescription());
+        JSONObject op = new JSONObject();
+        op.put("app", new JSONObject().put("type", "string")
+                .put("description", AutoReplyPrompts.openAppParam()));
+        oa.put("parameters", new JSONObject().put("type", "object").put("properties", op)
+                .put("required", new JSONArray().put("app")));
+        tools.put(new JSONObject().put("type", "function").put("function", oa));
+
+        JSONObject ax = new JSONObject();
+        ax.put("name", "accessibility");
+        ax.put("description", AutoReplyPrompts.accessibilityDescription());
+        JSONObject axp = new JSONObject();
+        axp.put("action", new JSONObject().put("type", "string")
+                .put("enum", new JSONArray().put("tap").put("swipe").put("click_text")
+                        .put("back").put("home").put("read_screen").put("type").put("set_text")
+                        .put("copy_clipboard").put("paste")));
+        axp.put("x", new JSONObject().put("type", "number").put("description", "tap/swipe start x (screen percentage 0-100)"));
+        axp.put("y", new JSONObject().put("type", "number").put("description", "tap/swipe start y (screen percentage 0-100)"));
+        axp.put("x2", new JSONObject().put("type", "number").put("description", "swipe end x (percentage)"));
+        axp.put("y2", new JSONObject().put("type", "number").put("description", "swipe end y (percentage)"));
+        axp.put("text", new JSONObject().put("type", "string").put("description", "Text for click_text to tap"));
+        axp.put("input", new JSONObject().put("type", "string").put("description", "Text to type for the type action"));
+        axp.put("value", new JSONObject().put("type", "string").put("description", "Text for set_text / content to put on the clipboard before paste"));
+        axp.put("duration", new JSONObject().put("type", "integer").put("description", "swipe duration in ms, default 300"));
+        axp.put("send", new JSONObject().put("type", "boolean")
+                .put("description", AutoReplyPrompts.accessibilitySendParam()));
+        ax.put("parameters", new JSONObject().put("type", "object").put("properties", axp)
+                .put("required", new JSONArray().put("action")));
+        tools.put(new JSONObject().put("type", "function").put("function", ax));
+    }
+
+    /** take_screenshot / search_memory：看一眼与查记忆。 */
+    private static void addAutoReplyLookupTools(JSONArray tools) throws Exception {
+        JSONObject ss = new JSONObject();
+        ss.put("name", "take_screenshot");
+        ss.put("description", AutoReplyPrompts.screenshotDescription());
+        JSONObject sp = new JSONObject();
+        sp.put("keep", new JSONObject().put("type", "boolean")
+                .put("description", AutoReplyPrompts.screenshotKeepParam()));
+        ss.put("parameters", new JSONObject().put("type", "object").put("properties", sp));
+        tools.put(new JSONObject().put("type", "function").put("function", ss));
+
+        JSONObject sm = new JSONObject();
+        sm.put("name", "search_memory");
+        sm.put("description", AutoReplyPrompts.searchMemoryDescription());
+        JSONObject smp = new JSONObject();
+        smp.put("query", new JSONObject().put("type", "string")
+                .put("description", AutoReplyPrompts.searchQueryParam()));
+        smp.put("limit", new JSONObject().put("type", "integer")
+                .put("description", AutoReplyPrompts.searchLimitParam()));
+        sm.put("parameters", new JSONObject().put("type", "object").put("properties", smp)
+                .put("required", new JSONArray().put("query")));
+        tools.put(new JSONObject().put("type", "function").put("function", sm));
+    }
+
+    String handleTool(String name, JSONObject args) throws Exception {
 
         String r;
-        if ("open_app".equals(name)) r = toolOpenApp(args);
+        if ("open_app".equals(name)) r = AutoReplyDeviceTools.openApp(this, args);
         else if ("accessibility".equals(name)) r = toolAccessibility(args);
-        else if ("take_screenshot".equals(name)) r = toolScreenshot(args);
+        else if ("take_screenshot".equals(name)) r = AutoReplyDeviceTools.screenshot(this, args);
         else if ("search_memory".equals(name)) r = toolSearchMemory(args);
         else r = err("Tool not available in auto-reply mode: " + name);
 
@@ -392,105 +337,19 @@ public class AutoReplyService extends Service {
         String q = args.optString("query", "").trim();
         if (q.isEmpty()) return err("query must not be empty (use a person name / matter / keywords)");
         int limit = args.optInt("limit", 12);
-        return searchMemory(this, q, limit);
+        return AutoReplyMemorySearch.search(this, q, limit);
     }
 
-    static String searchMemoryForTest(android.content.Context ctx, String q, int limit) {
-        return searchMemory(ctx, q, limit);
+    static String searchMemoryForTest(Context ctx, String q, int limit) {
+        return AutoReplyMemorySearch.forTest(ctx, q, limit);
     }
 
-    static String searchMemory(android.content.Context ctx, String q0, int limit0) {
-        String q = q0 == null ? "" : q0.trim();
-        if (q.isEmpty()) return err("query must not be empty (use a person name / matter / keywords)");
-        int limit = limit0;
-        if (limit < 1) limit = 1;
-        if (limit > 40) limit = 40;
-
-        AppDatabase db = null;
-        try {
-            db = new AppDatabase(ctx);
-            AppSettings st = loadSettingsHeadless(ctx);
-            JSONArray out = new JSONArray();
-            java.util.Set<String> seen = new java.util.HashSet<>();
-            String vecNote;
-
-            searchMemoryKeyword(db, q, limit, out, seen);
-            AutoReplySearch.searchKnowledgeKeyword(db, q, out, seen);
-
-            float[] qv = AutoReplySearch.embedQuery(st, q);
-            if (qv != null) {
-                final float[] query = qv;
-
-                AutoReplySearch.searchMemoryVector(db, query, limit, out, seen);
-                AutoReplySearch.searchKnowledgeVector(db, query, out, seen);
-                vecNote = AutoReplyPrompts.keywordAndVector();
-            } else {
-                vecNote = st.memoryUseVector
-                        ? AutoReplyPrompts.noVectorThisTime()
-                        : AutoReplyPrompts.vectorOff();
-            }
-
-            if (out.length() > limit) {
-                JSONArray trimmed = new JSONArray();
-                for (int i = 0; i < limit; i++) trimmed.put(out.opt(i));
-                out = trimmed;
-            }
-
-            return new JSONObject()
-                    .put("success", true)
-                    .put("count", out.length())
-                    .put("results", out)
-                    .put("note", out.length() == 0
-                            ? AutoReplyPrompts.noMemoryNote(vecNote)
-                            : AutoReplyPrompts.resultsNote(vecNote))
-                    .toString();
-        } catch (Throwable t) {
-            android.util.Log.w(TAG, AutoReplyLog.searchMemoryFailed(t));
-            return err("Search failed: " + t.getMessage());
-        } finally {
-            if (db != null) try { db.close(); } catch (Throwable ignored) { }
-        }
-    }
-
-    /** 第一段：关键词搜记忆。 */
-    private static void searchMemoryKeyword(AppDatabase db, String q, int limit, JSONArray out,
-                                            java.util.Set<String> seen) {
-        try {
-            List<AppDatabase.MemoryItem> memHits = db.listMemoriesFiltered(q, false, null, limit);
-            for (AppDatabase.MemoryItem m : memHits) {
-                String key = "m" + m.id;
-                if (!seen.add(key)) continue;
-                out.put(new JSONObject()
-                        .put(AutoReplyText.sourceKey(), "memory · " + storeLabel(m.store))
-                        .put(AutoReplyText.contentKey(), m.content));
-            }
-        } catch (Throwable t) {
-            android.util.Log.w(TAG, AutoReplyLog.keywordMemoryFailed(t));
-        }
+    static String searchMemory(Context ctx, String q, int limit) {
+        return AutoReplyMemorySearch.search(ctx, q, limit);
     }
 
     static String storeLabel(String store) {
-        if ("self".equals(store)) return "self notes";
-        if ("memory".equals(store) || store == null) return "long-term memory";
-        return store;
-    }
-
-    private String toolOpenApp(JSONObject args) {
-        String app = args.optString("app", "").trim();
-        if (app.isEmpty()) return err("app must not be empty");
-        String pkg = resolvePackage(app);
-        if (pkg == null) return err("No app found matching \"" + app + "\"");
-        try {
-            Intent launch = getPackageManager().getLaunchIntentForPackage(pkg);
-            if (launch == null) return err("This app has no launchable screen");
-            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
-            startActivity(launch);
-
-            Thread.sleep(2200);
-            return ok("Opened " + app + " (current foreground: " + AssistantAccessibilityService.foregroundPackage() + ")");
-        } catch (Throwable t) {
-            return err("Failed to open: " + t.getMessage());
-        }
+        return AutoReplyMemorySearch.storeLabel(store);
     }
 
     private String toolAccessibility(JSONObject args) throws Exception {
@@ -608,169 +467,11 @@ public class AutoReplyService extends Service {
     }
 
     private String toolScreenshot(JSONObject args) {
-        if (!AssistantAccessibilityService.canScreenshot()) {
-            return err("Cannot take a screenshot: the accessibility service is not enabled.");
-        }
-        try {
-            java.io.File dir = getExternalFilesDir("screenshots_temp");
-            if (dir == null) dir = new java.io.File(getFilesDir(), "screenshots_temp");
-            if (!dir.exists() && !dir.mkdirs()) return err("Cannot create the screenshot directory");
-            java.io.File out = new java.io.File(dir, "auto_"
-                    + new java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.CHINA)
-                    .format(new java.util.Date()) + ".png");
-            java.io.File done = AssistantAccessibilityService.screenshotTo(out);
-            if (done == null) return err("The system returned no screenshot (the current screen may forbid screen capture)");
-
-            pruneTemp(dir, 20, done);
-
-            return new JSONObject()
-                    .put("success", true)
-                    .put("path", done.getAbsolutePath())
-                    .put(AiClient.KEY_VISION_IMAGE, done.getAbsolutePath())
-                    .put("note", "The screen image has been shown to you directly; judge from what you see, do not guess.")
-                    .toString();
-        } catch (Throwable t) {
-            return err("Screenshot failed: " + t.getMessage());
-        }
-    }
-
-    private static void pruneTemp(java.io.File dir, int maxKeep, java.io.File keep) {
-        try {
-            java.io.File[] files = dir.listFiles((d, n) -> n != null && n.toLowerCase().endsWith(".png"));
-            if (files == null || files.length <= maxKeep) return;
-
-            java.util.Arrays.sort(files, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
-            int deleted = 0;
-            for (int i = maxKeep; i < files.length; i++) {
-
-                if (keep != null && files[i].equals(keep)) continue;
-                if (files[i].delete()) deleted++;
-            }
-            if (deleted > 0) {
-                android.util.Log.i(TAG, AutoReplyLog.pruned(deleted, maxKeep));
-            }
-        } catch (Throwable ignored) { }
+        return AutoReplyDeviceTools.screenshot(this, args);
     }
 
     public static AppSettings loadSettingsHeadless(Context ctx) {
-        android.content.SharedPreferences sp =
-                ctx.getSharedPreferences("voice_companion", Context.MODE_PRIVATE);
-        AppSettings s = new AppSettings();
-
-        s.mode = "openai";
-        s.baseUrl = spString(sp, "baseUrl", s.baseUrl);
-        s.model = spString(sp, "model", s.model);
-        s.apiKey = spString(sp, "apiKey", s.apiKey);
-        s.systemPrompt = spString(sp, "systemPrompt", s.systemPrompt);
-        s.temperature = spString(sp, "temperature", s.temperature);
-        s.maxTokens = spString(sp, "maxTokens", s.maxTokens);
-        s.topP = spString(sp, "topP", s.topP);
-        s.connectTimeout = sp.getInt("connectTimeout", s.connectTimeout);
-        s.readTimeout = sp.getInt("readTimeout", s.readTimeout);
-        s.maxToolIterations = sp.getInt("maxToolIterations", s.maxToolIterations);
-
-        s.chatBaseUrl = spString(sp, "chatBaseUrl", s.chatBaseUrl);
-        s.chatModel = spString(sp, "chatModel", s.chatModel);
-        s.chatApiKey = spString(sp, "chatApiKey", s.chatApiKey);
-
-        s.enableThinking = sp.getBoolean("enableThinking", s.enableThinking);
-        s.enableDeepThinking = sp.getBoolean("enableDeepThinking", s.enableDeepThinking);
-        s.thinkLevel = sp.getInt("thinkLevel5", s.thinkLevel);
-
-        s.memoryEnabled = sp.getBoolean("memoryEnabled", s.memoryEnabled);
-        s.entityEnabled = sp.getBoolean("entityEnabled", s.entityEnabled);
-        s.memoryStoreBudgetTokens = sp.getInt("memoryStoreBudgetTokens", s.memoryStoreBudgetTokens);
-        s.selfStoreBudgetTokens = sp.getInt("selfStoreBudgetTokens", s.selfStoreBudgetTokens);
-
-        s.imeTypingEnabled = sp.getBoolean("imeTypingEnabled", s.imeTypingEnabled);
-        s.imeRestoreAfterTyping = sp.getBoolean("imeRestoreAfterTyping", s.imeRestoreAfterTyping);
-
-        s.visionUseMainModel = sp.getBoolean("visionUseMainModel", s.visionUseMainModel);
-        s.visionBaseUrl = spString(sp, "visionBaseUrl", s.visionBaseUrl);
-        s.visionModel = spString(sp, "visionModel", s.visionModel);
-        s.visionApiKey = spString(sp, "visionApiKey", s.visionApiKey);
-
-        s.embeddingModel = spString(sp, "embeddingModel", s.embeddingModel);
-        s.embeddingBaseUrl = spString(sp, "embeddingBaseUrl", s.embeddingBaseUrl);
-        s.embeddingApiKey = spString(sp, "embeddingApiKey", s.embeddingApiKey);
-        s.memoryUseVector = sp.getBoolean("memoryUseVector", s.memoryUseVector);
-
-        s.webSearchEnabled = sp.getBoolean("webSearchEnabled", s.webSearchEnabled);
-        s.useMemoryTools = sp.getBoolean("useMemoryTools", s.useMemoryTools);
-        // 工具轮数：磁盘是唯一事实来源，每轮都重新读（同 C19：改完不必重启）
-        int iters = sp.getInt("maxToolIterations", s.maxToolIterations);
-        s.maxToolIterations = iters > 0 ? iters : 500;
-        return s;
-    }
-
-    private static String spString(android.content.SharedPreferences sp, String key, String fallback) {
-        String v = sp.getString(key, "");
-        return (v == null || v.trim().isEmpty()) ? fallback : v;
-    }
-
-    private String resolvePackage(String app) {
-        String a = app.trim().toLowerCase();
-        if (a.contains(".")) return app.trim();
-        if (a.contains(AutoReplyText.wechatAlias())
-                && !a.contains(AutoReplyText.enterpriseAlias())) return "com.tencent.mm";
-        if (a.contains("qq")) return "com.tencent.mobileqq";
-
-        try {
-            android.content.pm.PackageManager pm = getPackageManager();
-            List<android.content.pm.ApplicationInfo> apps =
-                    pm.getInstalledApplications(android.content.pm.PackageManager.GET_META_DATA);
-            for (android.content.pm.ApplicationInfo ai : apps) {
-                CharSequence label = pm.getApplicationLabel(ai);
-                if (label != null && label.toString().equalsIgnoreCase(app.trim())) return ai.packageName;
-            }
-        } catch (Throwable ignored) { }
-        return null;
-    }
-
-    private Notification buildNotification(String text) {
-        try {
-            NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-            if (nm != null && Build.VERSION.SDK_INT >= 26) {
-                NotificationChannel ch = new NotificationChannel(
-                        CHANNEL_ID, AutoReplyText.channelName(), NotificationManager.IMPORTANCE_LOW);
-                ch.setDescription(AutoReplyText.channelDescription());
-                nm.createNotificationChannel(ch);
-            }
-            Intent open = new Intent(this, MainActivity.class);
-            open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-            int flags = PendingIntent.FLAG_UPDATE_CURRENT;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
-            PendingIntent pi = PendingIntent.getActivity(this, NOTIFY_ID, open, flags);
-            Notification.Builder b = Build.VERSION.SDK_INT >= 26
-                    ? new Notification.Builder(this, CHANNEL_ID)
-                    : new Notification.Builder(this);
-            return b.setSmallIcon(android.R.drawable.ic_dialog_email)
-                    .setContentTitle(AutoReplyText.notificationTitle())
-                    .setContentText(text)
-                    .setContentIntent(pi)
-                    .setOngoing(true)
-                    .build();
-        } catch (Throwable t) {
-
-            return new Notification();
-        }
-    }
-
-    private void acquireWakeLock() {
-        try {
-            PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
-            if (pm == null) return;
-            wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "linyuan:autoreply");
-            wakeLock.setReferenceCounted(false);
-            wakeLock.acquire(10 * 60_000L);
-        } catch (Throwable ignored) { }
-    }
-
-    private void releaseWakeLock() {
-        try {
-            if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
-        } catch (Throwable ignored) { }
-        wakeLock = null;
+        return AutoReplyHeadless.load(ctx);
     }
 
     private static String ok(String msg) {

@@ -18,6 +18,8 @@ public class BaseUrlTextStructureTest {
 
     private static final Path ACTIVITY =
             Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** V3-030：相关实现已外提。 */
+    private static final Path PROVIDER = Path.of("src/main/java/com/linyuan/app/ProviderWiring.java");
     private static final Path HELPER =
             Path.of("src/main/java/com/linyuan/app/core/BaseUrlText.java");
 
@@ -27,7 +29,7 @@ public class BaseUrlTextStructureTest {
 
     @Test
     public void activityDelegatesAndKeepsNoInlineLoop() throws IOException {
-        String src = read(ACTIVITY);
+        String src = read(ACTIVITY) + read(PROVIDER);
         assertTrue(src.contains("BaseUrlText.normalize(u)"));
         assertFalse(src.contains("while (s.endsWith(\"/\"))"));
         assertFalse(src.contains("String s = u.trim();"));

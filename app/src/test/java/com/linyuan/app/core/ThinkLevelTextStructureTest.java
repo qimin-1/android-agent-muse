@@ -14,8 +14,14 @@ import org.junit.Test;
 public class ThinkLevelTextStructureTest {
 
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** V3-030：相关实现已外提。 */
+    private static final Path MISC = Path.of("src/main/java/com/linyuan/app/MiscOps.java");
     /** L-011：人格蒸馏区外提到 PersonaPanel。 */
     private static final Path PANEL = Path.of("src/main/java/com/linyuan/app/PersonaPanel.java");
+    /** V3-081：记忆整理设置块外提到 MemorySettingsBinder。 */
+    private static final Path BINDER = Path.of("src/main/java/com/linyuan/app/ui/MemorySettingsBinder.java");
+    /** V3-082：压缩模型控件外提到 AuxSettingsBinder。 */
+    private static final Path AUX = Path.of("src/main/java/com/linyuan/app/ui/AuxSettingsBinder.java");
     private static final Path HELPER = Path.of("src/main/java/com/linyuan/app/core/ThinkLevelText.java");
 
     private static String read(Path path) throws IOException {
@@ -24,10 +30,10 @@ public class ThinkLevelTextStructureTest {
 
     @Test
     public void activityDelegatesThinkLevelTexts() throws IOException {
-        String src = read(ACTIVITY) + read(PANEL);
+        String src = read(ACTIVITY) + read(PANEL) + read(MISC) + read(BINDER) + read(AUX);
         assertTrue(src.contains("com.linyuan.app.core.ThinkLevelText.personaLabel()"));
-        assertTrue(src.contains("com.linyuan.app.core.ThinkLevelText.compactLabel()"));
-        assertTrue(src.contains("com.linyuan.app.core.ThinkLevelText.memoryLabel()"));
+        assertTrue(src.contains("ThinkLevelText.compactLabel()"));
+        assertTrue(src.contains("ThinkLevelText.memoryLabel()"));
         assertTrue(src.contains("btn.setText(com.linyuan.app.core.ThinkLevelText.button("
                 + "ReasoningNegotiator.levelName(lv)));"));
         assertTrue(src.contains("com.linyuan.app.core.ThinkLevelText.pickerTitle(label),"));

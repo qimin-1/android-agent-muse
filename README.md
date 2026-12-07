@@ -8,7 +8,7 @@
 > 工程文件夹、工程名、代码包名（`com.linyuan.app`）、应用显示名已全部同步；
 > 仅 `applicationId` 与数据库/偏好文件名因**数据兼容**保留旧值，见下方「关于内部标识」。
 
-当前版本：`0.2.0`（minSdk 26 / targetSdk 35，642 个主源码文件 / 120,455 行 Java，另有 700 个测试文件 / 4,192 个 JVM 用例；生产依赖**不使用 androidx**）。
+当前版本：`0.3.2`（minSdk 26 / targetSdk 35，769 个主源码文件 / 128,254 行 Java，另有 772 个测试源码文件 / 5,165 个 JVM 用例；生产依赖**不使用 androidx**，Robolectric 只在测试 classpath 引入 `androidx.test:monitor`）。
 
 ## 界面预览
 
@@ -147,10 +147,10 @@ APK 输出在：
 ## 测试与贡献
 
 ```bash
-./gradlew :app:testDebugUnitTest   # 4,192 个 JVM 单测
+./gradlew :app:testDebugUnitTest   # 5,165 个 JVM 单测
 ./gradlew :app:lintDebug           # Android Lint（存量基线）
 ./gradlew :app:checkstyleGate      # Checkstyle（按文件冻结存量）
-./gradlew :app:coverageGate        # JVM 单测覆盖率下限（当前行 17.07% / 分支 16.55%）
+./gradlew :app:coverageGate        # JVM 单测覆盖率下限（当前行 45.84% / 分支 33.68%）
 ./gradlew :app:assembleDebugAndroidTest  # instrumented test APK（只编译）
 bash scripts/verify.sh             # 静态检查 + 构建 + 单测（推荐的一条命令）
 bash scripts/check-repo.sh         # 仓库卫生 / 脱敏 / 密钥 / 私有地址 / 内网 IP / 本机路径 / 对话记录
@@ -205,14 +205,14 @@ API Key 只写在手机 App 私有的偏好文件里（应用沙箱内，**没�
 - **文档库只吃文字型 PDF 与纯文本**，不支持 docx / 扫描件 / 图片文字。
 - **只在 Android 上**（minSdk 26，实测机型 ColorOS），没有 iOS 版、没有桌面版。
 - **耗 token 的功能要看着用**：群聊讨论、主动式助手、无人值守任务都会持续消耗额度，群聊有 95% 预算硬停，其余没有硬上限。
-- **有 JVM 单测，但系统集成仍需真机**：4,192 个单测覆盖纯逻辑、结构守卫与拆分回归；相机、无障碍、输入法、通知监听、电话/短信、地图、dsh 配对仍以真机回归为准。
+- **有 JVM 单测，但系统集成仍需真机**：5,165 个单测覆盖纯逻辑、结构守卫与拆分回归；相机、无障碍、输入法、通知监听、电话/短信、地图、dsh 配对仍以真机回归为准。
 
 ## 开发约定
 
-- **纯框架工程**：`android.useAndroidX=false`，不能引 androidx 依赖（Markdown 用 commonmark 自己 span 化，FileProvider 是自研的）。
+- **纯框架工程**：生产代码不引 androidx（Markdown 用 commonmark 自己 span 化，FileProvider 是自研的）；Robolectric 仅在测试 classpath 引入 `androidx.test:monitor`，因此 Gradle 开关为 `android.useAndroidX=true`。
 - **依赖两类**：本地 jar/aar（高德 SDK、sherpa-onnx）+ 少量**不拖 androidx 的 Maven 包**——`kotlin-stdlib`（sherpa-onnx 需要）、`commonmark`（Markdown 渲染）、`okhttp`（电脑联动 dsh 的 WebSocket）、`zxing core`（配对二维码解码）。加 Maven 依赖前务必先确认它不会把 androidx 带进来。
 - **语音合成不随仓库实现**：只提供 `Tts.Provider` 插座，任何第三方语音接口的地址/凭据/签名算法都不入库。
-- **测试与门禁**：`./gradlew :app:testDebugUnitTest`（4,192 个用例）+ `./gradlew :app:lintDebug` + `./gradlew :app:checkstyleGate` + `./gradlew :app:coverageGate`；一条命令 `bash scripts/verify.sh`。CI 配置在 `.github/workflows/ci.yml`（GitHub Actions）；公开仓库托管在 Gitee，个人公开仓库没有默认托管 CI，因此 PR 的合并依据是本地 `bash scripts/verify.sh` 全绿（详见 `docs/CI.md`）。
+- **测试与门禁**：`./gradlew :app:testDebugUnitTest`（5,165 个用例）+ `./gradlew :app:lintDebug` + `./gradlew :app:checkstyleGate` + `./gradlew :app:coverageGate`；一条命令 `bash scripts/verify.sh`。CI 配置在 `.github/workflows/ci.yml`（GitHub Actions）；公开仓库托管在 Gitee，个人公开仓库没有默认托管 CI，因此 PR 的合并依据是本地 `bash scripts/verify.sh` 全绿（详见 `docs/CI.md`）。
 - **开发记录不进仓库**：内部的开发日志与问题手册属于作者私有文档，不随仓库分发；代码改动留痕看 commit 历史。
 
 界面上的两条硬约定（改按钮 / 弹窗前先读）：

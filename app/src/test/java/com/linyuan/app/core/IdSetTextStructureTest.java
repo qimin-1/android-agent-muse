@@ -16,8 +16,6 @@ import org.junit.Test;
  */
 public class IdSetTextStructureTest {
 
-    private static final Path MANAGER =
-            Path.of("src/main/java/com/linyuan/app/groupchat/GroupChatManager.java");
     private static final Path HELPER =
             Path.of("src/main/java/com/linyuan/app/core/IdSetText.java");
 
@@ -27,7 +25,8 @@ public class IdSetTextStructureTest {
 
     @Test
     public void managerDelegatesAndDropsInlineParsing() throws IOException {
-        String src = read(MANAGER);
+        // V3-032：解析调用点随基础信息读写搬到 GmBasicInfoOps，改按「管理器 + Ops 组」整组断言。
+        String src = com.linyuan.app.groupchat.GroupChatEngineSources.readAll();
         assertTrue(src.contains("IdSetText.parse(idsStr)"));
         assertFalse(src.contains("private java.util.Set<Long> parseIdSet"));
         assertFalse(src.contains("idsStr.split(\",\")"));

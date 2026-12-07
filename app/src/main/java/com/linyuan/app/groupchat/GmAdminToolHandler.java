@@ -9,7 +9,6 @@ import com.linyuan.app.data.AppDatabase;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -61,9 +60,11 @@ final class GmAdminToolHandler {
    }
 
    private final Host h;
+   private final GmAdminToolTailHandler tail;
 
    GmAdminToolHandler(Host h) {
       this.h = h;
+      this.tail = new GmAdminToolTailHandler(h);
    }
 
    String handleAdminTool(long roomId, String name, org.json.JSONObject args) throws Exception {
@@ -100,6 +101,15 @@ final class GmAdminToolHandler {
       if ("propose_add_member".equals(name)) {
          return handleProposeAddMember(roomId, args);
       }
+      String tail = handleAdminTailTool(roomId, name, args);
+      if (tail != null) {
+         return tail;
+      }
+      return GmAdminActionText.unknownTool(name);
+   }
+
+   /** 后 10 个管理工具分支；名字不在这里时返回 null。 */
+   private String handleAdminTailTool(long roomId, String name, org.json.JSONObject args) throws Exception {
       if ("read_questions".equals(name)) {
          return handleReadQuestions(roomId);
       }
@@ -127,7 +137,7 @@ final class GmAdminToolHandler {
       if ("request_reenroll".equals(name)) {
          return handleRequestReenroll(roomId, args);
       }
-      return GmAdminActionText.unknownTool(name);
+      return null;
    }
 
    private String handleWebTool(String name, org.json.JSONObject args) throws Exception {
@@ -254,175 +264,16 @@ final class GmAdminToolHandler {
       return sb.toString();
    }
 
-   private String handleProposeRemoveMember(long roomId, org.json.JSONObject args) throws Exception {
-
-      String raw = args.optString("names", "");
-      if (raw.trim().isEmpty()) raw = args.optString("name", "");
-      List<String> names = new ArrayList<>();
-      for (String p : raw.split("[\\n,，、|;；]+")) {
-         String s = p.trim();
-         if (!s.isEmpty()) names.add(s);
-      }
-      if (names.isEmpty()) return GmAdminActionText.namesRequired();
-      List<AppDatabase.GmMember> members = this.h.db().listGmMembers(roomId);
-      org.json.JSONArray arr = new org.json.JSONArray();
-      List<String> rejected = new ArrayList<>();
-      List<String> missing = new ArrayList<>();
-      for (String n : names) {
-         AppDatabase.GmMember hit = null;
-         for (AppDatabase.GmMember m : members) {
-            if (m.name != null && m.name.equals(n)) { hit = m; break; }
-         }
-         if (hit == null) { missing.add(n); continue; }
-         if (hit.isDefault) { rejected.add(n); continue; }
-         org.json.JSONObject o = new org.json.JSONObject();
-         o.put("memberId", hit.id);
-         o.put("name", hit.name == null ? "" : hit.name);
-         arr.put(o);
-      }
-      if (arr.length() == 0) {
-         return GmAdminActionText.removeError(rejected, missing);
-      }
-      String summary = args.optString("summary", "").trim();
-      List<String> nmNames = new ArrayList<>();
-      for (int i = 0; i < arr.length(); i++) {
-         nmNames.add(arr.optJSONObject(i).optString("name"));
-      }
-      String nmList = GmAdminActionText.joinDun(nmNames);
-      this.h.db().insertGmAdminProposal(roomId, "remove_member", arr.toString(),
-              summary.isEmpty() ? GmAdminActionText.removeSummary(nmList) : summary);
-      StringBuilder ok = new StringBuilder(GmAdminActionText.removeOk(arr.length(), nmList));
-      if (!rejected.isEmpty()) {
-         ok.append(GmAdminActionText.removeBuiltinTail(GmText.joinNames(rejected, 20)));
-      }
-      if (!missing.isEmpty()) {
-         ok.append(GmAdminActionText.removeMissingTail(GmText.joinNames(missing, 20)));
-      }
-      return ok.toString();
+   private String handleProposeRemoveMember(long roomId, JSONObject args) throws Exception {
+      return this.tail.handleProposeRemoveMember(roomId, args);
    }
 
-   private String handleProposeOrder(long roomId, org.json.JSONObject args) {
-      String raw = args.optString("order", "");
-      String summary = args.optString("summary", "");
-      List<String> names = new ArrayList<>();
-      for (String p : raw.split("[\\n,，、|;；]+")) {
-         String s = p.trim();
-         if (!s.isEmpty()) names.add(s);
-      }
-      if (names.isEmpty()) return GmAdminActionText.orderRequired();
-      List<AppDatabase.GmMember> members = this.h.db().listGmMembers(roomId);
-      List<String> matched = new ArrayList<>();
-      List<String> unmatched = new ArrayList<>();
-      for (String n : names) {
-         boolean ok = false;
-         for (AppDatabase.GmMember m : members) {
-            if (m.name != null && m.name.equals(n)) { matched.add(n); ok = true; break; }
-         }
-         if (!ok) unmatched.add(n);
-      }
-      if (matched.isEmpty()) {
-         return GmAdminActionText.orderNoMatch(raw.replace("\"", ""));
-      }
-      org.json.JSONArray arr = new org.json.JSONArray(matched);
-      this.h.db().insertGmAdminProposal(roomId, "order", arr.toString(),
-              summary.isEmpty() ? GmAdminActionText.orderSummary(matched.size()) : summary);
-      StringBuilder msg = new StringBuilder(
-              GmAdminActionText.orderOk(matched.size(), GmText.joinNames(matched, 40)));
-      if (!unmatched.isEmpty()) {
-         msg.append(GmAdminActionText.orderIgnored(GmText.joinNames(unmatched, 20)));
-      }
-      msg.append(GmAdminActionText.allowHint());
-      return msg.toString();
+   private String handleProposeOrder(long roomId, JSONObject args) {
+      return this.tail.handleProposeOrder(roomId, args);
    }
 
-   private String handleProposeMemberConfig(long roomId, org.json.JSONObject args) throws Exception {
-      String raw = args.optString("changes", "");
-      String summary = args.optString("summary", "");
-      List<AppDatabase.GmMember> members = this.h.db().listGmMembers(roomId);
-      org.json.JSONArray arr = new org.json.JSONArray();
-      List<String> human = new ArrayList<>();
-      List<String> bad = new ArrayList<>();
-      for (String line : raw.split("\\r?\\n")) {
-         MemberChange ch = buildMemberChange(line, members, bad);
-         if (ch == null) continue;
-         arr.put(ch.json);
-         human.add(ch.human);
-      }
-      if (arr.length() == 0) {
-         return GmAdminActionText.configNoApply(GmText.joinNames(bad, 10));
-      }
-      this.h.db().insertGmAdminProposal(roomId, "member_config", arr.toString(),
-              summary.isEmpty() ? GmAdminActionText.configSummary(arr.length()) : summary);
-      StringBuilder msg = new StringBuilder(
-              GmAdminActionText.configOk(GmText.joinNames(human, 20)));
-      if (!bad.isEmpty()) {
-         msg.append(GmAdminActionText.configSkipped(GmText.joinNames(bad, 10)));
-      }
-      msg.append(GmAdminActionText.allowHint());
-      return msg.toString();
-   }
-
-   /** 一条「专家名|字段|新值」的解析结果。 */
-   private static final class MemberChange {
-      final org.json.JSONObject json;
-      final String human;
-
-      MemberChange(org.json.JSONObject json, String human) {
-         this.json = json;
-         this.human = human;
-      }
-   }
-
-   /** 解析一行变更：字段名、成员、服务商解析失败都记进 bad 并返回 null。 */
-   private MemberChange buildMemberChange(String line, List<AppDatabase.GmMember> members, List<String> bad) throws Exception {
-      String s = line.trim();
-      if (s.isEmpty()) return null;
-      String[] parts = s.split("\\|");
-      if (parts.length < 3) { bad.add(s); return null; }
-      String nm = parts[0].trim(), field = parts[1].trim().toLowerCase(java.util.Locale.ROOT), val = parts[2].trim();
-      AppDatabase.GmMember hit = null;
-      for (AppDatabase.GmMember m : members) {
-         if (m.name != null && m.name.equals(nm)) { hit = m; break; }
-      }
-      if (hit == null) { bad.add(nm); return null; }
-      String label, value = val;
-      if ("provider".equals(field)) {
-
-         String found = lookupProviderValue(val, bad);
-         if (found == null) return null;
-         value = found;
-         label = GmAdminActionText.fieldProvider();
-      } else if ("model".equals(field)) {
-         label = GmAdminActionText.fieldModel();
-      } else if ("think".equals(field)) {
-         label = GmAdminActionText.fieldThink();
-      } else if ("active".equals(field)) {
-         label = GmAdminActionText.fieldActive();
-         value = GmAdminActionText.activeValue(val);
-      } else {
-         bad.add(GmAdminActionText.unknownField(s));
-         return null;
-      }
-      org.json.JSONObject o = new org.json.JSONObject();
-      o.put("memberId", hit.id);
-      o.put("name", hit.name);
-      o.put("field", field);
-      o.put("value", value);
-      o.put("label", label);
-      return new MemberChange(o, GmAdminActionText.changeSummary(hit.name, label, val));
-   }
-
-   /** 服务商名 → baseUrl|apiKey；找不到记 bad 并返回 null。 */
-   private String lookupProviderValue(String pname, List<String> bad) {
-      String found = null;
-      for (AppDatabase.GmProvider p : this.h.db().listGmProviders()) {
-         if (p.name != null && p.name.equals(pname)) {
-            found = p.baseUrl + "|" + (p.apiKey == null ? "" : p.apiKey);
-            break;
-         }
-      }
-      if (found == null) { bad.add(GmAdminActionText.providerMissing(pname)); }
-      return found;
+   private String handleProposeMemberConfig(long roomId, JSONObject args) throws Exception {
+      return this.tail.handleProposeMemberConfig(roomId, args);
    }
 
    private String handleReadRoleLibrary(long roomId, org.json.JSONObject args) {
@@ -517,242 +368,44 @@ final class GmAdminToolHandler {
       }
    }
 
-   private String handleProposeAddMember(long roomId, org.json.JSONObject args) {
-
-      org.json.JSONArray arr = new org.json.JSONArray();
-      org.json.JSONArray many = args.optJSONArray("members");
-      if (many != null && many.length() > 0) {
-         for (int i = 0; i < many.length(); i++) {
-            org.json.JSONObject src = many.optJSONObject(i);
-            if (src == null) continue;
-            org.json.JSONObject o = this.h.buildAddMemberPayloadJson(src);
-            if (o != null) arr.put(o);
-         }
-      } else {
-         org.json.JSONObject o = this.h.buildAddMemberPayloadJson(args);
-         if (o != null) arr.put(o);
-      }
-      if (arr.length() == 0) {
-         return GmAdminActionText.addNone();
-      }
-      List<String> addNames = new ArrayList<>();
-      for (int i = 0; i < arr.length(); i++) {
-         addNames.add(arr.optJSONObject(i).optString("name", ""));
-      }
-      String nm = GmAdminActionText.joinDun(addNames);
-      this.h.db().insertGmAdminProposal(roomId, "add_member", arr.toString(),
-              GmProposalBuilder.summaryFor(arr.length(), nm, args.optString("summary", "")));
-
-      int celebCnt = 0;
-      for (int i = 0; i < arr.length(); i++) {
-         org.json.JSONObject io2 = arr.optJSONObject(i);
-         if (io2 != null && GmProposalBuilder.isCelebrityRole(io2.optString("name", ""))) ++celebCnt;
-      }
-      StringBuilder out = new StringBuilder(GmAdminActionText.addOk(arr.length(), nm));
-      out.append(arr.length() > 1 ? GmAdminActionText.addMulti() : GmAdminActionText.addSingle());
-      if (celebCnt > 0) {
-         out.append(GmAdminActionText.celebrityNote(celebCnt));
-      }
-      return out.toString();
+   private String handleProposeAddMember(long roomId, JSONObject args) {
+      return this.tail.handleProposeAddMember(roomId, args);
    }
 
    private String handleReadQuestions(long roomId) {
-      StringBuilder sb = new StringBuilder();
-      sb.append(GmAdminReadText.questionsHeader());
-
-      List<AppDatabase.GmInquiryItem> unanswered = new ArrayList<>();
-      try { unanswered = this.h.db().listGmUnansweredQuestions(roomId); } catch (Exception ignored) { }
-      sb.append(GmAdminReadText.unansweredHeader(unanswered.size()));
-      if (unanswered.isEmpty()) {
-         sb.append(GmAdminReadText.none());
-      } else {
-         for (int i = 0; i < unanswered.size(); i++) {
-            AppDatabase.GmInquiryItem q = unanswered.get(i);
-            sb.append(GmAdminReadText.questionLine(i + 1, q.asker,
-                    q.question == null ? "" : q.question.trim()));
-         }
-
-      }
-
-      sb.append(GmAdminReadText.answeredHeader());
-      int answered = 0;
-      try {
-         for (AppDatabase.GmInquiry inq : this.h.db().listGmInquiries(roomId)) {
-            if (inq == null || inq.items == null) continue;
-            for (AppDatabase.GmInquiryItem it : inq.items) {
-               if (it == null || it.answer == null || it.answer.trim().isEmpty()) continue;
-               ++answered;
-               sb.append(GmAdminReadText.answerLine(answered, it.asker,
-                       it.question == null ? "" : it.question.trim(), it.answer.trim()));
-            }
-         }
-      } catch (Exception ignored) { }
-      if (answered == 0) sb.append(GmAdminReadText.none());
-      sb.append(GmAdminReadText.questionsTotal(unanswered.size(), answered));
-      return sb.toString();
+      return this.tail.handleReadQuestions(roomId);
    }
 
    private String handleReadProgress(long roomId) {
-      Convergence c = this.h.computeConvergence(roomId, this.h.roomRuns().get(roomId));
-      StringBuilder sb = new StringBuilder();
-      sb.append(GmAdminReadText.progressHeader());
-      sb.append(GmAdminReadText.progressSummary(c.active, c.confirmed));
-      if (!c.notConfirmed.isEmpty()) {
-         sb.append(GmAdminReadText.notConfirmedHeader(c.notConfirmed.size()))
-           .append(GmText.joinNames(c.notConfirmed, 20)).append("\n");
-      } else {
-         sb.append(GmAdminReadText.allConfirmed());
-      }
-      sb.append(GmAdminReadText.detailHeader());
-      try {
-         for (AppDatabase.GmMember m : this.h.db().listGmMembers(roomId)) {
-            if (!m.active) continue;
-
-            sb.append(GmAdminReadText.memberLine(m.name, m.confirmedRound));
-         }
-      } catch (Exception ignored) { }
-      sb.append(GmAdminReadText.progressWarn());
-      sb.append(GmAdminReadText.progressResetWarn());
-      return sb.toString();
+      return this.tail.handleReadProgress(roomId);
    }
 
-   private String handleReadExpertDetail(long roomId, org.json.JSONObject args) {
-      String wantName = args.optString("name", "").trim();
-      List<AppDatabase.GmMember> ms = this.h.db().listGmMembers(roomId);
-      StringBuilder sb = new StringBuilder();
-      if (wantName.isEmpty()) {
-
-         sb.append(GmAdminReadText.usageSummaryHeader());
-         List<AppDatabase.GmMember> sorted = new ArrayList<>(ms);
-         java.util.Collections.sort(sorted, (a, b) ->
-                 Long.compare(b.usedTokens, a.usedTokens));
-         for (AppDatabase.GmMember m : sorted) {
-            if (m.usedTokens <= 0) continue;
-            sb.append(GmAdminReadText.usageSummaryLine(m.name, m.usedMsgs, m.usedTokens, m.active));
-         }
-         sb.append(GmAdminReadText.detailHint());
-         return sb.toString();
-      }
-      AppDatabase.GmMember target = null;
-      for (AppDatabase.GmMember m : ms) {
-         if (m.name != null && m.name.equals(wantName)) { target = m; break; }
-      }
-      if (target == null) {
-         return "{\"success\":false,\"error\":\"" + GmAdminReadText.expertNotFound(wantName) + "\"}";
-      }
-      sb.append(GmAdminReadText.expertDetailHeader(target.name))
-        .append(GmAdminReadText.expertConfig(target.model, target.thinkLevel,
-                target.canSearch, target.active));
-      List<AppDatabase.GmMessage> msgs = this.h.db().listGmMessages(roomId, 1500);
-      int idx = 0;
-      for (AppDatabase.GmMessage m : msgs) {
-         if (m.memberId != target.id) continue;
-         ++idx;
-         String body = AiClient.stripMarkersPublic(m.content);
-         boolean suspicious = GmText.isLikelyDegenerate(body);
-         sb.append(GmAdminReadText.messageLine(m.seq, m.isThought, body.length(),
-                 m.tokens, m.durationMs, suspicious));
-      }
-      if (idx == 0) sb.append(GmAdminReadText.noMessages());
-      return sb.toString();
+   private String handleReadExpertDetail(long roomId, JSONObject args) {
+      return this.tail.handleReadExpertDetail(roomId, args);
    }
 
-   private String handleReadAnomalies(long roomId, org.json.JSONObject args) {
-      int limit = args.optInt("limit", 30);
-      if (limit <= 0 || limit > 200) limit = 30;
-      List<AppDatabase.GmAnomaly> list = this.h.db().listGmAnomalies(roomId, limit);
-      if (list.isEmpty()) return GmAdminReadText.noAnomalies();
-      StringBuilder sb = new StringBuilder();
-      sb.append(GmAdminReadText.anomaliesHeader(
-              this.h.db().countGmAnomalies(roomId), list.size()));
-      java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.US);
-      for (AppDatabase.GmAnomaly a : list) {
-         String kindName = GmAdminReadText.kindOf(a.kind);
-         sb.append(GmAdminReadText.anomalyLine(fmt.format(new java.util.Date(a.createdAt)),
-                 a.round, a.memberName, kindName, a.detail));
-         if (a.sample != null && !a.sample.trim().isEmpty()) {
-            String s = a.sample.replace("\n", " ");
-            sb.append(GmAdminReadText.sampleLine(s.length() > 120 ? s.substring(0, 120) + "…" : s));
-         }
-      }
-      sb.append(GmAdminReadText.anomaliesFooter());
-      return sb.toString();
+   private String handleReadAnomalies(long roomId, JSONObject args) {
+      return this.tail.handleReadAnomalies(roomId, args);
    }
 
    private String handleReadBasicInfo(long roomId) {
-      return this.h.adminReadBasicInfo(roomId);
+      return this.tail.handleReadBasicInfo(roomId);
    }
 
-   private String handleApplyBasicInfo(long roomId, org.json.JSONObject args) {
-      return this.h.adminApplyBasicInfo(roomId, args);
+   private String handleApplyBasicInfo(long roomId, JSONObject args) {
+      return this.tail.handleApplyBasicInfo(roomId, args);
    }
 
-   private String handleUserArchive(long roomId, String name, org.json.JSONObject args) throws Exception {
-      return this.h.handleGroupTool(roomId, name, args, GmAdminActionText.adminRole());
+   private String handleUserArchive(long roomId, String name, JSONObject args) throws Exception {
+      return this.tail.handleUserArchive(roomId, name, args);
    }
 
    private String handleRetryFailedRole(long roomId) {
-      String failed = this.h.pendingFailureRoleName(roomId);
-      if (failed == null) {
-         return GmAdminActionText.noFailure();
-      }
-      try {
-
-         this.h.adminApprovedRetry().add(roomId);
-         this.h.db().setGmRoomBlockedUntil(roomId, 0L);
-         final boolean wasRunning = this.h.isRoomRunning(roomId);
-         if (wasRunning) {
-            this.h.postToUi(() -> this.h.refreshStartButton());
-         } else {
-            this.h.adminApprovedRetry().remove(roomId);
-            this.h.postToUi(this.h::startDiscussion);
-         }
-         this.h.logInfo("VC_GM", GmAdminActionText.retryLog(failed, wasRunning));
-         this.h.db().insertGmAnomaly(roomId, 0, 0L, GmAdminActionText.adminRole(), "admin_retry",
-                 GmAdminActionText.retryAnomaly(failed, wasRunning), null);
-         return GmAdminActionText.retryOk(failed);
-      } catch (Exception e) {
-         this.h.adminApprovedRetry().remove(roomId);
-         return GmAdminActionText.retryFailed(e.getMessage());
-      }
+      return this.tail.handleRetryFailedRole(roomId);
    }
 
-   private String handleRequestReenroll(long roomId, org.json.JSONObject args) throws Exception {
-      String raw = args.optString("names", "");
-      String reason = args.optString("reason", "").trim();
-      List<AppDatabase.GmMember> pool = this.h.db().listGmMembers(roomId);
-      List<String> done = new ArrayList<>();
-      List<String> bad = new ArrayList<>();
-      List<String> alreadyOpen = new ArrayList<>();
-      for (String line : raw.split("[\\r\\n、,，;；]+")) {
-         String nm = line.trim();
-         if (nm.isEmpty()) continue;
-         AppDatabase.GmMember hit = null;
-         for (AppDatabase.GmMember m : pool) {
-            if (m.name != null && m.name.equals(nm)) { hit = m; break; }
-         }
-         if (hit == null) { bad.add(nm); continue; }
-         if (!hit.active) { bad.add(GmAdminActionText.inactive(nm)); continue; }
-         if (hit.confirmedRound <= 0) { alreadyOpen.add(nm); continue; }
-         this.h.db().setGmMemberConfirmedRound(hit.id, 0);
-         done.add(nm);
-      }
-      if (!done.isEmpty()) {
-
-         String msg = GmAdminActionText.reenrollMessage(done.size(),
-                 GmAdminActionText.joinDun(done), reason);
-         this.h.db().insertGmMessage(roomId, 0L, GmShellText.systemRole(), "\ud83d\udd01", msg, false, "system", 0);
-         this.h.postRenderChat();
-      }
-      org.json.JSONObject out = new org.json.JSONObject();
-      out.put("success", true);
-      out.put("reenrolled", new org.json.JSONArray(done));
-      if (!alreadyOpen.isEmpty()) out.put("alreadyUnconfirmed", new org.json.JSONArray(alreadyOpen));
-      if (!bad.isEmpty()) out.put("notFound", new org.json.JSONArray(bad));
-      out.put("note", done.isEmpty()
-              ? GmAdminActionText.reenrollNone()
-              : GmAdminActionText.reenrollDone());
-      return out.toString();
+   private String handleRequestReenroll(long roomId, JSONObject args) throws Exception {
+      return this.tail.handleRequestReenroll(roomId, args);
    }
 
 }

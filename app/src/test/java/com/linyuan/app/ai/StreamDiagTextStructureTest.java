@@ -41,7 +41,8 @@ public class StreamDiagTextStructureTest {
 
     @Test
     public void clientDelegatesEveryDiagLine() {
-        String src = read("AiClient.java") + "\n" + read("AiStreamIo.java") + "\n" + read("AiDocIo.java");
+        String src = read("AiClient.java") + "\n" + read("AiStreamIo.java") + "\n" + read("AiDocIo.java")
+                + "\n" + read("AiChatStream.java") + "\n" + read("GmSpeakTurn.java");
         assertEquals(13, count(src, "StreamDiagText."));
         String[] gone = {
             "content 首增量 t+",

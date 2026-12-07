@@ -115,7 +115,9 @@ public class BrowserPanelSplitStructureTest {
         String panel = String.join("\n", lines(PANEL));
         // 打开网址与 WebView 构造已外提；接线允许落在面板或新类里，但必须在三者之一。
         String all = panel + "\n" + String.join("\n", lines(NAV))
-                + "\n" + String.join("\n", lines(FACTORY));
+                + "\n" + String.join("\n", lines(FACTORY))
+                + "\n" + String.join("\n", lines("src/main/java/com/linyuan/app/ui/BrowserPageOps.java"))
+                + "\n" + String.join("\n", lines("src/main/java/com/linyuan/app/ui/BrowserOverlayViews.java"));
         for (String call : new String[]{
                 "this.loginFlow = new BrowserLoginFlow(makeLoginHost());",
                 "web.addJavascriptInterface(loginBridge, \"vcLogin\");",

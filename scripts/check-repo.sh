@@ -38,7 +38,14 @@ fi
 
 # 4. Identity and build constraints must not be "unified" by drive-by edits.
 grep -q "applicationId 'com.voicecompanion.app'" app/build.gradle || note "applicationId 被改了"
-grep -q 'android.useAndroidX=false' gradle.properties || note "android.useAndroidX 被改了"
+# Robolectric brings androidx.test:monitor on the *test* classpath only; AGP
+# requires the switch.  Production sources must still have zero androidx imports.
+grep -q 'android.useAndroidX=true' gradle.properties || note "android.useAndroidX 被改了"
+hits=$(git grep -nE '^import +(androidx\.|android\.support\.)' -- app/src/main/java 2>/dev/null || true)
+if [ -n "$hits" ]; then
+  echo "$hits"
+  note "生产源码引入了 androidx"
+fi
 [ -f gradlew ] && [ -f gradle/wrapper/gradle-wrapper.jar ] || note "Gradle wrapper 不完整"
 [ -d app/src/test/java ] || note "单元测试目录缺失"
 

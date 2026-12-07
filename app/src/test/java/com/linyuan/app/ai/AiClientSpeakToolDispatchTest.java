@@ -20,9 +20,6 @@ import static org.junit.Assert.assertTrue;
  *
  * 期望哈希是在**拆分前的旧代码**上算出来的：拆分只搬代码，返回文本、状态变化、
  * handler 调用都必须一字不差。
- *
- * <p>公开树把私有搜索服务名统一改成 {@code websearch}，因此这份快照哈希在公开树
- * 重新生成过一次；除该标签外，行为与私有树一致。
  */
 public class AiClientSpeakToolDispatchTest {
 

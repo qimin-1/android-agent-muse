@@ -15,6 +15,8 @@ import org.junit.Test;
 public class ToolReplyTextStructureTest {
 
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** V3-030：相关实现已外提。 */
+    private static final Path PHONE = Path.of("src/main/java/com/linyuan/app/PhoneToolHosts.java");
     /** L-011：工具派发外提到 ToolDispatchPanel。 */
     private static final Path TOOLS = Path.of("src/main/java/com/linyuan/app/ToolDispatchPanel.java");
     private static final Path HELPER =
@@ -26,7 +28,7 @@ public class ToolReplyTextStructureTest {
 
     @Test
     public void activityDelegatesToolReplyTexts() throws IOException {
-        String src = read(ACTIVITY) + read(TOOLS);
+        String src = read(ACTIVITY) + read(TOOLS) + read(PHONE);
         assertEquals(1, count(src,
                 "toolErr(com.linyuan.app.core.ToolReplyText.unknownAction(action));"));
         assertEquals(1, count(src,

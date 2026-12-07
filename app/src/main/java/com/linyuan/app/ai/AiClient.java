@@ -71,6 +71,10 @@ public class AiClient {
         sLiveToolLog = "";
     }
 
+    static void setLiveToolLog(String value) {
+        sLiveToolLog = value;
+    }
+
     static String toolSource(String name) {
         if ("web_search".equals(name)) return AiWebSearch.LAST_SEARCH_SOURCE == null ? "" : AiWebSearch.LAST_SEARCH_SOURCE;
         if ("fetch_url".equals(name)) return AiWebFetch.LAST_FETCH_SOURCE == null ? "" : AiWebFetch.LAST_FETCH_SOURCE;
@@ -80,15 +84,15 @@ public class AiClient {
     public static final String MARK_WEBSEARCH = ToolLogLine.MARK_WEBSEARCH;
     public static final String MARK_FALLBACK = ToolLogLine.MARK_FALLBACK;
 
-    private static String appendToolLog(String existing, String name, String argSummary, String resultSummary) {
+    static String appendToolLog(String existing, String name, String argSummary, String resultSummary) {
         return appendToolLog(existing, name, argSummary, resultSummary, "");
     }
 
-    private static String appendToolLog(String existing, String name, String argSummary, String resultSummary, String source) {
+    static String appendToolLog(String existing, String name, String argSummary, String resultSummary, String source) {
         return appendToolLog(existing, name, argSummary, resultSummary, source, null);
     }
 
-    private static String appendToolLog(String existing, String name, String argSummary,
+    static String appendToolLog(String existing, String name, String argSummary,
                                         String resultSummary, String source, String resultDetail) {
         return ToolLogLine.append(existing, name, argSummary, resultSummary, source,
                 resultDetail, TOOLS_DETAIL_CAP);
@@ -120,82 +124,10 @@ public class AiClient {
     public static ChatResult chat(AppSettings settings, String userText,
                               List<String> memories, List<AppDatabase.MessageItem> history,
                               String imageBase64Png) throws Exception {
-        if (settings == null || "mock".equals(settings.mode) || isBlank(chatKey(settings))) {
-            return new ChatResult(MemoryExtractor.mockReply(userText, memories), "");
-        }
-
-        String base = chatBase(settings);
-        String endpoint = endpointFor(base, "/chat/completions");
-
-        StringBuilder memoryBlock = buildChatMemoryBlock(settings, memories);
-        String systemPrompt = buildChatSystemText(settings, memoryBlock);
-        JSONArray messages = buildPlainChatMessages(systemPrompt, userText, history, imageBase64Png);
-
-        JSONObject body = ChatBody.build(chatModel(settings), messages, false,
-                settings.maxTokens, settings.temperature, settings.topP);
-        if (settings != null) {
-            body.put("frequency_penalty", settings.frequencyPenalty);
-            body.put("presence_penalty", settings.presencePenalty);
-        }
-
-        ReasoningNegotiator.applyReasoning(body, chatBase(settings), chatModel(settings),
-                thinkingLevelOf(settings), 0);
-
-        return AiStreamIo.postChatHttp(settings, endpoint, body);
+        return AiChatCore.chat(settings, userText, memories, history, imageBase64Png);
     }
 
-    /** 把长期记忆与常驻指示拼成提示词里的记忆段（记忆关闭时为空）。 */
-    private static StringBuilder buildChatMemoryBlock(AppSettings settings, List<String> memories) {
-        StringBuilder memoryBlock = new StringBuilder();
-        if (settings != null && settings.memoryEnabled && memories != null) {
-            for (String memory : memories) {
-                if (memory != null && !memory.trim().isEmpty()) {
-                    memoryBlock.append("- ").append(memory.trim()).append("\n");
-                }
-            }
-        }
-        if (settings != null && settings.memoryEnabled && !isBlank(settings.memoryPinnedNotes)) {
-            memoryBlock.append("\n[User's standing instructions]\n").append(settings.memoryPinnedNotes.trim()).append("\n");
-        }
-        return memoryBlock;
-    }
-
-    /** 拼最后发给模型的系统提示词：人格正文 + 时间行 + 记忆段。 */
-    private static String buildChatSystemText(AppSettings settings, StringBuilder memoryBlock) {
-        String userPrompt = isBlank(settings.systemPrompt)
-                ? "你是lin渊。回答要短、口语化、适合朗读，通常1-3句话。回答里不要出现markdown。"
-                : settings.systemPrompt.trim();
-        String systemPrompt = timeLineForPrompt() + userPrompt;
-        if (settings != null && settings.memoryEnabled) {
-            systemPrompt += "\nLong-term memories on file:\n" + (memoryBlock.length() == 0 ? "(none)" : memoryBlock);
-        }
-        return systemPrompt;
-    }
-
-    /** 拼 messages：system + 历史（去掉标记、跳过空正文）+ 本轮用户消息（可带图）。 */
-    private static JSONArray buildPlainChatMessages(String systemPrompt, String userText,
-                                                    List<AppDatabase.MessageItem> history,
-                                                    String imageBase64Png) throws Exception {
-        List<AppDatabase.MessageItem> recentHistory = new ArrayList<>();
-        if (history != null && !history.isEmpty()) {
-            int start = 0;
-            for (int i = start; i < history.size(); i++) {
-                recentHistory.add(history.get(i));
-            }
-        }
-
-        JSONArray messages = new JSONArray();
-        messages.put(new JSONObject().put("role", "system").put("content", systemPrompt));
-        for (AppDatabase.MessageItem item : recentHistory) {
-            String role = "user".equals(item.role) ? "user" : "assistant";
-            String content = stripMarkers(item.content);
-            if (!content.isEmpty()) {
-                messages.put(new JSONObject().put("role", role).put("content", content));
-            }
-        }
-        messages.put(multimodalUserMessage(userText, imageBase64Png));
-        return messages;
-    }
+    /** 把长期记忆与常驻指示拼成提示词里的记忆段（记忆关闭时为空）。已外提到 AiChatCore。 */
 
     /** 发请求并解析本轮结果：4xx 抛 RuntimeException，缺 choices / message / 空正文都算失败。 */
 
@@ -345,48 +277,12 @@ public class AiClient {
                                         String userText, JSONArray tools, int maxIterations,
                                         ToolHandler handler, int thinkLevel) throws Exception {
 
-        AppSettings s = new AppSettings();
-        s.mode = "openai";
-        s.baseUrl = isBlank(baseUrl) ? "https://dashscope.aliyuncs.com/compatible-mode/v1" : baseUrl.trim();
-        s.model = isBlank(model) ? "deepseek-v4-flash-0731" : model.trim();
-        s.apiKey = isBlank(apiKey) ? "" : apiKey.trim();
-        s.chatBaseUrl = s.baseUrl;
-        s.chatModel = s.model;
-        s.chatApiKey = s.apiKey;
-        s.thinkLevel = thinkLevel;
-        s.maxTokens = "110000";   // 输出默认 11 万（用户 2026-10-18 定）
-        s.temperature = "0.6";
-        s.connectTimeout = 60000;
-        s.readTimeout = 300000;
-        return chatWithToolsStream(s, systemPrompt, history, userText,
-                tools, handler, Math.max(2, maxIterations), null);
+        return AiChatCore.direct(baseUrl, apiKey, model, systemPrompt, history, userText,
+                tools, maxIterations, handler, thinkLevel);
     }
 
     public static String simpleChat(String baseUrl, String apiKey, String bodyJson) throws Exception {
-        String base = isBlank(baseUrl) ? "https://dashscope.aliyuncs.com/compatible-mode/v1" : baseUrl.trim();
-        String endpoint = endpointFor(base, "/chat/completions");
-        HttpURLConnection conn = (HttpURLConnection) new URL(endpoint).openConnection();
-        try {
-            conn.setRequestMethod("POST");
-            conn.setConnectTimeout(30000);
-            conn.setReadTimeout(120000);
-            conn.setDoOutput(true);
-            conn.setRequestProperty("Content-Type", "application/json");
-            conn.setRequestProperty("Authorization", "Bearer " + (isBlank(apiKey) ? "" : apiKey.trim()));
-            OutputStream out = conn.getOutputStream();
-            out.write(bodyJson.getBytes(StandardCharsets.UTF_8));
-            out.flush(); out.close();
-            int code = conn.getResponseCode();
-            String text = readAll(code >= 400 ? conn.getErrorStream() : conn.getInputStream());
-            if (code >= 400) throw new RuntimeException("HTTP " + code + " " + safeSnippet(text));
-            JSONObject root = new JSONObject(text);
-            JSONArray choices = root.optJSONArray("choices");
-            if (choices == null || choices.length() == 0) return null;
-            JSONObject msg = choices.getJSONObject(0).optJSONObject("message");
-            return msg == null ? null : safeOptString(msg, "content");
-        } finally {
-            conn.disconnect();
-        }
+        return AiChatCore.simpleChat(baseUrl, apiKey, bodyJson);
     }
 
     public static String defaultBaseUrl(String mode) {
@@ -440,7 +336,7 @@ public class AiClient {
 
     static final String ARGS_BROKEN_KEY = "__args_parse_error__";
 
-    private static JSONObject parseToolArgs(String argStr) {
+    static JSONObject parseToolArgs(String argStr) {
         String s = argStr == null ? "" : argStr.trim();
         if (s.isEmpty()) return new JSONObject();
         try {
@@ -463,7 +359,7 @@ public class AiClient {
         }
     }
 
-    private static String callTool(ToolHandler handler, String name, JSONObject args) {
+    static String callTool(ToolHandler handler, String name, JSONObject args) {
         if (args != null && args.has(ARGS_BROKEN_KEY)) return argsBrokenJson(args);
         try {
             return handler.handle(name, args);
@@ -484,7 +380,7 @@ public class AiClient {
         return MarkerStripper.stripKeepSections(content);
     }
 
-    private static void appendHistoryMessage(JSONArray messages, AppDatabase.MessageItem item) throws Exception {
+    static void appendHistoryMessage(JSONArray messages, AppDatabase.MessageItem item) throws Exception {
         String[] parts = splitSpeechAndTools(item.content);
         String speech = parts[0], tools = parts[1];
 
@@ -527,7 +423,7 @@ public class AiClient {
                 + "**you must issue a real tool call** — never write out log lines like these as a substitute for actually performing the action.";
     }
 
-    private static String stripMarkers(String content) {
+    static String stripMarkers(String content) {
         return MarkerStripper.stripAll(content);
     }
 
@@ -542,7 +438,7 @@ public class AiClient {
         return MarkerStripper.stripNativeToolSyntax(text);
     }
 
-    private static JSONObject multimodalUserMessage(String userText, String imageBase64Png) throws Exception {
+    static JSONObject multimodalUserMessage(String userText, String imageBase64Png) throws Exception {
         JSONObject msg = new JSONObject();
         msg.put("role", "user");
         if (imageBase64Png == null || imageBase64Png.trim().isEmpty()) {
@@ -570,68 +466,7 @@ public class AiClient {
     }
 
     public static void injectToolImageIfAny(AppSettings settings, JSONArray messages, String toolResult) {
-
-        if (toolResult == null || toolResult.isEmpty()) return;
-        if (messages == null) return;
-        String path = toolImagePathFromResult(toolResult);
-        if (path == null || path.trim().isEmpty()) return;
-        final String p = path.trim();
-        android.util.Log.i("VC_IMG", ImageLogText.found(p));
-
-        String b64 = fileToBase64Jpeg(p, 1024, 80);
-        if (b64 == null) {
-            android.util.Log.w("VC_IMG", ImageLogText.readFailed(p));
-            appendUserNote(messages, "(The screenshot was saved to " + p + ", but reading the image data failed — you cannot see the screen.)");
-            return;
-        }
-
-        if (settings != null && settings.visionUseMainModel && attachImageToMainModel(messages, b64)) return;
-
-        describeImageForTool(messages, settings, b64, p);
-    }
-
-    private static String toolImagePathFromResult(String toolResult) {
-        try {
-            JSONObject o = new JSONObject(toolResult);
-            return o.optString(KEY_VISION_IMAGE, "");
-        } catch (Throwable t) {
-            android.util.Log.w("VC_IMG", ImageLogText.toolResultNotJson(t.getMessage()));
-            return null;
-        }
-    }
-
-    private static void appendUserNote(JSONArray messages, String content) {
-        try {
-            messages.put(new JSONObject().put("role", "user").put("content", content));
-        } catch (Throwable ignored) { }
-    }
-
-    private static boolean attachImageToMainModel(JSONArray messages, String b64) {
-        try {
-            messages.put(multimodalUserMessage(
-                    "This is a screenshot just taken of the phone screen (a real capture). Base your answer/judgment on what you actually see; "
-                            + "do not describe the screen contents from guesswork.", b64));
-            android.util.Log.i("VC_IMG", ImageLogText.attachedToMain(b64.length()));
-            return true;
-        } catch (Throwable t) {
-            android.util.Log.w("VC_IMG", ImageLogText.mainAttachFailed(t));
-            return false;
-        }
-    }
-
-    private static void describeImageForTool(JSONArray messages, AppSettings settings, String b64, String p) {
-        try {
-            String desc = describeImage(settings, b64,
-                    "This is a screenshot of a phone screen. Describe its contents in detail: what screen this is, what text appears, "
-                            + "whether there are images and what they depict, and where the tappable buttons and input fields are. Answer in Chinese.");
-            messages.put(new JSONObject().put("role", "user").put("content",
-                    "(You cannot see the image; below is a vision model's description of this screen screenshot. Answer based on it, "
-                            + "and do not invent anything the description does not contain:)\n" + (desc == null ? "(description failed)" : desc)));
-            android.util.Log.i("VC_IMG", ImageLogText.auxDescribed(desc == null ? 0 : desc.length()));
-        } catch (Throwable t) {
-            android.util.Log.w("VC_IMG", ImageLogText.auxFailed(t));
-            appendUserNote(messages, "(The screenshot was saved to " + p + ", but the vision model failed to describe it: " + t.getMessage() + ")");
-        }
+        AiChatStream.injectToolImageIfAny(settings, messages, toolResult);
     }
 
     public static boolean hasNativeToolSyntax(String text) {
@@ -687,211 +522,13 @@ public class AiClient {
             List<AppDatabase.MessageItem> history, String userText,
             JSONArray tools, ToolHandler handler, int maxIterations, StreamListener listener,
             final java.util.concurrent.atomic.AtomicBoolean stopFlag, String imageBase64Png) throws Exception {
-        String base = chatBase(settings);
-        String endpoint = endpointFor(base, "/chat/completions");
-
-        JSONArray messages = buildChatMessages(systemPrompt, history, userText, imageBase64Png);
-
-        int iterations = Math.max(2, maxIterations);
-
-        final int maxContinues = 3;
-        final int[] continueRounds = {0};
-        final StringBuilder carry = new StringBuilder();
-        final boolean[] completeConfirmed = {false};
-
-        StringBuilder reasoningAll = new StringBuilder();
-
-        StringBuilder contentAll = new StringBuilder();
-        String lastReasoning = "";
-        String toolLog = "";
-
-        final int[] nudgedThisTurn = {0};
-
-        ReasoningNegotiator.Style floatStyle = null;
-        int floatAttempt = 0;
-
-        int floatValueIndex = 0;
-
-        int accPrompt = 0, accCompletion = 0;
-        final int[] lastPromptTok = {0};
-        boolean sawUsageAny = false;
-        for (int iter = 0; iter < iterations; iter++) {
-
-            if (stopFlag != null && stopFlag.get()) break;
-
-            // 最后一轮不发工具（2026-10-17 修）：原来只要模型调了工具就 continue 再发工具，
-            // 最后一轮也一样 —— 于是一路调工具、把预算烧光、一个字都没写（用户实测
-            // "回报后主助手又跑了一轮：0 字"，240 字那次是恰好收尾写了）。
-            // 撤掉最后一轮的工具，它就只剩"写正文"这一条路。
-            // 轮数 <= 2 时不启用：那种调用本来就是"要么一次工具、要么直接写"，
-            // 再收一轮就没工具可用了（下限 2 是函数开头 Math.max(2, ...) 定的）。
-            boolean lastRound = iterations > 2 && iter == iterations - 1;
-            boolean sendTools = tools != null && tools.length() > 0 && !lastRound;
-            JSONObject body = buildChatStreamBody(settings, messages, tools, sendTools);
-
-            ReasoningNegotiator.Applied floatApplied = applyChatReasoning(body, settings, floatAttempt);
-            floatStyle = floatApplied == null ? null : floatApplied.style;
-            floatValueIndex = floatApplied == null ? 0 : floatApplied.valueIndex;
-
-            StreamTurn turn = AiStreamIo.streamTurn(settings, endpoint, body, listener, stopFlag, iter, sendTools);
-            if (turn.stopped) {
-                AiStreamIo.appendStoppedContent(contentAll, turn);
-                android.util.Log.i("VC_STREAM", StreamDiagText.pausedKept(turn.content.length()));
-                break;
-            }
-            StringBuilder contentBuf = new StringBuilder(turn.content);
-            StringBuilder reasoningBuf = new StringBuilder(turn.reasoning);
-            ToolCallAssembler toolAcc = turn.tools;
-            final String[] finishReason = {turn.finishReason};
-            final boolean[] sawDone = {turn.sawDone};
-            final boolean[] sawFinish = {turn.sawFinish};
-            int reqPrompt = turn.prompt, reqCompletion = turn.completion;
-            boolean sawUsage = turn.sawUsage;
-            if (reqPrompt > 0) lastPromptTok[0] = reqPrompt;
-
-            accPrompt += reqPrompt;
-            accCompletion += reqCompletion;
-            if (sawUsage) sawUsageAny = true;
-
-            String reasoning = reasoningBuf.toString().trim();
-
-            ReasoningNegotiator.Applied retryStyle = retryReasoningStyle(settings, body, contentBuf,
-                    reasoning, floatAttempt);
-            if (retryStyle != null) {
-                floatStyle = retryStyle.style;
-                floatValueIndex = retryStyle.valueIndex;
-                floatAttempt++;
-
-                continue;
-            }
-            probeMissingReasoning(settings, contentBuf, reasoning);
-            lastReasoning = AiStreamIo.appendStreamReasoning(reasoningAll, reasoning, lastReasoning,
-                    floatStyle, floatValueIndex, settings, listener);
-
-            if (sendTools && handler != null && !toolAcc.isEmpty()) {
-                toolLog = runToolRound(settings, messages, toolAcc, contentBuf, contentAll,
-                        handler, listener, stopFlag, toolLog);
-                continue;
-            }
-
-            String content = contentBuf.toString().trim();
-
-            content = AiStreamIo.mergeCarriedContent(carry, contentBuf, completeConfirmed, content);
-
-            // 上游说"我说完了"（DONE/finish_reason），不代表内容真的说完了 ——
-            // 实测遇到过正文停在「…还是你有」这种半句话上，上游却正常收尾。
-            // 所以"内容看起来没写完"要单独成一条判据，不受流状态影响（见 ReplyCut）。
-            boolean roundCut = ReplyCut.roundCut(content, completeConfirmed[0],
-                    stopFlag != null && stopFlag.get(), finishReason[0], sawDone[0], sawFinish[0]);
-
-            boolean producedNew = contentBuf.length() > 0;
-            if (AiStreamIo.startContinuation(content, roundCut, producedNew, continueRounds, maxContinues,
-                    carry, messages, finishReason, sawDone, listener)) {
-                continue;
-            }
-
-            if (AiStreamIo.nudgeReplyIfNeeded(content, toolLog, sendTools, handler != null, !toolAcc.isEmpty(),
-                    nudgedThisTurn, contentAll, messages, listener)) {
-                continue;
-            }
-
-            if (!content.isEmpty()) {
-                String fullReasoning = AiStreamIo.resolveFullReasoning(reasoningAll, reasoning, lastReasoning);
-
-                if ("length".equals(finishReason[0])) {
-                    android.util.Log.w("VC_AGENT", StreamDiagText.maxTokensCut());
-                }
-
-                String full = sanitizeFullContent(contentAll, content, toolLog);
-                return AiStreamIo.buildChatStreamResult(full, fullReasoning, toolLog, accPrompt, lastPromptTok,
-                        accCompletion, finishReason, continueRounds, roundCut, maxContinues);
-            }
-            messages.put(new JSONObject().put("role", "user").put("content", "Give your final answer in Chinese."));
-        }
-
-        // 最后一道保险（2026-10-17 加）：整轮跑完还是没写正文，就撤掉工具、
-        // 把已经查到的结果带上，再要一次结论。子智能体那条路早有同样的兜底
-        //（"去掉工具，带着资料要一次结论"），主助手/唤醒轮一直缺这一个。
-        AiStreamIo.applyNoContentFallback(settings, systemPrompt, userText, toolLog, contentAll, tools, handler, stopFlag);
-
-        return AiStreamIo.buildChatStreamFallback(contentAll, reasoningAll, lastReasoning, toolLog, accPrompt,
-                lastPromptTok, accCompletion, continueRounds);
+        return AiChatStream.run(settings, systemPrompt, history, userText, tools, handler,
+                maxIterations, listener, stopFlag, imageBase64Png);
     }
 
     /** 回复被截断：排一次续写；返回 true 表示本轮要继续。 */
 
-    /** 空思考且无正文 → 换参数风格再试；返回下一次要用的风格，null 表示不重试。 */
-    private static ReasoningNegotiator.Applied retryReasoningStyle(AppSettings settings, JSONObject body,
-            StringBuilder contentBuf, String reasoning, int floatAttempt) throws Exception {
-        if (contentBuf.length() == 0
-                && ReasoningNegotiator.shouldRetry(thinkingLevelOf(settings), reasoning.length(),
-                        floatAttempt, chatBase(settings), chatModel(settings))) {
-            ReasoningNegotiator.Applied next =
-                    ReasoningNegotiator.applyReasoning(body, chatBase(settings), chatModel(settings),
-                            thinkingLevelOf(settings), floatAttempt + 1);
-            if (next != null) {
-                android.util.Log.i("VC_REASON",
-                        StreamDiagText.reasoningRetry(next.style.id, floatAttempt + 2));
-                return next;
-            }
-        }
-        return null;
-    }
-
-    /** 本轮有正文却没有思考：不动界面内容，后台探测一次正确参数。 */
-    private static void probeMissingReasoning(AppSettings settings, StringBuilder contentBuf, String reasoning) {
-        if (contentBuf.length() > 0 && reasoning.isEmpty()
-                && thinkingLevelOf(settings) >= ReasoningNegotiator.LEVEL_LOW) {
-
-            android.util.Log.i("VC_REASON", StreamDiagText.reasoningProbe());
-            probeReasoningAsync(chatBase(settings), chatKey(settings), chatModel(settings),
-                    thinkingLevelOf(settings), true);
-        }
-    }
-
-    /** 只说不做/该收敛等纠正：返回 true 表示本轮已作废并继续下一轮。 */
-
-    /** 整轮没写正文时：撤掉工具、带上已查到的结果再要一次结论。 */
-
-    /** 主助手这一轮的请求体：模型、采样参数、工具清单、流式选项。 */
-    private static JSONObject buildChatStreamBody(AppSettings settings, JSONArray messages,
-            JSONArray tools, boolean sendTools) throws Exception {
-        JSONObject body = ChatBody.build(chatModel(settings), messages, true,
-                settings.maxTokens, settings.temperature, settings.topP);
-        if (sendTools) {
-            body.put("tools", tools);
-            body.put("tool_choice", "auto");
-        }
-
-        try {
-            JSONObject streamOpts = new JSONObject();
-            streamOpts.put("include_usage", true);
-            body.put("stream_options", streamOpts);
-        } catch (Exception ignored) { }
-        return body;
-    }
-
-    /** 系统提示 + 历史 + 本轮输入（含图片）拼成 messages。 */
-    private static JSONArray buildChatMessages(String systemPrompt,
-            List<AppDatabase.MessageItem> history, String userText, String imageBase64Png) throws Exception {
-        JSONArray messages = new JSONArray();
-        messages.put(new JSONObject().put("role", "system").put("content", systemPrompt));
-        if (history != null) {
-            for (AppDatabase.MessageItem item : history) {
-                appendHistoryMessage(messages, item);
-            }
-        }
-        messages.put(multimodalUserMessage(userText, imageBase64Png));
-        return messages;
-    }
-
-    /** 思考档位协商：把 reasoning 参数写进 body，返回本次用上的风格。 */
-    private static ReasoningNegotiator.Applied applyChatReasoning(JSONObject body,
-            AppSettings settings, int floatAttempt) throws Exception {
-        ReasoningNegotiator.Applied floatApplied = ReasoningNegotiator.applyReasoning(
-                body, chatBase(settings), chatModel(settings), thinkingLevelOf(settings), floatAttempt);
-        return floatApplied;
-    }
+    /** 回复被截断：排一次续写；返回 true 表示本轮要继续。 */
 
     /** 用户暂停：已经生成的那段要留下。 */
 
@@ -937,50 +574,7 @@ public class AiClient {
         int completion;
     }
 
-    /** 执行本轮 tool_calls：回灌 assistant/tool 消息、跑工具、记日志；返回更新后的 toolLog。 */
-    private static String runToolRound(AppSettings settings, JSONArray messages, ToolCallAssembler toolAcc,
-            StringBuilder contentBuf, StringBuilder contentAll, ToolHandler handler,
-            StreamListener listener, java.util.concurrent.atomic.AtomicBoolean stopFlag,
-            String toolLog) throws Exception {
-        JSONObject assistantMsg = toolAcc.toAssistantMessage(contentBuf.toString());
-        messages.put(assistantMsg);
-        JSONArray toolCalls = assistantMsg.optJSONArray("tool_calls");
-
-        if (contentBuf.length() > 0) {
-            String roundText = contentBuf.toString().trim();
-            if (!roundText.isEmpty()) {
-                if (contentAll.length() > 0) contentAll.append("\n\n");
-                contentAll.append(roundText);
-            }
-        }
-        for (int i = 0; i < toolCalls.length(); i++) {
-
-            if (stopFlag != null && stopFlag.get()) break;
-            JSONObject call = toolCalls.getJSONObject(i);
-            String id = call.optString("id", "call_" + i);
-            JSONObject fn = call.optJSONObject("function");
-            String name = fn == null ? "" : fn.optString("name", "");
-            String argStr = fn == null ? "{}" : fn.optString("arguments", "{}");
-            JSONObject args = parseToolArgs(argStr);
-
-            if (listener != null) listener.onToolStart(name, ToolSummary.argSummary(name, args));
-            String result = callTool(handler, name, args);
-
-            if (listener != null) listener.onToolEnd(name, ToolSummary.resultSummary(name, result));
-            toolLog = appendToolLog(toolLog, name, ToolSummary.argSummary(name, args), ToolSummary.resultSummary(name, result),
-                    toolSource(name), ToolSummary.webDetail(name, result, TOOLS_DETAIL_CAP));
-            // 同步一份到静态区：请求中途断了也能知道做过什么
-            sLiveToolLog = toolLog;
-            JSONObject toolMsg = new JSONObject();
-            toolMsg.put("role", "tool");
-            toolMsg.put("tool_call_id", id);
-            toolMsg.put("content", result == null ? "" : result);
-            messages.put(toolMsg);
-
-            injectToolImageIfAny(settings, messages, result);
-        }
-        return toolLog;
-    }
+    /** 执行本轮 tool_calls 的实现已外提到 AiChatStream。 */
 
     /** 轮数用光仍无正文：撤掉工具、把已查到的资料带上再要一次结论；失败返回空串。 */
 
@@ -1027,136 +621,11 @@ public class AiClient {
     public static ChatResult chatWithTools(AppSettings settings, String systemPrompt,
             List<AppDatabase.MessageItem> history, String userText,
             JSONArray tools, ToolHandler handler, int maxIterations, String imageBase64Png) throws Exception {
-        String base = chatBase(settings);
-        String endpoint = endpointFor(base, "/chat/completions");
-
-        JSONArray messages = buildChatMessages(systemPrompt, history, userText, imageBase64Png);
-
-        int iterations = Math.max(2, maxIterations);
-        String lastReasoning = "";
-        String toolLog = "";
-
-        StringBuilder contentAll = new StringBuilder();
-
-        int nudgedThisTurn = 0;
-        for (int iter = 0; iter < iterations; iter++) {
-
-            // 同流式版：最后一轮不发工具，强制它必须写正文（2026-10-17 修）。
-            // 轮数 <= 2 时不启用（那种调用本来就只够一次工具）。
-            boolean lastRound = iterations > 2 && iter == iterations - 1;
-            boolean sendTools = tools != null && tools.length() > 0 && !lastRound;
-            JSONObject body = buildChatBody(settings, messages, tools, sendTools);
-
-            JSONObject message = AiStreamIo.postChatForMessage(settings, endpoint, body, iter, sendTools);
-
-            JSONArray toolCalls = message.optJSONArray("tool_calls");
-            if (sendTools && handler != null && toolCalls != null && toolCalls.length() > 0) {
-
-                SyncToolRound round = runToolRoundSync(settings, messages, toolCalls, message,
-                        contentAll, toolLog, lastReasoning, handler);
-                toolLog = round.toolLog;
-                lastReasoning = round.lastReasoning;
-                continue;
-            }
-
-            String content = safeOptString(message, "content").trim();
-            String reasoning = safeOptString(message, "reasoning_content").trim();
-            if (reasoning.isEmpty()) reasoning = safeOptString(message, "reasoning").trim();
-            if (!reasoning.isEmpty()) lastReasoning = reasoning;
-
-            if (!content.isEmpty() && handler != null
-                    && nudgedThisTurn < 2 && ReplyGuard.looksLikeAnnouncement(content)) {
-                nudgedThisTurn = AiStreamIo.nudgeAnnouncement(messages, contentAll, content, nudgedThisTurn);
-                continue;
-            }
-
-            if (!content.isEmpty()) {
-
-                return AiStreamIo.buildChatResult(content, contentAll, reasoning, lastReasoning, toolLog);
-            }
-            messages.put(new JSONObject().put("role", "user").put("content", "Give your final answer in Chinese."));
-        }
-
-        return AiStreamIo.buildChatFallback(contentAll, lastReasoning, toolLog);
+        return AiChatSync.run(settings, systemPrompt, history, userText, tools, handler,
+                maxIterations, imageBase64Png);
     }
 
-    /** 请求体：模型、采样参数、工具清单、思考参数。 */
-    private static JSONObject buildChatBody(AppSettings settings, JSONArray messages,
-            JSONArray tools, boolean sendTools) throws Exception {
-        JSONObject body = ChatBody.build(chatModel(settings), messages, false,
-                settings.maxTokens, settings.temperature, settings.topP);
-        if (sendTools) {
-            body.put("tools", tools);
-            body.put("tool_choice", "auto");
-        }
-
-        applyChatReasoning(body, settings, 0);
-        if (settings.enableThinking && settings.enableDeepThinking) {
-            body.put("thinking_budget", 20000);
-        }
-        return body;
-    }
-
-    /** 一轮非流式请求：建连、发 body、读回包，按原语义抛错并取出 assistant 消息。 */
-
-    /** 一轮工具调用：回灌 assistant/tool 消息、执行 tool_calls、累积工具日志。 */
-    private static SyncToolRound runToolRoundSync(AppSettings settings, JSONArray messages,
-            JSONArray toolCalls, JSONObject message, StringBuilder contentAll, String toolLog,
-            String lastReasoning, ToolHandler handler) throws Exception {
-        String toolReasoning = safeOptString(message, "reasoning_content").trim();
-        if (toolReasoning.isEmpty()) toolReasoning = safeOptString(message, "reasoning").trim();
-        if (!toolReasoning.isEmpty()) lastReasoning = toolReasoning;
-        JSONObject assistantMsg = new JSONObject();
-        assistantMsg.put("role", "assistant");
-        assistantMsg.put("content", safeOptString(message, "content"));
-        assistantMsg.put("tool_calls", toolCalls);
-        messages.put(assistantMsg);
-
-        String roundText = safeOptString(message, "content").trim();
-        if (!roundText.isEmpty()) {
-            if (contentAll.length() > 0) contentAll.append("\n\n");
-            contentAll.append(roundText);
-        }
-        for (int i = 0; i < toolCalls.length(); i++) {
-            JSONObject call = toolCalls.getJSONObject(i);
-            String id = safeOptString(call, "id");
-            if (id.isEmpty()) id = "call_" + i;
-            JSONObject fn = call.optJSONObject("function");
-            String name = fn == null ? "" : safeOptString(fn, "name");
-            String argStr = fn == null ? "{}" : safeOptString(fn, "arguments");
-            if (argStr.isEmpty()) argStr = "{}";
-            JSONObject args = parseToolArgs(argStr);
-            String result = callTool(handler, name, args);
-
-            toolLog = appendToolLog(toolLog, name, ToolSummary.argSummary(name, args), ToolSummary.resultSummary(name, result),
-                    toolSource(name), ToolSummary.webDetail(name, result, TOOLS_DETAIL_CAP));
-            // 同步一份到静态区：请求中途断了也能知道做过什么
-            sLiveToolLog = toolLog;
-            JSONObject toolMsg = new JSONObject();
-            toolMsg.put("role", "tool");
-            toolMsg.put("tool_call_id", id);
-            toolMsg.put("content", result == null ? "" : result);
-            messages.put(toolMsg);
-
-            injectToolImageIfAny(settings, messages, result);
-        }
-        SyncToolRound round = new SyncToolRound();
-        round.toolLog = toolLog;
-        round.lastReasoning = lastReasoning;
-        return round;
-    }
-
-    /** 「只说不做」的纠正回灌：把执行提醒塞回 messages。 */
-
-    /** 最终答复：拼正文、清伪造工具记录行、装结果。 */
-
-    /** 轮数用尽也没正文时的兜底结果。 */
-
-    /** 一轮工具调用后的可变状态。 */
-    private static final class SyncToolRound {
-        String toolLog;
-        String lastReasoning;
-    }
+    /** 非流式工具回合的请求体与执行已外提到 AiChatSync。 */
 
     public static class GmSpeakResult {
         public String speech;
@@ -1273,20 +742,8 @@ public class AiClient {
                                                 String discussion,
                                                 java.util.concurrent.atomic.AtomicBoolean stopFlag,
                                                 int thinkLevel, StreamListener streamListener) throws Exception {
-        String base = isBlank(baseUrl) ? "https://dashscope.aliyuncs.com/compatible-mode/v1" : baseUrl.trim();
-        String endpoint = endpointFor(base, "/chat/completions");
-        JSONObject body = AiDocIo.buildDocRequestBody(model, baseUrl, roomTitle, docRoleSpeech, discussion,
-                thinkLevel, streamListener != null);
-
-        HttpURLConnection connection = (HttpURLConnection) new URL(endpoint).openConnection();
-        try {
-            AiDocIo.prepareDocConnection(connection, apiKey, body);
-            AiDocIo.throwIfDocHttpError(connection, apiKey, endpoint);
-            if (streamListener == null) return AiDocIo.readDocOnce(connection);
-            return AiDocIo.readDocStream(connection, stopFlag, streamListener);
-        } finally {
-            connection.disconnect();
-        }
+        return PersonaDistillClient.buildImplementationDoc(model, baseUrl, apiKey, roomTitle,
+                docRoleSpeech, discussion, stopFlag, thinkLevel, streamListener);
     }
 
 
@@ -1305,77 +762,11 @@ public class AiClient {
     public static String distillUserPersona(String personaModel, String personaBaseUrl, String personaApiKey,
                                            String previousPersona, String dialogueText,
                                            int privateCount, int groupCount, int thinkLevel) throws Exception {
-        String base = isBlank(personaBaseUrl) ? "https://dashscope.aliyuncs.com/compatible-mode/v1" : personaBaseUrl.trim();
-        String endpoint = endpointFor(base, "/chat/completions");
-
-        String sysPrompt = PersonaLibrary.buildDistillPrompt(privateCount, groupCount, previousPersona);
-
-        JSONArray messages = new JSONArray();
-        messages.put(new JSONObject().put("role", "system").put("content", sysPrompt));
-        messages.put(new JSONObject().put("role", "user").put("content", dialogueText));
-
-        JSONObject body = buildPersonaDistillBody(personaModel, base, messages, thinkLevel);
-
-        return parsePersonaDistillResponse(postPersonaDistill(endpoint, personaApiKey, body.toString()));
+        return PersonaDistillClient.distill(personaModel, personaBaseUrl, personaApiKey,
+                previousPersona, dialogueText, privateCount, groupCount, thinkLevel);
     }
 
-    private static JSONObject buildPersonaDistillBody(String personaModel, String base, JSONArray messages,
-                                                      int thinkLevel) throws Exception {
-        JSONObject body = new JSONObject();
-        body.put("model", isBlank(personaModel) ? "deepseek-v4-flash-0731" : personaModel.trim());
-        body.put("messages", messages);
-        body.put("stream", false);
-        body.put("temperature", 0.3);
-        body.put("max_tokens", 110000);
-        body.put("enable_thinking", false);
-        // 蒸馏思考档位（用户 2026-10-13；0=关，保持原行为）。
-        if (thinkLevel >= ReasoningNegotiator.LEVEL_LOW) {
-            body.remove("enable_thinking");
-            try { ReasoningNegotiator.applyReasoning(body, base, personaModel, thinkLevel, 0); }
-            catch (Exception ignored) { }
-        }
-        return body;
-    }
-
-    private static String postPersonaDistill(String endpoint, String personaApiKey, String bodyJson) throws Exception {
-        HttpURLConnection connection = (HttpURLConnection) new URL(endpoint).openConnection();
-        try {
-            connection.setRequestMethod("POST");
-            connection.setConnectTimeout(60000);
-            connection.setReadTimeout(300000);
-            connection.setDoOutput(true);
-            connection.setRequestProperty("Content-Type", "application/json");
-            connection.setRequestProperty("Authorization", "Bearer " + (isBlank(personaApiKey) ? "" : personaApiKey.trim()));
-            OutputStream output = connection.getOutputStream();
-            output.write(bodyJson.getBytes(StandardCharsets.UTF_8));
-            output.flush();
-            output.close();
-
-            int code = connection.getResponseCode();
-            InputStream input = code >= 400 ? connection.getErrorStream() : connection.getInputStream();
-            String responseText = readAll(input);
-            if (code >= 400) throw new RuntimeException(AiResponseErrors.httpError(code, safeSnippet(responseText)));
-            return responseText;
-        } finally {
-            connection.disconnect();
-        }
-    }
-
-    private static String parsePersonaDistillResponse(String responseText) throws Exception {
-        JSONObject root = new JSONObject(responseText);
-        JSONArray choices = root.optJSONArray("choices");
-        if (choices == null || choices.length() == 0) throw new RuntimeException(AiResponseErrors.missingChoices());
-        JSONObject message = choices.getJSONObject(0).optJSONObject("message");
-        if (message == null) throw new RuntimeException(AiResponseErrors.missingMessage());
-        String content = safeOptString(message, "content").trim();
-        // 开思考档位后，部分中转会把思考写进 content（带 <｜end▁of▁thinking｜> 分隔）；
-        // 只取分隔符之后的部分，避免思考混进人格档案（压缩那边同样处理）。
-        final String endThink = "<｜end▁of▁thinking｜>";
-        int et = content.indexOf(endThink);
-        if (et >= 0) content = content.substring(et + endThink.length()).trim();
-        if (content.isEmpty()) throw new RuntimeException(AiResponseErrors.distillEmpty());
-        return content;
-    }
+    /** 蒸馏请求体、HTTP 与响应解析已外提到 PersonaDistillClient。 */
 
     public static GmSpeakResult groupChatSpeak(
             String baseUrl, String apiKey, String model,
@@ -1561,13 +952,13 @@ public class AiClient {
 
             GmSpeakSupport.applySpeakUsage(acc, turn);
 
-            if (negotiateSpeakReasoning(acc, body, contentBuf, toolAcc, thinkLevel,
+            if (GmSpeakTurn.negotiateSpeakReasoning(acc, body, contentBuf, toolAcc, thinkLevel,
                     base, apiKey, model)) {
                 continue;
             }
 
             if (sendTools && !toolAcc.isEmpty()) {
-                if (runSpeakToolRound(acc, toolAcc, contentBuf, messages, st, searchToolHandler,
+                if (GmSpeakTurn.runSpeakToolRound(acc, toolAcc, contentBuf, messages, st, searchToolHandler,
                         pullableNames, listener, fetchMax, stopFlag)) {
                     iter -= 1;
                 }
@@ -1580,93 +971,7 @@ public class AiClient {
         return GmSpeakSupport.buildEmptySpeakResult(acc, st, repeatGuard);
     }
 
-    /**
-     * 本轮思考协商：思考为空且无正文就换参数风格重试；有正文没思考就在后台探测正确参数。
-     *
-     * @return true 表示要换风格重来一轮
-     */
-    private static boolean negotiateSpeakReasoning(
-            SpeakAccum acc, JSONObject body, StringBuilder contentBuf, ToolCallAssembler toolAcc,
-            int thinkLevel, String base, String apiKey, String model) throws Exception {
-        final String gcReasoning = acc.reasoningAll.toString().trim();
-        if (contentBuf.length() == 0 && toolAcc.isEmpty()
-                && ReasoningNegotiator.shouldRetry(thinkLevel, gcReasoning.length(),
-                        acc.gcAttempt, base, model)) {
-            ReasoningNegotiator.Applied next = ReasoningNegotiator.applyReasoning(
-                    body, base, model, thinkLevel, acc.gcAttempt + 1);
-            if (next != null) {
-                android.util.Log.i("VC_REASON",
-                        StreamDiagText.groupReasoningRetry(next.style.id, acc.gcAttempt + 2));
-                acc.gcAttempt++;
-                acc.gcStyle = next.style;
-                acc.gcValueIndex = next.valueIndex;
-                acc.reasoningAll.setLength(0);
-                return true;
-            }
-        }
-        if (contentBuf.length() > 0 && gcReasoning.isEmpty()
-                && thinkLevel >= ReasoningNegotiator.LEVEL_LOW) {
-            android.util.Log.i("VC_REASON", StreamDiagText.groupReasoningProbe());
-
-            probeReasoningAsync(base, apiKey, model, thinkLevel, true);
-        }
-
-        if (gcReasoning.length() > 0 && acc.gcStyle != null) {
-            ReasoningNegotiator.rememberSuccess(base, model, acc.gcStyle, acc.gcValueIndex);
-        }
-        return false;
-    }
-
-    /**
-     * 工具轮：把上游返回的工具调用逐个执行，结果回填到 messages。
-     *
-     * @return true 表示这一轮只做了抓取，调用方要把 iter 回退再跑一轮
-     */
-    private static boolean runSpeakToolRound(
-            SpeakAccum acc, ToolCallAssembler toolAcc, StringBuilder contentBuf, JSONArray messages,
-            SpeakToolState st, ToolHandler searchToolHandler, String pullableNames,
-            StreamListener listener, int fetchMax,
-            final java.util.concurrent.atomic.AtomicBoolean stopFlag)
-            throws org.json.JSONException {
-        boolean retryRound = false;
-        JSONObject assistantMsg = toolAcc.toAssistantMessage(contentBuf.toString());
-        messages.put(assistantMsg);
-        JSONArray toolCalls = assistantMsg.optJSONArray("tool_calls");
-        for (int i = 0; i < toolCalls.length(); i++) {
-            JSONObject call = toolCalls.getJSONObject(i);
-            String id = call.optString("id", "call_" + i);
-            JSONObject fn = call.optJSONObject("function");
-            final String name = fn == null ? "" : fn.optString("name", "");
-            String argStr = fn == null ? "{}" : fn.optString("arguments", "{}");
-            JSONObject args = parseToolArgs(argStr);
-            if (listener != null) listener.onToolStart(name, ToolSummary.argSummary(name, args));
-            String result = dispatchSpeakTool(name, args, st, searchToolHandler,
-                    pullableNames, stopFlag);
-            if (listener != null) listener.onToolEnd(name, ToolSummary.resultSummary(name, result));
-
-            if (GmToolRules.countsAsToolFailure(name, result)) ++acc.toolFailCount;
-            acc.toolLog = appendToolLog(acc.toolLog, name, ToolSummary.argSummary(name, args), ToolSummary.resultSummary(name, result),
-                    toolSource(name), ToolSummary.webDetail(name, result, TOOLS_DETAIL_CAP));
-            JSONObject toolMsg = new JSONObject();
-            toolMsg.put("role", "tool");
-            toolMsg.put("tool_call_id", id);
-            toolMsg.put("content", result == null ? "" : result);
-            messages.put(toolMsg);
-        }
-
-        if (st.fetchInThisRound > 0 && !st.roundHadOtherTool && st.fetchToolCount < fetchMax) {
-            retryRound = true;
-        } else if (st.fetchToolCount >= fetchMax) {
-            messages.put(new JSONObject().put("role", "user")
-                    .put("content", "（本轮抓取次数已达上限 " + fetchMax
-                            + " 次，请基于已取回的资料给出结论。）"));
-        }
-        st.fetchInThisRound = 0;
-        st.roundHadOtherTool = false;
-
-        appendParsedRound(acc.allSpeech, acc.allThought, contentBuf.toString().trim());
-        return retryRound;
-    }
+    /** 本轮思考协商已外提到 GmSpeakTurn。 */
 
     /** 正常收尾：把累计的发言、思考、token、提问、反馈拼成结果。 */
     

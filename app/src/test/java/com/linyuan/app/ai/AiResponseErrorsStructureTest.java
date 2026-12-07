@@ -42,7 +42,10 @@ public class AiResponseErrorsStructureTest {
     @Test
     public void clientDelegatesEveryFailureText() {
         String src = read("AiClient.java") + "\n" + read("GmSpeakSupport.java")
-                + "\n" + read("AiStreamIo.java") + "\n" + read("AiDocIo.java");
+                + "\n" + read("AiStreamIo.java") + "\n" + read("AiDocIo.java")
+                + "\n" + read("AiHttpIo.java") + "\n" + read("AiChatStream.java")
+                + "\n" + read("AiChatSync.java") + "\n" + read("AiChatCore.java")
+                + "\n" + read("PersonaDistillClient.java");
         assertEquals(21, count(src, "AiResponseErrors."));
         String[] gone = {
             "接口没有返回 choices",

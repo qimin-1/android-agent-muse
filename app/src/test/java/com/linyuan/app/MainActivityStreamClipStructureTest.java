@@ -24,18 +24,18 @@ import org.junit.Test;
  */
 public class MainActivityStreamClipStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/voice/SpeechPlayback.java";
+    private static final String REL = "src/main/java/com/linyuan/app/voice/SpeechStreamCore.java";
 
     private static final String SIG = "    private void playNextStreamClip() {";
 
     private static final String[] MAIN = {
-            "if (isFinishing() || isDestroyed()) return;",
+            "if (isFinishing() || isDestroyed()) { return; }",
             "if (speechInterrupted || !callActive) {",
             "playingStreamClip = false;",
             "maybeFinishStreamSpeech();",
             "return;",
             "}",
-            "if (playingStreamClip) return;",
+            "if (playingStreamClip) { return; }",
             "SpeakClip clip;",
             "synchronized (speakLock) {",
             "clip = speakReadyQueue.pollFirst();",
@@ -48,7 +48,7 @@ public class MainActivityStreamClipStructureTest {
             "final SpeakClip playing = clip;",
             "playingStreamClip = true;",
             "try {",
-            "if (streamPlayer == null) streamPlayer = new MediaPlayer();",
+            "if (streamPlayer == null) { streamPlayer = new MediaPlayer(); }",
             "streamPlayer.reset();",
             "streamPlayer.setDataSource(playing.file.getAbsolutePath());",
             "streamPlayer.setOnPreparedListener(x -> onStreamClipPrepared(playing, x));",
@@ -193,7 +193,7 @@ public class MainActivityStreamClipStructureTest {
         assertTrue(b.contains("x.start();"));
         assertTrue(b.contains("pauseCallListeningDuringPlayback();"));
         assertTrue(b.contains("waveform.setActive(true);"));
-        assertTrue(b.contains("currentSpeakingText = playing.text;"));
+        assertTrue(b.contains("file.setSpeakingText(playing.text);"));
         assertTrue(b.contains("statusText.setText(com.linyuan.app.core.ChatRunText.speaking());"));
         assertTrue(b.contains("biv.pushSpoken(playing.text, 0);"));
         assertTrue(b.contains("mainHandler.post(streamProgressRunnable);"));

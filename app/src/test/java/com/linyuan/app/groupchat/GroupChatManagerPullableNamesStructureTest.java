@@ -15,6 +15,8 @@ public class GroupChatManagerPullableNamesStructureTest {
 
     private static final Path MANAGER =
             Path.of("src/main/java/com/linyuan/app/groupchat/GroupChatManager.java");
+    private static final Path OPS =
+            Path.of("src/main/java/com/linyuan/app/groupchat/GmConvergenceOps.java");
     private static final Path PLAN =
             Path.of("src/main/java/com/linyuan/app/groupchat/GmRoundPlan.java");
 
@@ -24,10 +26,16 @@ public class GroupChatManagerPullableNamesStructureTest {
 
     @Test
     public void managerDelegatesAndKeepsNoInlineFiltering() throws IOException {
-        String src = read(MANAGER);
-        assertTrue(src.contains("GmRoundPlan.pullableNames(all, c.notConfirmed, run.pulledMemberIds)"));
-        assertFalse(src.contains("run.pulledMemberIds.contains(m.id)"));
-        assertFalse(src.contains("sb.append(m.name).append(\"\\n\")"));
+        String manager = read(MANAGER);
+        assertTrue(manager.contains("GmConvergenceOps.pullableNames(this.db, roomId, run)"));
+        assertFalse(manager.contains("run.pulledMemberIds.contains(m.id)"));
+        assertFalse(manager.contains("sb.append(m.name).append(\"\\n\")"));
+
+        String ops = read(OPS);
+        assertTrue(ops.contains(
+                "GmRoundPlan.pullableNames(all, c.notConfirmed, run.pulledMemberIds)"));
+        assertFalse(ops.contains("run.pulledMemberIds.contains(m.id)"));
+        assertFalse(ops.contains("sb.append(m.name).append(\"\\n\")"));
     }
 
     @Test

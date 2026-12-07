@@ -35,14 +35,24 @@ public class SystemIslandService {
 
     private final Context appCtx;
     private WindowManager wm;
-    private BrowserIslandView island;
+    BrowserIslandView island;
     private WindowManager.LayoutParams lp;
     private volatile boolean attached = false;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
+    private final IslandModes modes = new IslandModes(this);
 
-    private volatile boolean stickyWanted = false;
-    private volatile Runnable tapActionWanted = null;
+    /** 主线程直接跑，否则投到 UI 队列（模式编排统一走这里）。 */
+    void runNow(Runnable job) {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            job.run();
+        } else {
+            ui.post(job);
+        }
+    }
+
+    volatile boolean stickyWanted = false;
+    volatile Runnable tapActionWanted = null;
 
     private final Runnable reattachSoon = new Runnable() {
         @Override
@@ -163,7 +173,7 @@ public class SystemIslandService {
         int holeH = hole != null ? (hole[3] - hole[1]) : 0;
         int capH = holeH > 0
                 ? holeH + dp(CAPSULE_PAD_Y_DP) * 2
-                : Math.max(dp(CAPSULE_MIN_H_DP), cutoutBottom(appCtx) / 2);
+                : Math.max(dp(CAPSULE_MIN_H_DP), IslandGeometry.cutoutBottom(appCtx) / 2);
         capH = Math.min(capH, dp(CAPSULE_MAX_H_DP));
         return new int[]{capH, holeH};
     }
@@ -255,52 +265,25 @@ public class SystemIslandService {
     private volatile boolean touchableMode = false;
 
     public void enterSticky() {
-        final Runnable job = () -> {
-            stickyWanted = true;
-            tapActionWanted = null;
-            startWatchdog();
-            if (!attach()) return;
-            try {
-                if (island == null) return;
-                island.setSticky(true);
-
-                setTouchable(desktopPersistentWanted);
-            } catch (Throwable t) {
-                android.util.Log.w("VC_ISLAND", SystemIslandLog.callStickyFailed(t));
-            }
-        };
-        if (Looper.myLooper() == Looper.getMainLooper()) job.run();
-        else ui.post(job);
+        modes.enterSticky();
     }
 
     public void exitStandby() {
-        stickyWanted = false;
-        tapActionWanted = null;
-
-        if (!desktopPersistentWanted) stopWatchdog();
-        final Runnable job = () -> {
-            try {
-                if (island != null) island.setSticky(false);
-
-                setTouchable(desktopPersistentWanted);
-            } catch (Throwable ignored) { }
-        };
-        if (Looper.myLooper() == Looper.getMainLooper()) job.run();
-        else ui.post(job);
+        modes.exitStandby();
     }
 
     public boolean isReady() {
         return attached && island != null;
     }
 
-    private volatile boolean desktopPersistentWanted = false;
-    private volatile Runnable doubleTapAction = null;
+    volatile boolean desktopPersistentWanted = false;
+    volatile Runnable doubleTapAction = null;
 
     /** 连点三下的动作（只暂停屏幕操作员）。存字段：重挂会换掉 View，必须能恢复。 */
-    private volatile Runnable tripleTapAction = null;
+    volatile Runnable tripleTapAction = null;
 
     /** 双击/三连点动作统一从这里下发：重挂后的每条路径都调它，别各写各的。 */
-    private void applyTapActions() {
+    void applyTapActions() {
         if (island == null) return;
         island.setDoubleTapAction(doubleTapAction);
         island.setTripleTapAction(tripleTapAction);
@@ -311,40 +294,7 @@ public class SystemIslandService {
     }
 
     public void setDesktopPersistent(final boolean on, final Runnable onDoubleTap) {
-        final Runnable job = () -> {
-            try {
-                desktopPersistentWanted = on;
-                doubleTapAction = onDoubleTap;
-                tripleTapAction = on ? (SystemIslandService.this::pauseScreenOperator) : null;
-                if (on) {
-                    if (!attach()) return;
-                    if (island == null) return;
-
-                    island.setSticky(true);
-                    island.setDesktopPersistent(true);
-                    applyTapActions();
-                    setTouchable(true);
-                    island.refreshNow();
-                } else {
-                    if (island != null) {
-                        applyTapActions();
-                        island.setDesktopPersistent(false);
-
-                        if (stickyWanted) {
-                            island.setSticky(true);
-                        } else {
-                            island.setSticky(false);
-                        }
-                    }
-                    setTouchable(false);
-                    if (!stickyWanted) stopWatchdog();
-                }
-            } catch (Throwable t) {
-                android.util.Log.w("VC_ISLAND", SystemIslandLog.desktopPersistFailed(t));
-            }
-        };
-        if (Looper.myLooper() == Looper.getMainLooper()) job.run();
-        else ui.post(job);
+        modes.setDesktopPersistent(on, onDoubleTap);
     }
 
     /**
@@ -353,7 +303,7 @@ public class SystemIslandService {
      * <p>屏幕操作员抢着用屏幕和输入的时候，用户来不及跟主助手说话去停它，所以给这个手势。
      * 只停带屏幕工具的活儿（accessibility / tap_script），别的子智能体一律不动。
      */
-    private void pauseScreenOperator() {
+    void pauseScreenOperator() {
         int n = 0;
         try { n = SubAgentRunner.stopJobs(null, true); } catch (Throwable ignored) { }
         String msg = SystemIslandLog.operatorPaused(n);
@@ -401,13 +351,13 @@ public class SystemIslandService {
         }
     };
 
-    private void startWatchdog() {
+    void startWatchdog() {
         if (watchdogOn) return;
         watchdogOn = true;
         ui.postDelayed(watchdog, WATCHDOG_MS);
     }
 
-    private void stopWatchdog() {
+    void stopWatchdog() {
         watchdogOn = false;
         ui.removeCallbacks(watchdog);
     }
@@ -507,115 +457,16 @@ public class SystemIslandService {
         }
     }
 
-    private static int cutoutBottom(Context ctx) {
-        int fallback = statusBarHeight(ctx);
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                WindowManager wm = (WindowManager) ctx.getSystemService(Context.WINDOW_SERVICE);
-                if (wm != null) {
-                    android.view.Display d = wm.getDefaultDisplay();
-                    if (d != null) {
-                        android.view.DisplayCutout cut = d.getCutout();
-                        if (cut != null) {
-                            java.util.List<Rect> rects = cut.getBoundingRects();
-                            if (rects != null && !rects.isEmpty()) {
-                                int bottom = 0;
-                                for (Rect r : rects) {
-                                    if (r != null && r.bottom > bottom) bottom = r.bottom;
-                                }
-                                if (bottom > 0) return bottom;
-                            }
-                        }
-                    }
-                }
-            }
-        } catch (Throwable ignored) { }
-        return fallback;
-    }
-
     static int[] cameraHoleRect(Context ctx) {
-        try {
-            String[] files = {"/my_product/build.prop", "/odm/etc/build.prop",
-                    "/vendor/build.prop", "/system/build.prop"};
-            for (String path : files) {
-                java.io.File f = new java.io.File(path);
-                if (!f.canRead()) continue;
-                java.io.BufferedReader br = null;
-                try {
-                    br = new java.io.BufferedReader(new java.io.InputStreamReader(
-                            new java.io.FileInputStream(f), "UTF-8"));
-                    String line;
-                    while ((line = br.readLine()) != null) {
-                        if (!line.startsWith("ro.oplus.display.screenhole.positon=")) continue;
-                        String v = line.substring(line.indexOf('=') + 1).trim();
-
-                        int colon = v.indexOf(':');
-                        if (colon <= 0) continue;
-                        String[] a = v.substring(0, colon).split(",");
-                        String[] b = v.substring(colon + 1).split(",");
-                        if (a.length < 2 || b.length < 2) continue;
-                        int left = Integer.parseInt(a[0].trim());
-                        int top = Integer.parseInt(a[1].trim());
-                        int right = Integer.parseInt(b[0].trim());
-                        int bottom = Integer.parseInt(b[1].trim());
-                        if (right > left && bottom > top) return new int[]{left, top, right, bottom};
-                    }
-                } finally {
-                    if (br != null) try { br.close(); } catch (Throwable ignored) { }
-                }
-            }
-        } catch (Throwable ignored) { }
-        Rect cr = cutoutRect(ctx);
-        if (cr != null && cr.height() > 0) return new int[]{cr.left, cr.top, cr.right, cr.bottom};
-        return null;
+        return IslandGeometry.cameraHoleRect(ctx);
     }
 
     static int cameraHoleCenterY(Context ctx) {
-        int[] r = cameraHoleRect(ctx);
-        if (r != null) return (r[1] + r[3]) / 2;
-        return 0;
+        return IslandGeometry.cameraHoleCenterY(ctx);
     }
 
     static Rect cutoutRect(Context ctx) {
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                WindowManager wm = (WindowManager) ctx.getSystemService(Context.WINDOW_SERVICE);
-                if (wm != null) {
-                    android.view.Display d = wm.getDefaultDisplay();
-                    if (d != null) {
-                        android.view.DisplayCutout cut = d.getCutout();
-                        if (cut != null) {
-                            java.util.List<Rect> rects = cut.getBoundingRects();
-                            if (rects != null) {
-                                Rect best = null;
-                                for (Rect r : rects) {
-
-                                    if (r != null && r.width() > 0 && r.height() > 0) {
-                                        if (best == null || (long) r.width() * r.height()
-                                                > (long) best.width() * best.height()) {
-                                            best = r;
-                                        }
-                                    }
-                                }
-                                if (best != null) return best;
-                            }
-                        }
-                    }
-                }
-            }
-        } catch (Throwable ignored) { }
-        return null;
-    }
-
-    private static int statusBarHeight(Context ctx) {
-        try {
-            int id = ctx.getResources().getIdentifier("status_bar_height", "dimen", "android");
-            if (id > 0) {
-                int h = ctx.getResources().getDimensionPixelSize(id);
-                if (h > 0) return h;
-            }
-        } catch (Throwable ignored) { }
-        return 110;
+        return IslandGeometry.cutoutRect(ctx);
     }
 
     private int dp(int v) {
@@ -623,19 +474,8 @@ public class SystemIslandService {
     }
 
     private int[] lobeWidths(int gapW) {
-        int w = screenWidthPx();
-        int centerL = w / 2 - gapW / 2;
-        int centerR = w / 2 + gapW / 2;
-
-        int leftLimit = (int) (w * 0.157f);
-        int rightLimit = (int) (w * 0.696f);
-        int freeL = Math.max(0, centerL - leftLimit) - dp(6);
-        int freeR = Math.max(0, rightLimit - centerR) - dp(6);
-        int maxLobe = Math.min(freeL, freeR);
-        int work = Math.min(dp(WORK_LOBE_DP), Math.max(dp(30), maxLobe));
-        int idle = Math.min(dp(IDLE_LOBE_DP), work);
-        int narrow = Math.min(dp(NARROW_LOBE_DP), idle);
-        return new int[]{narrow, idle, work};
+        return IslandGeometry.lobeWidths(gapW, appCtx, dp(6), dp(30),
+                dp(WORK_LOBE_DP), dp(IDLE_LOBE_DP), dp(NARROW_LOBE_DP));
     }
 
     private void alignGapToCutout(Rect cr, int gapW, int[] lobes) {
@@ -647,17 +487,5 @@ public class SystemIslandService {
         } catch (Throwable t) {
             android.util.Log.w("VC_ISLAND", SystemIslandLog.seamAlignFailed(t));
         }
-    }
-
-    private int screenWidthPx() {
-        try {
-            android.util.DisplayMetrics dm = new android.util.DisplayMetrics();
-            WindowManager wm = (WindowManager) appCtx.getSystemService(Context.WINDOW_SERVICE);
-            if (wm != null && wm.getDefaultDisplay() != null) {
-                wm.getDefaultDisplay().getRealMetrics(dm);
-                if (dm.widthPixels > 0) return dm.widthPixels;
-            }
-        } catch (Throwable ignored) { }
-        return appCtx.getResources().getDisplayMetrics().widthPixels;
     }
 }

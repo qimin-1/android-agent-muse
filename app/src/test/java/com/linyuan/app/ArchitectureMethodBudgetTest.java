@@ -33,35 +33,17 @@ public class ArchitectureMethodBudgetTest {
     private static final int BUDGET = 55;
 
     /**
-     * §5.7 例外清单（2026-11-22 重扫的 27 处；公开树不含 EdgeTts/EdgeTtsDrm）。键 = 文件名#方法名。
+     * §5.7 例外清单（公开树 9 处；不含私有树独有的语音合成实现）。
      * 新增条目必须同时改 ARCHITECTURE §5.7 并写明理由。
      */
     private static final String[] ALLOWED = {
-            "DbSchema#applyV11ToV41GroupChat",
-            "DbSchema#applyV42ToV55Columns",
-            "DbSchema#applyRecentVersions",
-            "DbSchema#applyV2ToV9Schema",
-            "DbSchema#createGroupChatTables",
-            "TechCardDrawable#draw",
-            "BallWaveView#onDraw",
-            "RippleView#onDraw",
-            "AutoReplyService#buildAutoReplyTools",
-            "ToolRegistry#addBrowserPageTools",
-            "ToolRegistry#addMemoryCoreTools",
-            "ToolRegistry#addDocImageTools",
-            "ToolRegistry#addPhoneStatusTools",
-            "ToolRegistry#addAccessibilityTools",
-            "AssistantPromptBlocks#businessWorkingLoop",
-            "SystemPromptText#appendMemoryToolGuidance",
-            "GmAdminToolHandler#handleAdminTool",
-            "AiClient#chatWithToolsStream",
-            "SubAgentRunner#buildManageTool",
+            "AiChatStream#run",
             "GroupChatManager#createRoomPageHost",
             "GroupChatManager#createAdminPageHost",
-            "GroupChatManager#speakMemberWithRetries",
-            "GroupChatManager#runClarification",
             "GroupChatManager#runAdminFailureTakeover",
-            "GroupChatManager#runDiscussionLoop",
+            "GmDiscussionOps#speakMemberWithRetries",
+            "GmDiscussionOps#runDiscussionLoop",
+            "GmClarifyOps#runClarification",
             "MainActivity#messageListHost",
             "MainActivity#callSessionHost",
     };
@@ -106,7 +88,7 @@ public class ArchitectureMethodBudgetTest {
         for (String sig : ALLOWED) {
             assertTrue("§5.7 登记已失效（方法变短或改名），请从清单移除：" + sig, found.contains(sig));
         }
-        assertEquals("§5.7 当前应有 27 处 ≥" + BUDGET + " 行的方法", 27, ALLOWED.length);
+        assertEquals("§5.7 当前应有 9 处 ≥" + BUDGET + " 行的方法", 9, ALLOWED.length);
     }
 
     private static List<File> javaSources(File dir) {

@@ -23,7 +23,7 @@ import org.junit.Test;
  */
 public class GmBatchPanelProviderCardsStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/groupchat/GmBatchPanel.java";
+    private static final String REL = "src/main/java/com/linyuan/app/groupchat/GmBatchPicker.java";
 
     private static final String SIG =
             "   private void buildProviderPickCards(LinearLayout box, List<AppDatabase.GmProvider> providers, Set<Integer> pickedProviders) {";
@@ -34,7 +34,7 @@ public class GmBatchPanelProviderCardsStructureTest {
     private static final String[] MAIN = {
             "ScrollView sv = new ScrollView(this.activity);",
             "LinearLayout listCol = new LinearLayout(this.activity);",
-            "listCol.setOrientation(1);",
+            "listCol.setOrientation(LinearLayout.VERTICAL);",
             "sv.addView(listCol);",
             "LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, 0, 1.0F);",
             "slp.setMargins(0, this.dp(8), 0, 0);",
@@ -146,8 +146,10 @@ public class GmBatchPanelProviderCardsStructureTest {
         assertTrue(b.contains("metaTv.setText(GmBatchText.providerCardMeta(p.modelList().size(), p.baseUrl));"));
         assertTrue(b.contains("card.addView(cb, new LinearLayout.LayoutParams(-2, -2));"));
         assertTrue(b.contains("final boolean[] on = {false};"));
-        assertTrue(b.contains("if (on[0]) pickedProviders.add(idx);"));
-        assertTrue(b.contains("else pickedProviders.remove(idx);"));
+        assertTrue(b.contains("if (on[0]) {"));
+        assertTrue(b.contains("pickedProviders.add(idx);"));
+        assertTrue(b.contains("} else {"));
+        assertTrue(b.contains("pickedProviders.remove(idx);"));
         assertTrue(b.contains("return card;"));
     }
 

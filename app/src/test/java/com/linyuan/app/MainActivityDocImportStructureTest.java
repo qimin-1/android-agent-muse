@@ -24,29 +24,31 @@ import org.junit.Test;
  */
 public class MainActivityDocImportStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/MainActivity.java";
+    private static final String REL = "src/main/java/com/linyuan/app/MainMediaIntake.java";
 
     private static final String SIG = "    private void handleDocImportResult(Intent data) {";
 
     private static final String SIG_COLLECT =
-            "    private List<android.net.Uri> collectDocImportUris(Intent data) {";
+            "    private List<Uri> collectDocImportUris(Intent data) {";
 
-    private static final String SIG_ONE = "    private void importOneDocument(android.net.Uri uri,";
+    private static final String SIG_ONE = "    private void importOneDocument(Uri uri, DocImportSummary.Tally tally) {";
 
     private static final String SIG_SAVE =
             "    private int saveDocChunks(String title, List<DocExtractor.Chunk> chunks) {";
 
     private static final String SIG_FINISH =
-            "    private void finishDocImport(final com.linyuan.app.core.DocImportSummary.Tally tally) {";
+            "    private void finishDocImport(final DocImportSummary.Tally tally) {";
 
     private static final String[] MAIN = {
-            "List<android.net.Uri> uris = collectDocImportUris(data);",
-            "if (uris.isEmpty()) { toast(com.linyuan.app.core.ImportStatusText.noneSelected()); return; }",
-            "toast(com.linyuan.app.core.ImportStatusText.importing(uris.size()));",
-            "bgExecute(() -> {",
-            "final com.linyuan.app.core.DocImportSummary.Tally tally =",
-            "new com.linyuan.app.core.DocImportSummary.Tally();",
-            "for (android.net.Uri uri : uris) {",
+            "List<Uri> uris = collectDocImportUris(data);",
+            "if (uris.isEmpty()) {",
+            "host.toast(ImportStatusText.noneSelected());",
+            "return;",
+            "}",
+            "host.toast(ImportStatusText.importing(uris.size()));",
+            "host.runInBackground(() -> {",
+            "final DocImportSummary.Tally tally = new DocImportSummary.Tally();",
+            "for (Uri uri : uris) {",
             "importOneDocument(uri, tally);",
             "}",
             "finishDocImport(tally);",
@@ -151,7 +153,8 @@ public class MainActivityDocImportStructureTest {
         String b = bodyText(SIG_COLLECT);
         assertTrue(b.contains("if (data.getClipData() != null) {"));
         assertTrue(b.contains("data.getClipData().getItemAt(i).getUri()"));
-        assertTrue(b.contains("if (u != null) uris.add(u);"));
+        assertTrue(b.contains("if (u != null) {"));
+        assertTrue(b.contains("uris.add(u);"));
         assertTrue(b.contains("} else if (data.getData() != null) {"));
         assertTrue(b.contains("uris.add(data.getData());"));
         assertTrue(b.contains("return uris;"));
@@ -161,13 +164,14 @@ public class MainActivityDocImportStructureTest {
     public void oneDocumentKeepsTheEarlyExitsAndClose() {
         String b = bodyText(SIG_ONE);
         assertTrue(b.contains("String title = queryDisplayName(uri);"));
-        assertTrue(b.contains("java.io.InputStream is = getContentResolver().openInputStream(uri);"));
-        assertTrue(b.contains("tally.fail(title, com.linyuan.app.core.DocImportSummary.unreadable());"));
-        assertTrue(b.contains("try { is.close(); } catch (Exception ignored) {}"));
-        assertTrue(b.contains("if (r.error != null) { tally.fail(title, r.error); return; }"));
+        assertTrue(b.contains("java.io.InputStream is = host.activity().getContentResolver().openInputStream(uri);"));
+        assertTrue(b.contains("tally.fail(title, DocImportSummary.unreadable());"));
+        assertTrue(b.contains("is.close();"));
+        assertTrue(b.contains("if (r.error != null) {"));
+        assertTrue(b.contains("tally.fail(title, r.error);"));
         assertTrue(b.contains("if (chunks.isEmpty()) {"));
-        assertTrue(b.contains("com.linyuan.app.core.DocImportSummary.emptyContent()"));
-        assertTrue(b.contains("db.deleteKnowledgeByTitle(title);"));
+        assertTrue(b.contains("DocImportSummary.emptyContent()"));
+        assertTrue(b.contains("host.db().deleteKnowledgeByTitle(title);"));
         assertTrue(b.contains("int saved = saveDocChunks(title, chunks);"));
         assertTrue(b.contains("tally.ok(saved);"));
         assertTrue(b.contains("e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()"));
@@ -178,12 +182,12 @@ public class MainActivityDocImportStructureTest {
     public void chunksKeepVectorDegradeAndInsertOrder() {
         String b = bodyText(SIG_SAVE);
         assertTrue(b.contains("byte[] emb = null;"));
-        assertTrue(b.contains("if (settings.memoryUseVector) {"));
-        assertTrue(b.contains("float[] vec = EmbeddingClient.embed(settings, c.text);"));
+        assertTrue(b.contains("if (host.settings().memoryUseVector) {"));
+        assertTrue(b.contains("float[] vec = EmbeddingClient.embed(host.settings(), c.text);"));
         assertTrue(b.contains("emb = EmbeddingClient.floatsToBytes(vec);"));
         assertTrue(b.contains(
                 "com.linyuan.app.core.EmbeddingLogText.chunkVectorFailed(e.getMessage())"));
-        assertTrue(b.indexOf("db.insertKnowledgeChunk(") > b.indexOf("emb = EmbeddingClient.floatsToBytes(vec);"));
+        assertTrue(b.indexOf("host.db().insertKnowledgeChunk(") > b.indexOf("emb = EmbeddingClient.floatsToBytes(vec);"));
         assertTrue(b.contains("saved++;"));
         assertTrue(b.contains("return saved;"));
     }
@@ -192,9 +196,9 @@ public class MainActivityDocImportStructureTest {
     public void finishReturnsToUiThread() {
         String b = bodyText(SIG_FINISH);
         assertTrue(b.contains("final String msg = tally.message();"));
-        assertTrue(b.contains("runOnUiThread(() -> {"));
-        assertTrue(b.contains("toast(msg);"));
-        assertTrue(b.contains("loadKnowledgeUi();"));
+        assertTrue(b.contains("host.runOnUi(() -> {"));
+        assertTrue(b.contains("host.toast(msg);"));
+        assertTrue(b.contains("host.loadKnowledgeUi();"));
     }
 
     @Test
@@ -205,9 +209,8 @@ public class MainActivityDocImportStructureTest {
             if (f.isFile()) {
                 try {
                     String text = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
-                    assertTrue("MainActivity.java must stay CRLF", text.contains("\r\n"));
-                    assertEquals("no bare LF lines allowed in this file",
-                            text.split("\r\n", -1).length - 1, text.split("\n", -1).length - 1);
+                    assertTrue("MainMediaIntake.java must stay LF", !text.contains("\r\n"));
+                    assertEquals("no stray CR when LF is used", 0, text.split("\r", -1).length - 1);
                 } catch (Exception e) {
                     throw new RuntimeException(e);
                 }
@@ -215,6 +218,6 @@ public class MainActivityDocImportStructureTest {
             }
             dir = dir.getParentFile();
         }
-        fail("MainActivity.java not found");
+        fail("MainMediaIntake.java not found");
     }
 }

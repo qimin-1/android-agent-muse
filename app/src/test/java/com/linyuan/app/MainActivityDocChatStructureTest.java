@@ -24,36 +24,38 @@ import org.junit.Test;
  */
 public class MainActivityDocChatStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/MainActivity.java";
+    private static final String REL = "src/main/java/com/linyuan/app/MainChatMedia.java";
 
     private static final String SIG =
-            "    private void handleUserTextWithDoc(String prompt, String docContent, boolean truncated) {";
+            "    void handleUserTextWithDoc(String prompt, String docContent, boolean truncated) {";
 
     private static final String[] MAIN = {
-            "if (isGenerating) {",
-            "toast(com.linyuan.app.core.ChatRunText.busyGenerating());",
+            "if (host.isGenerating()) {",
+            "host.toast(ChatRunText.busyGenerating());",
             "return;",
             "}",
-            "isGenerating = true;",
-            "acquireChatWakeLock();",
-            "generatingStop = new java.util.concurrent.atomic.AtomicBoolean(false);",
-            "updateSendButtonMode();",
+            "host.setGenerating(true);",
+            "host.acquireChatWakeLock();",
+            "host.setGeneratingStop(new AtomicBoolean(false));",
+            "host.updateSendButtonMode();",
             "final String userText = prompt;",
             "final DocTurn turn = buildDocTurn(prompt, docContent);",
-            "if (callSession().isActive()) FloatBallService.postLoading(true);",
-            "showLiveProcess();",
-            "setLiveStatus(com.linyuan.app.core.ChatRunText.liveAnalyzingDocument());",
-            "bgExecute(() -> {",
+            "if (host.callActive()) {",
+            "host.setCallLoading(true);",
+            "}",
+            "host.showLiveProcess();",
+            "host.setLiveStatus(ChatRunText.liveAnalyzingDocument());",
+            "host.runInBackground(() -> {",
             "try {",
-            "List<AppDatabase.MessageItem> recent = contextSlicer.build(turn.msgAnchor);",
-            "setLiveStatus(com.linyuan.app.core.ChatRunText.liveGenerating());",
+            "List<AppDatabase.MessageItem> recent = host.contextSlice(turn.msgAnchor);",
+            "host.setLiveStatus(ChatRunText.liveGenerating());",
             "AiClient.resetLiveToolLog();",
             "AiClient.ChatResult result = runDocChat(recent, turn, userText);",
             "final AiClient.ChatResult fr = result;",
-            "lastToolLog = fr.toolLog == null ? \"\" : fr.toolLog;",
-            "lastTotalTokens = fr.totalTokens;",
-            "rememberContextTokens(fr.contextTokens);",
-            "runOnUiThread(() -> afterAiReply(fr.content, fr.reasoning, userText, null));",
+            "host.setLastToolLog(fr.toolLog == null ? \"\" : fr.toolLog);",
+            "host.setLastTotalTokens(fr.totalTokens);",
+            "host.rememberContextTokens(fr.contextTokens);",
+            "host.runOnUi(() -> host.afterAiReply(fr.content, fr.reasoning, userText, null));",
             "} catch (Exception e) {",
             "handleDocChatFailure(e, userText);",
             "}",
@@ -145,7 +147,7 @@ public class MainActivityDocChatStructureTest {
     @Test
     public void mainKeepsOnlyStateAndOrchestration() {
         List<String> b = bodyAt(sourceLines(), signatureAt(sourceLines(), SIG));
-        assertTrue("handleUserTextWithDoc must stay small (was 73 lines): " + b.size(), b.size() <= 32);
+        assertTrue("handleUserTextWithDoc must stay small (was 73 lines): " + b.size(), b.size() <= 36);
         assertEquals("main statement list changed", Arrays.asList(MAIN), statements(b));
     }
 
@@ -184,7 +186,7 @@ public class MainActivityDocChatStructureTest {
     @Test
     public void docTurnHolderExists() {
         String all = String.join("\n", sourceLines());
-        assertTrue("DocTurn holder missing", all.contains("private static final class DocTurn"));
+        assertTrue("DocTurn holder missing", all.contains("static final class DocTurn"));
         assertTrue(all.contains("final String modelText;"));
         assertTrue(all.contains("final long msgAnchor;"));
         assertTrue(all.contains("final String fullUser;"));
@@ -193,34 +195,35 @@ public class MainActivityDocChatStructureTest {
     @Test
     public void buildDocTurnKeepsBudgetAndPromptShape() {
         String b = bodyText("buildDocTurn");
-        assertTrue(b.contains("final String modelText = inputModeHint() + prompt;"));
-        assertTrue(b.contains("final long msgAnchor = db.getMaxMessageId();"));
-        assertTrue(b.contains("final String modeHint = inputModeHint();"));
-        assertTrue(b.contains("trimToBudget(docContent, settings.shortTermBudgetTokens > 0 ? settings.shortTermBudgetTokens : 300000);"));
-        assertTrue(b.contains("com.linyuan.app.core.ImportStatusText.uploadedDocBlock(docTrim)"));
+        assertTrue(b.contains("final String modelText = host.inputModeHint() + prompt;"));
+        assertTrue(b.contains("final long msgAnchor = host.db().getMaxMessageId();"));
+        assertTrue(b.contains("final String modeHint = host.inputModeHint();"));
+        assertTrue(b.contains("host.trimToBudget(docContent,"));
+        assertTrue(b.contains("host.settings().shortTermBudgetTokens > 0 ? host.settings().shortTermBudgetTokens : 300000);"));
+        assertTrue(b.contains("ImportStatusText.uploadedDocBlock(docTrim)"));
         assertTrue(b.contains("return new DocTurn(modelText, msgAnchor, fullUser);"));
     }
 
     @Test
     public void runDocChatKeepsTheFallbackLadder() {
         String b = bodyText("runDocChat");
-        assertTrue(b.contains("if (mainChatUsesTools()) {"));
-        assertTrue(b.contains("AiClient.chatWithToolsStream(settings, systemPrompt, recent, turn.fullUser,"));
+        assertTrue(b.contains("if (host.mainChatUsesTools()) {"));
+        assertTrue(b.contains("AiClient.chatWithToolsStream(host.settings(), systemPrompt, recent, turn.fullUser,"));
         assertTrue(b.contains("catch (AiClient.ToolsUnsupportedException te) {"));
-        assertTrue(b.contains("result = AiClient.chat(settings, turn.modelText, loadMemoryContents(userText), recent);"));
+        assertTrue(b.contains("result = AiClient.chat(host.settings(), turn.modelText, host.loadMemoryContents(userText), recent);"));
         assertTrue(b.contains("catch (Exception se) {"));
         assertTrue(b.contains("doc stream failed, fallback: "));
-        assertTrue(b.contains("result = AiClient.chatWithTools(settings, systemPrompt, recent, turn.fullUser,"));
+        assertTrue(b.contains("result = AiClient.chatWithTools(host.settings(), systemPrompt, recent, turn.fullUser,"));
     }
 
     @Test
     public void failureKeepsToolLogAndLandsInHistory() {
         String b = bodyText("handleDocChatFailure");
         assertTrue(b.contains("String err = describeAiError(e);"));
-        assertTrue(b.contains("setLiveStatus(com.linyuan.app.core.ChatRunText.liveRequestFailed(err));"));
+        assertTrue(b.contains("host.setLiveStatus(ChatRunText.liveRequestFailed(err));"));
         assertTrue(b.contains("MemoryExtractor.mockReply(userText, new ArrayList<>())"));
         assertTrue(b.contains("fallback.toolLog = AiClient.takeLiveToolLog();"));
-        assertTrue(b.contains("afterAiReply(fallback.content, fallback.reasoning, userText, err)"));
+        assertTrue(b.contains("host.runOnUi(() -> host.afterAiReply(fallback.content, fallback.reasoning, userText, err));"));
     }
 
     @Test
@@ -231,9 +234,8 @@ public class MainActivityDocChatStructureTest {
             if (f.isFile()) {
                 try {
                     String text = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
-                    assertTrue("MainActivity.java must stay CRLF", text.contains("\r\n"));
-                    assertEquals("no bare LF lines allowed in this file",
-                            text.split("\r\n", -1).length - 1, text.split("\n", -1).length - 1);
+                    assertTrue("MainChatMedia.java must stay LF", !text.contains("\r\n"));
+                    assertEquals("no stray CR when LF is used", 0, text.split("\r", -1).length - 1);
                 } catch (Exception e) {
                     throw new RuntimeException(e);
                 }
@@ -241,6 +243,6 @@ public class MainActivityDocChatStructureTest {
             }
             dir = dir.getParentFile();
         }
-        fail("MainActivity.java not found");
+        fail("MainChatMedia.java not found");
     }
 }

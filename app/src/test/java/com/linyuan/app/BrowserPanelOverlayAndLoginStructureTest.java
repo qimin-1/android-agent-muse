@@ -27,12 +27,12 @@ import org.junit.Test;
  */
 public class BrowserPanelOverlayAndLoginStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/ui/BrowserPanel.java";
+    private static final String REL = "src/main/java/com/linyuan/app/ui/BrowserOverlayViews.java";
 
     /** r630 起登录记忆（检测/预填/忘记/JS 桥）搬到 BrowserLoginFlow。 */
     private static final String REL_FLOW = "src/main/java/com/linyuan/app/ui/BrowserLoginFlow.java";
 
-    private static final String SIG_OVERLAY = "    private void addOverlayViews() {";
+    private static final String SIG_OVERLAY = "    void addAll() {";
 
     private static final String SIG_FILL = "    private void fillSavedLogin(String host) {";
 
@@ -196,10 +196,12 @@ public class BrowserPanelOverlayAndLoginStructureTest {
         assertTrue(back.contains("back.setText(\"‹\");"));
         assertTrue(back.contains("blp.gravity = Gravity.BOTTOM | Gravity.START;"));
         assertTrue(back.contains("blp.setMargins(dp(10), 0, 0, dp(14));"));
-        assertTrue(back.contains("back.setOnClickListener(v -> goBackOrClose());"));
+        assertTrue(back.contains("back.setOnClickListener(v -> onBack.run());"));
         String login = bodyText(OVERLAY_HELPERS[4]);
         assertTrue(login.contains("loginBar.setOnClickListener(v -> loginFlow.fillSavedLoginAsync());"));
-        assertTrue(login.contains("loginBar.setOnLongClickListener(v -> { loginFlow.confirmForgetLogin(); return true; });"));
+        assertTrue(login.contains("loginBar.setOnLongClickListener(v -> {"));
+        assertTrue(login.contains("loginFlow.confirmForgetLogin();"));
+        assertTrue(login.contains("return true;"));
         assertTrue(login.contains("loginFlow.bindBar(loginBar);"));
         assertTrue(login.contains("glp.setMargins(dp(60), 0, dp(60), dp(16));"));
     }

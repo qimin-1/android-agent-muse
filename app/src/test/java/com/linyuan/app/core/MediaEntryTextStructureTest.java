@@ -15,6 +15,8 @@ import org.junit.Test;
 public class MediaEntryTextStructureTest {
 
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** V3-030：相机/相册/文件选择器流程外提到 MainMediaIntake。 */
+    private static final Path INTAKE = Path.of("src/main/java/com/linyuan/app/MainMediaIntake.java");
     /** r633 起看图失败提示在 ImageGalleryOverlay（仍走 MediaEntryText）。 */
     private static final Path GALLERY = Path.of("src/main/java/com/linyuan/app/ImageGalleryOverlay.java");
     private static final Path BACKUP = Path.of("src/main/java/com/linyuan/app/data/BackupFlow.java");
@@ -26,7 +28,7 @@ public class MediaEntryTextStructureTest {
 
     @Test
     public void activityAndBackupDelegateMediaEntryTexts() throws IOException {
-        String src = read(ACTIVITY);
+        String src = read(ACTIVITY) + "\n" + read(INTAKE);
         String gallery = read(GALLERY);
         assertTrue(src.contains("toast(com.linyuan.app.core.MediaEntryText.cameraFileFailed());"));
         assertTrue(src.contains("toast(com.linyuan.app.core.MediaEntryText.cameraOpenFailed(e.getMessage()));"));

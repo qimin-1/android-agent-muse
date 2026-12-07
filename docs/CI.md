@@ -29,7 +29,7 @@ Windows 中文路径下 `verify.sh` 会自动加 `-PasciiBuildDir`，避免 Grad
   ./gradlew :app:checkstyleMain
   python scripts/update-checkstyle-baseline.py
   ```
-- **覆盖率**：`coverageGate` 用 JaCoCo 统计 JVM 单测，noAmap 下当前基线是行覆盖 11.13% / 分支 12.62%（完整高德构建约 10.87% / 12.33%），门禁下限设为 10% / 11%（留出小型重构的波动空间）。Android framework 类在 JVM 测试里返回默认值，因此这个数字只代表纯 Java 部分；设备集成仍看 `docs/REGRESSION.md`。生成 HTML 报告：
+- **覆盖率**：`coverageGate` 用 JaCoCo 统计 JVM 单测，noAmap 下当前实测行覆盖 45.84% / 分支 33.68%，门禁下限设为 35% / 25%（留出小型重构的波动空间）。Android framework 类在 JVM 测试里返回默认值，因此这个数字只代表纯 Java 部分；设备集成仍看 `docs/REGRESSION.md`。生成 HTML 报告：
   ```bash
   ./gradlew :app:jacocoTestReport -PnoAmap
   ```

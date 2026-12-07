@@ -8,10 +8,8 @@ import android.inputmethodservice.InputMethodService;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
-import android.text.TextUtils;
 import android.util.Log;
 import android.view.View;
-import android.view.inputmethod.InputConnection;
 
 public class LinYuanImeService extends InputMethodService {
 
@@ -56,7 +54,7 @@ public class LinYuanImeService extends InputMethodService {
     }
 
     public boolean isBusyTyping() {
-        return pendingText != null;
+        return typing.isBusy();
     }
 
     public interface SendCallback {
@@ -93,15 +91,8 @@ public class LinYuanImeService extends InputMethodService {
     private static volatile boolean sConnected = false;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
+    private final ImeTypingEngine typing = new ImeTypingEngine(this);
 
-    private Runnable pendingChar;
-    private TypeCallback pendingCb;
-    private String pendingText;
-    private int pendingIndex;
-    private int pendingDelay;
-    private boolean pendingCancelled;
-
-    private boolean pendingSend;
     private android.content.BroadcastReceiver rx;
 
     public static LinYuanImeService instance() {
@@ -387,7 +378,7 @@ public class LinYuanImeService extends InputMethodService {
         }
     }
 
-    private void broadcastSendResult(boolean ok) {
+    void broadcastSendResult(boolean ok) {
         String detail;
         if (ok) {
             detail = ImeServiceText.sendVerified(currentActionName());
@@ -416,106 +407,11 @@ public class LinYuanImeService extends InputMethodService {
     }
 
     public void typeTextAsync(String text, int perCharMs, boolean sendAfter, TypeCallback cb) {
-        if (TextUtils.isEmpty(text)) return;
-        cancelTyping();
-
-        pendingSend = sendAfter;
-        pendingText = text;
-        pendingIndex = 0;
-        pendingCb = cb;
-        pendingCancelled = false;
-        pendingDelay = perCharMs > 0
-                ? perCharMs
-                : Math.min(45, Math.max(8, (int) (2500L / Math.max(1, text.length()))));
-
-        pendingChar = new Runnable() {
-            @Override
-            public void run() {
-                step();
-            }
-        };
-        ui.post(pendingChar);
+        typing.typeTextAsync(text, perCharMs, sendAfter, cb);
     }
 
     public void cancelTyping() {
-        if (pendingChar != null) {
-            ui.removeCallbacks(pendingChar);
-            pendingChar = null;
-        }
-        pendingCancelled = true;
-        pendingCb = null;
-        pendingText = null;
-        pendingIndex = 0;
-    }
-
-    private void step() {
-        if (pendingCancelled || pendingText == null) return;
-
-        if (pendingIndex >= pendingText.length()) {
-            finishTyping(pendingIndex, null);
-            return;
-        }
-
-        InputConnection ic = getCurrentInputConnection();
-        if (ic == null) {
-            finishTyping(pendingIndex, ImeServiceText.noInputTarget());
-            return;
-        }
-
-        String chunk = pendingText.substring(pendingIndex, pendingIndex + 1);
-        boolean ok;
-        try {
-            ok = ic.commitText(chunk, 1);
-        } catch (Throwable e) {
-            ok = false;
-            finishTyping(pendingIndex, ImeServiceText.submitFailed(e.getMessage()));
-            return;
-        }
-        if (!ok) {
-            finishTyping(pendingIndex, ImeServiceText.commitRejected());
-            return;
-        }
-
-        pendingIndex++;
-        if (pendingIndex >= pendingText.length()) {
-            finishTyping(pendingIndex, null);
-            return;
-        }
-        if (pendingChar != null) ui.postDelayed(pendingChar, pendingDelay);
-    }
-
-    private void finishTyping(int done, String reason) {
-        TypeCallback cb = pendingCb;
-        String text = pendingText;
-        boolean wantSend = pendingSend;
-        pendingCb = null;
-        pendingText = null;
-        pendingChar = null;
-        pendingSend = false;
-        Log.i(TAG, ImeServiceLog.typingResult(done, text == null ? 0 : text.length(),
-                reason, wantSend));
-
-        final boolean wantSendFinal = wantSend && done > 0 && text != null && done == text.length();
-
-        if (cb != null) cb.onDone(done, reason);
-
-        if (done > 0) {
-            if (wantSendFinal) {
-
-                boolean acted = triggerSendAction(text, new VerifyCallback() {
-                    @Override
-                    public void onVerified(boolean sent) {
-                        switchBackLater(0);
-                    }
-                });
-                if (!acted) {
-                    broadcastSendResult(false);
-                    switchBackLater(0);
-                }
-            } else {
-                switchBackLater(700);
-            }
-        }
+        typing.cancel();
     }
 
     public boolean switchToUserImeNow() {
@@ -537,7 +433,7 @@ public class LinYuanImeService extends InputMethodService {
         }
     }
 
-    private void switchBackLater(int delayMs) {
+    void switchBackLater(int delayMs) {
         if (!shouldRestoreAfterTyping()) {
             Log.i(TAG, ImeServiceLog.keepBecauseSetting());
             return;
@@ -559,7 +455,7 @@ public class LinYuanImeService extends InputMethodService {
         }
         if (saved == null || saved.isEmpty() || saved.startsWith(getPackageName())) {
 
-            saved = pickOtherEnabledIme();
+            saved = ImeSystemQuery.pickOtherEnabledIme(this);
         }
         if (saved == null || saved.isEmpty()) return false;
         try {
@@ -572,56 +468,15 @@ public class LinYuanImeService extends InputMethodService {
         }
     }
 
-    private String pickOtherEnabledIme() {
-        try {
-            android.view.inputmethod.InputMethodManager imm =
-                    (android.view.inputmethod.InputMethodManager)
-                            getSystemService(Context.INPUT_METHOD_SERVICE);
-            if (imm == null) return null;
-            java.util.List<android.view.inputmethod.InputMethodInfo> list = imm.getEnabledInputMethodList();
-            if (list == null) return null;
-            for (android.view.inputmethod.InputMethodInfo info : list) {
-                if (info == null) continue;
-                String id = info.getId();
-                if (id == null || id.isEmpty()) continue;
-                if (id.startsWith(getPackageName())) continue;
-                return id;
-            }
-        } catch (Throwable t) {
-            Log.w(TAG, ImeServiceLog.listImeFailed(t.getMessage()));
-        }
-        return null;
-    }
-
     public static boolean isEnabledInSystem(Context ctx) {
-        try {
-            android.view.inputmethod.InputMethodManager imm =
-                    (android.view.inputmethod.InputMethodManager)
-                            ctx.getSystemService(Context.INPUT_METHOD_SERVICE);
-            if (imm == null) return false;
-            java.util.List<android.view.inputmethod.InputMethodInfo> list = imm.getEnabledInputMethodList();
-            if (list == null) return false;
-            for (android.view.inputmethod.InputMethodInfo info : list) {
-                if (info != null && info.getId() != null && info.getId().startsWith(ctx.getPackageName())) {
-                    return true;
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        return false;
+        return ImeSystemQuery.isEnabledInSystem(ctx);
     }
 
     public static boolean isCurrentInSystem(Context ctx) {
-        try {
-            String cur = android.provider.Settings.Secure.getString(
-                    ctx.getContentResolver(), android.provider.Settings.Secure.DEFAULT_INPUT_METHOD);
-            return cur != null && cur.startsWith(ctx.getPackageName());
-        } catch (Throwable t) {
-            return false;
-        }
+        return ImeSystemQuery.isCurrentInSystem(ctx);
     }
 
     public static String componentName(Context ctx) {
-        return ctx.getPackageName() + "/" + LinYuanImeService.class.getName();
+        return ImeSystemQuery.componentName(ctx);
     }
 }

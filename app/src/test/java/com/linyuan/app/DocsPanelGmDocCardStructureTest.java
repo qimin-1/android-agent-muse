@@ -23,7 +23,7 @@ import org.junit.Test;
  */
 public class DocsPanelGmDocCardStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/ui/DocsPanel.java";
+    private static final String REL = "src/main/java/com/linyuan/app/ui/DocsExtraViews.java";
 
     private static final String SIG = "    private View buildGmDocCard(final AppDatabase.GmDoc d) {";
 
@@ -155,61 +155,62 @@ public class DocsPanelGmDocCardStructureTest {
         String b = bodyText(SIG_SHELL);
         assertTrue(b.contains("card.setOrientation(LinearLayout.VERTICAL);"));
         assertTrue(b.contains("card.setBackgroundResource(R.drawable.card);"));
-        assertTrue(b.contains("card.setPadding(host.dp(14), host.dp(12), host.dp(14), host.dp(12));"));
+        assertTrue(b.contains("card.setPadding(p.host.dp(14), p.host.dp(12), p.host.dp(14), p.host.dp(12));"));
         assertTrue(b.contains("return card;"));
     }
 
     @Test
     public void titleAndMetaKeepCopy() {
         String title = bodyText(SIG_TITLE);
-        assertTrue(title.contains("title.setText(DocsText.docTitle(isBlank(d.title) ? DocsText.unnamedPlan() : d.title));"));
+        assertTrue(title.contains("title.setText(DocsText.docTitle(DocsPanel.isBlank(d.title) ? DocsText.unnamedPlan() : d.title));"));
         assertTrue(title.contains("title.setTextSize(14.0F);"));
-        assertTrue(title.contains("title.setTypeface(null, android.graphics.Typeface.BOLD);"));
+        assertTrue(title.contains("title.setTypeface(null, Typeface.BOLD);"));
 
         String meta = bodyText(SIG_META);
-        assertTrue(meta.contains("new SimpleDateFormat(\"yyyy-MM-dd HH:mm\", java.util.Locale.CHINA)"));
+        assertTrue(meta.contains("new SimpleDateFormat(\"yyyy-MM-dd HH:mm\", Locale.CHINA)"));
         assertTrue(meta.contains("new StringBuilder(DocsText.charsMeta(when, d.contentLength));"));
-        assertTrue(meta.contains("if (!isBlank(d.modelName)) mb.append(\" · \").append(d.modelName);"));
+        assertTrue(meta.contains("if (!DocsPanel.isBlank(d.modelName)) {"));
+        assertTrue(meta.contains("mb.append(\" · \").append(d.modelName);"));
         assertTrue(meta.contains("meta.setTextSize(11.0F);"));
-        assertTrue(meta.contains("meta.setPadding(0, host.dp(4), 0, 0);"));
+        assertTrue(meta.contains("meta.setPadding(0, p.host.dp(4), 0, 0);"));
     }
 
     @Test
     public void rowKeepsEndGravity() {
         String b = bodyText(SIG_ROW);
-        assertTrue(b.contains("row.setGravity(android.view.Gravity.END);"));
-        assertTrue(b.contains("rlp.setMargins(0, host.dp(10), 0, 0);"));
+        assertTrue(b.contains("row.setGravity(Gravity.END);"));
+        assertTrue(b.contains("rlp.setMargins(0, p.host.dp(10), 0, 0);"));
         assertTrue(b.contains("return row;"));
     }
 
     @Test
     public void deleteAndPeekKeepTargets() {
         String del = bodyText(SIG_DEL);
-        assertTrue(del.contains("Button del = ghostBtn(CommonLabels.delete());"));
-        assertTrue(del.contains("del.setTextColor(host.col(R.color.danger));"));
+        assertTrue(del.contains("Button del = p.ghostBtn(CommonLabels.delete());"));
+        assertTrue(del.contains("del.setTextColor(p.host.col(R.color.danger));"));
         assertTrue(del.contains("del.setOnClickListener(v -> confirmDeleteGmDoc(d));"));
         assertTrue(del.contains("row.addView(del);"));
 
         String peek = bodyText(SIG_PEEK);
-        assertTrue(peek.contains("Button peek = ghostBtn(DocsText.peek());"));
-        assertTrue(peek.contains("AppDatabase.GmDoc full = host.db().getGmDoc(d.id);"));
-        assertTrue(peek.contains("showDocContent(d.title, full == null ? \"\" : full.content);"));
-        assertTrue(peek.contains("p0.setMarginStart(host.dp(6));"));
+        assertTrue(peek.contains("Button peek = p.ghostBtn(DocsText.peek());"));
+        assertTrue(peek.contains("AppDatabase.GmDoc full = p.host.db().getGmDoc(d.id);"));
+        assertTrue(peek.contains("p.showDocContent(d.title, full == null ? \"\" : full.content);"));
+        assertTrue(peek.contains("p0.setMarginStart(p.host.dp(6));"));
         assertTrue(peek.contains("row.addView(peek, p0);"));
     }
 
     @Test
     public void saveAndShareKeepTargets() {
         String save = bodyText(SIG_SAVE);
-        assertTrue(save.contains("Button save = primaryBtn(DocsText.export(), host.col(R.color.onAccent));"));
+        assertTrue(save.contains("Button save = p.primaryBtn(DocsText.export(), p.host.col(R.color.onAccent));"));
         assertTrue(save.contains("save.setOnClickListener(v -> saveGmDocToDownloads(d));"));
-        assertTrue(save.contains("p1.setMarginStart(host.dp(6));"));
+        assertTrue(save.contains("p1.setMarginStart(p.host.dp(6));"));
         assertTrue(save.contains("row.addView(save, p1);"));
 
         String share = bodyText(SIG_SHARE);
-        assertTrue(share.contains("Button share = primaryBtn(DocsText.share(), host.col(R.color.onAccent));"));
+        assertTrue(share.contains("Button share = p.primaryBtn(DocsText.share(), p.host.col(R.color.onAccent));"));
         assertTrue(share.contains("share.setBackgroundResource(R.drawable.btn_secondary);"));
-        assertTrue(share.contains("share.setTextColor(host.col(R.color.accent));"));
+        assertTrue(share.contains("share.setTextColor(p.host.col(R.color.accent));"));
         assertTrue(share.contains("share.setOnClickListener(v -> shareGmDocFile(d));"));
         assertTrue(share.contains("row.addView(share, p2);"));
     }

@@ -13,8 +13,6 @@ import org.junit.Test;
 /** 锁住 r474：唤醒锁/线程/线程池诊断日志改走 GmRunLog。 */
 public class GmRunLogStructureTest {
 
-    private static final Path MANAGER =
-            Path.of("src/main/java/com/linyuan/app/groupchat/GroupChatManager.java");
     private static final Path HELPER =
             Path.of("src/main/java/com/linyuan/app/groupchat/GmRunLog.java");
 
@@ -24,7 +22,7 @@ public class GmRunLogStructureTest {
 
     @Test
     public void managerDelegatesAndDropsInlineLogs() throws IOException {
-        String src = read(MANAGER);
+        String src = GroupChatEngineSources.readAll();
         assertTrue(src.contains("GmRunLog.wakeAcquired()"));
         assertTrue(src.contains("GmRunLog.wakeAcquireFailed(e.getMessage())"));
         assertTrue(src.contains("GmRunLog.wakeReleased()"));

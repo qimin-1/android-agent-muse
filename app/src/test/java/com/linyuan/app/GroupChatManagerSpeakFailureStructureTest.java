@@ -23,13 +23,35 @@ import org.junit.Test;
  */
 public class GroupChatManagerSpeakFailureStructureTest {
 
+    /** V3-031：失败判定主方法随讨论引擎搬到 GmDiscussionOps，记账与通知仍在管理器里。 */
+    private static final String REL_OPS = "src/main/java/com/linyuan/app/groupchat/GmDiscussionOps.java";
+
     private static final String REL = "src/main/java/com/linyuan/app/groupchat/GroupChatManager.java";
 
-    private static final String SIG = "   private FailureVerdict handleSpeakFailure(final long roomId, final int round,";
+    private static final String SIG = "    static FailureVerdict handleSpeakFailure(final GroupChatManager m,";
 
-    private static final String SIG_RECORD = "   private void recordSpeakFailure(long roomId, int round, AppDatabase.GmMember cur, String err,";
+    private static final String SIG_RECORD = "   void recordSpeakFailure(long roomId, int round, AppDatabase.GmMember cur, String err,";
 
-    private static final String SIG_NOTIFY = "   private void notifySpeakFailure(long roomId, AppDatabase.GmMember cur, String errShown, String cardTip) {";
+    private static final String SIG_NOTIFY = "   void notifySpeakFailure(long roomId, AppDatabase.GmMember cur, String errShown, String cardTip) {";
+
+    private static List<String> cacheOps;
+
+    private static synchronized List<String> opsSourceLines() {
+        if (cacheOps != null) return cacheOps;
+        File dir = new File("").getAbsoluteFile();
+        for (int i = 0; i < 10 && dir != null; i++) {
+            File f = new File(dir, REL_OPS);
+            if (f.isFile()) return cacheOps = readLines(f);
+            dir = dir.getParentFile();
+        }
+        fail("GmDiscussionOps.java not found from " + new File("").getAbsolutePath());
+        return null;
+    }
+
+    private static String opsBodyText(String sig) {
+        List<String> lines = opsSourceLines();
+        return String.join("\n", bodyAt(lines, signatureAt(lines, sig)));
+    }
 
     private static List<String> cache;
 
@@ -94,13 +116,13 @@ public class GroupChatManagerSpeakFailureStructureTest {
 
     @Test
     public void mainStaysUnderTheBar() {
-        List<String> b = bodyAt(sourceLines(), signatureAt(sourceLines(), SIG));
+        List<String> b = bodyAt(opsSourceLines(), signatureAt(opsSourceLines(), SIG));
         assertTrue("handleSpeakFailure must stay under the 55-line bar (was 67): " + b.size(), b.size() <= 50);
     }
 
     @Test
     public void mainNoLongerRecordsOrNotifies() {
-        String all = String.join("\n", bodyAt(sourceLines(), signatureAt(sourceLines(), SIG)));
+        String all = opsBodyText(SIG);
         assertFalse("main must not insert chat message", all.contains("insertGmMessage("));
         assertFalse("main must not insert anomaly", all.contains("insertGmAnomaly("));
         assertFalse("main must not send notification", all.contains("ChatNotifier."));
@@ -110,12 +132,9 @@ public class GroupChatManagerSpeakFailureStructureTest {
     @Test
     public void helpersFollowTheMainMethodInOrder() {
         List<String> lines = sourceLines();
-        int prev = signatureAt(lines, SIG);
-        for (String sig : new String[]{SIG_RECORD, SIG_NOTIFY}) {
-            int at = signatureAt(lines, sig);
-            assertTrue("helper must follow the previous step: " + sig.trim(), at > prev);
-            prev = at;
-        }
+        int recordAt = signatureAt(lines, SIG_RECORD);
+        int notifyAt = signatureAt(lines, SIG_NOTIFY);
+        assertTrue("notify must follow record in the manager", notifyAt > recordAt);
     }
 
     @Test
@@ -142,12 +161,14 @@ public class GroupChatManagerSpeakFailureStructureTest {
 
     @Test
     public void mainKeepsRetryAndTakeoverFlow() {
-        String b = bodyText(SIG);
-        assertTrue(b.contains("this.ui.post(() -> { this.renderChat(); this.refreshStartButton(); });"));
+        String b = opsBodyText(SIG);
+        assertTrue(b.contains("m.ui.post(() -> {"));
+        assertTrue(b.contains("m.renderChat();"));
+        assertTrue(b.contains("m.refreshStartButton();"));
         assertTrue(b.contains("return new FailureVerdict(FailureVerdict.Kind.WAIT_THEN_RETRY, takeoverCount);"));
-        assertTrue(b.contains("this.askAdminToHandleFailure(roomId, cur, round, errShown,"));
+        assertTrue(b.contains("m.askAdminToHandleFailure(roomId, cur, round, errShown,"));
         assertTrue(b.contains("if (takeoverCount < MAX_ADMIN_TAKEOVER) {"));
-        assertTrue(b.contains("AdminWait wait = this.awaitAdminRetryDecision(roomId);"));
+        assertTrue(b.contains("AdminWait wait = m.awaitAdminRetryDecision(roomId);"));
         assertTrue(b.contains("return new FailureVerdict(FailureVerdict.Kind.RETRY, takeoverCount);"));
         assertTrue(b.contains("return new FailureVerdict(FailureVerdict.Kind.SKIP, takeoverCount);"));
     }

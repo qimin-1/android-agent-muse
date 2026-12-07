@@ -24,15 +24,15 @@ import org.junit.Test;
  */
 public class MemoryPanelArchivedBulkStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/ui/MemoryPanel.java";
+    private static final String REL = "src/main/java/com/linyuan/app/ui/MemoryArchivedDialog.java";
 
-    private static final String SIG = "    private void wireArchivedBulk(final Button btnAll, final Button btnInv, final Button btnNone,";
+    private static final String SIG = "    private void wireBulk(final Button btnAll, final Button btnInv, final Button btnNone,";
 
     private static final String SIG_PICK = "    private void wirePickBar(final Button btnAll, final Button btnInv, final Button btnNone,";
 
-    private static final String SIG_RESTORE = "    private void wireRestoreSelected(final Button btnRestoreSel, final java.util.LinkedHashSet<Long> pickedIds,";
+    private static final String SIG_RESTORE = "    private void wireRestoreSelected(final Button btnRestoreSel,";
 
-    private static final String SIG_DELETE = "    private void wireDeleteSelected(final Button btnDeleteSel, final java.util.LinkedHashSet<Long> pickedIds,";
+    private static final String SIG_DELETE = "    private void wireDeleteSelected(final Button btnDeleteSel,";
 
     private static final String[] MAIN = {
             "syncBar[0] = () -> {",
@@ -142,37 +142,40 @@ public class MemoryPanelArchivedBulkStructureTest {
     @Test
     public void pickBarKeepsInverseSnapshot() {
         String b = bodyText(SIG_PICK);
-        assertTrue(b.contains("for (java.util.function.Consumer<Boolean> s : checkSetters) s.accept(true);"));
-        assertTrue(b.contains("for (java.util.function.Consumer<Boolean> s : checkSetters) s.accept(false);"));
+        assertTrue(b.contains("for (Consumer<Boolean> s : checkSetters) {"));
+        assertTrue(b.contains("s.accept(true);"));
+        assertTrue(b.contains("s.accept(false);"));
         assertTrue(b.contains("// 先算出目标集合再统一应用：边遍历边翻转会读到中间状态。"));
-        assertTrue(b.contains("for (Long id : cardIds) if (!pickedIds.contains(id)) target.add(id);"));
+        assertTrue(b.contains("for (Long id : cardIds) {"));
+        assertTrue(b.contains("if (!pickedIds.contains(id)) {"));
+        assertTrue(b.contains("target.add(id);"));
         assertTrue(b.contains("checkSetters.get(i).accept(target.contains(cardIds.get(i)));"));
     }
 
     @Test
     public void restoreKeepsConfirmWordingAndCleanup() {
         String b = bodyText(SIG_RESTORE);
-        assertTrue(b.contains("btnRestoreSel.setTextColor(host.col(R.color.accent));"));
+        assertTrue(b.contains("btnRestoreSel.setTextColor(p.host().col(R.color.accent));"));
         assertTrue(b.contains("btnRestoreSel.setEnabled(false);"));
-        assertTrue(b.contains("if (pickedIds.isEmpty()) return;"));
-        assertTrue(b.contains("host.showStyledConfirm(MemoryPanelText.restoreSelectedTitle(n),"));
+        assertTrue(b.contains("if (pickedIds.isEmpty()) {"));
+        assertTrue(b.contains("p.host().showStyledConfirm(MemoryPanelText.restoreSelectedTitle(n),"));
         assertTrue(b.contains("MemoryPanelText.restoreSelectedMessage(), MemoryPanelText.restoreConfirm(), false, () -> {"));
-        assertTrue(b.contains("host.db().setMemoryArchived(id, false);"));
-        assertTrue(b.contains("host.toast(MemoryPanelText.restoredCount(n));"));
+        assertTrue(b.contains("p.host().db().setMemoryArchived(id, false);"));
+        assertTrue(b.contains("p.host().toast(MemoryPanelText.restoredCount(n));"));
     }
 
     @Test
     public void deleteKeepsDangerFlagAndWording() {
         String b = bodyText(SIG_DELETE);
-        assertTrue(b.contains("btnDeleteSel.setTextColor(host.col(R.color.danger));"));
-        assertTrue(b.contains("host.showStyledConfirm(MemoryPanelText.deleteSelectedTitle(n),"));
+        assertTrue(b.contains("btnDeleteSel.setTextColor(p.host().col(R.color.danger));"));
+        assertTrue(b.contains("p.host().showStyledConfirm(MemoryPanelText.deleteSelectedTitle(n),"));
         assertTrue(b.contains("MemoryPanelText.deleteSelectedMessage(), CommonLabels.delete(), true, () -> {"));
-        assertTrue(b.contains("host.db().deleteMemory(id);"));
+        assertTrue(b.contains("p.host().db().deleteMemory(id);"));
         assertTrue(b.contains("pickedIds.clear();"));
         assertTrue(b.contains("dlg.dismiss();"));
-        assertTrue(b.contains("showArchived();"));
-        assertTrue(b.contains("load();"));
-        assertTrue(b.contains("host.toast(MemoryPanelText.deletedCount(n));"));
+        assertTrue(b.contains("p.showArchived();"));
+        assertTrue(b.contains("p.load();"));
+        assertTrue(b.contains("p.host().toast(MemoryPanelText.deletedCount(n));"));
     }
 
     @Test

@@ -18,6 +18,8 @@ public class ProviderChoiceTextStructureTest {
 
     private static final Path ACTIVITY =
             Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** V3-030：相关实现已外提。 */
+    private static final Path PROVIDER = Path.of("src/main/java/com/linyuan/app/ProviderWiring.java");
     private static final Path HELPER =
             Path.of("src/main/java/com/linyuan/app/core/ProviderChoiceText.java");
     /** r635 起服务商行的副标题在 ChatModelPicker。 */
@@ -30,7 +32,7 @@ public class ProviderChoiceTextStructureTest {
 
     @Test
     public void activityDelegatesAndKeepsNoInlineFormat() throws IOException {
-        String src = read(ACTIVITY);
+        String src = read(ACTIVITY) + read(PROVIDER);
         String picker = read(PICKER);
         assertTrue(src.contains("ProviderChoiceText.name(p.name, p.id)"));
         assertTrue(src.contains("ProviderChoiceText.subtitle(p.baseUrl, p.modelList().size())"));

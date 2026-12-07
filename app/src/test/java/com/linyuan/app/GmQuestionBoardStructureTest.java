@@ -29,7 +29,7 @@ public class GmQuestionBoardStructureTest {
 
     private static final String MGR_BOARD = "   private String buildQuestionBoard(long roomId, boolean forTool) {";
 
-    private static final String MGR_FIRST = "   private String firstUserAsk(List<AppDatabase.GmMessage> msgs) {";
+    private static final String MGR_FIRST = "   String firstUserAsk(List<AppDatabase.GmMessage> msgs) {";
 
     private static final String MGR_VISION = "   private AppDatabase.GmMessage findPendingVisionMessage(long roomId) {";
 

@@ -29,7 +29,7 @@ import org.junit.Test;
  */
 public class TimerSheetRowLayoutStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/ui/TimerSheet.java";
+    private static final String REL = "src/main/java/com/linyuan/app/ui/TimerRows.java";
 
     private static final String WHEEL_REL = "src/main/java/com/linyuan/app/ui/TimerTimePicker.java";
 
@@ -279,7 +279,8 @@ public class TimerSheetRowLayoutStructureTest {
         String edit = bodyText(SIG_EDIT);
         assertTrue(edit.contains("edit.setTextColor(ui.col(R.color.accent));"));
         assertTrue(edit.contains("String nt = AssistTimerStore.norm(newTm);"));
-        assertTrue(edit.contains("if (!times.contains(nt)) times.add(nt);"));
+        assertTrue(edit.contains("if (!times.contains(nt)) {"));
+        assertTrue(edit.contains("times.add(nt);"));
         assertTrue(edit.contains("notes.put(nt, newNote);"));
         assertTrue(edit.contains("java.util.Collections.sort(times);"));
         assertTrue(edit.contains("refreshTimes[0].run();"));
@@ -297,7 +298,8 @@ public class TimerSheetRowLayoutStructureTest {
         assertTrue(label.contains("when = TimerText.jobDue(leftMin);"));
         assertTrue(label.contains("when = TimerText.jobRunning(Math.max(0, (nowMs - j.startedAt) / 1000));"));
         assertTrue(label.contains("tv.setText(TimerText.jobLine(who, when));"));
-        assertTrue(label.contains("if (brief.length() > 40) brief = brief.substring(0, 40) + \"…\";"));
+        assertTrue(label.contains("if (brief.length() > 40) {"));
+        assertTrue(label.contains("brief = brief.substring(0, 40) + \"…\";"));
         String stop = bodyText(SIG_STOP);
         assertTrue(stop.contains("final String who = j.who;"));
         assertTrue(stop.contains("int n = host.stopTimerJob(who);"));

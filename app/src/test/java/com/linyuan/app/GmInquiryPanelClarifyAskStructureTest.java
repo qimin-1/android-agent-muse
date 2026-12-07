@@ -24,27 +24,27 @@ import org.junit.Test;
  */
 public class GmInquiryPanelClarifyAskStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/groupchat/GmInquiryPanel.java";
+    private static final String REL = "src/main/java/com/linyuan/app/groupchat/GmInquiryClarifyView.java";
 
     private static final String SIG =
-            "   private void addInquiryClarifyAsk(LinearLayout box, AppDatabase.GmInquiry q, java.util.List<AppDatabase.GmInquiryItem> items, AppDatabase.GmInquiryItem itemRef, String askerName, String questionText, TextView historyView) {";
+            "   void addAsk(LinearLayout box, AppDatabase.GmInquiry q, java.util.List<AppDatabase.GmInquiryItem> items,";
 
-    private static final String SIG_BUILD = "   private ClarifyAsk buildClarifyAskPanel(LinearLayout box) {";
+    private static final String SIG_BUILD = "   private ClarifyAsk buildPanel(LinearLayout box) {";
 
-    private static final String SIG_TOGGLE = "   private void wireClarifyToggle(Button clarifyBtn, final ClarifyAsk ask) {";
+    private static final String SIG_TOGGLE = "   private void wireToggle(Button clarifyBtn, final ClarifyAsk ask) {";
 
-    private static final String SIG_SEND = "   private void wireClarifySend(final ClarifyAsk clarify, AppDatabase.GmInquiry q,";
+    private static final String SIG_SEND = "   private void wireSend(final ClarifyAsk clarify, AppDatabase.GmInquiry q,";
 
     private static final String[] MAIN = {
-            "Button clarifyBtn = this.ghostButton(GmInquiryText.clarifyButton());",
-            "clarifyBtn.setTextColor(this.col(color.accent));",
+            "Button clarifyBtn = p.ghostButton(GmInquiryText.clarifyButton());",
+            "clarifyBtn.setTextColor(p.col(color.accent));",
             "clarifyBtn.setTextSize(11.0F);",
             "LinearLayout.LayoutParams cblp2 = new LinearLayout.LayoutParams(-2, -2);",
-            "cblp2.setMargins(0, this.dp(6), 0, 0);",
-            "ClarifyAsk ask = buildClarifyAskPanel(box);",
-            "wireClarifyToggle(clarifyBtn, ask);",
+            "cblp2.setMargins(0, p.dp(6), 0, 0);",
+            "ClarifyAsk ask = buildPanel(box);",
+            "wireToggle(clarifyBtn, ask);",
             "box.addView(clarifyBtn, cblp2);",
-            "wireClarifySend(ask, q, items, itemRef, askerName, questionText, historyView);",
+            "wireSend(ask, q, items, itemRef, askerName, questionText, historyView);",
     };
 
     private static List<String> cache;
@@ -143,12 +143,12 @@ public class GmInquiryPanelClarifyAskStructureTest {
     @Test
     public void panelKeepsHiddenDefaults() {
         String b = bodyText(SIG_BUILD);
-        assertTrue(b.contains("askPanel.setVisibility(8);"));
+        assertTrue(b.contains("askPanel.setVisibility(View.GONE);"));
         assertTrue(b.contains("askInput.setHint(GmInquiryText.clarifyHint());"));
         assertTrue(b.contains("askInput.setMinLines(2);"));
         assertTrue(b.contains("askInput.setGravity(android.view.Gravity.TOP);"));
-        assertTrue(b.contains("askStatus.setVisibility(8);"));
-        assertTrue(b.contains("salp.topMargin = this.dp(8);"));
+        assertTrue(b.contains("askStatus.setVisibility(View.GONE);"));
+        assertTrue(b.contains("salp.topMargin = p.dp(8);"));
         assertTrue(b.contains("salp.gravity = 5;"));
         assertTrue(b.contains("box.addView(askPanel, palp);"));
         assertTrue(b.contains("return new ClarifyAsk(askPanel, askInput, askStatus, sendAsk);"));
@@ -157,24 +157,25 @@ public class GmInquiryPanelClarifyAskStructureTest {
     @Test
     public void toggleKeepsExpandAndFocus() {
         String b = bodyText(SIG_TOGGLE);
-        assertTrue(b.contains("boolean show = ask.panel.getVisibility() != 0;"));
-        assertTrue(b.contains("ask.panel.setVisibility(show ? 0 : 8);"));
-        assertTrue(b.contains("if (show) ask.input.requestFocus();"));
+        assertTrue(b.contains("boolean show = ask.panel.getVisibility() != View.VISIBLE;"));
+        assertTrue(b.contains("ask.panel.setVisibility(show ? View.VISIBLE : View.GONE);"));
+        assertTrue(b.contains("ask.input.requestFocus();"));
     }
 
     @Test
     public void sendKeepsGuardAndCallbacks() {
         String b = bodyText(SIG_SEND);
         assertTrue(b.contains("final String ask = clarify.input.getText().toString().trim();"));
-        assertTrue(b.contains("if (ask.isEmpty()) { this.showToast(GmInquiryText.emptyAskToast()); return; }"));
+        assertTrue(b.contains("if (ask.isEmpty()) {"));
+        assertTrue(b.contains("p.showToast(GmInquiryText.emptyAskToast());"));
         assertTrue(b.contains("clarify.send.setEnabled(false);"));
         assertTrue(b.contains("clarify.input.setEnabled(false);"));
         assertTrue(b.contains("clarify.status.setText(GmInquiryText.clarifyPending(askerName));"));
-        assertTrue(b.contains("this.h.runClarification(q.roomId, askerName, questionText, prior, ask, (reply, err) -> {"));
+        assertTrue(b.contains("p.host().runClarification(q.roomId, askerName, questionText, prior, ask, (reply, err) -> {"));
         assertTrue(b.contains("itemRef.clarifyLog = GmInquiryText.appendClarifyExchange(itemRef.clarifyLog, ask, reply);"));
-        assertTrue(b.contains("this.db.updateGmInquiryAnswers(q.id, items, st);"));
-        assertTrue(b.contains("historyView.setText(this.formatClarifyLog(itemRef.clarifyLog, askerName));"));
-        assertTrue(b.contains("historyView.setVisibility(0);"));
+        assertTrue(b.contains("p.db().updateGmInquiryAnswers(q.id, items, st);"));
+        assertTrue(b.contains("historyView.setText(this.formatLog(itemRef.clarifyLog, askerName));"));
+        assertTrue(b.contains("historyView.setVisibility(View.VISIBLE);"));
     }
 
     @Test

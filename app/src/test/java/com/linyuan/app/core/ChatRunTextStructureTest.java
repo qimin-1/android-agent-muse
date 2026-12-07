@@ -15,8 +15,12 @@ import org.junit.Test;
 public class ChatRunTextStructureTest {
 
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** V3-030：文档/图片回合外提到 MainChatMedia。 */
+    private static final Path CHAT_MEDIA = Path.of("src/main/java/com/linyuan/app/MainChatMedia.java");
+    /** V3-030：单聊回合外提到 MainChatRunner。 */
+    private static final Path RUNNER = Path.of("src/main/java/com/linyuan/app/MainChatRunner.java");
     private static final Path PIPELINE = Path.of("src/main/java/com/linyuan/app/chat/ChatSendPipeline.java");
-    private static final Path SPEECH = Path.of("src/main/java/com/linyuan/app/voice/SpeechPlayback.java");
+    private static final Path SPEECH = Path.of("src/main/java/com/linyuan/app/voice/SpeechStreamCore.java");
     private static final Path HELPER = Path.of("src/main/java/com/linyuan/app/core/ChatRunText.java");
 
     private static String read(Path path) throws IOException {
@@ -25,39 +29,39 @@ public class ChatRunTextStructureTest {
 
     @Test
     public void activityDelegatesRunStatusTexts() throws IOException {
-        String src = read(ACTIVITY);
-        assertEquals(3, count(src, "toast(com.linyuan.app.core.ChatRunText.busyGenerating());"));
-        assertTrue(src.contains("statusText.setText(com.linyuan.app.core.ChatRunText.thinking());"));
-        assertTrue(src.contains("statusText.setText(com.linyuan.app.core.ChatRunText.recognizingImage());"));
-        assertTrue(src.contains("toast(com.linyuan.app.core.ChatRunText.auxVisionFallback());"));
-        assertTrue(src.contains("statusText.setText(com.linyuan.app.core.ChatRunText.imageFailedStatus());"));
-        assertTrue(src.contains("toast(com.linyuan.app.core.ChatRunText.imageFailed(e.getMessage()));"));
-        assertTrue(src.contains("statusText.setText(com.linyuan.app.core.ChatRunText.replyDonePlayback());"));
-        assertTrue(src.contains("statusText.setText(com.linyuan.app.core.ChatRunText.speaking());"));
-        assertTrue(src.contains("statusText.setText(com.linyuan.app.core.ChatRunText.readingReply());"));
-        assertTrue(src.contains("setLiveStatus(com.linyuan.app.core.ChatRunText.liveAnalyzingDocument())"));
-        assertEquals(3, count(src, "com.linyuan.app.core.ChatRunText.liveGenerating()"));
-        assertTrue(src.contains("setLiveStatus(com.linyuan.app.core.ChatRunText.liveRecognizingImage())"));
-        assertTrue(src.contains("setLiveStatus(com.linyuan.app.core.ChatRunText.liveOrganizingImage())"));
-        assertTrue(src.contains("setLiveStatus(com.linyuan.app.core.ChatRunText.liveViewingImage())"));
-        assertTrue(src.contains("setLiveStatus(com.linyuan.app.core.ChatRunText.liveLoadingContext())"));
-        assertTrue(src.contains("setLiveStatus(com.linyuan.app.core.ChatRunText.liveStreamFallback())"));
-        assertTrue(src.contains("setLiveStatus(com.linyuan.app.core.ChatRunText.liveRateLimitedRetry())"));
-        assertTrue(src.contains("setLiveStatus(com.linyuan.app.core.ChatRunText.liveRateLimitedFallback())"));
-        assertEquals(2, count(src, "com.linyuan.app.core.ChatRunText.liveRequestFailed(err)"));
-        assertEquals(2, count(src, "com.linyuan.app.core.ChatRunText.livePausedNoContent()"));
+        String src = read(ACTIVITY) + "\n" + read(CHAT_MEDIA) + "\n" + read(RUNNER);
+        assertEquals(3, count(src, "ChatRunText.busyGenerating()"));
+        assertTrue(src.contains("ChatRunText.thinking());"));
+        assertTrue(src.contains("ChatRunText.recognizingImage());"));
+        assertTrue(src.contains("ChatRunText.auxVisionFallback());"));
+        assertTrue(src.contains("ChatRunText.imageFailedStatus());"));
+        assertTrue(src.contains("ChatRunText.imageFailed(e.getMessage()));"));
+        assertTrue(src.contains("ChatRunText.replyDonePlayback());"));
+        assertTrue(src.contains("ChatRunText.speaking());"));
+        assertTrue(src.contains("ChatRunText.readingReply());"));
+        assertTrue(src.contains("ChatRunText.liveAnalyzingDocument())"));
+        assertEquals(3, count(src, "ChatRunText.liveGenerating()"));
+        assertTrue(src.contains("ChatRunText.liveRecognizingImage())"));
+        assertTrue(src.contains("ChatRunText.liveOrganizingImage())"));
+        assertTrue(src.contains("ChatRunText.liveViewingImage())"));
+        assertTrue(src.contains("ChatRunText.liveLoadingContext())"));
+        assertTrue(src.contains("ChatRunText.liveStreamFallback())"));
+        assertTrue(src.contains("ChatRunText.liveRateLimitedRetry())"));
+        assertTrue(src.contains("ChatRunText.liveRateLimitedFallback())"));
+        assertEquals(2, count(src, "ChatRunText.liveRequestFailed(err)"));
+        assertEquals(2, count(src, "ChatRunText.livePausedNoContent()"));
         assertTrue(src.contains(
-                "com.linyuan.app.core.ChatRunText.readImageFailed(String.valueOf(t))"));
+                "ChatRunText.readImageFailed(String.valueOf(t))"));
         assertTrue(src.contains(
-                "com.linyuan.app.core.ChatRunText.imageDirectMode(imageB64 == null "
+                "ChatRunText.imageDirectMode(imageB64 == null "
                         + "? \"null\" : String.valueOf(imageB64.length()))"));
         assertTrue(src.contains(
-                "com.linyuan.app.core.ChatRunText.imageAuxVisionMode(imageB64 == null "
+                "ChatRunText.imageAuxVisionMode(imageB64 == null "
                         + "? \"null\" : String.valueOf(imageB64.length()))"));
         assertTrue(src.contains(
-                "com.linyuan.app.core.ChatRunText.imageMainFallback(cause.getMessage())"));
+                "ChatRunText.imageMainFallback(cause.getMessage())"));
         assertTrue(src.contains(
-                "com.linyuan.app.core.ChatRunText.imageAuxFailed(e2.getMessage()), e2"));
+                "ChatRunText.imageAuxFailed(e2.getMessage()), e2"));
 
         assertFalse(src.contains("toast(\"正在生成回复，请稍等\");"));
         assertFalse(src.contains("statusText.setText(\"正在思考…\");"));
@@ -89,16 +93,16 @@ public class ChatRunTextStructureTest {
     @Test
     public void pipelineAndHelperUseRunStatusTexts() throws IOException {
         String pipe = read(PIPELINE);
-        assertEquals(2, count(pipe, "host.toast(com.linyuan.app.core.ChatRunText.busyGenerating());"));
-        assertTrue(pipe.contains("host.setStatus(com.linyuan.app.core.ChatRunText.recognizingImage());"));
-        assertTrue(pipe.contains("host.setStatus(com.linyuan.app.core.ChatRunText.thinking());"));
-        assertEquals(2, count(pipe, "host.setStatus(com.linyuan.app.core.ChatRunText.callActiveStatus());"));
+        assertEquals(2, count(pipe, "ChatRunText.busyGenerating()"));
+        assertTrue(pipe.contains("ChatRunText.recognizingImage()"));
+        assertTrue(pipe.contains("ChatRunText.thinking()"));
+        assertEquals(2, count(pipe, "ChatRunText.callActiveStatus()"));
         assertFalse(pipe.contains("\"正在生成回复，请稍等\""));
         assertFalse(pipe.contains("\"正在识别图片…\""));
         assertFalse(pipe.contains("\"通话中，AI 回复将自动朗读\""));
 
         String speech = read(SPEECH);
-        assertTrue(speech.contains("host.setStatus(com.linyuan.app.core.ChatRunText.speaking());"));
+        assertTrue(speech.contains("ChatRunText.speaking()"));
         assertFalse(speech.contains("\"正在播报…\""));
 
         String src = read(HELPER);

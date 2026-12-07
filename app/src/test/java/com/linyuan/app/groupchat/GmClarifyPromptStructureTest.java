@@ -14,8 +14,6 @@ import org.junit.Test;
 /** 锁住 r468：反问交互的落库标签与空回复兜底改走 GmClarifyPrompt。 */
 public class GmClarifyPromptStructureTest {
 
-    private static final Path MANAGER =
-            Path.of("src/main/java/com/linyuan/app/groupchat/GroupChatManager.java");
     private static final Path HELPER =
             Path.of("src/main/java/com/linyuan/app/groupchat/GmClarifyPrompt.java");
 
@@ -25,7 +23,7 @@ public class GmClarifyPromptStructureTest {
 
     @Test
     public void managerDelegatesEveryClarifyText() throws IOException {
-        String src = read(MANAGER);
+        String src = GroupChatEngineSources.readAll();
         assertEquals(5, count(src, "GmClarifyPrompt."));
         assertTrue(src.contains("GmClarifyPrompt.emptyReply()"));
         assertTrue(src.contains("GmClarifyPrompt.mine(ask)"));

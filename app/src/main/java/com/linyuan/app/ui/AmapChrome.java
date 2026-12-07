@@ -9,7 +9,6 @@ import android.widget.FrameLayout;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.TextView;
 
 /**
  * 地图面板的顶栏、状态行与底部工具按钮刷新（L-010 从 AmapMapPanel 外提）。
@@ -17,6 +16,47 @@ import android.widget.TextView;
 final class AmapChrome {
 
     private AmapChrome() { }
+
+    static Button mkSmallBtn(AmapMapPanel p, String text) {
+        Button b = new Button(p.activity);
+        b.setText(text);
+        b.setAllCaps(false);
+        b.setTextColor(p.color(R.color.text));
+        try { b.setBackgroundResource(R.drawable.btn_secondary); } catch (Throwable ignored) { }
+        b.setMinWidth(0);
+        b.setMinimumWidth(0);
+        b.setPadding(p.dp(10), 0, p.dp(10), 0);
+        b.setLayoutParams(new LinearLayout.LayoutParams(p.dp(40), p.dp(36)));
+        return b;
+    }
+
+    static Button mkToolBtn(AmapMapPanel p, String text, View.OnClickListener onClick) {
+        Button b = new Button(p.activity);
+        b.setText(text);
+        b.setAllCaps(false);
+        b.setTextColor(p.color(R.color.text));
+        b.setTextSize(12);
+        try { b.setBackgroundResource(R.drawable.btn_secondary); } catch (Throwable ignored) { }
+        b.setMinWidth(0);
+        b.setMinimumWidth(0);
+        b.setPadding(p.dp(12), 0, p.dp(12), 0);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, p.dp(36));
+        lp.setMargins(0, 0, p.dp(6), 0);
+        b.setLayoutParams(lp);
+        b.setOnClickListener(onClick);
+        return b;
+    }
+
+    static void paintToggle(AmapMapPanel p, Button b, boolean on) {
+        if (b == null) {
+            return;
+        }
+        try {
+            b.setBackgroundResource(on ? R.drawable.btn_primary : R.drawable.btn_secondary);
+        } catch (Throwable ignored) { }
+        b.setTextColor(on ? p.color(R.color.onAccent) : p.color(R.color.text));
+    }
 
     static void buildTopBar(AmapMapPanel p) {
         LinearLayout bar = new LinearLayout(p.activity);
@@ -47,8 +87,8 @@ final class AmapChrome {
     }
 
     static void refreshToolButtons(AmapMapPanel p) {
-        p.paintToggle(p.trafficBtn, p.trafficOn);
-        p.paintToggle(p.satelliteBtn, p.satelliteOn);
+        paintToggle(p, p.trafficBtn, p.trafficOn);
+        paintToggle(p, p.satelliteBtn, p.satelliteOn);
     }
 
     static void buildListScroll(AmapMapPanel p) {
@@ -78,7 +118,7 @@ final class AmapChrome {
         rowBar.setOrientation(LinearLayout.HORIZONTAL);
         rowBar.setGravity(Gravity.CENTER_VERTICAL);
 
-        Button backBtn = p.mkSmallBtn(MapText.backGlyph());
+        Button backBtn = mkSmallBtn(p, MapText.backGlyph());
         backBtn.setTextSize(20f);
         backBtn.setOnClickListener(v -> p.goBackOrClose());
         LinearLayout.LayoutParams bklp = new LinearLayout.LayoutParams(p.dp(42), p.dp(42));
@@ -88,9 +128,9 @@ final class AmapChrome {
         p.toolBar = new LinearLayout(p.activity);
         p.toolBar.setOrientation(LinearLayout.HORIZONTAL);
         p.toolBar.setGravity(Gravity.CENTER_VERTICAL);
-        p.trafficBtn = p.mkToolBtn(MapText.trafficBtnLabel(), v -> p.toggleTraffic());
-        p.satelliteBtn = p.mkToolBtn(MapText.satelliteBtnLabel(), v -> p.toggleSatellite());
-        p.locateBtn = p.mkToolBtn(MapText.locateBtnLabel(), v -> p.locateMe(null));
+        p.trafficBtn = mkToolBtn(p, MapText.trafficBtnLabel(), v -> p.toggleTraffic());
+        p.satelliteBtn = mkToolBtn(p, MapText.satelliteBtnLabel(), v -> p.toggleSatellite());
+        p.locateBtn = mkToolBtn(p, MapText.locateBtnLabel(), v -> p.locateMe(null));
         p.toolBar.addView(p.trafficBtn);
         p.toolBar.addView(p.satelliteBtn);
         p.toolBar.addView(p.locateBtn);

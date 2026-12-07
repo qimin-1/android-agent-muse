@@ -1,0 +1,487 @@
+package com.linyuan.app.ui;
+
+import android.app.Activity;
+import android.app.Dialog;
+import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.GradientDrawable;
+import android.text.InputType;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import com.linyuan.app.R;
+import com.linyuan.app.ai.ReasoningNegotiator;
+import com.linyuan.app.core.CommonLabels;
+import com.linyuan.app.data.SubAgentStore;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** 子智能体编辑器：表单、三道校验、写回与存盘。V3-014 从 SubAgentManagerPanel 外提。 */
+final class SubAgentEditorSheet {
+
+    final Activity act;
+    final SubAgentManagerPanel.Host host;
+    private final SubAgentManagerPanel p;
+
+    SubAgentEditorSheet(SubAgentManagerPanel p) {
+        this.p = p;
+        this.act = p.act;
+        this.host = p.host;
+    }
+
+    /** 面板入口：打开编辑器（新建或编辑现有子智能体）。 */
+    void show(final String agentId, final SubAgentStore.Sub existing, final Runnable onSaved) {
+        showSubAgentEditor(agentId, existing, onSaved);
+    }
+
+    private static boolean notBlank(String s) {
+        return s != null && !s.trim().isEmpty();
+    }
+
+    static String toolNamesShort(List<String> names, SubAgentManagerPanel.Host host) {
+        if (names == null || names.isEmpty()) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        int n = 0;
+        for (String name : names) {
+            if (n >= 3) {
+                sb.append(SubAgentManagerText.andMore());
+                break;
+            }
+            if (sb.length() > 0) {
+                sb.append(SubAgentManagerText.listSep());
+            }
+            sb.append(host.toolLabel(name));
+            n++;
+        }
+        return sb.toString();
+    }
+
+    private int parseCtx(String raw) {
+        if (raw == null) {
+            return host.defaultCtxTokens();
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < raw.length(); i++) {
+            char c = raw.charAt(i);
+            if (c >= '0' && c <= '9') {
+                sb.append(c);
+            }
+        }
+        if (sb.length() == 0) {
+            return host.defaultCtxTokens();
+        }
+        if (sb.length() > 9) {
+            return 2000000;
+        }
+        try {
+            long v = Long.parseLong(sb.toString());
+            if (v <= 0) {
+                return host.defaultCtxTokens();
+            }
+            if (v > 2000000) {
+                return 2000000;
+            }
+            return (int) v;
+        } catch (Exception e) {
+            return host.defaultCtxTokens();
+        }
+    }
+
+    private TextView mkSheetBtn(String text) {
+        return AsstFormKit.sheetButton(act, host, text);
+    }
+
+    private TextView mkSheetWideBtn(String text) {
+        TextView b = mkSheetBtn(text);
+        b.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return b;
+    }
+
+    private TextView mkFieldLabel(String text) {
+        return AsstFormKit.fieldLabel(act, host, text);
+    }
+
+    private EditText mkEditor(String value, String hint, int minLines, boolean wrap) {
+        return AsstFormKit.editor(act, host, value, hint, minLines, wrap);
+    }
+
+    private void showSubAgentEditor(final String agentId, final SubAgentStore.Sub existing,
+                                    final Runnable onSaved) {
+        final SubAgentStore.Sub cur = existing == null ? new SubAgentStore.Sub() : existing;
+        final Dialog d = new Dialog(act);
+        LinearLayout root = new LinearLayout(act);
+        root.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(host.col(R.color.surface));
+        bg.setCornerRadius(host.dp(18));
+        bg.setStroke(host.dp(1), host.col(R.color.border));
+        root.setBackground(bg);
+        root.setPadding(host.dp(16), host.dp(12), host.dp(16), host.dp(10));
+
+        final boolean locked = cur.fixed && SubAgentStore.SCREEN_AGENT_ID.equals(cur.id);
+
+        final EditorInputs in = buildEditorForm(root, existing, cur, locked);
+
+        LinearLayout outer = wrapEditorBody(root, bg);
+        TextView save = addEditorFooter(outer, d);
+        applyEditorWindow(d, outer);
+        save.setOnClickListener(v -> saveSubAgent(d, agentId, cur, locked, onSaved, in));
+        d.show();
+    }
+
+    /** 编辑器表单：建出各个输入项，打包成一份给保存流程用。 */
+    private EditorInputs buildEditorForm(LinearLayout root, SubAgentStore.Sub existing,
+                                         SubAgentStore.Sub cur, boolean locked) {
+        addEditorTitle(root, existing, cur, locked);
+        final EditText nameEd = addNameField(root, cur);
+        final EditText purposeEd = addPurposeField(root, cur);
+        final String[] mo = {cur.model};
+        final String[] bo = {cur.baseUrl};
+        final String[] ko = {cur.apiKey};
+        addModelRow(root, mo, bo, ko);
+        final int[] lv = {cur.thinkLevel};
+        addThinkRow(root, lv);
+        final EditText ctxEd = addCtxField(root, cur);
+        final List<String> toolSel = new ArrayList<>(cur.toolList());
+        if (toolSel.isEmpty()) {
+            toolSel.addAll(SubAgentStore.subList(SubAgentStore.DEFAULT_TOOLS));
+        }
+        addToolsRow(root, toolSel);
+        final EditText promptEd = addPromptSection(root, cur, locked);
+        final EditText appendEd = addAppendField(root, cur);
+        return new EditorInputs(nameEd, purposeEd, promptEd, appendEd, ctxEd,
+                mo, bo, ko, lv, toolSel);
+    }
+
+    /** 保存流程：先过三道校验，再把表单写回子智能体，最后存盘收尾。 */
+    private void saveSubAgent(final Dialog d, final String agentId, final SubAgentStore.Sub cur,
+                              final boolean locked, final Runnable onSaved, final EditorInputs in) {
+        final String nm = in.name.getText() == null ? "" : in.name.getText().toString().trim();
+        final String bad = subAgentSaveError(agentId, cur, nm, in);
+        if (bad != null) {
+            host.toast(bad);
+            return;
+        }
+        applySubAgentFields(cur, in, nm);
+        applySubAgentPrompt(cur, in, locked);
+        SubAgentStore.save(act, agentId, cur);
+        host.toast(subAgentSaveToast(cur, locked));
+        d.dismiss();
+        if (onSaved != null) {
+            onSaved.run();
+        }
+    }
+
+    /** 三道校验：名字不能空、不能重名、选了模型就得有服务商地址。返回要拦下的提示语，通过就返回 null。 */
+    private String subAgentSaveError(String agentId, SubAgentStore.Sub cur, String nm, EditorInputs in) {
+        if (nm.isEmpty()) {
+            return SubAgentManagerText.nameRequired();
+        }
+        SubAgentStore.Sub other = SubAgentStore.byName(act, agentId, nm);
+        if (other != null && !other.id.equals(cur.id)) {
+            return SubAgentManagerText.nameDuplicate(nm);
+        }
+        if (notBlank(in.model[0]) && !notBlank(in.baseUrl[0])) {
+            return SubAgentManagerText.modelNeedsBaseUrl();
+        }
+        return null;
+    }
+
+    /** 把表单里的值写回子智能体（提示词正文不在这里，它有自己的一套规矩）。 */
+    private void applySubAgentFields(SubAgentStore.Sub cur, EditorInputs in, String nm) {
+        cur.model = in.model[0] == null ? "" : in.model[0].trim();
+        cur.baseUrl = in.baseUrl[0] == null ? "" : in.baseUrl[0].trim();
+        cur.apiKey = in.apiKey[0] == null ? "" : in.apiKey[0].trim();
+        // 只有提示词正文例外：锁定态一律从代码取，表单里那份是只读镜像，
+        // 不读它 —— 万一有人绕过 UI 改了内存里的文本，保存也不会把它写下去。
+        cur.name = nm;
+        cur.purpose = in.purpose.getText() == null ? ""
+                : in.purpose.getText().toString().trim();
+        cur.thinkLevel = in.think[0];
+        cur.ctxTokens = parseCtx(in.ctx.getText() == null ? "" : in.ctx.getText().toString());
+        cur.setTools(in.tools);
+        cur.promptAppend = in.append.getText() == null ? ""
+                : in.append.getText().toString().trim();
+    }
+
+    /** 提示词正文：锁定态从代码取（表单里那份是只读镜像），否则看用户改没改。 */
+    private void applySubAgentPrompt(SubAgentStore.Sub cur, EditorInputs in, boolean locked) {
+        if (locked) {
+            cur.prompt = SubAgentStore.builtinScreenPrompt();
+            cur.promptCustom = false;
+        } else {
+            String newPrompt = in.prompt.getText() == null ? ""
+                    : in.prompt.getText().toString().trim();
+            if (newPrompt.isEmpty()) {
+                cur.promptCustom = false;
+            } else if (!newPrompt.equals(cur.prompt == null ? "" : cur.prompt.trim())) {
+                cur.promptCustom = true;
+            }
+            cur.prompt = newPrompt;
+        }
+    }
+
+    /** 存完的提示语：有没有选模型、是不是锁定态，说法不一样。 */
+    private String subAgentSaveToast(SubAgentStore.Sub cur, boolean locked) {
+        return SubAgentManagerText.saveToast(cur.name, notBlank(cur.model), locked);
+    }
+
+    /** 编辑器表单里的输入项：保存流程要用的都在这儿，免得传一长串参数。 */
+    private static final class EditorInputs {
+        final EditText name;
+        final EditText purpose;
+        final EditText prompt;
+        final EditText append;
+        final EditText ctx;
+        final String[] model;
+        final String[] baseUrl;
+        final String[] apiKey;
+        final int[] think;
+        final List<String> tools;
+
+        EditorInputs(EditText name, EditText purpose, EditText prompt, EditText append, EditText ctx,
+                     String[] model, String[] baseUrl, String[] apiKey, int[] think, List<String> tools) {
+            this.name = name;
+            this.purpose = purpose;
+            this.prompt = prompt;
+            this.append = append;
+            this.ctx = ctx;
+            this.model = model;
+            this.baseUrl = baseUrl;
+            this.apiKey = apiKey;
+            this.think = think;
+            this.tools = tools;
+        }
+    }
+
+    private void addEditorTitle(LinearLayout root, SubAgentStore.Sub existing,
+                                SubAgentStore.Sub cur, boolean locked) {
+        TextView t = new TextView(act);
+        t.setText(existing == null ? SubAgentManagerText.editorTitleNew()
+                : SubAgentManagerText.editorTitleEdit(cur.name, locked));
+        t.setTextColor(host.col(R.color.text));
+        t.setTextSize(15);
+        t.setTypeface(null, Typeface.BOLD);
+        root.addView(t);
+    }
+
+    private EditText addNameField(LinearLayout root, SubAgentStore.Sub cur) {
+        root.addView(mkFieldLabel(SubAgentManagerText.nameLabel()));
+        final EditText nameEd = mkEditor(cur.name, SubAgentManagerText.nameHint(), 1, false);
+        root.addView(nameEd);
+        return nameEd;
+    }
+
+    private EditText addPurposeField(LinearLayout root, SubAgentStore.Sub cur) {
+        root.addView(mkFieldLabel(SubAgentManagerText.purposeLabel()));
+        final EditText purposeEd = mkEditor(cur.purpose,
+                SubAgentManagerText.purposeHint(), 1, false);
+        root.addView(purposeEd);
+        return purposeEd;
+    }
+
+    private void addModelRow(LinearLayout root, final String[] mo, final String[] bo, final String[] ko) {
+        root.addView(mkFieldLabel(SubAgentManagerText.modelLabel()));
+        final TextView modelBtn = mkSheetWideBtn("");
+        modelBtn.setBackgroundResource(R.drawable.bg_edit);
+        modelBtn.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        final Runnable refreshModel = () -> modelBtn.setText(
+                notBlank(mo[0]) ? SubAgentManagerText.modelValue(mo[0]) : SubAgentManagerText.modelPlaceholder());
+        refreshModel.run();
+        modelBtn.setOnClickListener(v -> host.showAsstProviderModelPicker(mo, bo, ko, () -> {
+            refreshModel.run();
+        }));
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        mlp.setMargins(0, host.dp(3), 0, 0);
+        root.addView(modelBtn, mlp);
+    }
+
+    private void addThinkRow(LinearLayout root, final int[] lv) {
+        root.addView(mkFieldLabel(SubAgentManagerText.thinkLabel()));
+        final TextView thinkPick = mkSheetWideBtn("");
+        thinkPick.setBackgroundResource(R.drawable.bg_edit);
+        thinkPick.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        final Runnable refreshThink = () -> {
+            String cur0 = lv[0] >= 0
+                    ? ReasoningNegotiator.levelName(lv[0])
+                    : SubAgentManagerText.providerDefault();
+            thinkPick.setText(SubAgentManagerText.thinkValue(cur0));
+        };
+        refreshThink.run();
+        thinkPick.setOnClickListener(v -> {
+            String[] names = ReasoningNegotiator.levelNames();
+            String[] items = new String[names.length + 1];
+            String[] subs2 = new String[names.length + 1];
+            items[0] = SubAgentManagerText.providerDefault();
+            subs2[0] = SubAgentManagerText.providerDefaultSub();
+            for (int i = 0; i < names.length; i++) {
+                items[i + 1] = names[i];
+                subs2[i + 1] = SubAgentManagerText.thinkLevelSub(i);
+            }
+            host.showStyledListPicker(thinkPick, SubAgentManagerText.thinkPickerTitle(), items, subs2,
+                    lv[0] < 0 ? 0 : lv[0] + 1, which -> {
+                        lv[0] = which == 0 ? -1 : which - 1;
+                        refreshThink.run();
+                    });
+        });
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tlp.setMargins(0, host.dp(3), 0, 0);
+        root.addView(thinkPick, tlp);
+    }
+
+    private EditText addCtxField(LinearLayout root, SubAgentStore.Sub cur) {
+        root.addView(mkFieldLabel(SubAgentManagerText.ctxLabel()));
+        final EditText ctxEd = new EditText(act);
+        ctxEd.setText(String.valueOf(cur.ctxTokens > 0 ? cur.ctxTokens : host.defaultCtxTokens()));
+        ctxEd.setSelection(ctxEd.getText().length());
+        ctxEd.setHint(String.valueOf(host.defaultCtxTokens()));
+        ctxEd.setHintTextColor(host.col(R.color.muted));
+        ctxEd.setTextColor(host.col(R.color.text));
+        ctxEd.setTextSize(13);
+        ctxEd.setBackgroundResource(R.drawable.bg_edit);
+        ctxEd.setPadding(host.dp(10), host.dp(7), host.dp(10), host.dp(7));
+        ctxEd.setSingleLine(true);
+        ctxEd.setInputType(InputType.TYPE_CLASS_NUMBER);
+        LinearLayout.LayoutParams clp2 = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        clp2.setMargins(0, host.dp(3), 0, 0);
+        root.addView(ctxEd, clp2);
+        return ctxEd;
+    }
+
+    private void addToolsRow(LinearLayout root, final List<String> toolSel) {
+        root.addView(mkFieldLabel(SubAgentManagerText.toolsLabel()));
+        final TextView toolBtn = mkSheetWideBtn("");
+        toolBtn.setBackgroundResource(R.drawable.bg_edit);
+        toolBtn.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        toolBtn.setSingleLine(true);
+        toolBtn.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        final Runnable refreshTools = () -> toolBtn.setText(
+                toolSel.isEmpty() ? SubAgentManagerText.toolsNone()
+                        : SubAgentManagerText.toolsValue(toolSel.size(), toolNamesShort(toolSel, host)));
+        refreshTools.run();
+        toolBtn.setOnClickListener(v -> p.showToolPicker(toolSel, true, refreshTools));
+        LinearLayout.LayoutParams tpl = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tpl.setMargins(0, host.dp(3), 0, 0);
+        root.addView(toolBtn, tpl);
+    }
+
+    private EditText addPromptSection(LinearLayout root, SubAgentStore.Sub cur, boolean locked) {
+        root.addView(mkFieldLabel(SubAgentManagerText.promptLabel(locked)));
+
+        FrameLayout promptWrap = new FrameLayout(act);
+        final EditText promptEd = mkEditor(cur.prompt, SubAgentManagerText.promptHint(), 6, true);
+        promptEd.setPadding(host.dp(10), host.dp(7), host.dp(10), host.dp(30));
+        if (locked) {
+            // 只读正文用 TextView，不用 EditText：
+            // 禁用的 EditText 仍然会消费触摸（Android 的既定行为），手势传不到外面，
+            // 所以既滚不动它、也滚不动父容器。TextView + ScrollingMovementMethod 自己处理
+            // 拖动并滚动，高度固定，不牵扯任何外层容器。
+            TextView ro = new TextView(act);
+            ro.setText(cur.prompt == null ? "" : cur.prompt);
+            ro.setTextColor(host.col(R.color.text));
+            ro.setTextSize(13);
+            ro.setBackgroundResource(R.drawable.bg_edit);
+            ro.setPadding(host.dp(10), host.dp(7), host.dp(10), host.dp(30));
+            ro.setGravity(Gravity.TOP | Gravity.START);
+            ro.setVerticalScrollBarEnabled(true);
+            ro.setMovementMethod(new android.text.method.ScrollingMovementMethod());
+            // 0.12 屏高：再高就会把底部的保存/取消挤出可视区。
+            int roH = (int) (act.getResources().getDisplayMetrics().heightPixels * 0.12f);
+            promptWrap.addView(ro, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, roH));
+        } else {
+            promptWrap.addView(promptEd, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        final TextView promptExpand = new TextView(act);
+        promptExpand.setText(SubAgentManagerText.promptToggle(locked));
+        promptExpand.setTextSize(11);
+        promptExpand.setTextColor(host.col(R.color.accent));
+        promptExpand.setContentDescription(SubAgentManagerText.promptToggleDesc(locked));
+        promptExpand.setPadding(host.dp(6), host.dp(2), host.dp(6), host.dp(2));
+        promptExpand.setOnClickListener(v ->
+                p.showSubAgentPromptEditor(promptEd, locked, () -> { }));
+        FrameLayout.LayoutParams pelp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        pelp.gravity = Gravity.END | Gravity.BOTTOM;
+        pelp.setMargins(0, 0, host.dp(6), host.dp(4));
+        promptWrap.addView(promptExpand, pelp);
+        root.addView(promptWrap);
+        return promptEd;
+    }
+
+    private EditText addAppendField(LinearLayout root, SubAgentStore.Sub cur) {
+        final EditText appendEd = mkEditor(cur.promptAppend, "", 2, true);
+        root.addView(mkFieldLabel(SubAgentManagerText.appendLabel()));
+        root.addView(appendEd);
+        return appendEd;
+    }
+
+    private LinearLayout wrapEditorBody(LinearLayout root, GradientDrawable bg) {
+        // 表单放进 ScrollView，保存/取消固定在底部 —— 内容多时不再把按钮挤出屏幕
+        // （用户 2026-10-19 报：子智能体编辑弹窗内容过多时底部两个按钮看不到字）。
+        // 圆角背景挪到 outer（含按钮行），root 只是纯表单内容。
+        root.setBackground(null);
+        root.setPadding(0, 0, 0, 0);
+        LinearLayout outer = new LinearLayout(act);
+        outer.setOrientation(LinearLayout.VERTICAL);
+        outer.setBackground(bg);
+        ScrollView formScroll = new ScrollView(act);
+        formScroll.setFillViewport(true);
+        formScroll.addView(root, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+        scrollLp.setMargins(host.dp(16), host.dp(12), host.dp(16), 0);
+        outer.addView(formScroll, scrollLp);
+        return outer;
+    }
+
+    private TextView addEditorFooter(LinearLayout outer, final Dialog d) {
+        LinearLayout row = new LinearLayout(act);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rlp.setMargins(host.dp(16), host.dp(10), host.dp(16), host.dp(10));
+        row.setLayoutParams(rlp);
+        TextView cancel = mkSheetBtn(CommonLabels.cancel());
+        cancel.setOnClickListener(v -> d.dismiss());
+        row.addView(cancel);
+        row.addView(new View(act), new LinearLayout.LayoutParams(0, 1, 1f));
+
+        TextView save = mkSheetBtn(CommonLabels.save());
+        save.setTextColor(host.col(R.color.onAccent));
+        save.setBackgroundResource(R.drawable.btn_primary);
+        save.setPadding(host.dp(18), host.dp(6), host.dp(18), host.dp(6));
+        row.addView(save);
+        outer.addView(row);
+        return save;
+    }
+
+    private void applyEditorWindow(final Dialog d, LinearLayout outer) {
+        d.setContentView(outer);
+        if (d.getWindow() != null) {
+            d.getWindow().setBackgroundDrawable(new ColorDrawable(0));
+            WindowManager.LayoutParams lp = d.getWindow().getAttributes();
+            lp.width = host.dialogWidthPx(0.92F);
+            // 给死高度（屏高 0.88）：不再 WRAP_CONTENT —— 否则内容多时窗口比屏幕还高、按钮看不见。
+            lp.height = (int) (act.getResources().getDisplayMetrics().heightPixels * 0.88f);
+            d.getWindow().setAttributes(lp);
+        }
+    }
+}

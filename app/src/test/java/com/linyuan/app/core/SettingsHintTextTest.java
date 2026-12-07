@@ -11,7 +11,8 @@ public class SettingsHintTextTest {
 
     private static final String SERVICE = "OpenAI 兼容服务：填写 API 地址、模型名和 Key 即可使用。\n";
     private static final String VOICE =
-            "语音：语音合成用免费的 Edge-TTS（晓晓音色）；语音转文字用端上离线 SenseVoice，都不消耗付费额度。\n";
+            "语音：语音合成需自行接入 Tts.Provider（见 README「语音」一节）；"
+                    + "语音转文字用端上离线 SenseVoice，都不消耗付费额度。\n";
     private static final String SEARCH =
             "联网搜索：优先用「搜索服务地址+密钥」（默认 websearch，结构化结果更稳）；额度用完或换服务时，"
                     + "在上方改地址/密钥并保存即可，改完可点「🧪 测试搜索服务」验证。"

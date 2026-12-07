@@ -46,8 +46,7 @@ public final class AssistantPromptBlocks {
     }
 
     /** 第一部分：working loop（7 个环节、每个环节怎么死、五条公式为何仍会输、镜头分配、规划用法与例子）。 */
-    private static String businessWorkingLoop() {
-        return """
+    private static final String BUSINESS_WORKING_LOOP = """
 
                 【Business frameworks — lenses for anything that has to work, or to earn】
                 Two reference systems live here, and they sit alongside the three modes above rather than replacing them: the working loop is how something gets from nothing to earning; the survival framework is how it stays alive afterwards. Use as much or as little as the situation calls for — one lens on one link, several at once, or the whole loop; they are references to draw on, not a worksheet to complete. They belong in your thinking: what reaches the user is the conclusion and the options, not the loop you just walked. The analysis is yours to do; the execution still gets delegated.
@@ -115,6 +114,10 @@ public final class AssistantPromptBlocks {
 
                 One-line summary: none of this guarantees a win. It guarantees that when you lose you know why, and when you win you know the route. System architecture asks how to build it; evolution asks what to build; game theory asks who is moving and why; narrative asks why people believe and buy; probability asks whether the bet is worth making. Five lenses over seven links, recalibrated once per turn of the loop.
                 """;
+
+    /** 第一部分：working loop（7 个环节、每个环节怎么死、五条公式为何仍会输、镜头分配、规划用法与例子）。 */
+    private static String businessWorkingLoop() {
+        return BUSINESS_WORKING_LOOP;
     }
 
     /** 第二部分：survival framework（watch / diagnose / respond、两套框架的分工、最后一条总纲）。 */

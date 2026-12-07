@@ -27,11 +27,11 @@ public class AiClientBuildImplementationDocStructureTest {
     private static final String REL = "src/main/java/com/linyuan/app/ai/AiClient.java";
 
     private static final String[] MAIN_SIG = {
-        "    public static String buildImplementationDoc(String model, String baseUrl, String apiKey,",
-        "                                                String roomTitle, String docRoleSpeech,",
-        "                                                String discussion,",
-        "                                                java.util.concurrent.atomic.AtomicBoolean stopFlag,",
-        "                                                int thinkLevel, StreamListener streamListener) throws Exception {",
+        "    private static String buildImplementationDoc(String model, String baseUrl, String apiKey,",
+        "                                         String roomTitle, String docRoleSpeech,",
+        "                                         String discussion,",
+        "                                         java.util.concurrent.atomic.AtomicBoolean stopFlag,",
+        "                                         int thinkLevel, StreamListener streamListener) throws Exception {",
     };
 
     private static final String[] SHORT_SIG = {
@@ -58,7 +58,9 @@ public class AiClientBuildImplementationDocStructureTest {
         "try {",
         "prepareDocConnection(connection, apiKey, body);",
         "throwIfDocHttpError(connection, apiKey, endpoint);",
-        "if (streamListener == null) return readDocOnce(connection);",
+        "if (streamListener == null) {",
+        "return readDocOnce(connection);",
+        "}",
         "return readDocStream(connection, stopFlag, streamListener);",
         "} finally {",
         "connection.disconnect();",
@@ -80,6 +82,8 @@ public class AiClientBuildImplementationDocStructureTest {
     private static List<String> mergedLines() {
         File f = sourceFile();
         List<String> out = new ArrayList<String>(normalized(readLines(f)));
+        out.add("");
+        out.addAll(normalized(readLines(new File(f.getParentFile(), "PersonaDistillClient.java"))));
         out.add("");
         out.addAll(normalized(readLines(new File(f.getParentFile(), "AiDocIo.java"))));
         out.add("");

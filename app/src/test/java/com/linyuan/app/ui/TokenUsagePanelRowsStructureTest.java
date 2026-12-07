@@ -23,7 +23,7 @@ import org.junit.Test;
  */
 public class TokenUsagePanelRowsStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/ui/TokenUsagePanel.java";
+    private static final String REL = "src/main/java/com/linyuan/app/ui/TokenUsageDetailView.java";
     private static final String SIG =
             "    private static View buildRows(Activity act, float den, Data d, Pal pal, List<TechBarView> bars) {";
 
@@ -43,7 +43,9 @@ public class TokenUsagePanelRowsStructureTest {
         "LinearLayout box = new LinearLayout(act);",
         "box.setOrientation(LinearLayout.VERTICAL);",
         "int maxTokens = 0;",
-        "for (Item it : d.rows) maxTokens = Math.max(maxTokens, it.tokens);",
+        "for (Item it : d.rows) {",
+        "maxTokens = Math.max(maxTokens, it.tokens);",
+        "}",
         "for (int i = 0; i < d.rows.size(); i++) {",
         "Item it = d.rows.get(i);",
         "if (it.note) {",
@@ -208,7 +210,7 @@ public class TokenUsagePanelRowsStructureTest {
         for (String s : st) {
             assertTrue("unexpected statement in buildRows: " + s, allowed.contains(s));
         }
-        assertEquals("buildRows statement count changed", 17, st.size());
+        assertEquals("buildRows statement count changed", 19, st.size());
     }
 
     @Test

@@ -26,7 +26,7 @@ import org.junit.Test;
  */
 public class SubAgentManagerPanelEditorStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/ui/SubAgentManagerPanel.java";
+    private static final String REL = "src/main/java/com/linyuan/app/ui/SubAgentEditorSheet.java";
 
     private static final String[] MAIN_SIG = {
         "    private void showSubAgentEditor(final String agentId, final SubAgentStore.Sub existing,",
@@ -64,13 +64,17 @@ public class SubAgentManagerPanelEditorStructureTest {
                     "addEditorTitle(root, existing, cur, locked);",
                     "final EditText nameEd = addNameField(root, cur);",
                     "final EditText purposeEd = addPurposeField(root, cur);",
-                    "final String[] mo = {cur.model}, bo = {cur.baseUrl}, ko = {cur.apiKey};",
+                    "final String[] mo = {cur.model};",
+                    "final String[] bo = {cur.baseUrl};",
+                    "final String[] ko = {cur.apiKey};",
                     "addModelRow(root, mo, bo, ko);",
                     "final int[] lv = {cur.thinkLevel};",
                     "addThinkRow(root, lv);",
                     "final EditText ctxEd = addCtxField(root, cur);",
                     "final List<String> toolSel = new ArrayList<>(cur.toolList());",
-                    "if (toolSel.isEmpty()) toolSel.addAll(SubAgentStore.subList(SubAgentStore.DEFAULT_TOOLS));",
+                    "if (toolSel.isEmpty()) {",
+                    "toolSel.addAll(SubAgentStore.subList(SubAgentStore.DEFAULT_TOOLS));",
+                    "}",
                     "addToolsRow(root, toolSel);",
                     "final EditText promptEd = addPromptSection(root, cur, locked);",
                     "final EditText appendEd = addAppendField(root, cur);",
@@ -89,10 +93,14 @@ public class SubAgentManagerPanelEditorStructureTest {
                     "SubAgentStore.save(act, agentId, cur);",
                     "host.toast(subAgentSaveToast(cur, locked));",
                     "d.dismiss();",
-                    "if (onSaved != null) onSaved.run();",
+                    "if (onSaved != null) {",
+                    "onSaved.run();",
+                    "}",
             },
             {
-                    "if (nm.isEmpty()) return SubAgentManagerText.nameRequired();",
+                    "if (nm.isEmpty()) {",
+                    "return SubAgentManagerText.nameRequired();",
+                    "}",
                     "SubAgentStore.Sub other = SubAgentStore.byName(act, agentId, nm);",
                     "if (other != null && !other.id.equals(cur.id)) {",
                     "return SubAgentManagerText.nameDuplicate(nm);",
@@ -360,13 +368,17 @@ public class SubAgentManagerPanelEditorStructureTest {
                 "addEditorTitle(root, existing, cur, locked);",
                 "final EditText nameEd = addNameField(root, cur);",
                 "final EditText purposeEd = addPurposeField(root, cur);",
-                "final String[] mo = {cur.model}, bo = {cur.baseUrl}, ko = {cur.apiKey};",
+                "final String[] mo = {cur.model};",
+                "final String[] bo = {cur.baseUrl};",
+                "final String[] ko = {cur.apiKey};",
                 "addModelRow(root, mo, bo, ko);",
                 "final int[] lv = {cur.thinkLevel};",
                 "addThinkRow(root, lv);",
                 "final EditText ctxEd = addCtxField(root, cur);",
                 "final List<String> toolSel = new ArrayList<>(cur.toolList());",
-                "if (toolSel.isEmpty()) toolSel.addAll(SubAgentStore.subList(SubAgentStore.DEFAULT_TOOLS));",
+                "if (toolSel.isEmpty()) {",
+                "toolSel.addAll(SubAgentStore.subList(SubAgentStore.DEFAULT_TOOLS));",
+                "}",
                 "addToolsRow(root, toolSel);",
                 "final EditText promptEd = addPromptSection(root, cur, locked);",
                 "final EditText appendEd = addAppendField(root, cur);",
@@ -387,7 +399,9 @@ public class SubAgentManagerPanelEditorStructureTest {
                 "SubAgentStore.save(act, agentId, cur);",
                 "host.toast(subAgentSaveToast(cur, locked));",
                 "d.dismiss();",
-                "if (onSaved != null) onSaved.run();");
+                "if (onSaved != null) {",
+                "onSaved.run();",
+                "}");
     }
 
     @Test
@@ -395,12 +409,14 @@ public class SubAgentManagerPanelEditorStructureTest {
         List<String> b = statements(bodyOf(sourceLines(), new String[]{
             "    private String subAgentSaveError(String agentId, SubAgentStore.Sub cur, String nm, EditorInputs in) {"}));
         assertInOrder(b,
-                "if (nm.isEmpty()) return SubAgentManagerText.nameRequired();",
+                "if (nm.isEmpty()) {",
+                    "return SubAgentManagerText.nameRequired();",
+                    "}",
                 "SubAgentStore.Sub other = SubAgentStore.byName(act, agentId, nm);",
                 "if (other != null && !other.id.equals(cur.id)) {",
                 "if (notBlank(in.model[0]) && !notBlank(in.baseUrl[0])) {",
                 "return null;");
-        assertEquals("三道校验之外不能再有别的判断", 9, b.size());
+        assertEquals("三道校验之外不能再有别的判断", 11, b.size());
     }
 
     @Test

@@ -14,6 +14,8 @@ import org.junit.Test;
 public class BackgroundRunTextStructureTest {
 
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** V3-030：相关实现已外提。 */
+    private static final Path MISC = Path.of("src/main/java/com/linyuan/app/MiscOps.java");
     private static final Path HELPER =
             Path.of("src/main/java/com/linyuan/app/core/BackgroundRunText.java");
 
@@ -23,7 +25,7 @@ public class BackgroundRunTextStructureTest {
 
     @Test
     public void activityDelegatesBackgroundRunTexts() throws IOException {
-        String src = read(ACTIVITY);
+        String src = read(ACTIVITY) + read(MISC);
         assertTrue(src.contains(
                 "android.util.Log.i(\"VC_LIFE\", com.linyuan.app.core.BackgroundRunText.taskDropped(e.getMessage()));"));
         assertTrue(src.contains(

@@ -13,8 +13,6 @@ import org.junit.Test;
 /** 锁住 r380：基础信息 JSON 片段改走 GmAdminJson。 */
 public class GmAdminJsonStructureTest {
 
-    private static final Path MANAGER =
-            Path.of("src/main/java/com/linyuan/app/groupchat/GroupChatManager.java");
     private static final Path HELPER =
             Path.of("src/main/java/com/linyuan/app/groupchat/GmAdminJson.java");
 
@@ -24,7 +22,8 @@ public class GmAdminJsonStructureTest {
 
     @Test
     public void managerDelegatesAndDropsInlineJson() throws IOException {
-        String src = read(MANAGER);
+        // V3-032：基础信息 JSON 的调用点搬到 GmBasicInfoOps，按「管理器 + Ops 组」整组断言。
+        String src = GroupChatEngineSources.readAll();
         assertTrue(src.contains("GmAdminJson.basicInfo("));
         assertTrue(src.contains("GmAdminJson.demand("));
         assertTrue(src.contains("GmAdminJson.hintField()"));

@@ -36,19 +36,27 @@ final class GmInquiryPanel {
    private final android.app.Activity activity;
    private final AppDatabase db;
    private final GmUiKit kit;
+   private final GmInquiryClarifyView clarify;
 
    GmInquiryPanel(Host h, android.app.Activity activity, AppDatabase db, GmUiKit kit) {
       this.h = h;
       this.activity = activity;
       this.db = db;
       this.kit = kit;
+      this.clarify = new GmInquiryClarifyView(this);
    }
 
-   private int dp(int v) { return kit.dp(v); }
-   private int col(int res) { return kit.col(res); }
-   private void showToast(String s) { kit.showToast(s); }
-   private Button ghostButton(String t) { return kit.ghostButton(t); }
-   private Button primaryButton(String t, int c) { return kit.primaryButton(t, c); }
+   Host host() { return h; }
+
+   AppDatabase db() { return db; }
+
+   android.app.Activity activity() { return activity; }
+
+   int dp(int v) { return kit.dp(v); }
+   int col(int res) { return kit.col(res); }
+   void showToast(String s) { kit.showToast(s); }
+   Button ghostButton(String t) { return kit.ghostButton(t); }
+   Button primaryButton(String t, int c) { return kit.primaryButton(t, c); }
 
    void showInquiryDraft(long inquiryId) {
       final AppDatabase.GmInquiry q = this.db.getGmInquiry(inquiryId);
@@ -72,8 +80,8 @@ final class GmInquiryPanel {
          final String askerName = it.asker;
          final String questionText = it.question;
          final AppDatabase.GmInquiryItem itemRef = it;
-         TextView historyView = addInquiryClarifyHistory(box, itemRef, askerName);
-         addInquiryClarifyAsk(box, q, items, itemRef, askerName, questionText, historyView);
+         TextView historyView = this.clarify.addHistory(box, itemRef, askerName);
+         this.clarify.addAsk(box, q, items, itemRef, askerName, questionText, historyView);
       }
       sv.addView(list);
       LinearLayout.LayoutParams svlp = new LinearLayout.LayoutParams(-1, 0, 1.0F);
@@ -276,134 +284,6 @@ final class GmInquiryPanel {
       });
    }
 
-   private TextView addInquiryClarifyHistory(LinearLayout box, AppDatabase.GmInquiryItem itemRef, String askerName) {
-      final TextView historyView = new TextView(this.activity);
-      historyView.setTextColor(this.col(color.muted));
-      historyView.setTextSize(12.0F);
-      historyView.setLineSpacing((float)this.dp(3), 1.15F);
-      historyView.setPadding(this.dp(10), this.dp(8), this.dp(10), this.dp(8));
-      GradientDrawable hbg = new GradientDrawable();
-      hbg.setColor(this.col(color.surface));
-      hbg.setCornerRadius((float)this.dp(10));
-      historyView.setBackground(hbg);
-      LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(-1, -2);
-      hlp.setMargins(0, this.dp(6), 0, 0);
-      historyView.setVisibility(8);
-      if (itemRef.clarifyLog != null && !itemRef.clarifyLog.trim().isEmpty()) {
-         historyView.setText(this.formatClarifyLog(itemRef.clarifyLog, askerName));
-         historyView.setVisibility(0);
-      }
-      box.addView(historyView, hlp);
-      return historyView;
-   }
-
-   private void addInquiryClarifyAsk(LinearLayout box, AppDatabase.GmInquiry q, java.util.List<AppDatabase.GmInquiryItem> items, AppDatabase.GmInquiryItem itemRef, String askerName, String questionText, TextView historyView) {
-      Button clarifyBtn = this.ghostButton(GmInquiryText.clarifyButton());
-      clarifyBtn.setTextColor(this.col(color.accent));
-      clarifyBtn.setTextSize(11.0F);
-      LinearLayout.LayoutParams cblp2 = new LinearLayout.LayoutParams(-2, -2);
-      cblp2.setMargins(0, this.dp(6), 0, 0);
-
-      ClarifyAsk ask = buildClarifyAskPanel(box);
-
-      wireClarifyToggle(clarifyBtn, ask);
-      box.addView(clarifyBtn, cblp2);
-
-      wireClarifySend(ask, q, items, itemRef, askerName, questionText, historyView);
-   }
-
-   /** 反问面板的四个控件。 */
-   private static final class ClarifyAsk {
-      final LinearLayout panel;
-      final EditText input;
-      final TextView status;
-      final Button send;
-
-      ClarifyAsk(LinearLayout panel, EditText input, TextView status, Button send) {
-         this.panel = panel;
-         this.input = input;
-         this.status = status;
-         this.send = send;
-      }
-   }
-
-   /** 反问面板：输入框 + 状态行 + 发送按钮（默认隐藏）。 */
-   private ClarifyAsk buildClarifyAskPanel(LinearLayout box) {
-      final LinearLayout askPanel = new LinearLayout(this.activity);
-      askPanel.setOrientation(1);
-      askPanel.setVisibility(8);
-      final EditText askInput = new EditText(this.activity);
-      askInput.setHint(GmInquiryText.clarifyHint());
-      askInput.setTextColor(this.col(color.text));
-      askInput.setHintTextColor(this.col(color.muted));
-      askInput.setTextSize(13.0F);
-      askInput.setMinLines(2);
-      askInput.setGravity(android.view.Gravity.TOP);
-      askInput.setBackgroundResource(drawable.input_bar);
-      askInput.setPadding(this.dp(12), this.dp(10), this.dp(12), this.dp(10));
-      askPanel.addView(askInput, new LinearLayout.LayoutParams(-1, -2));
-      final TextView askStatus = new TextView(this.activity);
-      askStatus.setTextColor(this.col(color.accent));
-      askStatus.setTextSize(11.0F);
-      askStatus.setPadding(0, this.dp(6), 0, 0);
-      askStatus.setVisibility(8);
-      askPanel.addView(askStatus, new LinearLayout.LayoutParams(-1, -2));
-      final Button sendAsk = this.primaryButton(GmInquiryText.clarifySend(), this.col(color.onAccent));
-      sendAsk.setTextSize(12.0F);
-      LinearLayout.LayoutParams salp = new LinearLayout.LayoutParams(-2, -2);
-      salp.topMargin = this.dp(8);
-      salp.gravity = 5;
-      askPanel.addView(sendAsk, salp);
-      LinearLayout.LayoutParams palp = new LinearLayout.LayoutParams(-1, -2);
-      palp.setMargins(0, this.dp(6), 0, 0);
-      box.addView(askPanel, palp);
-      return new ClarifyAsk(askPanel, askInput, askStatus, sendAsk);
-   }
-
-   /** 「看不懂 / 反问」按钮：展开或收起面板，展开时聚焦输入框。 */
-   private void wireClarifyToggle(Button clarifyBtn, final ClarifyAsk ask) {
-      clarifyBtn.setOnClickListener((v) -> {
-         boolean show = ask.panel.getVisibility() != 0;
-         ask.panel.setVisibility(show ? 0 : 8);
-         if (show) ask.input.requestFocus();
-      });
-   }
-
-   /** 发送反问：校验空输入、禁用控件、调 runClarification，回填 clarifyLog 与历史区。 */
-   private void wireClarifySend(final ClarifyAsk clarify, AppDatabase.GmInquiry q,
-                                java.util.List<AppDatabase.GmInquiryItem> items,
-                                AppDatabase.GmInquiryItem itemRef, String askerName,
-                                String questionText, TextView historyView) {
-      clarify.send.setOnClickListener((v) -> {
-         final String ask = clarify.input.getText().toString().trim();
-         if (ask.isEmpty()) { this.showToast(GmInquiryText.emptyAskToast()); return; }
-         clarify.send.setEnabled(false);
-         clarify.input.setEnabled(false);
-         clarify.status.setText(GmInquiryText.clarifyPending(askerName));
-         clarify.status.setVisibility(0);
-         final String prior = itemRef.clarifyLog == null ? "" : itemRef.clarifyLog;
-         this.h.runClarification(q.roomId, askerName, questionText, prior, ask, (reply, err) -> {
-            clarify.send.setEnabled(true);
-            clarify.input.setEnabled(true);
-            if (err != null) {
-               clarify.status.setText(GmInquiryText.clarifyFailed(err));
-               return;
-            }
-            clarify.status.setVisibility(8);
-            clarify.input.setText("");
-
-            itemRef.clarifyLog = GmInquiryText.appendClarifyExchange(itemRef.clarifyLog, ask, reply);
-            try {
-               AppDatabase.GmInquiry now = this.db.getGmInquiry(q.id);
-               String st = (now != null && now.status != null) ? now.status : "pending";
-               this.db.updateGmInquiryAnswers(q.id, items, st);
-            } catch (Exception ignored) { }
-            historyView.setText(this.formatClarifyLog(itemRef.clarifyLog, askerName));
-            historyView.setVisibility(0);
-         });
-      });
-   }
-
    private void wireInquiryDismiss(android.app.Dialog dlg, AppDatabase.GmInquiry q, java.util.List<AppDatabase.GmInquiryItem> items, java.util.List<android.widget.EditText> answerInputs, ScrollView sv) {
       dlg.setOnDismissListener((d) -> {
 
@@ -534,8 +414,4 @@ final class GmInquiryPanel {
    }
 
    private final java.util.HashMap<Long, Integer> inquiryScrollY = new java.util.HashMap<>();
-
-   private String formatClarifyLog(String log, String asker) {
-      return GmInquiryText.formatClarifyLog(log, asker);
-   }
 }

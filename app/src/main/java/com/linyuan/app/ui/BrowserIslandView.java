@@ -45,33 +45,15 @@ public class BrowserIslandView extends IslandViewCore {
 
 
 
-    public void setDesktopPersistent(boolean on) {
-        desktopPersistent = on;
-        ui.post(() -> {
-            if (!on && !sticky) {
+    private final BrowserIslandPusher pusher = new BrowserIslandPusher(this);
 
-                hideIsland();
-            } else {
-                touchEvent();
-            }
-        });
-    }
+    public void setDesktopPersistent(boolean on) { pusher.setDesktopPersistent(on); }
 
+    public void setInCall(boolean on) { pusher.setInCall(on); }
 
-    public void setInCall(boolean on) {
-        inCall = on;
-        ui.post(this::touchEvent);
-    }
+    public void setAiSpeaking(boolean on) { pusher.setAiSpeaking(on); }
 
-
-    public void setAiSpeaking(boolean on) {
-        aiSpeaking = on;
-        ui.post(this::touchEvent);
-    }
-
-    public void keepSpokenAlive() {
-        if (spokenActive) lastSpokenAt = System.currentTimeMillis();
-    }
+    public void keepSpokenAlive() { pusher.keepSpokenAlive(); }
 
     public BrowserIslandView(Context context) {
         super(context);
@@ -246,192 +228,38 @@ public class BrowserIslandView extends IslandViewCore {
         return hanPx;
     }
 
-    public void pushReset() {
-        synchronized (lock) {
-            mode = ST_IDLE;
-            statusText = "";
-            toolText = "";
-            streamBuf.setLength(0);
-            spokenActive = false;
-        }
-        shownEnd = 0;
-        lastLeft = "";
-        lastRight = "";
-        marqueeInit = false;
-        marqueeDone = false;
-        marqueeFrac = 0f;
-        lastMarqueeSrc = null;
-        lastSpokenSrc = null;
-        lastMarqueeLen = 0;
-        touchEvent();
-    }
+    public void pushReset() { pusher.pushReset(); }
 
-    public void pushStatus(String s) {
-        synchronized (lock) {
-            mode = ST_STATUS;
-            statusText = s == null ? "" : s;
-        }
-        unlockMarquee();
-        touchEvent();
-    }
+    public void pushStatus(String s) { pusher.pushStatus(s); }
 
-    public void pushThink() {
-        synchronized (lock) {
-            mode = ST_THINK;
-        }
-        unlockMarquee();
-        touchEvent();
-    }
+    public void pushThink() { pusher.pushThink(); }
 
-    public void pushTool(String name, String argSummary) {
-        synchronized (lock) {
-            mode = ST_TOOL;
-            String a = argSummary == null ? "" : argSummary.replace("\n", " ").trim();
-            if (a.length() > 30) a = a.substring(0, 30) + "…";
-            toolText = (name == null ? "" : name) + (a.isEmpty() ? "" : "  " + a);
-        }
-        unlockMarquee();
-        touchEvent();
-    }
+    public void pushTool(String name, String argSummary) { pusher.pushTool(name, argSummary); }
 
-    public void pushToolDone(String name) {
-        synchronized (lock) {
-            mode = ST_TOOL;
-            toolText = BrowserIslandText.toolReturned(name);
-        }
-        unlockMarquee();
-        touchEvent();
-    }
+    public void pushToolDone(String name) { pusher.pushToolDone(name); }
 
-    public void pushStream(String delta) {
-        if (delta == null || delta.isEmpty()) return;
-        synchronized (lock) {
-            mode = ST_STREAM;
-            streamBuf.append(delta);
+    public void pushStream(String delta) { pusher.pushStream(delta); }
 
-            if (streamBuf.length() > 400) streamBuf.delete(0, streamBuf.length() - 400);
-        }
-        unlockMarquee();
-        touchEvent();
-    }
+    public void setStream(String full) { pusher.setStream(full); }
 
-    public void setStream(String full) {
-        synchronized (lock) {
-            mode = ST_STREAM;
-            streamBuf.setLength(0);
-            if (full != null) streamBuf.append(full);
-        }
-        unlockMarquee();
-        touchEvent();
-    }
+    public void pushDone() { pusher.pushDone(); }
 
-    public void pushDone() {
-        synchronized (lock) {
-            mode = ST_DONE;
-        }
-        unlockMarquee();
-        touchEvent();
-    }
+    public void pushSpoken(String full, int idx) { pusher.pushSpoken(full, idx); }
 
-    public void pushSpoken(String full, int idx) {
-        if (full == null || full.isEmpty()) return;
-        synchronized (lock) {
-            mode = ST_STREAM;
-            spokenText = full;
-            spokenActive = true;
-            spokenIdx = Math.max(0, Math.min(full.length(), idx));
-        }
+    public void clearSpoken() { pusher.clearSpoken(); }
 
-        unlockMarquee();
-        lastSpokenAt = System.currentTimeMillis();
-        touchEvent();
-    }
+    public void pushLevel(float lv) { pusher.pushLevel(lv); }
 
-    public void clearSpoken() {
-        synchronized (lock) {
-            spokenActive = false;
-            spokenText = null;
-        }
-        touchEvent();
-    }
+    public void setSticky(boolean on) { pusher.setSticky(on); }
 
-    public void pushLevel(float lv) {
-        level = Math.max(0f, Math.min(1f, lv));
-        lastLevelAt = System.currentTimeMillis();
-        ensureTicker();
-    }
-
-    public void setSticky(boolean on) {
-        sticky = on;
-        ui.post(() -> {
-            if (!on) return;
-            dirty = true;
-            ensureTicker();
-        });
-    }
-
-    public void setDoubleTapAction(Runnable r) {
-        ui.post(() -> {
-            doubleTapAction = r;
-            refreshTappable();
-        });
-    }
+    public void setDoubleTapAction(Runnable r) { pusher.setDoubleTapAction(r); }
 
     /** 连点三下（灵动岛常驻时的手势）：给"暂停屏幕操作员"用。 */
-    public void setTripleTapAction(Runnable r) {
-        ui.post(() -> {
-            tripleTapAction = r;
-            refreshTappable();
-        });
-    }
-
-    private void refreshTappable() {
-        tappable = (doubleTapAction != null) || (tripleTapAction != null);
-        setClickable(tappable);
-        setFocusable(tappable);
-    }
-
-
-    /** 最近三下的按下时刻，用来分辨双击还是三连点。 */
-
-
-    /** 第二下之后的双击：先等一个间隔，看第三下会不会来（三连点要吃掉这次双击）。 */
-
-    @Deprecated
-    public void setTapAction(Runnable r) {
-        ui.post(() -> setClickable(false));
-    }
+    public void setTripleTapAction(Runnable r) { pusher.setTripleTapAction(r); }
 
     @Override
     public boolean onTouchEvent(android.view.MotionEvent ev) {
-
-        if (!tappable) return false;
-        int action = ev.getActionMasked();
-        if (action == android.view.MotionEvent.ACTION_DOWN) {
-            long now = System.currentTimeMillis();
-            if (tapCount > 0 && now - tapTimes[tapCount - 1] > DOUBLE_TAP_MS) tapCount = 0;
-            if (tapCount < 3) tapTimes[tapCount] = now;
-            tapCount++;
-            if (tapCount == 2) {
-                // 不当场判双击：可能是三连点的第二下，等一个间隔再说
-                ui.removeCallbacks(fireDouble);
-                ui.postDelayed(fireDouble, DOUBLE_TAP_MS);
-            } else if (tapCount >= 3) {
-                ui.removeCallbacks(fireDouble);
-                tapCount = 0;
-                Runnable r = tripleTapAction;
-                if (r != null) {
-                    try { r.run(); } catch (Throwable t) {
-                        android.util.Log.w("VC_ISLAND", BrowserIslandText.tripleTapFailed(t));
-                    }
-                }
-            }
-            return true;
-        }
-
-        return action == android.view.MotionEvent.ACTION_UP
-                || action == android.view.MotionEvent.ACTION_MOVE
-                || action == android.view.MotionEvent.ACTION_CANCEL;
+        return pusher.onTouch(ev);
     }
 
     @Override
@@ -442,18 +270,9 @@ public class BrowserIslandView extends IslandViewCore {
         if (r != null) r.run();
     }
 
-    public void setDetachCallback(Runnable r) { this.detachCallback = r; }
+    public void setDetachCallback(Runnable r) { pusher.setDetachCallback(r); }
 
-    public void refreshNow() {
-        dirty = true;
-        ensureTicker();
-    }
-
-    private void touchEvent() {
-        lastEventAt = System.currentTimeMillis();
-        dirty = true;
-        ensureTicker();
-    }
+    public void refreshNow() { pusher.refreshNow(); }
 
 
 
@@ -598,18 +417,7 @@ public class BrowserIslandView extends IslandViewCore {
 
 
 
-    public boolean isMarqueeDone() {
+public boolean isMarqueeDone() {
         return marqueeDone;
     }
-
-    private void unlockMarquee() {
-        marqueeDone = false;
-    }
-
-
-
-
-
-
-    
-    }
+}

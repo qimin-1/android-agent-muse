@@ -49,107 +49,7 @@ public final class PerceptionStore {
      * 中译英为省 token）。它是数据不是代码：种进树里、随备份走、用户可在界面上改——改了即新标准。
      * 末尾附「本 App 的套用口径」一节，与正文分开标注，用户可单独删改。
      */
-    public static final String FRAMEWORK_TEXT = """
-            # Perception Archive Universal Framework v1.0
-
-            Universal = it never enumerates specific apps. One set of abstract rules covers every kind of data on the phone: things never seen before are covered automatically, and the standard itself never needs to change.
-            The whole framework is only five rules: 4 data forms, 4-level grammar, one node format, the three filing questions, extension rules.
-
-            ## 1. All data comes in exactly 4 forms
-
-            | Form | What it is | Test | Examples |
-            |---|---|---|---|
-            | Object | a thing (noun) | "who / what" | person, group, app, device, official account, file |
-            | State | a value that changes | "how much / on or off" | balance, battery, a switch, a count |
-            | Event | something that happened (has a time) | "what happened" | lending money, a transfer, a meeting, a notification received |
-            | Task | something in the future | "when should what be done" | repayment date, reminder, promise |
-
-            Any piece of text belongs to one of them; if one note mixes forms, split it into several entries and file each on its own.
-
-            ## 2. The tree has only 4 levels of grammar
-
-            L1 Domain   - which world the data belongs to (apps.<app> / persons / events / system / device / media / tasks / inbox)
-            L2 Category - grouping inside a domain, decided by the data itself (contacts / groups / wallet / battery / ...)
-            L3 Instance - the specific one (zhangsan / jiating / balance)
-            L4 Aspect   - one facet of an instance (members / history), optional
-
-            ## 3. Every node uses one format
-
-            ### <path> - <English short name>
-            - type: object | state | event | task
-            - summary: one line (English, stating the current situation)
-            - <free attributes>: add whatever is needed, key: value
-            - updated: <date> | source: manual|screenshot|agent | confidence: high|medium|low
-
-            Free attributes have NO fixed list - for a person write what that person has (relation / traits / open_items), for a group write what that group has (members / agreements). The framework locks the skeleton, not the fields.
-
-            ## 4. The three filing questions (universal)
-
-            1. Is it something that happened? -> events.<yyyy-mm>.<what>-<who>
-            2. Is it an object? -> hang it under its owning domain (a person -> persons; something inside an app -> the matching category under apps.<app>)
-            3. Is it a state? -> a state node under the object it belongs to (current value + confirmed date; old values are appended as history lines, never deleted)
-            None of the three -> inbox (the unclassified area; filed into place later)
-
-            ## 5. Extension rules (where "universal" lands)
-
-            - New app -> open a new subtree under apps with the same mold (account / contacts / groups / wallet - create what exists, skip what doesn't)
-            - New kind of data -> run the three filing questions; if it fits none of the four forms -> inbox
-            - Person across apps -> the master record exists exactly once under persons; every app-side channel node carries person_ref pointing back to it
-            - A state changes -> keep only the current value; old values move into history lines
-            - Events are never edited -> if one was recorded wrong, write a new correction event; leave the old one untouched
-            - The standard is never modified because of new data - data finds its own place
-
-            ## Appendix: 4 worked examples (showing the grammar covers everything)
-
-            Example 1 | Object: WeChat contact "Zhang San, college classmate"
-            ### persons.zhangsan - Zhang San
-            - type: object
-            - summary: College friend; no open items
-            - name_cn: Zhang San
-            - relation: college friend
-            - updated: 2026-10-13 | source: screenshot | confidence: high
-
-            #### apps.wechat.contacts.zhangsan
-            - type: object
-            - person_ref: persons.zhangsan
-
-            Example 2 | State: wallet screenshot "balance CNY 1,234.56"
-            #### apps.wechat.wallet.balance
-            - type: state
-            - summary: WeChat wallet CNY 1234.56
-            - current: CNY 1234.56
-            - confirmed: 2026-10-13
-
-            Example 3 | Event + Task: "I lent Zhang San 500, he repays next month"
-            ### events.2026-10.lend-zhangsan-500
-            - type: event
-            - summary: Lent Zhang San CNY 500; repay due 10-30
-            - ts: 2026-10-13 14:20 | target: persons.zhangsan | evidence: chat
-
-            ### tasks.2026-10.repay-zhangsan
-            - type: task
-            - summary: Repayment due from Zhang San
-            - trigger: 2026-10-27 | target: persons.zhangsan | status: open
-
-            Example 4 | Something never discussed before (proof of universality): today's step count in Mi Fitness
-            -> it is a state -> a state node under the matching domain; the new subtree springs up automatically, no need to ask the standard:
-            #### apps.mihealth.steps.daily
-            - type: state
-            - summary: 8,432 steps today
-            - current: 8432
-            - confirmed: 2026-10-13
-
-            (The earlier "Perception Archive Structure Standard v1.0" and the blank template are demoted to example sets - field references for common apps, not the framework itself; consult them or not. This file is the framework.)
-
-            ## How this app applies the framework (adoption notes - a separate section, edit or delete freely)
-
-            - A node's TITLE is only the short English name (the last path segment, e.g. Zhang San / balance); the full path is given by the node's position in the tree. Never write whole dot-paths into titles - the skeleton must stay short.
-            - The node format above (type / summary / free attributes / updated ...) is written into the node's CONTENT as plain text lines.
-            - The source / confidence lines are only needed on facts that will drive action (money, health, promises, numbers read from screenshots); ordinary nodes may skip them.
-            - inbox is not a junk drawer: drain it on every maintenance pass (file each item into place, then remove the inbox note).
-            - person_ref / history lines / correction events are plain text conventions inside content - the tree itself is only titles + content.
-            - This _framework node is the single copy of the standard and is fixed (read-only for everyone, tools included); it changes only if a new app version ships a new text. Do not try to edit, rename or delete it, and do not add children under it.
-            """;
+    public static final String FRAMEWORK_TEXT = PerceptionFrameworkText.TEXT;
 
     /**
      * 确保树里有 _framework 节点（数据播种，不用迁移，新旧安装都生效）。
@@ -291,7 +191,7 @@ public final class PerceptionStore {
     // 树工具
     // ------------------------------------------------------------
 
-    private static Map<Long, List<AppDatabase.PerceptionNode>> byParent(List<AppDatabase.PerceptionNode> all) {
+    static Map<Long, List<AppDatabase.PerceptionNode>> byParent(List<AppDatabase.PerceptionNode> all) {
         Map<Long, List<AppDatabase.PerceptionNode>> byParent = new HashMap<>();
         for (AppDatabase.PerceptionNode n : all) {
             List<AppDatabase.PerceptionNode> l = byParent.get(n.parentId);
@@ -304,7 +204,7 @@ public final class PerceptionStore {
         return byParent;
     }
 
-    private static Map<Long, AppDatabase.PerceptionNode> byId(List<AppDatabase.PerceptionNode> all) {
+    static Map<Long, AppDatabase.PerceptionNode> byId(List<AppDatabase.PerceptionNode> all) {
         Map<Long, AppDatabase.PerceptionNode> m = new HashMap<>();
         for (AppDatabase.PerceptionNode n : all) m.put(n.id, n);
         return m;
@@ -338,6 +238,17 @@ public final class PerceptionStore {
         return ids.size();
     }
 
+    static void collectIds(Map<Long, List<AppDatabase.PerceptionNode>> byParent, long id, List<Long> out) {
+        out.add(id);
+        List<AppDatabase.PerceptionNode> kids = byParent.get(id);
+        if (kids == null) {
+            return;
+        }
+        for (AppDatabase.PerceptionNode k : kids) {
+            collectIds(byParent, k.id, out);
+        }
+    }
+
     private static String fmtTime(long ms) {
         try {
             return new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.CHINA)
@@ -351,169 +262,26 @@ public final class PerceptionStore {
     // 删除 → 归档 / 恢复
     // ------------------------------------------------------------
 
-    /**
-     * 删除一棵子树：先快照进归档，再删节点。
-     * @return {archiveRowId, 删除的节点数}；节点不存在返回 null；归档写入失败返回 {-1, 0}。
-     */
+    /** 删除一棵子树：先快照进归档，再删节点（实现在 PerceptionArchiveOps）。 */
     public static long[] deleteSubtree(AppDatabase db, long id) {
-        List<AppDatabase.PerceptionNode> all = db.listPerceptionNodes();
-        Map<Long, AppDatabase.PerceptionNode> ids = byId(all);
-        AppDatabase.PerceptionNode root = ids.get(id);
-        if (root == null) return null;
-        // 数据层保险：固定标准节点在任何调用路径下都删不掉（-2 = 被拒绝）
-        if (isFrameworkRow(root)) return new long[]{-2, 0};
-        Map<Long, List<AppDatabase.PerceptionNode>> byParent = byParent(all);
-
-        JSONObject snap;
-        int[] cnt = {0};
-        try {
-            snap = nodeJson(root, byParent, cnt);
-        } catch (Exception e) {
-            return new long[]{-1, 0};
-        }
-        JSONArray roots = new JSONArray();
-        roots.put(snap);
-
-        String path = pathOf(ids, id);
-        long archiveId = db.insertPerceptionArchive(id, root.parentId, path, root.title, root.content,
-                roots.toString());
-        if (archiveId < 0) return new long[]{-1, 0};
-
-        // 收集子树全部 id 后删除（DFS，先收集再删，避免边遍历边删）
-        List<Long> toDelete = new ArrayList<>();
-        collectIds(byParent, id, toDelete);
-        for (Long nid : toDelete) db.deletePerceptionNode(nid);
-        return new long[]{archiveId, toDelete.size()};
+        return PerceptionArchiveOps.deleteSubtree(db, id);
     }
 
-    private static JSONObject nodeJson(AppDatabase.PerceptionNode n,
-                                       Map<Long, List<AppDatabase.PerceptionNode>> byParent,
-                                       int[] cnt) throws Exception {
-        JSONObject o = new JSONObject();
-        o.put("title", n.title == null ? "" : n.title);
-        o.put("content", n.content == null ? "" : n.content);
-        JSONArray ch = new JSONArray();
-        List<AppDatabase.PerceptionNode> kids = byParent.get(n.id);
-        if (kids != null) {
-            for (AppDatabase.PerceptionNode k : kids) ch.put(nodeJson(k, byParent, cnt));
-        }
-        o.put("children", ch);
-        cnt[0]++;
-        return o;
-    }
-
-    private static void collectIds(Map<Long, List<AppDatabase.PerceptionNode>> byParent, long id, List<Long> out) {
-        out.add(id);
-        List<AppDatabase.PerceptionNode> kids = byParent.get(id);
-        if (kids == null) return;
-        for (AppDatabase.PerceptionNode k : kids) collectIds(byParent, k.id, out);
-    }
-
-    /**
-     * 把一条归档恢复到树里。
-     *
-     * <p>语义（用户 2026-10-13 第二次澄清）：**恢复 = 移回档案树**——内容回到树里，
-     * 归档里这一条相应移出（归档变少是正常的、不是丢失：数据只是从归档回到了档案树）。
-     * 归档"不能删掉"指的是没有自动清理、没有截断、没有上限；能减少归档的只有两种：
-     * 用户手动彻底删除、或把内容恢复回树里。助手侧没有彻底删除这条路径。
-     *
-     * @return 描述恢复结果的文本；归档行不存在/快照坏了返回 null。
-     */
     public static String restoreFromArchive(AppDatabase db, long archiveId) {
-        AppDatabase.PerceptionArchiveItem a = db.getPerceptionArchive(archiveId);
-        if (a == null) return null;
-        // 最深处保险：固定标准节点的根级旧拷贝永不恢复（树里永远有一份，种回就是重名根）。
-        if (a.parentId == 0 && FRAMEWORK_TITLE.equals(a.title == null ? "" : a.title.trim())) return null;
-        long anchor = a.parentId;
-        boolean moved = false;
-        if (anchor != 0 && db.getPerceptionNode(anchor) == null) {
-            anchor = 0;
-            moved = true;
-        }
-        JSONArray roots;
-        try {
-            roots = new JSONArray(a.subtreeJson == null ? "[]" : a.subtreeJson);
-        } catch (Exception e) {
-            return null;
-        }
-        int restored = 0;
-        for (int i = 0; i < roots.length(); i++) {
-            JSONObject o = roots.optJSONObject(i);
-            if (o == null) continue;
-            restored += insertSnapshot(db, anchor, o);
-        }
-        if (restored == 0) return null;
-        // 移回：归档行相应移出（数据没丢，只是回到了档案树里）。
-        db.deletePerceptionArchiveRow(archiveId);
-        return (moved ? "restored to the top level (its old parent no longer exists)" : "restored under its old parent")
-                + ", " + restored + " node(s) back in the map";
+        return PerceptionArchiveOps.restoreFromArchive(db, archiveId);
     }
 
-    private static int insertSnapshot(AppDatabase db, long parentId, JSONObject o) {
-        if (o == null) return 0;
-        long nid = db.insertPerceptionNode(parentId, o.optString("title", ""), o.optString("content", ""));
-        int n = 1;
-        JSONArray ch = o.optJSONArray("children");
-        if (ch != null) {
-            for (int i = 0; i < ch.length(); i++) n += insertSnapshot(db, nid, ch.optJSONObject(i));
-        }
-        return n;
-    }
-
-    /** 快照里的节点数（归档列表展示用）。 */
     public static int countSnapshotNodes(String subtreeJson) {
-        try {
-            JSONArray arr = new JSONArray(subtreeJson == null ? "[]" : subtreeJson);
-            int n = 0;
-            for (int i = 0; i < arr.length(); i++) n += countObj(arr.optJSONObject(i));
-            return n;
-        } catch (Exception e) {
-            return 0;
-        }
-    }
-
-    private static int countObj(JSONObject o) {
-        if (o == null) return 0;
-        int n = 1;
-        JSONArray ch = o.optJSONArray("children");
-        if (ch != null) {
-            for (int i = 0; i < ch.length(); i++) n += countObj(ch.optJSONObject(i));
-        }
-        return n;
+        return PerceptionArchiveOps.countSnapshotNodes(subtreeJson);
     }
 
     // ------------------------------------------------------------
     // 工具：schema + 执行
     // ------------------------------------------------------------
 
-    /** 主对话侧：只读查询（用户 2026-10-13："主对话也可以查询这里面的档案"）。 */
+    /** 主对话侧只读 schema（实现在 PerceptionToolSchemas）。 */
     public static JSONObject buildReadOnlyToolSchema() {
-        JSONObject f = new JSONObject();
-        try {
-            f.put("name", "perception");
-            f.put("description",
-                    "Read the phone knowledge map (感知树) - a hierarchical archive of what is known about this user's phone and life:"
-                            + " apps and what they hold (WeChat contacts and their character/habits/chat events, group chats, payments, moments),"
-                            + " system settings, the device itself, files, people, places."
-                            + " Use it to answer questions about any of this, or to check what is already recorded."
-                            + " Actions: tree = the title map with ids (pass parent=<id> to walk just one branch);"
-                            + " read = one node's detail (id); archive = list deleted subtrees (they can be restored by the assistant)."
-                            + " **Read-only** - you cannot add, edit, delete or restore anything here; the assistant owns that, and entries are kept in English.");
-            JSONObject props = new JSONObject();
-            props.put("action", new JSONObject().put("type", "string")
-                    .put("enum", new JSONArray().put("tree").put("read").put("archive")));
-            props.put("id", new JSONObject().put("type", "integer")
-                    .put("description", "Node id (for read)"));
-            props.put("parent", new JSONObject().put("type", "integer")
-                    .put("description", "For tree: show only this node's branch"));
-            props.put("limit", new JSONObject().put("type", "integer")
-                    .put("description", "For archive: how many rows to list, default 20, max 100"));
-            props.put("offset", new JSONObject().put("type", "integer")
-                    .put("description", "For archive: skip this many of the newest rows"));
-            f.put("parameters", new JSONObject().put("type", "object").put("properties", props)
-                    .put("required", new JSONArray().put("action")));
-        } catch (Exception ignored) { }
-        return f;
+        return PerceptionToolSchemas.readOnly();
     }
 
     /**
@@ -530,49 +298,7 @@ public final class PerceptionStore {
     }
 
     public static JSONObject buildToolSchema() {
-        JSONObject f = new JSONObject();
-        try {
-            f.put("name", "perception");
-            f.put("description",
-                    "Your phone knowledge map about this user - a hierarchical record of everything worth knowing about his phone,"
-                            + " kept so you can recall it cheaply in later conversations (a skeleton of titles is already injected into your context each round)."
-                            + " What goes in: anything - apps and what they hold (WeChat contacts with names/character/habits/chat history/events, group chats, payments, moments),"
-                            + " system settings, device model and era, files and their contents, people, places, routines."
-                            + " A node = a short title + the detail in content. Titles carry the skeleton; content carries the substance."
-                            + " The filing standard (4 data forms, 4 tree levels, one node format, three filing questions) lives in the root node titled _framework:"
-                            + " read it before your first add/update in a conversation and file everything by it; it is attached in full whenever you create a top-level node."
-                            + " That node is fixed (read-only for everyone, you included): you can read it, but never edit, rename, delete it, or add children under it."
-                            + " Actions: tree = the title map with ids (pass parent=<id> to walk just that branch when the map is big);"
-                            + " read = one node's detail (id);"
-                            + " add = new node under parent (parent 0/omitted = top level; title required); update = rewrite a node's title/content (id);"
-                            + " delete = remove a node and its whole subtree (it moves to the archive; restoring brings it back, so correcting the map never loses anything);"
-                            + " archive = list deleted subtrees (use offset to page back through older ones);"
-                            + " restore = move an archived subtree back into the map (archive_id; it then leaves the archive)."
-                            + " Only the user can permanently delete archive entries; you cannot."
-                            + " **Write all titles and content in English** - for the same meaning English costs 30-50% fewer tokens, and this map is injected into your context."
-                            + " Proper nouns (app names, people, places, document titles) stay exactly as they are.");
-            JSONObject props = new JSONObject();
-            props.put("action", new JSONObject().put("type", "string")
-                    .put("enum", new JSONArray().put("tree").put("read").put("add")
-                            .put("update").put("delete").put("archive").put("restore")));
-            props.put("id", new JSONObject().put("type", "integer")
-                    .put("description", "Node id (read / update / delete)"));
-            props.put("parent", new JSONObject().put("type", "integer")
-                    .put("description", "For add: parent node id; 0 or omitted = top level. For tree: show only this node's branch"));
-            props.put("title", new JSONObject().put("type", "string")
-                    .put("description", "For add/update: short label of the node"));
-            props.put("content", new JSONObject().put("type", "string")
-                    .put("description", "For add/update: the detail (English)"));
-            props.put("archive_id", new JSONObject().put("type", "integer")
-                    .put("description", "For restore: the archive row id shown by action=archive"));
-            props.put("limit", new JSONObject().put("type", "integer")
-                    .put("description", "For archive: how many rows to list, default 20, max 100"));
-            props.put("offset", new JSONObject().put("type", "integer")
-                    .put("description", "For archive: skip this many of the newest rows (page back to older ones)"));
-            f.put("parameters", new JSONObject().put("type", "object").put("properties", props)
-                    .put("required", new JSONArray().put("action")));
-        } catch (Exception ignored) { }
-        return f;
+        return PerceptionToolSchemas.full();
     }
 
     public static String handleTool(AppDatabase db, JSONObject args) {

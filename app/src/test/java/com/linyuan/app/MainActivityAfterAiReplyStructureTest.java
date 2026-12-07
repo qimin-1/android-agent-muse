@@ -23,15 +23,14 @@ import org.junit.Test;
  */
 public class MainActivityAfterAiReplyStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/MainActivity.java";
+    private static final String REL = "src/main/java/com/linyuan/app/MainChatRunner.java";
     private static final String SIG =
-            "    private void afterAiReply(String reply, String reasoning, String userText, String failure) {";
+            "    void afterAiReply(String reply, String reasoning, String userText, String failure) {";
 
-    /** 5 个新私有方法，顺序 = 调用顺序。 */
+    /** 4 个新私有方法，顺序 = 调用顺序。 */
     private static final String[] HELPER_SIGS = {
         "    private void finishReplyUi() {",
         "    private void notifyReplyIfReady(String reply, String failure) {",
-        "    private java.util.List<String> takeGeneratedImages() {",
         "    private long storeAssistantReply(String stored, String reply) {",
         "    private void playbackAfterReply(long id, String reply) {",
     };
@@ -39,49 +38,42 @@ public class MainActivityAfterAiReplyStructureTest {
     /** 每个方法必须留下的语句，一一对应 HELPER_SIGS。 */
     private static final String[][] REQUIRED = {
         {
-            "if (!callSession().isActive()) releaseChatWakeLock();",
-            "generatingStop = null;",
-            "updateSendButtonMode();",
-            "liveBubble().flushNow();",
-            "removeLiveProcess();",
-            "removeProgressBubble();",
-            "pushIslandDone();",
-            "WorkSound.play(this, WorkSound.EV_DONE, true)",
+            "if (!host.callActive()) {",
+            "host.setGeneratingStop(null);",
+            "host.updateSendButtonMode();",
+            "host.flushLiveBubble();",
+            "host.removeLiveProcess();",
+            "host.removeProgressBubble();",
+            "host.pushIslandDone();",
+            "WorkSound.play(host.context(), WorkSound.EV_DONE, true)",
         },
         {
             "if (failure == null && reply != null && !reply.trim().isEmpty()) {",
-            "ChatNotifier.isEnabled(getApplicationContext(), false)",
-            "ChatNotifier.playAlertInApp(getApplicationContext(), false);",
-            "ChatNotifier.notifyChatReply(getApplicationContext(), reply);",
+            "ChatNotifier.isEnabled(host.context(), false)",
+            "ChatNotifier.playAlertInApp(host.context(), false);",
+            "ChatNotifier.notifyChatReply(host.context(), reply);",
         },
         {
-            "java.util.List<String> genImgs;",
-            "synchronized (lastGenImagePaths) {",
-            "genImgs = new java.util.ArrayList<>(lastGenImagePaths);",
-            "lastGenImagePaths.clear();",
-            "return genImgs;",
-        },
-        {
-            "if (!lastInjectedMemoryIds.isEmpty()) {",
-            "db.touchMemory(mid)",
-            "lastInjectedMemoryIds.clear();",
-            "lastToolLog = \"\";",
-            "lastGenImageModel = \"\";",
-            "db.insertMessage(\"assistant\", stored, null,",
-            "lastTotalTokens = 0;",
-            "maybeAutoDistill();",
-            "String backfill = buildSearchBackfill(reply);",
-            "db.insertMessage(\"assistant\", backfill, null, null, 0, generatingConversationId);",
-            "lastSearchSessionResults = null;",
-            "loadMemoryUi();",
-            "renderAllMessages();",
+            "if (!host.lastInjectedMemoryIds().isEmpty()) {",
+            "host.db().touchMemory(mid)",
+            "host.lastInjectedMemoryIds().clear();",
+            "host.setLastToolLog(\"\");",
+            "host.setLastGenImageModel(\"\");",
+            "host.db().insertMessage(\"assistant\", stored, null,",
+            "host.setLastTotalTokens(0);",
+            "host.maybeAutoDistill();",
+            "String backfill = host.buildSearchBackfill(reply);",
+            "host.db().insertMessage(\"assistant\", backfill, null, null, 0, host.generatingConversationId());",
+            "host.clearSearchSessionResults();",
+            "host.loadMemoryUi();",
+            "host.renderAllMessages();",
             "return id;",
         },
         {
-            "statusText.setText(",
-            "if (callSession().isActive()) {",
-            "if (playback().finishStreamingSpeech()) {",
-            "playback().synthesizeAndPlay(id, reply);",
+            "host.setStatusText(",
+            "if (host.callActive()) {",
+            "if (host.finishStreamingSpeech()) {",
+            "host.synthesizeAndPlay(id, reply);",
         },
     };
 
@@ -190,13 +182,13 @@ public class MainActivityAfterAiReplyStructureTest {
         String[] order = {
             "finishReplyUi();",
             "notifyReplyIfReady(reply, failure);",
-            "FloatBallService.postLoading(false);",
+            "host.setCallLoading(false);",
             "reply == null || reply.trim().isEmpty()",
             ".emptyReplyFallback(",
-            "takeGeneratedImages()",
+            "host.takeGeneratedImages()",
             "AssistantReplyStored.build(",
             "storeAssistantReply(stored, reply)",
-            "toast(",
+            "host.toast(",
             "playbackAfterReply(id, reply)",
         };
         int from = 0;
@@ -246,29 +238,29 @@ public class MainActivityAfterAiReplyStructureTest {
     public void finishReplyUiClearsEveryTraceBeforeDone() {
         List<String> b = body(sourceLines(), HELPER_SIGS[0]);
         // 两处 isGenerating = false（拆开写是原样：先关按钮再清尾，最后再兜一次）—— 少一处就是行为变化
-        assertEquals("isGenerating must be cleared twice", 2, countLines(b, "        isGenerating = false;"));
-        int wake = indexOfFrom(b, "releaseChatWakeLock();", 0);
-        int done = indexOfFrom(b, "WorkSound.play(this, WorkSound.EV_DONE, true)", 0);
-        int clear = indexOfFrom(b, "pushIslandDone();", 0);
+        assertEquals("isGenerating must be cleared twice", 2, countLines(b, "        host.setGenerating(false);"));
+        int wake = indexOfFrom(b, "host.releaseChatWakeLock();", 0);
+        int done = indexOfFrom(b, "WorkSound.play(host.context(), WorkSound.EV_DONE, true)", 0);
+        int clear = indexOfFrom(b, "host.pushIslandDone();", 0);
         assertTrue("wake lock must be released first", wake >= 0 && wake < clear);
         assertTrue("the done sound must come last", done > clear);
     }
 
     @Test
     public void storeAssistantReplyKeepsStoreOrder() {
-        List<String> b = body(sourceLines(), HELPER_SIGS[3]);
+        List<String> b = body(sourceLines(), HELPER_SIGS[2]);
         String[] order = {
-            "db.touchMemory(mid)",
-            "lastInjectedMemoryIds.clear();",
-            "lastToolLog = \"\";",
-            "db.insertMessage(\"assistant\", stored, null,",
-            "lastTotalTokens = 0;",
-            "maybeAutoDistill();",
-            "String backfill = buildSearchBackfill(reply);",
-            "db.insertMessage(\"assistant\", backfill, null, null, 0, generatingConversationId);",
-            "lastSearchSessionResults = null;",
-            "loadMemoryUi();",
-            "renderAllMessages();",
+            "host.db().touchMemory(mid)",
+            "host.lastInjectedMemoryIds().clear();",
+            "host.setLastToolLog(\"\");",
+            "host.db().insertMessage(\"assistant\", stored, null,",
+            "host.setLastTotalTokens(0);",
+            "host.maybeAutoDistill();",
+            "String backfill = host.buildSearchBackfill(reply);",
+            "host.db().insertMessage(\"assistant\", backfill, null, null, 0, host.generatingConversationId());",
+            "host.clearSearchSessionResults();",
+            "host.loadMemoryUi();",
+            "host.renderAllMessages();",
             "return id;",
         };
         int from = 0;
@@ -281,11 +273,11 @@ public class MainActivityAfterAiReplyStructureTest {
 
     @Test
     public void playbackOnlySpeaksDuringACall() {
-        List<String> b = body(sourceLines(), HELPER_SIGS[4]);
-        int status = indexOfFrom(b, "statusText.setText(", 0);
-        int call = indexOfFrom(b, "if (callSession().isActive()) {", 0);
-        int stream = indexOfFrom(b, "if (playback().finishStreamingSpeech()) {", 0);
-        int speak = indexOfFrom(b, "playback().synthesizeAndPlay(id, reply);", 0);
+        List<String> b = body(sourceLines(), HELPER_SIGS[3]);
+        int status = indexOfFrom(b, "host.setStatusText(", 0);
+        int call = indexOfFrom(b, "if (host.callActive()) {", 0);
+        int stream = indexOfFrom(b, "if (host.finishStreamingSpeech()) {", 0);
+        int speak = indexOfFrom(b, "host.synthesizeAndPlay(id, reply);", 0);
         assertTrue("status text must be set before the call check", status >= 0 && status < call);
         assertTrue("streaming speech is the preferred path", stream > call && stream < speak);
         assertEquals("only one place may trigger speech", 1, occurrences(b, "synthesizeAndPlay("));
@@ -297,9 +289,9 @@ public class MainActivityAfterAiReplyStructureTest {
         // 这三条决定「什么时候提醒 / 什么时候用兜底 / 什么时候放掉悬浮球 loading」
         String[] facts = {
             "if (failure == null && reply != null && !reply.trim().isEmpty()) {",
-            ".emptyReplyFallback(lastToolLog != null && !lastToolLog.trim().isEmpty());",
-            "FloatBallService.postLoading(false);",
-            "settings == null ? null : settings.chatModel, lastTotalTokens,",
+            "AssistantReplyStored.emptyReplyFallback(", "host.lastToolLog() != null && !host.lastToolLog().trim().isEmpty());",
+            "host.setCallLoading(false);",
+            "host.settings() == null ? null : host.settings().chatModel, host.lastTotalTokens(),",
         };
         for (String f : facts) {
             boolean found = false;

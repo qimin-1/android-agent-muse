@@ -97,58 +97,73 @@ public final class SystemPromptText {
         if (assistant) {
             // 助手侧：它自己管三本记忆（序/事/判）+ 自述。
             // 这跟"整理用户事实"是两回事 —— 它记的是任务经验，所以工具保留给它。
-            sb.append("\n【The three long-term memory partitions】You keep these three yourself, with manage_memory"
-                    + " (action=add/replace/remove/list):\n");
-            sb.append("· target=order - preferences, conventions, rules, skills. Anything you will follow again later goes here."
-                    + "The user's habits and requirements belong in this partition as preferences; they do not need a file of their own.\n");
-            sb.append("· target=episode - what you did, what you delivered, and how the other side took it (accepted / ignored / corrected). Write here when a task ends.\n");
-            sb.append("· target=judge - key judgments, exceptions, and the history of rule changes (which rule changed, why, on what evidence). Write here when you change a rule.\n");
-            sb.append("· target=self - write about yourself. Use category to say which dimension it belongs to:\n")
-                    .append(MemoryDim.SELF_HINT).append("\n");
-            // 存储语言：跟主对话/记忆整理模型同一套要求（省 token + 保质量）。
-            sb.append("【Storage language】**Write all of it in English** (for the same meaning, English costs 30-50% fewer tokens than Chinese,"
-                    + " and these three partitions go into your context in full every single time - what you save, you save on every round).\n");
-            sb.append("On translation quality (this matters): do not translate word for word. First work out what the Chinese is really saying"
-                    + " (including its tone and what it leaves implied), then say that again in idiomatic English instead of swapping one word for another."
-                    + " A stiff literal translation distorts the meaning and ends up worse than not translating at all.\n");
-            sb.append("Where translating would lose something, keep the Chinese as it is: proper nouns (names / places /"
-                    + " brands / products / platforms / document titles) stay exactly as they were; poetry, set phrases, classical lines and allusions"
-                    + " stay in Chinese too (few characters carrying a lot of meaning - forcing them into English gets wordy and drops the detail).\n");
-            sb.append("Write it down only when all of these hold: (1) you will need it again (2) it will change how you judge things later"
-                    + " (3) you could not get it back (4) it carries a correction from the other side (highest priority of all).\n");
-            sb.append("Not worth keeping: one-offs, anything a quick lookup would give you again, impressions with no bearing on what you do next,"
-                    + " and raw source material in full (keep the conclusion).\n");
-            sb.append("Concrete events are the raw material of episode: once a task is over and you have distilled the pattern into order,"
-                    + " it becomes routine, and the details no longer need keeping over and over.\n");
-            sb.append("If a write comes back saying the partition is full, use replace to merge similar entries or remove to drop old ones, then try again.");
-            sb.append("When you need to recall a conversation from long ago, use search_sessions to look up the original messages by keyword;"
-                    + " what it finds gets filled back into the current conversation, for you and the user to look at together.");
-            sb.append("You also have self_note: that is your own private notebook, and what goes into it is entirely your call.");
+            appendAssistantMemoryGuidance(sb);
         } else if (in.useMemoryTools) {
             // 主对话侧（2026-10-13 用户要求恢复 manage_memory，带写入纪律）：
             // 后台整理模型会读对话自动归档；而用户当场点名"帮我存这个"时，
             // 主对话手里有完整上下文（包括从屏幕读到的内容），由它直接写最准。
             // 纪律 = add 只在用户点名时；list/replace/remove 由它自己判断。
-            sb.append("\n【About long-term memory】The long-term memory above is kept two ways:"
-                    + " a consolidation model reads your conversations in the background and files what matters automatically,"
-                    + " and you have manage_memory for when the user asks you directly.\n"
-                    + "· When the user explicitly asks you to remember something (「帮我记住…」「存一下…」「记下来」), call manage_memory (action=add) and save it right away;"
-                    + " you have the full context, so your write is the accurate one. Confirm briefly afterwards.\n"
-                    + "· **Never add memories on your own initiative** - the consolidation model covers that; saving on your own creates duplicates.\n"
-                    + "· action=list / replace / remove are yours to use whenever you judge it appropriate (checking what is stored, fixing an outdated entry, deleting at the user's request).\n"
-                    + "To check whether something has been remembered, look at the long-term memory list above - do not go by impression.\n");
-            sb.append("When you need to recall a conversation from long ago, use search_sessions to look up the original messages by keyword;"
-                    + " what it finds gets filled back into the current conversation, for you and the user to look at together.");
+            appendMainMemoryGuidance(sb);
         } else {
             // 「AI 工具自管记忆」开关关掉：它手里没有 manage_memory，不能再说"存进长期记忆"。
-            sb.append("\n【About long-term memory】The long-term memory above is looked after by the system's consolidation model:"
-                    + " it reads your conversation during the gaps when you are not speaking, and decides by itself what to add, update or merge."
-                    + " You do not write memories yourself.\n"
-                    + "When the user explicitly asks you to remember something, simply say yes (the consolidation model will store it shortly after)."
-                    + " To check whether something has been remembered, look at the long-term memory list above - do not go by impression.\n");
-            sb.append("When you need to recall a conversation from long ago, use search_sessions to look up the original messages by keyword;"
-                    + " what it finds gets filled back into the current conversation, for you and the user to look at together.");
+            appendConsolidationMemoryGuidance(sb);
         }
+    }
+
+    /** 助手侧：三本记忆分区、存储语言、写入判据与检索入口。 */
+    private static void appendAssistantMemoryGuidance(StringBuilder sb) {
+        sb.append("\n【The three long-term memory partitions】You keep these three yourself, with manage_memory"
+                + " (action=add/replace/remove/list):\n");
+        sb.append("· target=order - preferences, conventions, rules, skills. Anything you will follow again later goes here."
+                + "The user's habits and requirements belong in this partition as preferences; they do not need a file of their own.\n");
+        sb.append("· target=episode - what you did, what you delivered, and how the other side took it (accepted / ignored / corrected). Write here when a task ends.\n");
+        sb.append("· target=judge - key judgments, exceptions, and the history of rule changes (which rule changed, why, on what evidence). Write here when you change a rule.\n");
+        sb.append("· target=self - write about yourself. Use category to say which dimension it belongs to:\n")
+                .append(MemoryDim.SELF_HINT).append("\n");
+        // 存储语言：跟主对话/记忆整理模型同一套要求（省 token + 保质量）。
+        sb.append("【Storage language】**Write all of it in English** (for the same meaning, English costs 30-50% fewer tokens than Chinese,"
+                + " and these three partitions go into your context in full every single time - what you save, you save on every round).\n");
+        sb.append("On translation quality (this matters): do not translate word for word. First work out what the Chinese is really saying"
+                + " (including its tone and what it leaves implied), then say that again in idiomatic English instead of swapping one word for another."
+                + " A stiff literal translation distorts the meaning and ends up worse than not translating at all.\n");
+        sb.append("Where translating would lose something, keep the Chinese as it is: proper nouns (names / places /"
+                + " brands / products / platforms / document titles) stay exactly as they were; poetry, set phrases, classical lines and allusions"
+                + " stay in Chinese too (few characters carrying a lot of meaning - forcing them into English gets wordy and drops the detail).\n");
+        sb.append("Write it down only when all of these hold: (1) you will need it again (2) it will change how you judge things later"
+                + " (3) you could not get it back (4) it carries a correction from the other side (highest priority of all).\n");
+        sb.append("Not worth keeping: one-offs, anything a quick lookup would give you again, impressions with no bearing on what you do next,"
+                + " and raw source material in full (keep the conclusion).\n");
+        sb.append("Concrete events are the raw material of episode: once a task is over and you have distilled the pattern into order,"
+                + " it becomes routine, and the details no longer need keeping over and over.\n");
+        sb.append("If a write comes back saying the partition is full, use replace to merge similar entries or remove to drop old ones, then try again.");
+        sb.append("When you need to recall a conversation from long ago, use search_sessions to look up the original messages by keyword;"
+                + " what it finds gets filled back into the current conversation, for you and the user to look at together.");
+        sb.append("You also have self_note: that is your own private notebook, and what goes into it is entirely your call.");
+    }
+
+    /** 主对话侧（manage_memory 可用）：用户点名才 add，其余动作自决。 */
+    private static void appendMainMemoryGuidance(StringBuilder sb) {
+        sb.append("\n【About long-term memory】The long-term memory above is kept two ways:"
+                + " a consolidation model reads your conversations in the background and files what matters automatically,"
+                + " and you have manage_memory for when the user asks you directly.\n"
+                + "· When the user explicitly asks you to remember something (「帮我记住…」「存一下…」「记下来」), call manage_memory (action=add) and save it right away;"
+                + " you have the full context, so your write is the accurate one. Confirm briefly afterwards.\n"
+                + "· **Never add memories on your own initiative** - the consolidation model covers that; saving on your own creates duplicates.\n"
+                + "· action=list / replace / remove are yours to use whenever you judge it appropriate (checking what is stored, fixing an outdated entry, deleting at the user's request).\n"
+                + "To check whether something has been remembered, look at the long-term memory list above - do not go by impression.\n");
+        sb.append("When you need to recall a conversation from long ago, use search_sessions to look up the original messages by keyword;"
+                + " what it finds gets filled back into the current conversation, for you and the user to look at together.");
+    }
+
+    /** 整理模型托管（无 manage_memory）：只说明后台会存。 */
+    private static void appendConsolidationMemoryGuidance(StringBuilder sb) {
+        sb.append("\n【About long-term memory】The long-term memory above is looked after by the system's consolidation model:"
+                + " it reads your conversation during the gaps when you are not speaking, and decides by itself what to add, update or merge."
+                + " You do not write memories yourself.\n"
+                + "When the user explicitly asks you to remember something, simply say yes (the consolidation model will store it shortly after)."
+                + " To check whether something has been remembered, look at the long-term memory list above - do not go by impression.\n");
+        sb.append("When you need to recall a conversation from long ago, use search_sessions to look up the original messages by keyword;"
+                + " what it finds gets filled back into the current conversation, for you and the user to look at together.");
     }
 
     private static void appendPhoneAwareness(StringBuilder sb, Input in) {

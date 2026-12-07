@@ -15,6 +15,8 @@ import org.junit.Test;
 public class PlatformLogTextStructureTest {
 
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** V3-030：相关实现已外提。 */
+    private static final Path DOWNLOADS = Path.of("src/main/java/com/linyuan/app/DownloadsSaver.java");
     /** L-011：窗口层（大屏适配/顶部横幅）外提到 UiChromePanel。 */
     private static final Path CHROME = Path.of("src/main/java/com/linyuan/app/UiChromePanel.java");
     /** r636 起点位录制的三条诊断日志在 TapRecordingSession。 */
@@ -33,7 +35,7 @@ public class PlatformLogTextStructureTest {
 
     @Test
     public void activityDelegatesPlatformLogTexts() throws IOException {
-        String src = read(ACTIVITY) + read(CHROME);
+        String src = read(ACTIVITY) + read(CHROME) + read(DOWNLOADS);
         String session = read(SESSION);
         assertEquals(1, count(session,
                 "android.util.Log.w(\"VC_TAPSCRIPT\", "

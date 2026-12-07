@@ -357,102 +357,15 @@ final class GmQaStore {
     }
 
     List<AppDatabase.GmQaRoomBrief> searchGmQaRooms(String keyword, int limit) {
-        List<AppDatabase.GmQaRoomBrief> out = new ArrayList<>();
-        Cursor c = null;
-        try {
-            String kw = keyword == null ? "" : keyword.trim();
-            String sql = "SELECT room_id, room_title, room_goal,"
-                    + " COUNT(*) AS cnt,"
-                    + " SUM(CASE WHEN answered=1 THEN 1 ELSE 0 END) AS ans,"
-                    + " MAX(created_at) AS lastAt"
-                    + " FROM gm_qa_archive";
-            String[] args = null;
-            if (!kw.isEmpty()) {
-                sql += " WHERE room_title LIKE ? OR room_goal LIKE ?";
-                String like = "%" + kw + "%";
-                args = new String[]{like, like};
-            }
-            sql += " GROUP BY room_id, room_title, room_goal"
-                 + " ORDER BY lastAt DESC LIMIT " + Math.max(1, Math.min(limit, 200));
-            c = db.getReadableDatabase().rawQuery(sql, args);
-            while (c.moveToNext()) {
-                AppDatabase.GmQaRoomBrief b = new AppDatabase.GmQaRoomBrief();
-                b.roomId = c.getLong(0);
-                b.roomTitle = c.getString(1);
-                b.roomGoal = c.getString(2);
-                b.pairCount = c.getInt(3);
-                b.answeredCount = c.getInt(4);
-                b.lastAt = c.getLong(5);
-                out.add(b);
-            }
-        } catch (Exception e) {
-            android.util.Log.w("VC_DB", GmQaStoreText.failed("searchGmQaRooms", e.getMessage()));
-        } finally {
-            if (c != null) try { c.close(); } catch (Exception ignored) { }
-        }
-        return out;
+        return GmQaSearch.searchRooms(db, keyword, limit);
     }
 
     List<AppDatabase.GmQaPair> fetchGmQaPairs(long roomId, String keyword, int offset, int limit) {
-        List<AppDatabase.GmQaPair> out = new ArrayList<>();
-        Cursor c = null;
-        try {
-            String sql = "SELECT id, room_id, room_title, room_goal, asker, question,"
-                    + " answer, answered, created_at, answered_at FROM gm_qa_archive WHERE room_id=?";
-            List<String> args = new ArrayList<>();
-            args.add(String.valueOf(roomId));
-            String kw = keyword == null ? "" : keyword.trim();
-            if (!kw.isEmpty()) {
-                sql += " AND (question LIKE ? OR answer LIKE ?)";
-                String like = "%" + kw + "%";
-                args.add(like);
-                args.add(like);
-            }
-            sql += " ORDER BY id ASC LIMIT " + Math.max(1, Math.min(limit, 100))
-                 + " OFFSET " + Math.max(0, offset);
-            c = db.getReadableDatabase().rawQuery(sql, args.toArray(new String[0]));
-            while (c.moveToNext()) {
-                AppDatabase.GmQaPair p = new AppDatabase.GmQaPair();
-                p.id = c.getLong(0);
-                p.roomId = c.getLong(1);
-                p.roomTitle = c.getString(2);
-                p.roomGoal = c.getString(3);
-                p.asker = c.getString(4);
-                p.question = c.getString(5);
-                p.answer = c.getString(6);
-                p.answered = c.getInt(7) == 1;
-                p.createdAt = c.getLong(8);
-                p.answeredAt = c.getLong(9);
-                out.add(p);
-            }
-        } catch (Exception e) {
-            android.util.Log.w("VC_DB", GmQaStoreText.failed("fetchGmQaPairs", e.getMessage()));
-        } finally {
-            if (c != null) try { c.close(); } catch (Exception ignored) { }
-        }
-        return out;
+        return GmQaSearch.fetchPairs(db, roomId, keyword, offset, limit);
     }
 
     int countGmQaPairs(long roomId, String keyword) {
-        Cursor c = null;
-        try {
-            String sql = "SELECT COUNT(*) FROM gm_qa_archive WHERE room_id=?";
-            List<String> args = new ArrayList<>();
-            args.add(String.valueOf(roomId));
-            String kw = keyword == null ? "" : keyword.trim();
-            if (!kw.isEmpty()) {
-                sql += " AND (question LIKE ? OR answer LIKE ?)";
-                String like = "%" + kw + "%";
-                args.add(like);
-                args.add(like);
-            }
-            c = db.getReadableDatabase().rawQuery(sql, args.toArray(new String[0]));
-            if (c.moveToFirst()) return c.getInt(0);
-        } catch (Exception ignored) {
-        } finally {
-            if (c != null) try { c.close(); } catch (Exception ignored) { }
-        }
-        return 0;
+        return GmQaSearch.countPairs(db, roomId, keyword);
     }
 
     String demandTextOfRoom(long roomId) {
@@ -534,85 +447,23 @@ final class GmQaStore {
     void insertGmCitation(long roomId, String memberName, long demandRoomId,
                                  String demandTitle, String demandGoal, long qaArchiveId,
                                  String asker, String question, String answer) {
-        if (roomId <= 0L || question == null || question.trim().isEmpty()) return;
-        String q = question.trim();
-        try {
-            ContentValues v = new ContentValues();
-            v.put("room_id", roomId);
-            v.put("member_name", memberName == null ? "" : memberName);
-            v.put("demand_room_id", demandRoomId);
-            v.put("demand_title", demandTitle == null ? "" : demandTitle);
-            v.put("demand_goal", demandGoal == null ? "" : demandGoal);
-            v.put("qa_archive_id", qaArchiveId);
-            v.put("asker", asker == null ? "" : asker);
-            v.put("question", q);
-            v.put("answer", answer == null ? "" : answer);
-            v.put("created_at", System.currentTimeMillis());
-            v.put("is_read", 0);
-            int n = db.getWritableDatabase().update("gm_citations", v,
-                    "room_id=? AND demand_room_id=? AND question=?",
-                    new String[]{String.valueOf(roomId), String.valueOf(demandRoomId), q});
-            if (n == 0) {
-                db.getWritableDatabase().insert("gm_citations", null, v);
-            }
-        } catch (Exception e) {
-            android.util.Log.w("VC_DB", GmQaStoreText.failed("insertGmCitation", e.getMessage()));
-        }
+        GmCitationStore.insert(db, roomId, memberName, demandRoomId, demandTitle, demandGoal,
+                qaArchiveId, asker, question, answer);
     }
 
     int countUnreadGmCitations(long roomId) {
-        return DbCount.query(db,
-                "SELECT COUNT(*) FROM gm_citations WHERE room_id=? AND is_read=0",
-                new String[]{String.valueOf(roomId)});
+        return GmCitationStore.countUnread(db, roomId);
     }
 
     List<AppDatabase.GmCitation> listGmCitations(long roomId) {
-        List<AppDatabase.GmCitation> out = new ArrayList<>();
-        Cursor c = null;
-        try {
-            c = db.getReadableDatabase().rawQuery(
-                    "SELECT id, room_id, member_name, demand_room_id, demand_title, demand_goal,"
-                            + " qa_archive_id, asker, question, answer, created_at, is_read"
-                            + " FROM gm_citations WHERE room_id=?"
-                            + " ORDER BY demand_room_id DESC, id ASC",
-                    new String[]{String.valueOf(roomId)});
-            while (c.moveToNext()) {
-                AppDatabase.GmCitation x = new AppDatabase.GmCitation();
-                x.id = c.getLong(0);
-                x.roomId = c.getLong(1);
-                x.memberName = c.getString(2);
-                x.demandRoomId = c.getLong(3);
-                x.demandTitle = c.getString(4);
-                x.demandGoal = c.getString(5);
-                x.qaArchiveId = c.getLong(6);
-                x.asker = c.getString(7);
-                x.question = c.getString(8);
-                x.answer = c.getString(9);
-                x.createdAt = c.getLong(10);
-                x.isRead = c.getInt(11) == 1;
-                out.add(x);
-            }
-        } catch (Exception e) {
-            android.util.Log.w("VC_DB", GmQaStoreText.failed("listGmCitations", e.getMessage()));
-        } finally {
-            if (c != null) try { c.close(); } catch (Exception ignored) { }
-        }
-        return out;
+        return GmCitationStore.list(db, roomId);
     }
 
     int countGmCitationDemands(long roomId) {
-        return DbCount.query(db,
-                "SELECT COUNT(DISTINCT demand_room_id) FROM gm_citations WHERE room_id=?",
-                new String[]{String.valueOf(roomId)});
+        return GmCitationStore.countDemands(db, roomId);
     }
 
     void markGmCitationsRead(long roomId) {
-        try {
-            ContentValues v = new ContentValues();
-            v.put("is_read", 1);
-            db.getWritableDatabase().update("gm_citations", v, "room_id=?",
-                    new String[]{String.valueOf(roomId)});
-        } catch (Exception e) {
-            android.util.Log.w("VC_DB", GmQaStoreText.failed("markGmCitationsRead", e.getMessage()));
-        }
-    }}
+        GmCitationStore.markRead(db, roomId);
+    }
+}

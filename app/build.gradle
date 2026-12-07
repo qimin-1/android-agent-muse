@@ -77,6 +77,8 @@ android {
                 java.exclude '**/ui/AmapLocateFlow.java'
                 java.exclude '**/ui/AmapNaviFlow.java'
                 java.exclude '**/ui/AmapPoiCardView.java'
+                java.exclude '**/ui/AmapBlueDot.java'
+                java.exclude '**/ui/AmapSearchFlow.java'
                 java.exclude '**/core/AmapHolder.java'
             }
         }
@@ -268,10 +270,9 @@ tasks.register('jacocoTestReport', JacocoReport) {
     }
 }
 
-// Baseline coverage gate.  The current suite is mostly pure-logic and
-// structure tests; Android-framework classes return defaults under JVM tests,
-// so the measured line ratio is intentionally low.  Freeze it here and only
-// raise it as real behavioral tests are added.
+// Coverage gate.  Robolectric behaviour tests now cover the SQLite/Activity
+// paths as well, so the floor is set well below the measured 45.84% line /
+// 33.68% branch but high enough to catch a regression in the behavioural suite.
 tasks.register('coverageGate', JacocoCoverageVerification) {
     description = 'Fails when JVM unit-test coverage drops below the frozen floor.'
     group = 'verification'
@@ -285,12 +286,12 @@ tasks.register('coverageGate', JacocoCoverageVerification) {
             limit {
                 counter = 'LINE'
                 value = 'COVEREDRATIO'
-                minimum = 0.15
+                minimum = 0.35
             }
             limit {
                 counter = 'BRANCH'
                 value = 'COVEREDRATIO'
-                minimum = 0.13
+                minimum = 0.25
             }
         }
     }

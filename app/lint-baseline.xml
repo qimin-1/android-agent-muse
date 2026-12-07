@@ -4,17 +4,6 @@
     <issue
         id="MissingPermission"
         message="Call requires permission which may be rejected by user: code should explicitly check to see if permission is available (with `checkPermission`) or explicitly handle a potential `SecurityException`"
-        errorLine1="                    Location l = lm.getLastKnownLocation(p);"
-        errorLine2="                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/PhoneAwareness.java"
-            line="428"
-            column="34"/>
-    </issue>
-
-    <issue
-        id="MissingPermission"
-        message="Call requires permission which may be rejected by user: code should explicitly check to see if permission is available (with `checkPermission`) or explicitly handle a potential `SecurityException`"
         errorLine1="            record = new AudioRecord(MediaRecorder.AudioSource.VOICE_COMMUNICATION, SAMPLE_RATE,"
         errorLine2="                     ^">
         <location
@@ -41,7 +30,7 @@
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/LinYuanImeService.java"
-            line="192"
+            line="183"
             column="20"/>
     </issue>
 
@@ -107,7 +96,7 @@
         errorLine2="                              ~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/data/AppDatabase.java"
-            line="682"
+            line="494"
             column="31"/>
     </issue>
 
@@ -139,19 +128,19 @@
         errorLine1="        String f = modelFilter[0].toLowerCase();"
         errorLine2="                                  ~~~~~~~~~~~">
         <location
-            file="src/main/java/com/linyuan/app/ui/AsstProviderPanel.java"
-            line="358"
+            file="src/main/java/com/linyuan/app/ui/AsstProviderEditor.java"
+            line="173"
             column="35"/>
     </issue>
 
     <issue
         id="DefaultLocale"
         message="Implicitly using the default locale is a common source of bugs: Use `toLowerCase(Locale)` instead. For strings meant to be internal use `Locale.ROOT`, otherwise `Locale.getDefault()`."
-        errorLine1="            if (!f.isEmpty() &amp;&amp; !m.toLowerCase().contains(f)) continue;"
+        errorLine1="            if (!f.isEmpty() &amp;&amp; !m.toLowerCase().contains(f)) {"
         errorLine2="                                   ~~~~~~~~~~~">
         <location
-            file="src/main/java/com/linyuan/app/ui/AsstProviderPanel.java"
-            line="361"
+            file="src/main/java/com/linyuan/app/ui/AsstProviderEditor.java"
+            line="176"
             column="36"/>
     </issue>
 
@@ -161,19 +150,19 @@
         errorLine1="            String f = modelFilter[0].toLowerCase();"
         errorLine2="                                      ~~~~~~~~~~~">
         <location
-            file="src/main/java/com/linyuan/app/ui/AsstProviderPanel.java"
-            line="427"
+            file="src/main/java/com/linyuan/app/ui/AsstProviderEditor.java"
+            line="257"
             column="39"/>
     </issue>
 
     <issue
         id="DefaultLocale"
         message="Implicitly using the default locale is a common source of bugs: Use `toLowerCase(Locale)` instead. For strings meant to be internal use `Locale.ROOT`, otherwise `Locale.getDefault()`."
-        errorLine1="                if (!f.isEmpty() &amp;&amp; !m.toLowerCase().contains(f)) continue;"
+        errorLine1="                if (!f.isEmpty() &amp;&amp; !m.toLowerCase().contains(f)) {"
         errorLine2="                                       ~~~~~~~~~~~">
         <location
-            file="src/main/java/com/linyuan/app/ui/AsstProviderPanel.java"
-            line="429"
+            file="src/main/java/com/linyuan/app/ui/AsstProviderEditor.java"
+            line="259"
             column="40"/>
     </issue>
 
@@ -183,8 +172,8 @@
         errorLine1="            java.io.File[] files = dir.listFiles((d, n) -> n != null &amp;&amp; n.toLowerCase().endsWith(&quot;.png&quot;));"
         errorLine2="                                                                          ~~~~~~~~~~~">
         <location
-            file="src/main/java/com/linyuan/app/AutoReplyService.java"
-            line="639"
+            file="src/main/java/com/linyuan/app/AutoReplyDeviceTools.java"
+            line="79"
             column="75"/>
     </issue>
 
@@ -194,8 +183,8 @@
         errorLine1="        String a = app.trim().toLowerCase();"
         errorLine2="                              ~~~~~~~~~~~">
         <location
-            file="src/main/java/com/linyuan/app/AutoReplyService.java"
-            line="712"
+            file="src/main/java/com/linyuan/app/AutoReplyDeviceTools.java"
+            line="102"
             column="31"/>
     </issue>
 
@@ -213,50 +202,6 @@
     <issue
         id="DefaultLocale"
         message="Implicitly using the default locale is a common source of bugs: Use `toLowerCase(Locale)` instead. For strings meant to be internal use `Locale.ROOT`, otherwise `Locale.getDefault()`."
-        errorLine1="         String f = filter[0].toLowerCase();"
-        errorLine2="                              ~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="595"
-            column="31"/>
-    </issue>
-
-    <issue
-        id="DefaultLocale"
-        message="Implicitly using the default locale is a common source of bugs: Use `toLowerCase(Locale)` instead. For strings meant to be internal use `Locale.ROOT`, otherwise `Locale.getDefault()`."
-        errorLine1="            if (f.isEmpty() || m.toLowerCase().contains(f)) {"
-        errorLine2="                                 ~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="599"
-            column="34"/>
-    </issue>
-
-    <issue
-        id="DefaultLocale"
-        message="Implicitly using the default locale is a common source of bugs: Use `toLowerCase(Locale)` instead. For strings meant to be internal use `Locale.ROOT`, otherwise `Locale.getDefault()`."
-        errorLine1="         String f = filter[0].toLowerCase();"
-        errorLine2="                              ~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="667"
-            column="31"/>
-    </issue>
-
-    <issue
-        id="DefaultLocale"
-        message="Implicitly using the default locale is a common source of bugs: Use `toLowerCase(Locale)` instead. For strings meant to be internal use `Locale.ROOT`, otherwise `Locale.getDefault()`."
-        errorLine1="            if (f.isEmpty() || m.toLowerCase().contains(f)) {"
-        errorLine2="                                 ~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="670"
-            column="34"/>
-    </issue>
-
-    <issue
-        id="DefaultLocale"
-        message="Implicitly using the default locale is a common source of bugs: Use `toLowerCase(Locale)` instead. For strings meant to be internal use `Locale.ROOT`, otherwise `Locale.getDefault()`."
         errorLine1="      String t = errorText == null ? &quot;&quot; : errorText.toLowerCase();"
         errorLine2="                                                    ~~~~~~~~~~~">
         <location
@@ -268,23 +213,23 @@
     <issue
         id="DefaultLocale"
         message="Implicitly using the default locale is a common source of bugs: Use `toLowerCase(Locale)` instead. For strings meant to be internal use `Locale.ROOT`, otherwise `Locale.getDefault()`."
-        errorLine1="        String k = key.trim().toLowerCase();"
-        errorLine2="                              ~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="3789"
-            column="31"/>
-    </issue>
-
-    <issue
-        id="DefaultLocale"
-        message="Implicitly using the default locale is a common source of bugs: Use `toLowerCase(Locale)` instead. For strings meant to be internal use `Locale.ROOT`, otherwise `Locale.getDefault()`."
         errorLine1="                String op = o.optString(&quot;op&quot;, &quot;&quot;).trim().toLowerCase();"
         errorLine2="                                                         ~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/ai/MemoryOpsParser.java"
             line="37"
             column="58"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `toLowerCase(Locale)` instead. For strings meant to be internal use `Locale.ROOT`, otherwise `Locale.getDefault()`."
+        errorLine1="        String k = key.trim().toLowerCase();"
+        errorLine2="                              ~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/linyuan/app/ProviderWiring.java"
+            line="132"
+            column="31"/>
     </issue>
 
     <issue
@@ -370,8 +315,8 @@
         errorLine1="            int id = ctx.getResources().getIdentifier(&quot;status_bar_height&quot;, &quot;dimen&quot;, &quot;android&quot;);"
         errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/linyuan/app/SystemIslandService.java"
-            line="612"
+            file="src/main/java/com/linyuan/app/IslandGeometry.java"
+            line="146"
             column="22"/>
     </issue>
 
@@ -459,7 +404,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/AssistantAccessibilityService.java"
-            line="489"
+            line="445"
             column="25"/>
     </issue>
 
@@ -470,7 +415,7 @@
         errorLine2="                                                              ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/AssistantAccessibilityService.java"
-            line="495"
+            line="451"
             column="63"/>
     </issue>
 
@@ -481,7 +426,7 @@
         errorLine2="                                                                                                          ~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/AssistantAccessibilityService.java"
-            line="495"
+            line="451"
             column="107"/>
     </issue>
 
@@ -492,7 +437,7 @@
         errorLine2="                                                                                   ~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/AssistantAccessibilityService.java"
-            line="495"
+            line="451"
             column="84"/>
     </issue>
 
@@ -503,7 +448,7 @@
         errorLine2="                                        ~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/AssistantAccessibilityService.java"
-            line="509"
+            line="465"
             column="41"/>
     </issue>
 
@@ -525,7 +470,7 @@
         errorLine2="                                                          ~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="2603"
+            line="2208"
             column="59"/>
     </issue>
 
@@ -752,6 +697,17 @@
     <issue
         id="SdCardPath"
         message="Do not hardcode &quot;/sdcard/&quot;; use `Environment.getExternalStorageDirectory().getPath()` instead"
+        errorLine1="                        return new File(&quot;/sdcard/Download/&quot; + fileName);"
+        errorLine2="                                        ~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/linyuan/app/DownloadsSaver.java"
+            line="41"
+            column="41"/>
+    </issue>
+
+    <issue
+        id="SdCardPath"
+        message="Do not hardcode &quot;/sdcard/&quot;; use `Environment.getExternalStorageDirectory().getPath()` instead"
         errorLine1="                  return new File(&quot;/sdcard/Download/&quot; + fileName);"
         errorLine2="                                  ~~~~~~~~~~~~~~~~~~~">
         <location
@@ -761,24 +717,13 @@
     </issue>
 
     <issue
-        id="SdCardPath"
-        message="Do not hardcode &quot;/sdcard/&quot;; use `Environment.getExternalStorageDirectory().getPath()` instead"
-        errorLine1="                        return new File(&quot;/sdcard/Download/&quot; + fileName);"
-        errorLine2="                                        ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="5082"
-            column="41"/>
-    </issue>
-
-    <issue
         id="ShowToast"
         message="Expected duration `Toast.LENGTH_SHORT` or `Toast.LENGTH_LONG`, a custom duration value is not supported"
         errorLine1="            this.activity.runOnUiThread(() -> Toast.makeText(this.activity, s, 0).show());"
         errorLine2="                                                                               ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="57"
+            line="58"
             column="80"/>
     </issue>
 
@@ -789,7 +734,7 @@
         errorLine2="                                             ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="59"
+            line="60"
             column="46"/>
     </issue>
 
@@ -899,7 +844,7 @@
         errorLine2="                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmAdminPagePanel.java"
-            line="186"
+            line="192"
             column="27"/>
     </issue>
 
@@ -910,7 +855,7 @@
         errorLine2="                         ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmAdminPagePanel.java"
-            line="193"
+            line="199"
             column="26"/>
     </issue>
 
@@ -921,7 +866,7 @@
         errorLine2="                                         ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmAdminPagePanel.java"
-            line="200"
+            line="206"
             column="42"/>
     </issue>
 
@@ -932,41 +877,8 @@
         errorLine2="                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmAdminPagePanel.java"
-            line="229"
+            line="235"
             column="27"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      pendBox.setOrientation(1);"
-        errorLine2="                             ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmAdminPagePanel.java"
-            line="539"
-            column="30"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: Typeface.NORMAL, Typeface.BOLD, Typeface.ITALIC, Typeface.BOLD_ITALIC"
-        errorLine1="      pt.setTypeface((Typeface) null, 1);"
-        errorLine2="                                      ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmAdminPagePanel.java"
-            line="554"
-            column="39"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      pendList.setOrientation(1);"
-        errorLine2="                              ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmAdminPagePanel.java"
-            line="569"
-            column="31"/>
     </issue>
 
     <issue
@@ -976,7 +888,7 @@
         errorLine2="                             ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmAdminPagePanel.java"
-            line="637"
+            line="307"
             column="30"/>
     </issue>
 
@@ -987,7 +899,7 @@
         errorLine2="                           ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmAdminPagePanel.java"
-            line="677"
+            line="347"
             column="28"/>
     </issue>
 
@@ -998,85 +910,8 @@
         errorLine2="                              ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmAdminPagePanel.java"
-            line="710"
+            line="380"
             column="31"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      box.setOrientation(1);"
-        errorLine2="                         ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmBatchPanel.java"
-            line="90"
-            column="26"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: Typeface.NORMAL, Typeface.BOLD, Typeface.ITALIC, Typeface.BOLD_ITALIC"
-        errorLine1="      h.setTypeface((Typeface) null, 1);"
-        errorLine2="                                     ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmBatchPanel.java"
-            line="102"
-            column="38"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      listCol.setOrientation(1);"
-        errorLine2="                             ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmBatchPanel.java"
-            line="118"
-            column="30"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      card.setOrientation(0);"
-        errorLine2="                          ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmBatchPanel.java"
-            line="137"
-            column="27"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      infoCol.setOrientation(1);"
-        errorLine2="                             ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmBatchPanel.java"
-            line="146"
-            column="30"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: Typeface.NORMAL, Typeface.BOLD, Typeface.ITALIC, Typeface.BOLD_ITALIC"
-        errorLine1="      nameTv.setTypeface((Typeface) null, 1);"
-        errorLine2="                                          ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmBatchPanel.java"
-            line="154"
-            column="43"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      row.setOrientation(0);"
-        errorLine2="                         ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmBatchPanel.java"
-            line="181"
-            column="26"/>
     </issue>
 
     <issue
@@ -1086,7 +921,7 @@
         errorLine2="                            ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmBatchPanel.java"
-            line="343"
+            line="129"
             column="29"/>
     </issue>
 
@@ -1097,7 +932,7 @@
         errorLine2="                                       ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmBatchPanel.java"
-            line="358"
+            line="144"
             column="40"/>
     </issue>
 
@@ -1108,52 +943,8 @@
         errorLine2="                             ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmBatchPanel.java"
-            line="380"
+            line="166"
             column="30"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      card.setOrientation(1);"
-        errorLine2="                          ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmBatchPanel.java"
-            line="416"
-            column="27"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      row1.setOrientation(0);"
-        errorLine2="                          ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmBatchPanel.java"
-            line="431"
-            column="27"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: Typeface.NORMAL, Typeface.BOLD, Typeface.ITALIC, Typeface.BOLD_ITALIC"
-        errorLine1="      name.setTypeface((Typeface)null, 1);"
-        errorLine2="                                       ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmBatchPanel.java"
-            line="449"
-            column="40"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      row2.setOrientation(0);"
-        errorLine2="                          ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmBatchPanel.java"
-            line="476"
-            column="27"/>
     </issue>
 
     <issue
@@ -1163,7 +954,7 @@
         errorLine2="                               ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmBatchPanel.java"
-            line="629"
+            line="231"
             column="32"/>
     </issue>
 
@@ -1174,7 +965,7 @@
         errorLine2="                         ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmExportFlow.java"
-            line="209"
+            line="199"
             column="26"/>
     </issue>
 
@@ -1185,7 +976,7 @@
         errorLine2="                                    ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmExportFlow.java"
-            line="220"
+            line="210"
             column="37"/>
     </issue>
 
@@ -1196,7 +987,7 @@
         errorLine2="                              ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmExportFlow.java"
-            line="261"
+            line="251"
             column="31"/>
     </issue>
 
@@ -1295,7 +1086,7 @@
         errorLine2="                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmInquiryPanel.java"
-            line="62"
+            line="70"
             column="27"/>
     </issue>
 
@@ -1306,7 +1097,7 @@
         errorLine2="                            ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmInquiryPanel.java"
-            line="84"
+            line="92"
             column="29"/>
     </issue>
 
@@ -1317,7 +1108,7 @@
         errorLine2="                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmInquiryPanel.java"
-            line="98"
+            line="106"
             column="27"/>
     </issue>
 
@@ -1328,7 +1119,7 @@
         errorLine2="                                        ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmInquiryPanel.java"
-            line="113"
+            line="121"
             column="41"/>
     </issue>
 
@@ -1339,7 +1130,7 @@
         errorLine2="                         ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmInquiryPanel.java"
-            line="126"
+            line="134"
             column="26"/>
     </issue>
 
@@ -1350,128 +1141,7 @@
         errorLine2="                                      ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmInquiryPanel.java"
-            line="146"
-            column="39"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: View.VISIBLE, View.INVISIBLE, View.GONE"
-        errorLine1="      historyView.setVisibility(8);"
-        errorLine2="                                ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmInquiryPanel.java"
-            line="291"
-            column="33"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: View.VISIBLE, View.INVISIBLE, View.GONE"
-        errorLine1="         historyView.setVisibility(0);"
-        errorLine2="                                   ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmInquiryPanel.java"
-            line="294"
-            column="36"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      askPanel.setOrientation(1);"
-        errorLine2="                              ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmInquiryPanel.java"
-            line="333"
-            column="31"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: View.VISIBLE, View.INVISIBLE, View.GONE"
-        errorLine1="      askPanel.setVisibility(8);"
-        errorLine2="                             ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmInquiryPanel.java"
-            line="334"
-            column="30"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: View.VISIBLE, View.INVISIBLE, View.GONE"
-        errorLine1="      askStatus.setVisibility(8);"
-        errorLine2="                              ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmInquiryPanel.java"
-            line="349"
-            column="31"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: View.VISIBLE, View.INVISIBLE, View.GONE"
-        errorLine1="         boolean show = ask.panel.getVisibility() != 0;"
-        errorLine2="                                                     ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmInquiryPanel.java"
-            line="366"
-            column="54"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: View.VISIBLE, View.INVISIBLE, View.GONE"
-        errorLine1="         ask.panel.setVisibility(show ? 0 : 8);"
-        errorLine2="                                        ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmInquiryPanel.java"
-            line="367"
-            column="41"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: View.VISIBLE, View.INVISIBLE, View.GONE"
-        errorLine1="         ask.panel.setVisibility(show ? 0 : 8);"
-        errorLine2="                                            ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmInquiryPanel.java"
-            line="367"
-            column="45"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: View.VISIBLE, View.INVISIBLE, View.GONE"
-        errorLine1="         clarify.status.setVisibility(0);"
-        errorLine2="                                      ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmInquiryPanel.java"
-            line="383"
-            column="39"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: View.VISIBLE, View.INVISIBLE, View.GONE"
-        errorLine1="            clarify.status.setVisibility(8);"
-        errorLine2="                                         ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmInquiryPanel.java"
-            line="392"
-            column="42"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: View.VISIBLE, View.INVISIBLE, View.GONE"
-        errorLine1="            historyView.setVisibility(0);"
-        errorLine2="                                      ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmInquiryPanel.java"
-            line="402"
+            line="154"
             column="39"/>
     </issue>
 
@@ -1768,7 +1438,7 @@
         errorLine2="                             ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMemberPanel.java"
-            line="101"
+            line="104"
             column="30"/>
     </issue>
 
@@ -1779,7 +1449,7 @@
         errorLine2="                                 ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMemberPanel.java"
-            line="108"
+            line="111"
             column="34"/>
     </issue>
 
@@ -1790,7 +1460,7 @@
         errorLine2="                                            ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMemberPanel.java"
-            line="117"
+            line="120"
             column="45"/>
     </issue>
 
@@ -1801,7 +1471,7 @@
         errorLine2="                               ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMemberPanel.java"
-            line="127"
+            line="130"
             column="32"/>
     </issue>
 
@@ -1812,7 +1482,7 @@
         errorLine2="                             ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMemberPanel.java"
-            line="149"
+            line="152"
             column="30"/>
     </issue>
 
@@ -1823,7 +1493,7 @@
         errorLine2="                                ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMemberPanel.java"
-            line="172"
+            line="175"
             column="33"/>
     </issue>
 
@@ -1834,52 +1504,8 @@
         errorLine2="                                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmMemberPanel.java"
-            line="187"
+            line="190"
             column="43"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      box.setOrientation(1);"
-        errorLine2="                         ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMemberPanel.java"
-            line="373"
-            column="26"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: Typeface.NORMAL, Typeface.BOLD, Typeface.ITALIC, Typeface.BOLD_ITALIC"
-        errorLine1="      h.setTypeface((Typeface)null, 1);"
-        errorLine2="                                    ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMemberPanel.java"
-            line="384"
-            column="37"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      form.setOrientation(1);"
-        errorLine2="                          ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMemberPanel.java"
-            line="388"
-            column="27"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      pickRow.setOrientation(0);"
-        errorLine2="                             ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMemberPanel.java"
-            line="419"
-            column="30"/>
     </issue>
 
     <issue
@@ -2061,160 +1687,6 @@
     <issue
         id="WrongConstant"
         message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      wrap.setOrientation(1);"
-        errorLine2="                          ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="451"
-            column="27"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      box.setOrientation(1);"
-        errorLine2="                         ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="482"
-            column="26"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      head.setOrientation(0);"
-        errorLine2="                          ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="494"
-            column="27"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: Typeface.NORMAL, Typeface.BOLD, Typeface.ITALIC, Typeface.BOLD_ITALIC"
-        errorLine1="      titleView.setTypeface((Typeface)null, 1);"
-        errorLine2="                                            ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="505"
-            column="45"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: View.VISIBLE, View.INVISIBLE, View.GONE"
-        errorLine1="      sv.setVisibility(open[0] ? 0 : 8);"
-        errorLine2="                                 ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="546"
-            column="34"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: View.VISIBLE, View.INVISIBLE, View.GONE"
-        errorLine1="      sv.setVisibility(open[0] ? 0 : 8);"
-        errorLine2="                                     ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="546"
-            column="38"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: View.VISIBLE, View.INVISIBLE, View.GONE"
-        errorLine1="         sv.setVisibility(open[0] ? 0 : 8);"
-        errorLine2="                                    ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="550"
-            column="37"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: View.VISIBLE, View.INVISIBLE, View.GONE"
-        errorLine1="         sv.setVisibility(open[0] ? 0 : 8);"
-        errorLine2="                                        ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="550"
-            column="41"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="         card.setOrientation(1);"
-        errorLine2="                             ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="605"
-            column="30"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: Typeface.NORMAL, Typeface.BOLD, Typeface.ITALIC, Typeface.BOLD_ITALIC"
-        errorLine1="         title.setTypeface((Typeface) null, 1);"
-        errorLine2="                                            ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="617"
-            column="45"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="         row.setOrientation(0);"
-        errorLine2="                            ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="644"
-            column="29"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="         card.setOrientation(1);"
-        errorLine2="                             ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="706"
-            column="30"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: Typeface.NORMAL, Typeface.BOLD, Typeface.ITALIC, Typeface.BOLD_ITALIC"
-        errorLine1="         title.setTypeface((Typeface) null, 1);"
-        errorLine2="                                            ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="726"
-            column="45"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="         row.setOrientation(0);"
-        errorLine2="                            ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="763"
-            column="29"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
         errorLine1="         root.setOrientation(1);"
         errorLine2="                             ~">
         <location
@@ -2329,7 +1801,7 @@
         errorLine2="                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmProviderPanel.java"
-            line="94"
+            line="85"
             column="27"/>
     </issue>
 
@@ -2340,7 +1812,7 @@
         errorLine2="                            ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmProviderPanel.java"
-            line="99"
+            line="90"
             column="29"/>
     </issue>
 
@@ -2351,7 +1823,7 @@
         errorLine2="                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmProviderPanel.java"
-            line="115"
+            line="106"
             column="27"/>
     </issue>
 
@@ -2362,7 +1834,7 @@
         errorLine2="                             ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmProviderPanel.java"
-            line="134"
+            line="125"
             column="30"/>
     </issue>
 
@@ -2373,7 +1845,7 @@
         errorLine2="                                       ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmProviderPanel.java"
-            line="145"
+            line="136"
             column="40"/>
     </issue>
 
@@ -2384,7 +1856,7 @@
         errorLine2="                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmProviderPanel.java"
-            line="205"
+            line="196"
             column="27"/>
     </issue>
 
@@ -2395,7 +1867,7 @@
         errorLine2="                            ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmProviderPanel.java"
-            line="218"
+            line="209"
             column="29"/>
     </issue>
 
@@ -2406,7 +1878,7 @@
         errorLine2="                                        ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmProviderPanel.java"
-            line="224"
+            line="215"
             column="41"/>
     </issue>
 
@@ -2417,7 +1889,7 @@
         errorLine2="                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmProviderPanel.java"
-            line="249"
+            line="240"
             column="27"/>
     </issue>
 
@@ -2428,7 +1900,7 @@
         errorLine2="                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmProviderPanel.java"
-            line="270"
+            line="261"
             column="27"/>
     </issue>
 
@@ -2439,96 +1911,8 @@
         errorLine2="                                    ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmProviderPanel.java"
-            line="281"
+            line="272"
             column="37"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      form.setOrientation(1);"
-        errorLine2="                          ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmProviderPanel.java"
-            line="367"
-            column="27"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      box.setOrientation(1);"
-        errorLine2="                         ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmProviderPanel.java"
-            line="417"
-            column="26"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: Typeface.NORMAL, Typeface.BOLD, Typeface.ITALIC, Typeface.BOLD_ITALIC"
-        errorLine1="      h.setTypeface((Typeface)null, 1);"
-        errorLine2="                                    ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmProviderPanel.java"
-            line="428"
-            column="37"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      modelListBox.setOrientation(1);"
-        errorLine2="                                  ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmProviderPanel.java"
-            line="449"
-            column="35"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      top.setOrientation(0);"
-        errorLine2="                         ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmProviderPanel.java"
-            line="498"
-            column="26"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      rowM.setOrientation(1);"
-        errorLine2="                          ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmProviderPanel.java"
-            line="514"
-            column="27"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      batchRow.setOrientation(0);"
-        errorLine2="                              ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmProviderPanel.java"
-            line="585"
-            column="31"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      addRow.setOrientation(0);"
-        errorLine2="                            ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmProviderPanel.java"
-            line="624"
-            column="29"/>
     </issue>
 
     <issue
@@ -2538,7 +1922,7 @@
         errorLine2="                         ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="79"
+            line="82"
             column="26"/>
     </issue>
 
@@ -2549,7 +1933,7 @@
         errorLine2="                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="90"
+            line="93"
             column="27"/>
     </issue>
 
@@ -2560,7 +1944,7 @@
         errorLine2="                                     ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="96"
+            line="99"
             column="38"/>
     </issue>
 
@@ -2571,7 +1955,7 @@
         errorLine2="                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="113"
+            line="116"
             column="27"/>
     </issue>
 
@@ -2582,7 +1966,7 @@
         errorLine2="                            ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="131"
+            line="134"
             column="29"/>
     </issue>
 
@@ -2593,7 +1977,7 @@
         errorLine2="                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="179"
+            line="182"
             column="27"/>
     </issue>
 
@@ -2604,7 +1988,7 @@
         errorLine2="                             ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="200"
+            line="203"
             column="30"/>
     </issue>
 
@@ -2615,7 +1999,7 @@
         errorLine2="                         ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="240"
+            line="243"
             column="26"/>
     </issue>
 
@@ -2626,7 +2010,7 @@
         errorLine2="                            ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="260"
+            line="263"
             column="29"/>
     </issue>
 
@@ -2637,151 +2021,8 @@
         errorLine2="                                     ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="280"
+            line="283"
             column="38"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      box.setOrientation(1);"
-        errorLine2="                         ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="356"
-            column="26"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: Typeface.NORMAL, Typeface.BOLD, Typeface.ITALIC, Typeface.BOLD_ITALIC"
-        errorLine1="      h.setTypeface((Typeface) null, 1);"
-        errorLine2="                                     ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="371"
-            column="38"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      list.setOrientation(1);"
-        errorLine2="                          ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="388"
-            column="27"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      groupHead.setOrientation(1);"
-        errorLine2="                               ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="412"
-            column="32"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: Typeface.NORMAL, Typeface.BOLD, Typeface.ITALIC, Typeface.BOLD_ITALIC"
-        errorLine1="      gt.setTypeface((Typeface) null, 1);"
-        errorLine2="                                      ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="417"
-            column="39"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      pair.setOrientation(1);"
-        errorLine2="                          ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="436"
-            column="27"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      box.setOrientation(1);"
-        errorLine2="                         ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="529"
-            column="26"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: Typeface.NORMAL, Typeface.BOLD, Typeface.ITALIC, Typeface.BOLD_ITALIC"
-        errorLine1="      h.setTypeface((Typeface) null, 1);"
-        errorLine2="                                     ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="545"
-            column="38"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      list.setOrientation(1);"
-        errorLine2="                          ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="562"
-            column="27"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      demand.setOrientation(1);"
-        errorLine2="                            ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="592"
-            column="29"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: Typeface.NORMAL, Typeface.BOLD, Typeface.ITALIC, Typeface.BOLD_ITALIC"
-        errorLine1="      dt.setTypeface((Typeface) null, 1);"
-        errorLine2="                                      ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="609"
-            column="39"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      demandBody.setOrientation(1);"
-        errorLine2="                                ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="630"
-            column="33"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      pair.setOrientation(1);"
-        errorLine2="                          ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmQaPanel.java"
-            line="640"
-            column="27"/>
     </issue>
 
     <issue
@@ -3044,7 +2285,7 @@
         errorLine2="                              ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmRoomPagePanel.java"
-            line="197"
+            line="201"
             column="31"/>
     </issue>
 
@@ -3055,7 +2296,7 @@
         errorLine2="                                                ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmRoomPagePanel.java"
-            line="228"
+            line="232"
             column="49"/>
     </issue>
 
@@ -3066,7 +2307,7 @@
         errorLine2="                       ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmRoomPagePanel.java"
-            line="232"
+            line="236"
             column="24"/>
     </issue>
 
@@ -3077,7 +2318,7 @@
         errorLine2="                                  ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmRoomPagePanel.java"
-            line="240"
+            line="244"
             column="35"/>
     </issue>
 
@@ -3088,30 +2329,8 @@
         errorLine2="                                     ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmRoomPagePanel.java"
-            line="243"
+            line="247"
             column="38"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      inputWrap.setOrientation(1);"
-        errorLine2="                               ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmRoomPagePanel.java"
-            line="251"
-            column="32"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: View.SCROLLBARS_INSIDE_OVERLAY, View.SCROLLBARS_INSIDE_INSET, View.SCROLLBARS_OUTSIDE_OVERLAY, View.SCROLLBARS_OUTSIDE_INSET"
-        errorLine1="      input.setScrollBarStyle(0);"
-        errorLine2="                              ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmRoomPagePanel.java"
-            line="275"
-            column="31"/>
     </issue>
 
     <issue
@@ -3121,7 +2340,7 @@
         errorLine2="                              ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmRoomPagePanel.java"
-            line="282"
+            line="263"
             column="31"/>
     </issue>
 
@@ -3132,7 +2351,7 @@
         errorLine2="                              ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmRoomPagePanel.java"
-            line="323"
+            line="304"
             column="31"/>
     </issue>
 
@@ -3143,96 +2362,8 @@
         errorLine2="                                     ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmRoomPagePanel.java"
-            line="332"
+            line="313"
             column="38"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: View.VISIBLE, View.INVISIBLE, View.GONE"
-        errorLine1="               expandBtn.setVisibility(over ? 0 : 8);"
-        errorLine2="                                              ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmRoomPagePanel.java"
-            line="371"
-            column="47"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: View.VISIBLE, View.INVISIBLE, View.GONE"
-        errorLine1="               expandBtn.setVisibility(over ? 0 : 8);"
-        errorLine2="                                                  ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmRoomPagePanel.java"
-            line="371"
-            column="51"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      inputRow.setOrientation(0);"
-        errorLine2="                              ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmRoomPagePanel.java"
-            line="381"
-            column="31"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: Typeface.NORMAL, Typeface.BOLD, Typeface.ITALIC, Typeface.BOLD_ITALIC"
-        errorLine1="      send.setTypeface((Typeface)null, 1);"
-        errorLine2="                                       ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmRoomPagePanel.java"
-            line="395"
-            column="40"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      finCard.setOrientation(0);"
-        errorLine2="                             ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmRoomPagePanel.java"
-            line="550"
-            column="30"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      ftextCol.setOrientation(1);"
-        errorLine2="                              ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmRoomPagePanel.java"
-            line="566"
-            column="31"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: Typeface.NORMAL, Typeface.BOLD, Typeface.ITALIC, Typeface.BOLD_ITALIC"
-        errorLine1="         fkind.setTypeface((Typeface) null, 1);"
-        errorLine2="                                            ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmRoomPagePanel.java"
-            line="595"
-            column="45"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: Typeface.NORMAL, Typeface.BOLD, Typeface.ITALIC, Typeface.BOLD_ITALIC"
-        errorLine1="      ftitle.setTypeface((Typeface) null, 1);"
-        errorLine2="                                          ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmRoomPagePanel.java"
-            line="610"
-            column="43"/>
     </issue>
 
     <issue
@@ -3440,7 +2571,7 @@
         errorLine2="                                                                               ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="57"
+            line="58"
             column="80"/>
     </issue>
 
@@ -3451,7 +2582,7 @@
         errorLine2="                                             ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="59"
+            line="60"
             column="46"/>
     </issue>
 
@@ -3462,7 +2593,7 @@
         errorLine2="                           ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="169"
+            line="170"
             column="28"/>
     </issue>
 
@@ -3473,7 +2604,7 @@
         errorLine2="                                       ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="180"
+            line="181"
             column="40"/>
     </issue>
 
@@ -3484,7 +2615,7 @@
         errorLine2="                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="252"
+            line="253"
             column="27"/>
     </issue>
 
@@ -3495,7 +2626,7 @@
         errorLine2="                                    ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="267"
+            line="268"
             column="37"/>
     </issue>
 
@@ -3506,7 +2637,7 @@
         errorLine2="                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="274"
+            line="275"
             column="27"/>
     </issue>
 
@@ -3517,7 +2648,7 @@
         errorLine2="                            ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="287"
+            line="288"
             column="29"/>
     </issue>
 
@@ -3528,140 +2659,8 @@
         errorLine2="                                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="299"
+            line="300"
             column="43"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      card.setOrientation(1);"
-        errorLine2="                          ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="367"
-            column="27"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="         row.setOrientation(0);"
-        errorLine2="                            ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="411"
-            column="29"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="         texts.setOrientation(1);"
-        errorLine2="                              ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="424"
-            column="31"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: Typeface.NORMAL, Typeface.BOLD, Typeface.ITALIC, Typeface.BOLD_ITALIC"
-        errorLine1="            t.setTypeface((Typeface)null, 1);"
-        errorLine2="                                          ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="432"
-            column="43"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: Typeface.NORMAL, Typeface.BOLD, Typeface.ITALIC, Typeface.BOLD_ITALIC"
-        errorLine1="            check.setTypeface((Typeface)null, 1);"
-        errorLine2="                                              ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="449"
-            column="47"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: MeasureSpec.UNSPECIFIED, MeasureSpec.EXACTLY, MeasureSpec.AT_MOST"
-        errorLine1="      card.measure(MeasureSpec.makeMeasureSpec(this.dp(240), 1073741824), MeasureSpec.makeMeasureSpec(0, 0));"
-        errorLine2="                                                             ~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="470"
-            column="62"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: MeasureSpec.UNSPECIFIED, MeasureSpec.EXACTLY, MeasureSpec.AT_MOST"
-        errorLine1="      card.measure(MeasureSpec.makeMeasureSpec(this.dp(240), 1073741824), MeasureSpec.makeMeasureSpec(0, 0));"
-        errorLine2="                                                                                                         ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="470"
-            column="106"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      box.setOrientation(1);"
-        errorLine2="                         ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="520"
-            column="26"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: Typeface.NORMAL, Typeface.BOLD, Typeface.ITALIC, Typeface.BOLD_ITALIC"
-        errorLine1="      h.setTypeface((Typeface)null, 1);"
-        errorLine2="                                    ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="535"
-            column="37"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      opRow.setOrientation(0);"
-        errorLine2="                           ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="564"
-            column="28"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="      listBox.setOrientation(1);"
-        errorLine2="                             ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="581"
-            column="30"/>
-    </issue>
-
-    <issue
-        id="WrongConstant"
-        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
-        errorLine1="               row.setOrientation(0);"
-        errorLine2="                                  ~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="603"
-            column="35"/>
     </issue>
 
     <issue
@@ -3913,7 +2912,7 @@
         errorLine2="                                    ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="482"
+            line="461"
             column="37"/>
     </issue>
 
@@ -3924,7 +2923,7 @@
         errorLine2="                                     ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="492"
+            line="471"
             column="38"/>
     </issue>
 
@@ -3935,7 +2934,7 @@
         errorLine2="                                         ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="492"
+            line="471"
             column="42"/>
     </issue>
 
@@ -3946,7 +2945,7 @@
         errorLine2="                                    ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="552"
+            line="531"
             column="37"/>
     </issue>
 
@@ -3957,7 +2956,7 @@
         errorLine2="                                    ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="854"
+            line="798"
             column="37"/>
     </issue>
 
@@ -3968,7 +2967,7 @@
         errorLine2="                      ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="856"
+            line="800"
             column="23"/>
     </issue>
 
@@ -3979,7 +2978,7 @@
         errorLine2="                                             ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="980"
+            line="924"
             column="46"/>
     </issue>
 
@@ -3990,7 +2989,7 @@
         errorLine2="                                                 ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="983"
+            line="927"
             column="50"/>
     </issue>
 
@@ -4001,7 +3000,7 @@
         errorLine2="                                                        ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="989"
+            line="933"
             column="57"/>
     </issue>
 
@@ -4012,7 +3011,7 @@
         errorLine2="                                                            ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="989"
+            line="933"
             column="61"/>
     </issue>
 
@@ -4023,7 +3022,7 @@
         errorLine2="                                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="990"
+            line="934"
             column="43"/>
     </issue>
 
@@ -4034,7 +3033,7 @@
         errorLine2="                                           ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="1812"
+            line="1532"
             column="44"/>
     </issue>
 
@@ -4045,7 +3044,7 @@
         errorLine2="                                               ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="1812"
+            line="1532"
             column="48"/>
     </issue>
 
@@ -4056,7 +3055,7 @@
         errorLine2="                                                                                        ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="1865"
+            line="1585"
             column="89"/>
     </issue>
 
@@ -4067,7 +3066,7 @@
         errorLine2="                                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="1871"
+            line="1591"
             column="43"/>
     </issue>
 
@@ -4078,7 +3077,7 @@
         errorLine2="                                                 ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="1876"
+            line="1596"
             column="50"/>
     </issue>
 
@@ -4089,7 +3088,7 @@
         errorLine2="                                                     ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="1876"
+            line="1596"
             column="54"/>
     </issue>
 
@@ -4100,7 +3099,7 @@
         errorLine2="                                                    ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="1881"
+            line="1601"
             column="53"/>
     </issue>
 
@@ -4111,7 +3110,7 @@
         errorLine2="                                                        ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="1881"
+            line="1601"
             column="57"/>
     </issue>
 
@@ -4122,7 +3121,7 @@
         errorLine2="                         ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="2047"
+            line="1767"
             column="26"/>
     </issue>
 
@@ -4133,7 +3132,7 @@
         errorLine2="                                        ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="2059"
+            line="1779"
             column="41"/>
     </issue>
 
@@ -4144,7 +3143,7 @@
         errorLine2="                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="2069"
+            line="1789"
             column="27"/>
     </issue>
 
@@ -4155,7 +3154,7 @@
         errorLine2="                                                          ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="2207"
+            line="1927"
             column="59"/>
     </issue>
 
@@ -4166,7 +3165,7 @@
         errorLine2="                                                              ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="2207"
+            line="1927"
             column="63"/>
     </issue>
 
@@ -4177,7 +3176,7 @@
         errorLine2="                           ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="3613"
+            line="2800"
             column="28"/>
     </issue>
 
@@ -4188,7 +3187,7 @@
         errorLine2="                            ~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="3617"
+            line="2804"
             column="29"/>
     </issue>
 
@@ -4254,7 +3253,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/dsh/DshControl.java"
-            line="578"
+            line="480"
             column="17"/>
     </issue>
 
@@ -4265,7 +3264,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/LinYuanImeService.java"
-            line="155"
+            line="146"
             column="13"/>
     </issue>
 
@@ -4319,8 +3318,8 @@
         errorLine1="            int id = ctx.getResources().getIdentifier(&quot;status_bar_height&quot;, &quot;dimen&quot;, &quot;android&quot;);"
         errorLine2="                                        ~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/linyuan/app/SystemIslandService.java"
-            line="612"
+            file="src/main/java/com/linyuan/app/IslandGeometry.java"
+            line="146"
             column="41"/>
     </issue>
 
@@ -4496,7 +3495,7 @@
         errorLine2="                     ^">
         <location
             file="src/main/java/com/linyuan/app/perception/PerceptionMapView.java"
-            line="478"
+            line="175"
             column="22"/>
     </issue>
 
@@ -4518,7 +3517,7 @@
         errorLine2="                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/ui/TokenUsagePanel.java"
-            line="672"
+            line="441"
             column="29"/>
     </issue>
 
@@ -4591,33 +3590,22 @@
     <issue
         id="ObsoleteSdkInt"
         message="Unnecessary; SDK_INT is always >= 26"
-        errorLine1="        if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i);"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/AutoReplyService.java"
-            line="43"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="ObsoleteSdkInt"
-        message="Unnecessary; SDK_INT is always >= 26"
         errorLine1="            if (nm != null &amp;&amp; Build.VERSION.SDK_INT >= 26) {"
         errorLine2="                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/linyuan/app/AutoReplyService.java"
-            line="733"
+            file="src/main/java/com/linyuan/app/AutoReplyRuntime.java"
+            line="26"
             column="31"/>
     </issue>
 
     <issue
         id="ObsoleteSdkInt"
         message="Unnecessary; SDK_INT is always >= 26"
-        errorLine1="            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;"
+        errorLine1="            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/linyuan/app/AutoReplyService.java"
-            line="742"
+            file="src/main/java/com/linyuan/app/AutoReplyRuntime.java"
+            line="35"
             column="17"/>
     </issue>
 
@@ -4627,9 +3615,20 @@
         errorLine1="            Notification.Builder b = Build.VERSION.SDK_INT >= 26"
         errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/linyuan/app/AutoReplyService.java"
-            line="744"
+            file="src/main/java/com/linyuan/app/AutoReplyRuntime.java"
+            line="39"
             column="38"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; SDK_INT is always >= 26"
+        errorLine1="        if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i);"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/linyuan/app/AutoReplyService.java"
+            line="41"
+            column="13"/>
     </issue>
 
     <issue
@@ -4858,8 +3857,8 @@
         errorLine1="        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="2244"
+            file="src/main/java/com/linyuan/app/MainMediaIntake.java"
+            line="121"
             column="13"/>
     </issue>
 
@@ -4870,7 +3869,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/SystemIslandService.java"
-            line="459"
+            line="409"
             column="13"/>
     </issue>
 
@@ -4881,7 +3880,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/SystemIslandService.java"
-            line="502"
+            line="452"
             column="13"/>
     </issue>
 
@@ -5016,11 +4015,22 @@
     <issue
         id="StaticFieldLeak"
         message="Do not place Android context classes in static fields; this is a memory leak"
-        errorLine1="    private static android.content.Context appCtx;"
+        errorLine1="    private static volatile Context sDbOwner;"
         errorLine2="            ~~~~~~">
         <location
-            file="src/main/java/com/linyuan/app/ai/ReasoningNegotiator.java"
-            line="342"
+            file="src/main/java/com/linyuan/app/groupchat/PhoneAwareness.java"
+            line="66"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="StaticFieldLeak"
+        message="Do not place Android context classes in static fields; this is a memory leak"
+        errorLine1="    private static Context appCtx;"
+        errorLine2="            ~~~~~~">
+        <location
+            file="src/main/java/com/linyuan/app/ai/ReasoningStyleCache.java"
+            line="45"
             column="13"/>
     </issue>
 
@@ -6101,6 +5111,17 @@
 
     <issue
         id="ViewConstructor"
+        message="Custom view `ScanOverlay` is missing constructor used by tools: `(Context)` or `(Context,AttributeSet)` or `(Context,AttributeSet,int)`"
+        errorLine1="final class ScanOverlay extends View {"
+        errorLine2="            ~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/linyuan/app/ScanOverlay.java"
+            line="12"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="ViewConstructor"
         message="Custom view `TapRecorderOverlay` is missing constructor used by tools: `(Context)` or `(Context,AttributeSet)` or `(Context,AttributeSet,int)`"
         errorLine1="public class TapRecorderOverlay extends FrameLayout {"
         errorLine2="             ~~~~~~~~~~~~~~~~~~">
@@ -6117,7 +5138,7 @@
         errorLine2="                   ~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/ui/BrowserIslandView.java"
-            line="406"
+            line="261"
             column="20"/>
     </issue>
 
@@ -6128,7 +5149,7 @@
         errorLine2="      ^">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmAdminPagePanel.java"
-            line="237"
+            line="243"
             column="7"/>
     </issue>
 
@@ -6139,7 +5160,7 @@
         errorLine2="                            ^">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmAdminPagePanel.java"
-            line="237"
+            line="243"
             column="29"/>
     </issue>
 
@@ -6172,7 +5193,7 @@
         errorLine2="      ^">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmRoomPagePanel.java"
-            line="207"
+            line="211"
             column="7"/>
     </issue>
 
@@ -6183,7 +5204,7 @@
         errorLine2="                                    ^">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmRoomPagePanel.java"
-            line="207"
+            line="211"
             column="37"/>
     </issue>
 
@@ -6194,7 +5215,7 @@
         errorLine2="        ^">
         <location
             file="src/main/java/com/linyuan/app/ui/MemoryPanel.java"
-            line="514"
+            line="157"
             column="9"/>
     </issue>
 
@@ -6205,7 +5226,7 @@
         errorLine2="                                ^">
         <location
             file="src/main/java/com/linyuan/app/ui/MemoryPanel.java"
-            line="514"
+            line="157"
             column="33"/>
     </issue>
 
@@ -6216,7 +5237,7 @@
         errorLine2="                   ~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/perception/PerceptionMapView.java"
-            line="404"
+            line="101"
             column="20"/>
     </issue>
 
@@ -6227,7 +5248,7 @@
         errorLine2="        ^">
         <location
             file="src/main/java/com/linyuan/app/SettingsFormPanel.java"
-            line="57"
+            line="59"
             column="9"/>
     </issue>
 
@@ -6238,7 +5259,7 @@
         errorLine2="                                                  ^">
         <location
             file="src/main/java/com/linyuan/app/SettingsFormPanel.java"
-            line="57"
+            line="59"
             column="51"/>
     </issue>
 
@@ -6392,7 +5413,7 @@
         errorLine2="                  ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/ui/DocsPanel.java"
-            line="271"
+            line="277"
             column="19"/>
     </issue>
 
@@ -6403,7 +5424,7 @@
         errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/dsh/DshControl.java"
-            line="420"
+            line="322"
             column="24"/>
     </issue>
 
@@ -6416,6 +5437,39 @@
             file="src/main/java/com/linyuan/app/ui/DshTaskCard.java"
             line="165"
             column="25"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        errorLine1="        titleView.setText(title + &quot;  ▾&quot;);"
+        errorLine2="                          ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/linyuan/app/ui/FoldedSectionBuilder.java"
+            line="97"
+            column="27"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        errorLine1="        titleView.setText(title + (open[0] ? &quot;  ▴&quot; : &quot;  ▾&quot;));"
+        errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/linyuan/app/ui/FoldedSectionBuilder.java"
+            line="133"
+            column="27"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        errorLine1="            titleView.setText(title + (open[0] ? &quot;  ▴&quot; : &quot;  ▾&quot;));"
+        errorLine2="                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/linyuan/app/ui/FoldedSectionBuilder.java"
+            line="137"
+            column="31"/>
     </issue>
 
     <issue
@@ -6436,7 +5490,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GmInquiryPanel.java"
-            line="110"
+            line="118"
             column="21"/>
     </issue>
 
@@ -6556,8 +5610,8 @@
         errorLine1="      titleView.setText(title + &quot;  ▾&quot;);"
         errorLine2="                        ~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="502"
+            file="src/main/java/com/linyuan/app/groupchat/GmMessageSections.java"
+            line="81"
             column="25"/>
     </issue>
 
@@ -6567,8 +5621,8 @@
         errorLine1="      sh.title.setText(title + (open[0] ? &quot;  ▴&quot; : &quot;  ▾&quot;));"
         errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="547"
+            file="src/main/java/com/linyuan/app/groupchat/GmMessageSections.java"
+            line="124"
             column="24"/>
     </issue>
 
@@ -6578,8 +5632,19 @@
         errorLine1="         sh.title.setText(title + (open[0] ? &quot;  ▴&quot; : &quot;  ▾&quot;));"
         errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/linyuan/app/groupchat/GmMessageCard.java"
-            line="551"
+            file="src/main/java/com/linyuan/app/groupchat/GmMessageSections.java"
+            line="128"
+            column="27"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        errorLine1="               nm.setText(m + (target.contains(m) ? GmUiKitText.addedSuffix() : &quot;&quot;));"
+        errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/linyuan/app/groupchat/GmModelPicker.java"
+            line="172"
             column="27"/>
     </issue>
 
@@ -6597,55 +5662,55 @@
     <issue
         id="SetTextI18n"
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="         fsub.setText((cardRoom.exportNote == null ? &quot;&quot; : cardRoom.exportNote + &quot; \u00b7 &quot;) + &quot;\u70b9\u53f3\u4fa7\u300c\u67e5\u770b\u300d\u770b\u5b9e\u65f6\u8fc7\u7a0b / \u53d6\u6d88 / \u91cd\u8bd5&quot;);"
-        errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        errorLine1="         fsub.setText((cardRoom.exportNote == null ? &quot;&quot; : cardRoom.exportNote + &quot; · &quot;)"
+        errorLine2="                      ^">
         <location
-            file="src/main/java/com/linyuan/app/groupchat/GmRoomPagePanel.java"
-            line="580"
+            file="src/main/java/com/linyuan/app/groupchat/GmRoomExportCard.java"
+            line="81"
             column="23"/>
     </issue>
 
     <issue
         id="SetTextI18n"
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="         fsub.setText((note.length() > 60 ? note.substring(0, 60) + &quot;\u2026&quot; : note) + &quot; \u00b7 \u70b9\u53f3\u4fa7\u91cd\u8bd5&quot;);"
-        errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        errorLine1="         fsub.setText((note.length() > 60 ? note.substring(0, 60) + &quot;…&quot; : note) + &quot; · 点右侧重试&quot;);"
+        errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/linyuan/app/groupchat/GmRoomPagePanel.java"
-            line="587"
+            file="src/main/java/com/linyuan/app/groupchat/GmRoomExportCard.java"
+            line="89"
             column="23"/>
     </issue>
 
     <issue
         id="SetTextI18n"
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="         ftitle.setText(&quot;\u7ec8\u7a3f \u00b7 &quot; + (latest.title == null ? GmRoomPagePanelText.planFallbackTitle() : latest.title));"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        errorLine1="         ftitle.setText(&quot;终稿 · &quot; + (latest.title == null ? GmRoomPagePanelText.planFallbackTitle() : latest.title));"
+        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/linyuan/app/groupchat/GmRoomPagePanel.java"
-            line="604"
+            file="src/main/java/com/linyuan/app/groupchat/GmRoomExportCard.java"
+            line="106"
             column="25"/>
     </issue>
 
     <issue
         id="SetTextI18n"
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="         fsub.setText(latest.contentLength + &quot; \u5b57 \u00b7 \u70b9\u53f3\u4fa7\u4fdd\u5b58\u4e3a TXT \u6216\u53d1\u9001\u6587\u4ef6&quot;);"
-        errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        errorLine1="         fsub.setText(latest.contentLength + &quot; 字 · 点右侧保存为 TXT 或发送文件&quot;);"
+        errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/linyuan/app/groupchat/GmRoomPagePanel.java"
-            line="606"
+            file="src/main/java/com/linyuan/app/groupchat/GmRoomExportCard.java"
+            line="108"
             column="23"/>
     </issue>
 
     <issue
         id="SetTextI18n"
         message="String literal in `setText` can not be translated. Use Android resources instead."
-        errorLine1="         fsub.setText(latest.contentLength + &quot; \u5b57 \u00b7 \u70b9\u53f3\u4fa7\u4fdd\u5b58\u4e3a TXT \u6216\u53d1\u9001\u6587\u4ef6&quot;);"
-        errorLine2="                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        errorLine1="         fsub.setText(latest.contentLength + &quot; 字 · 点右侧保存为 TXT 或发送文件&quot;);"
+        errorLine2="                                             ~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/linyuan/app/groupchat/GmRoomPagePanel.java"
-            line="606"
+            file="src/main/java/com/linyuan/app/groupchat/GmRoomExportCard.java"
+            line="108"
             column="46"/>
     </issue>
 
@@ -6707,17 +5772,6 @@
     <issue
         id="SetTextI18n"
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="               nm.setText(m + (target.contains(m) ? GmUiKitText.addedSuffix() : &quot;&quot;));"
-        errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/groupchat/GmUiKit.java"
-            line="612"
-            column="27"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
         errorLine1="         mt.setText(&quot;\ud83e\udd16 &quot; + e.getKey());"
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
@@ -6744,7 +5798,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/groupchat/GroupChatManager.java"
-            line="758"
+            line="702"
             column="25"/>
     </issue>
 
@@ -6800,39 +5854,6 @@
         <location
             file="src/main/java/com/linyuan/app/ui/IslandViewCore.java"
             line="266"
-            column="31"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        titleView.setText(title + &quot;  ▾&quot;);"
-        errorLine2="                          ~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="3354"
-            column="27"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        titleView.setText(title + (open[0] ? &quot;  ▴&quot; : &quot;  ▾&quot;));"
-        errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="3388"
-            column="27"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="            titleView.setText(title + (open[0] ? &quot;  ▴&quot; : &quot;  ▾&quot;));"
-        errorLine2="                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/linyuan/app/MainActivity.java"
-            line="3392"
             column="31"/>
     </issue>
 
@@ -6905,12 +5926,12 @@
     <issue
         id="SetTextI18n"
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="                    if (text != null) text.setText(formatDuration(pos) + &quot; / &quot; + formatDuration(dur));"
-        errorLine2="                                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        errorLine1="                    if (text != null) { text.setText(formatDuration(pos) + &quot; / &quot; + formatDuration(dur)); }"
+        errorLine2="                                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/linyuan/app/voice/SpeechPlayback.java"
-            line="749"
-            column="52"/>
+            file="src/main/java/com/linyuan/app/voice/SpeechFileCore.java"
+            line="316"
+            column="54"/>
     </issue>
 
     <issue
@@ -6938,11 +5959,11 @@
     <issue
         id="SetTextI18n"
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="        when.setText(scheduleText(t) + (next > 0"
+        errorLine1="        when.setText(p.scheduleText(t) + (next > 0"
         errorLine2="                     ^">
         <location
-            file="src/main/java/com/linyuan/app/ui/TaskPanel.java"
-            line="713"
+            file="src/main/java/com/linyuan/app/ui/TaskCardViews.java"
+            line="297"
             column="22"/>
     </issue>
 
@@ -6952,8 +5973,8 @@
         errorLine1="        tv.setText(&quot;🕐 &quot; + t);"
         errorLine2="                   ~~~~~~~~~">
         <location
-            file="src/main/java/com/linyuan/app/ui/TimerSheet.java"
-            line="296"
+            file="src/main/java/com/linyuan/app/ui/TimerRows.java"
+            line="129"
             column="20"/>
     </issue>
 
@@ -6963,8 +5984,8 @@
         errorLine1="        tv.setText(&quot;⏱ &quot; + f.format(new java.util.Date(a.at)));"
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/linyuan/app/ui/TimerSheet.java"
-            line="393"
+            file="src/main/java/com/linyuan/app/ui/TimerRows.java"
+            line="228"
             column="20"/>
     </issue>
 
@@ -6974,8 +5995,8 @@
         errorLine1="        st.setText(j.state + (brief.isEmpty() ? &quot;&quot; : &quot; · &quot; + brief));"
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/linyuan/app/ui/TimerSheet.java"
-            line="497"
+            file="src/main/java/com/linyuan/app/ui/TimerRows.java"
+            line="336"
             column="20"/>
     </issue>
 
@@ -6986,7 +6007,7 @@
         errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/linyuan/app/ui/TimerSheet.java"
-            line="568"
+            line="256"
             column="28"/>
     </issue>
 
@@ -9043,7 +8064,7 @@
         errorLine2="                                                           ~~~~~">
         <location
             file="src/main/java/com/linyuan/app/ui/BrowserIslandView.java"
-            line="130"
+            line="112"
             column="60"/>
     </issue>
 
@@ -9054,7 +8075,7 @@
         errorLine2="                                                                ~~~~">
         <location
             file="src/main/java/com/linyuan/app/ui/BrowserIslandView.java"
-            line="140"
+            line="122"
             column="65"/>
     </issue>
 

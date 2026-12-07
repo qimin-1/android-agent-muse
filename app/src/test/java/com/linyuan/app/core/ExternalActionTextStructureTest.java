@@ -14,6 +14,8 @@ import org.junit.Test;
 public class ExternalActionTextStructureTest {
 
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** V3-030：相关实现已外提。 */
+    private static final Path PHONE = Path.of("src/main/java/com/linyuan/app/PhoneToolHosts.java");
     private static final Path HELPER = Path.of("src/main/java/com/linyuan/app/core/ExternalActionText.java");
 
     private static String read(Path path) throws IOException {
@@ -22,7 +24,7 @@ public class ExternalActionTextStructureTest {
 
     @Test
     public void activityDelegatesExternalActionTexts() throws IOException {
-        String src = read(ACTIVITY);
+        String src = read(ACTIVITY) + read(PHONE);
         assertTrue(src.contains("toast(com.linyuan.app.core.ExternalActionText.appOpenFailed(e.getMessage()));"));
         assertTrue(src.contains("toast(com.linyuan.app.core.ExternalActionText.dialPermissionMissing());"));
         assertTrue(src.contains("toast(com.linyuan.app.core.ExternalActionText.dialFailed(e.getMessage()));"));

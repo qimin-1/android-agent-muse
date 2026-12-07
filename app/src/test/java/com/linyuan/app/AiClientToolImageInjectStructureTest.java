@@ -26,7 +26,7 @@ public class AiClientToolImageInjectStructureTest {
     private static final String REL = "src/main/java/com/linyuan/app/ai/AiClient.java";
 
     private static final String SIG =
-            "    public static void injectToolImageIfAny(AppSettings settings, JSONArray messages, String toolResult) {";
+            "    static void injectToolImageIfAny(AppSettings settings, JSONArray messages, String toolResult) {";
 
     private static final String SIG_PATH =
             "    private static String toolImagePathFromResult(String toolResult) {";
@@ -40,10 +40,16 @@ public class AiClientToolImageInjectStructureTest {
             "    private static void describeImageForTool(JSONArray messages, AppSettings settings, String b64, String p) {";
 
     private static final String[] MAIN = {
-            "if (toolResult == null || toolResult.isEmpty()) return;",
-            "if (messages == null) return;",
+            "if (toolResult == null || toolResult.isEmpty()) {",
+            "return;",
+            "}",
+            "if (messages == null) {",
+            "return;",
+            "}",
             "String path = toolImagePathFromResult(toolResult);",
-            "if (path == null || path.trim().isEmpty()) return;",
+            "if (path == null || path.trim().isEmpty()) {",
+            "return;",
+            "}",
             "final String p = path.trim();",
             "android.util.Log.i(\"VC_IMG\", ImageLogText.found(p));",
             "String b64 = fileToBase64Jpeg(p, 1024, 80);",
@@ -52,7 +58,9 @@ public class AiClientToolImageInjectStructureTest {
             "appendUserNote(messages, \"(The screenshot was saved to \" + p + \", but reading the image data failed — you cannot see the screen.)\");",
             "return;",
             "}",
-            "if (settings != null && settings.visionUseMainModel && attachImageToMainModel(messages, b64)) return;",
+            "if (settings != null && settings.visionUseMainModel && attachImageToMainModel(messages, b64)) {",
+            "return;",
+            "}",
             "describeImageForTool(messages, settings, b64, p);",
     };
 
@@ -63,7 +71,11 @@ public class AiClientToolImageInjectStructureTest {
         File dir = new File("").getAbsoluteFile();
         for (int i = 0; i < 10 && dir != null; i++) {
             File f = new File(dir, REL);
-            if (f.isFile()) return cache = readLines(f);
+            if (f.isFile()) {
+                List<String> all = new ArrayList<String>(readLines(f));
+                all.addAll(readLines(new File(f.getParentFile(), "AiChatStream.java")));
+                return cache = all;
+            }
             dir = dir.getParentFile();
         }
         fail("AiClient.java not found from " + new File("").getAbsolutePath());
@@ -126,7 +138,7 @@ public class AiClientToolImageInjectStructureTest {
     @Test
     public void mainOnlyBranchesAndDelegates() {
         List<String> b = bodyAt(sourceLines(), signatureAt(sourceLines(), SIG));
-        assertTrue("injectToolImageIfAny must stay small (was 55 lines): " + b.size(), b.size() <= 20);
+        assertTrue("injectToolImageIfAny must stay small (was 55 lines): " + b.size(), b.size() <= 26);
         assertEquals("main statement list changed", Arrays.asList(MAIN), statements(b));
     }
 
@@ -153,7 +165,7 @@ public class AiClientToolImageInjectStructureTest {
     public void pathHelperKeepsJsonGuardAndLog() {
         String b = bodyText(SIG_PATH);
         assertTrue(b.contains("JSONObject o = new JSONObject(toolResult);"));
-        assertTrue(b.contains("return o.optString(KEY_VISION_IMAGE, \"\");"));
+        assertTrue(b.contains("return o.optString(AiClient.KEY_VISION_IMAGE, \"\");"));
         assertTrue(b.contains("VC_IMG\", ImageLogText.toolResultNotJson(t.getMessage()));"));
         assertTrue(b.contains("return null;"));
     }

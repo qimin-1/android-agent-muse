@@ -90,12 +90,16 @@ final class GmRoomPagePanel {
    private final android.app.Activity activity;
    private final AppDatabase db;
    private final GmUiKit kit;
+   private final GmRoomExportCard exportCard;
+   private final GmRoomInputBar inputBar;
 
    GmRoomPagePanel(Host h, android.app.Activity activity, AppDatabase db, GmUiKit kit) {
       this.h = h;
       this.activity = activity;
       this.db = db;
       this.kit = kit;
+      this.exportCard = new GmRoomExportCard(h, activity, db, kit);
+      this.inputBar = new GmRoomInputBar(h, activity, kit);
    }
 
    private int dp(int v) { return kit.dp(v); }
@@ -247,34 +251,11 @@ final class GmRoomPagePanel {
    }
 
    private LinearLayout buildInputWrap() {
-      LinearLayout inputWrap = new LinearLayout(this.activity);
-      inputWrap.setOrientation(1);
-      inputWrap.setBaselineAligned(false);
-
-      FrameLayout.LayoutParams wlp = new FrameLayout.LayoutParams(-1, -2);
-      wlp.gravity = android.view.Gravity.BOTTOM;
-      wlp.setMargins(0, 0, 0, this.dp(6));
-      inputWrap.setLayoutParams(wlp);
-      return inputWrap;
+      return inputBar.buildInputWrap();
    }
 
    private EditText buildRoomInput() {
-      EditText input = new EditText(this.activity);
-      input.setHint(GmRoomPagePanelText.inputHint());
-      input.setBackgroundColor(0);
-      input.setTextColor(this.col(color.text));
-      input.setHintTextColor(this.col(color.muted));
-      input.setTextSize(14.0F);
-      input.setMaxLines(5);
-      input.setMinLines(1);
-      input.setGravity(8388659);
-      input.setInputType(131073);
-
-      input.setPadding(this.dp(4), this.dp(6), this.dp(4), this.dp(6));
-      input.setVerticalScrollBarEnabled(true);
-      input.setScrollBarStyle(0);
-      input.setOverScrollMode(1);
-      return input;
+      return inputBar.buildRoomInput();
    }
 
    private TextView addRoomTools(LinearLayout inputWrap, EditText input, Button startBtn, Button exportBtn) {
@@ -364,61 +345,15 @@ final class GmRoomPagePanel {
    }
 
    private void addInputWatcher(EditText input, TextView expandBtn) {
-      input.addTextChangedListener(new android.text.TextWatcher() {
-         public void afterTextChanged(android.text.Editable e) {
-            input.post(() -> {
-               boolean over = input.getLineCount() > input.getMaxLines();
-               expandBtn.setVisibility(over ? 0 : 8);
-            });
-         }
-         public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
-         public void onTextChanged(CharSequence s, int a, int b, int c) { }
-      });
+      inputBar.addInputWatcher(input, expandBtn);
    }
 
    private Button buildRoomInputRow(LinearLayout inputWrap, EditText input) {
-      LinearLayout inputRow = new LinearLayout(this.activity);
-      inputRow.setOrientation(0);
-
-      inputRow.setGravity(16);
-      inputRow.setBaselineAligned(false);
-
-      inputRow.setBackgroundResource(drawable.input_bar);
-
-      inputRow.setClipToOutline(true);
-      inputRow.setPadding(this.dp(10), this.dp(4), this.dp(4), this.dp(4));
-      inputRow.addView(input, new LinearLayout.LayoutParams(0, -2, 1.0F));
-      Button send = new Button(this.activity);
-      send.setText("↑");
-      send.setTextColor(this.col(color.onAccent));
-      send.setTextSize(17.0F);
-      send.setTypeface((Typeface)null, 1);
-      send.setBackgroundResource(drawable.fab_accent);
-      send.setMinWidth(0);
-      send.setMinimumWidth(0);
-      send.setMinHeight(0);
-      send.setMinimumHeight(0);
-      send.setPadding(0, 0, 0, 0);
-      LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(this.dp(36), this.dp(36));
-      slp.setMarginStart(this.dp(6));
-
-      inputRow.addView(send, slp);
-      inputWrap.addView(inputRow, new LinearLayout.LayoutParams(-1, -2));
-      return send;
+      return inputBar.buildRoomInputRow(inputWrap, input);
    }
 
    private void wireRoomDraftAndSend(EditText input, Button send, long roomId) {
-      final String draftKey = "room_" + roomId;
-      this.h.bindDraft(input, draftKey);
-      send.setOnClickListener((v) -> {
-         String t = input.getText().toString().trim();
-         if (!t.isEmpty()) {
-            if (this.h.onUserSays(t)) {
-               input.setText("");
-               this.h.saveDraft(draftKey, "");
-            }
-         }
-      });
+      inputBar.wireRoomDraftAndSend(input, send, roomId);
    }
 
       void renderChat() {
@@ -533,136 +468,7 @@ final class GmRoomPagePanel {
 
    private void appendExportCard(long viewRoom, AppDatabase.GmRoom cardRoom,
                                  String exportState, boolean runningStale, AppDatabase.GmDoc latest) {
-      ExportCard card = buildExportCardShell(exportState, runningStale);
-      fillExportCardText(card.textCol, exportState, runningStale, cardRoom, latest);
-      card.card.addView(card.textCol);
-      Button fbtn = this.ghostButton(("running".equals(exportState) && !runningStale) ? "\u67e5\u770b" : ("failed".equals(exportState) || runningStale ? "\u5904\u7406" : "\u6253\u5f00"));
-      fbtn.setTextColor(0xFF7A4BD0);
-      card.card.addView(fbtn, new LinearLayout.LayoutParams(-2, -2));
-      wireExportButton(fbtn, viewRoom, exportState, runningStale, latest);
-      card.card.setOnClickListener((v) -> fbtn.performClick());
-      this.h.chatList().addView(card.card);
-   }
-
-   /** 提炼卡片的外壳：圆角底 + 左侧图标 + 右侧文字列。 */
-   private ExportCard buildExportCardShell(String exportState, boolean runningStale) {
-      LinearLayout finCard = new LinearLayout(this.activity);
-      finCard.setOrientation(0);
-      finCard.setGravity(16);
-      GradientDrawable fbg = new GradientDrawable();
-      fbg.setColor(0x1A7A4BD0);
-      fbg.setCornerRadius((float) this.dp(14));
-      fbg.setStroke(this.dp(1), 0xFF7A4BD0);
-      finCard.setBackground(fbg);
-      finCard.setPadding(this.dp(14), this.dp(12), this.dp(14), this.dp(12));
-      LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(-1, -2);
-      flp.setMargins(0, this.dp(10), 0, this.dp(4));
-      finCard.setLayoutParams(flp);
-      TextView ficon = new TextView(this.activity);
-      ficon.setText(("running".equals(exportState) && !runningStale) ? "\ud83d\udd04" : ("failed".equals(exportState) ? "\u26a0\ufe0f" : "\ud83d\udccc"));
-      ficon.setTextSize(20.0F);
-      finCard.addView(ficon, new LinearLayout.LayoutParams(-2, -2));
-      LinearLayout ftextCol = new LinearLayout(this.activity);
-      ftextCol.setOrientation(1);
-      LinearLayout.LayoutParams ftlp = new LinearLayout.LayoutParams(0, -2, 1.0F);
-      ftlp.setMarginStart(this.dp(10));
-      ftextCol.setLayoutParams(ftlp);
-      return new ExportCard(finCard, ftextCol);
-   }
-
-   /** 按提炼状态填标题与副标题（运行中 / 已中断 / 失败 / 有终稿）。 */
-   private void fillExportCardText(LinearLayout ftextCol, String exportState, boolean runningStale,
-                                   AppDatabase.GmRoom cardRoom, AppDatabase.GmDoc latest) {
-      TextView ftitle = new TextView(this.activity);
-      TextView fsub = new TextView(this.activity);
-      if ("running".equals(exportState) && !runningStale) {
-         ftitle.setText("\u6b63\u5728\u63d0\u70bc\u65b9\u6848\u2026");
-         fsub.setText((cardRoom.exportNote == null ? "" : cardRoom.exportNote + " \u00b7 ") + "\u70b9\u53f3\u4fa7\u300c\u67e5\u770b\u300d\u770b\u5b9e\u65f6\u8fc7\u7a0b / \u53d6\u6d88 / \u91cd\u8bd5");
-      } else if (runningStale) {
-         ftitle.setText("\u63d0\u70bc\u5df2\u4e2d\u65ad\uff08\u53ef\u80fd\u5361\u4f4f\uff09");
-         fsub.setText("\u4e0a\u6b21\u63d0\u70bc\u6ca1\u8dd1\u5b8c\uff08\u91cd\u88c5/\u6740\u8fdb\u7a0b\u4f1a\u4e2d\u65ad\uff09\u3002\u70b9\u53f3\u4fa7\u91cd\u8bd5\u6216\u6e05\u9664");
-      } else if ("failed".equals(exportState)) {
-         ftitle.setText("\u63d0\u70bc\u5931\u8d25");
-         String note = cardRoom.exportNote == null ? "" : cardRoom.exportNote;
-         fsub.setText((note.length() > 60 ? note.substring(0, 60) + "\u2026" : note) + " \u00b7 \u70b9\u53f3\u4fa7\u91cd\u8bd5");
-      } else {
-
-         int[] tagStyle = GmText.exportKindTagStyle(latest.modelName, this.col(color.accent), this.col(color.onAccent));
-         TextView fkind = new TextView(this.activity);
-         fkind.setText(GmText.exportKindTagText(latest.modelName));
-         fkind.setTextColor(tagStyle[1]);
-         fkind.setTextSize(11.0F);
-         fkind.setTypeface((Typeface) null, 1);
-         GradientDrawable ftbg = new GradientDrawable();
-         ftbg.setColor(tagStyle[0]);
-         ftbg.setCornerRadius((float) this.dp(7));
-         fkind.setBackground(ftbg);
-         fkind.setPadding(this.dp(8), this.dp(3), this.dp(8), this.dp(3));
-         LinearLayout.LayoutParams fklp = new LinearLayout.LayoutParams(-2, -2);
-         fklp.setMargins(0, 0, 0, this.dp(4));
-         ftextCol.addView(fkind, fklp);
-         ftitle.setText("\u7ec8\u7a3f \u00b7 " + (latest.title == null ? GmRoomPagePanelText.planFallbackTitle() : latest.title));
-
-         fsub.setText(latest.contentLength + " \u5b57 \u00b7 \u70b9\u53f3\u4fa7\u4fdd\u5b58\u4e3a TXT \u6216\u53d1\u9001\u6587\u4ef6");
-      }
-      ftitle.setTextColor(0xFF7A4BD0);
-      ftitle.setTextSize(14.0F);
-      ftitle.setTypeface((Typeface) null, 1);
-      fsub.setTextColor(this.col(color.muted));
-      fsub.setTextSize(11.0F);
-      fsub.setPadding(0, this.dp(2), 0, 0);
-      ftextCol.addView(ftitle);
-      ftextCol.addView(fsub);
-   }
-
-   /** 卡片右侧按钮：按状态给「查看 / 处理 / 打开」三套动作。 */
-   private void wireExportButton(Button fbtn, long viewRoom, String exportState,
-                                 boolean runningStale, AppDatabase.GmDoc latest) {
-      final AppDatabase.GmDoc fd = latest;
-      final long fRoomLive = viewRoom;
-      final boolean fStale = runningStale;
-      final String fState = exportState;
-      fbtn.setOnClickListener((v) -> {
-         if ("running".equals(fState) && !fStale) {
-
-            String[] opts = new String[]{"\ud83d\udc40 \u67e5\u770b\u5b9e\u65f6\u63d0\u70bc\u8fc7\u7a0b", "\u23f9 \u53d6\u6d88\u672c\u6b21\u63d0\u70bc", "\ud83d\udd01 \u653e\u5f03\u5e76\u91cd\u65b0\u63d0\u70bc"};
-            this.h.showActionSheet("\u6b63\u5728\u63d0\u70bc\u65b9\u6848", opts, (w) -> {
-               if (w == 0) { this.h.showRefineLiveView(fRoomLive); }
-               else if (w == 1) {
-                  this.h.exportCancel().set(true);
-                  this.db.setGmRoomExportState(fRoomLive, "idle", null);
-                  this.showToast("\u5df2\u53d6\u6d88\u63d0\u70bc");
-                  this.renderChat();
-               } else {
-                  this.h.exportCancel().set(true);
-                  this.db.setGmRoomExportState(fRoomLive, "idle", null);
-                  this.h.pickModelThenExport((Long) null);
-               }
-            });
-         } else if (fStale || "failed".equals(fState)) {
-
-            String[] opts = new String[]{"\ud83d\udd01 \u91cd\u65b0\u63d0\u70bc", "\ud83d\uddd1 \u6e05\u9664\u8be5\u72b6\u6001"};
-            this.h.showActionSheet(fStale ? "\u63d0\u70bc\u5df2\u4e2d\u65ad" : "\u63d0\u70bc\u5931\u8d25", opts, (w) -> {
-               if (w == 0) { this.db.setGmRoomExportState(fRoomLive, "idle", null); this.h.pickModelThenExport((Long) null); }
-               else { this.db.setGmRoomExportState(fRoomLive, "idle", null); this.renderChat(); }
-            });
-         } else if (fd != null) {
-            this.h.showPlanDetail(fd);
-         } else {
-            this.h.showPlanList();
-         }
-      });
-   }
-
-   /** 提炼卡片的两块视图（外壳 + 承载标题/副标题/类型标签的列）。 */
-   private static final class ExportCard {
-      final LinearLayout card;
-      final LinearLayout textCol;
-
-      ExportCard(LinearLayout card, LinearLayout textCol) {
-         this.card = card;
-         this.textCol = textCol;
-      }
+      exportCard.append(viewRoom, cardRoom, exportState, runningStale, latest);
    }
 
    private TextView bareIcon(String glyph, String desc) {

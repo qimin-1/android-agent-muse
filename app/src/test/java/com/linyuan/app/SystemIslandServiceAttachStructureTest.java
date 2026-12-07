@@ -40,15 +40,20 @@ public class SystemIslandServiceAttachStructureTest {
             SIG_MEASURE, SIG_WINDOW_Y, SIG_PARAMS, SIG_GAP);
 
     private static List<String> sourceLines() {
+        return linesOf(REL);
+    }
+
+    /** V3-019 把待命/常驻三态搬进 IslandModes，日志面统计要跟着读那边。 */
+    private static List<String> linesOf(String rel) {
         File dir = new File("").getAbsoluteFile();
         for (int i = 0; i < 10 && dir != null; i++) {
-            File f = new File(dir, REL);
+            File f = new File(dir, rel);
             if (f.isFile()) return readLines(f);
-            File f2 = new File(dir, "app/" + REL);
+            File f2 = new File(dir, "app/" + rel);
             if (f2.isFile()) return readLines(f2);
             dir = dir.getParentFile();
         }
-        fail("SystemIslandService.java not found from " + new File("").getAbsolutePath());
+        fail(rel + " not found from " + new File("").getAbsolutePath());
         return new ArrayList<String>();
     }
 
@@ -200,8 +205,10 @@ public class SystemIslandServiceAttachStructureTest {
     @Test
     public void islandLogSurfaceIsUnchanged() {
         List<String> lines = sourceLines();
+        List<String> modes = linesOf("src/main/java/com/linyuan/app/IslandModes.java");
         int total = 0;
         for (String l : lines) if (l.contains("VC_ISLAND")) total++;
+        for (String l : modes) if (l.contains("VC_ISLAND")) total++;
         assertEquals("VC_ISLAND log statement count", 21, total);
 
         String[] mountLogs = {

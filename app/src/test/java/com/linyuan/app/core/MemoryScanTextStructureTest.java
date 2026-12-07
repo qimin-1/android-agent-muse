@@ -14,6 +14,10 @@ import org.junit.Test;
 public class MemoryScanTextStructureTest {
 
     private static final Path ACTIVITY = Path.of("src/main/java/com/linyuan/app/MainActivity.java");
+    /** V3-030：相关实现已外提。 */
+    private static final Path MISC = Path.of("src/main/java/com/linyuan/app/MiscOps.java");
+    /** V3-081：记忆整理设置块外提到 MemorySettingsBinder。 */
+    private static final Path BINDER = Path.of("src/main/java/com/linyuan/app/ui/MemorySettingsBinder.java");
     private static final Path HELPER = Path.of("src/main/java/com/linyuan/app/core/MemoryScanText.java");
 
     private static String read(Path path) throws IOException {
@@ -22,14 +26,14 @@ public class MemoryScanTextStructureTest {
 
     @Test
     public void activityDelegatesMemoryScanTexts() throws IOException {
-        String src = read(ACTIVITY);
-        assertTrue(src.contains("com.linyuan.app.core.MemoryScanText.emptyStatus()"));
-        assertTrue(src.contains("toast(com.linyuan.app.core.MemoryScanText.emptyToast());"));
-        assertTrue(src.contains("com.linyuan.app.core.MemoryScanText.startStatus(convs.size())"));
-        assertTrue(src.contains("toast(com.linyuan.app.core.MemoryScanText.startToast(convs.size()));"));
-        assertTrue(src.contains("com.linyuan.app.core.MemoryScanText.doneStatus(!err.isEmpty())"));
-        assertTrue(src.contains("toast(com.linyuan.app.core.MemoryScanText.doneToast(!err.isEmpty()));"));
-        assertTrue(src.contains("v.setText(com.linyuan.app.core.MemoryScanText.lastError(when, err));"));
+        String src = read(ACTIVITY) + read(MISC) + read(BINDER);
+        assertTrue(src.contains("MemoryScanText.emptyStatus()"));
+        assertTrue(src.contains("host.toast(MemoryScanText.emptyToast());"));
+        assertTrue(src.contains("MemoryScanText.startStatus(convs.size())"));
+        assertTrue(src.contains("host.toast(MemoryScanText.startToast(convs.size()));"));
+        assertTrue(src.contains("MemoryScanText.doneStatus(!err.isEmpty())"));
+        assertTrue(src.contains("host.toast(MemoryScanText.doneToast(!err.isEmpty()));"));
+        assertTrue(src.contains("v.setText(MemoryScanText.lastError(when, err));"));
         assertFalse(src.contains("\"没有待整理的对话（全部都已处理）\""));
         assertFalse(src.contains("\"没有待整理的对话\""));
         assertFalse(src.contains("\"开始扫描 \" + convs.size()"));

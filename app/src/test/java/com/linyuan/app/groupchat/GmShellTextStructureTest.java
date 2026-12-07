@@ -13,8 +13,6 @@ import org.junit.Test;
 /** 锁住 r387：群聊壳层文案改走 GmShellText。 */
 public class GmShellTextStructureTest {
 
-    private static final Path MANAGER =
-            Path.of("src/main/java/com/linyuan/app/groupchat/GroupChatManager.java");
     private static final Path HELPER =
             Path.of("src/main/java/com/linyuan/app/groupchat/GmShellText.java");
 
@@ -24,7 +22,7 @@ public class GmShellTextStructureTest {
 
     @Test
     public void managerDelegatesAllShellText() throws IOException {
-        String src = read(MANAGER);
+        String src = GroupChatEngineSources.readAll();
         assertTrue(src.contains("GmShellText.adminBadge(n)"));
         assertTrue(src.contains("GmShellText.startStop(on)"));
         assertTrue(src.contains("GmShellText.waitingTitle(mem.name, paceWaitMs)"));

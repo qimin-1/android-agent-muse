@@ -24,9 +24,9 @@ import org.junit.Test;
  */
 public class TaskPanelAutoReplyCardStructureTest {
 
-    private static final String REL = "src/main/java/com/linyuan/app/ui/TaskPanel.java";
+    private static final String REL = "src/main/java/com/linyuan/app/ui/TaskCardViews.java";
 
-    private static final String SIG = "    private void addAutoReplyCard(LinearLayout list, final android.app.Dialog dlg, final AutoReplyRule r,";
+    private static final String SIG = "    void addAutoReplyCard(LinearLayout list, final Dialog dlg, final AutoReplyRule r,";
 
     private static final String SIG_SHELL = "    private LinearLayout buildAutoReplyCardShell(AutoReplyRule r) {";
 
@@ -34,7 +34,7 @@ public class TaskPanelAutoReplyCardStructureTest {
 
     private static final String SIG_WHEN = "    private TextView buildAutoReplyWhen(AutoReplyRule r) {";
 
-    private static final String SIG_ROW = "    private LinearLayout buildAutoReplyButtonRow(final android.app.Dialog dlg, final AutoReplyRule r,";
+    private static final String SIG_ROW = "    private LinearLayout buildAutoReplyButtonRow(final Dialog dlg, final AutoReplyRule r,";
 
     private static final String[] MAIN = {
             "LinearLayout card = buildAutoReplyCardShell(r);",
@@ -43,7 +43,7 @@ public class TaskPanelAutoReplyCardStructureTest {
             "card.addView(buildAutoReplyButtonRow(dlg, r, masterNote));",
             "LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(",
             "ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);",
-            "clp.setMargins(0, 0, 0, host.dp(10));",
+            "clp.setMargins(0, 0, 0, p.host.dp(10));",
             "list.addView(card, clp);",
     };
 
@@ -144,33 +144,34 @@ public class TaskPanelAutoReplyCardStructureTest {
     public void shellKeepsRoundedSurfaceAndStateBorder() {
         String b = bodyText(SIG_SHELL);
         assertTrue(b.contains("card.setOrientation(LinearLayout.VERTICAL);"));
-        assertTrue(b.contains("cbg.setColor(host.col(R.color.surface));"));
-        assertTrue(b.contains("cbg.setCornerRadius(host.dp(14));"));
-        assertTrue(b.contains("cbg.setStroke(host.dp(1), r.enabled ? host.col(R.color.border) : host.col(R.color.borderStrong));"));
-        assertTrue(b.contains("card.setPadding(host.dp(14), host.dp(12), host.dp(14), host.dp(10));"));
+        assertTrue(b.contains("cbg.setColor(p.host.col(R.color.surface));"));
+        assertTrue(b.contains("cbg.setCornerRadius(p.host.dp(14));"));
+        assertTrue(b.contains("cbg.setStroke(p.host.dp(1), r.enabled ? p.host.col(R.color.border) : p.host.col(R.color.borderStrong));"));
+        assertTrue(b.contains("card.setPadding(p.host.dp(14), p.host.dp(12), p.host.dp(14), p.host.dp(10));"));
         assertTrue(b.contains("return card;"));
     }
 
     @Test
     public void titleKeepsIconAndStateSuffixes() {
         String b = bodyText(SIG_TITLE);
-        assertTrue(b.contains("String nm = (r.name == null || r.name.isEmpty()) ? com.linyuan.app.core.TaskFormText.defaultRuleName() : r.name;"));
+        assertTrue(b.contains("String nm = (r.name == null || r.name.isEmpty())"));
+        assertTrue(b.contains("? com.linyuan.app.core.TaskFormText.defaultRuleName() : r.name;"));
         assertTrue(b.contains("title.setText(com.linyuan.app.core.AutoReplyText.cardTitle(nm, r.enabled,"));
-        assertTrue(b.contains("masterNote && !AutoReply.enabled(this)));"));
-        assertTrue(b.contains("title.setTextColor(r.enabled ? host.col(R.color.text) : host.col(R.color.muted));"));
+        assertTrue(b.contains("masterNote && !AutoReply.enabled(p)));"));
+        assertTrue(b.contains("title.setTextColor(r.enabled ? p.host.col(R.color.text) : p.host.col(R.color.muted));"));
         assertTrue(b.contains("title.setTextSize(15);"));
-        assertTrue(b.contains("title.setTypeface(null, android.graphics.Typeface.BOLD);"));
+        assertTrue(b.contains("title.setTypeface(null, Typeface.BOLD);"));
         assertTrue(b.contains("return title;"));
     }
 
     @Test
     public void whenKeepsWindowHint() {
         String b = bodyText(SIG_WHEN);
-        assertTrue(b.contains("boolean nowIn = AutoReply.inTimeWindow(this, System.currentTimeMillis());"));
+        assertTrue(b.contains("boolean nowIn = AutoReply.inTimeWindow(p, System.currentTimeMillis());"));
         assertTrue(b.contains("when.setText(com.linyuan.app.core.AutoReplyText.whenLine(r.describe(), nowIn, r.enabled));"));
-        assertTrue(b.contains("when.setTextColor(nowIn && r.enabled ? host.col(R.color.accent) : host.col(R.color.text2));"));
+        assertTrue(b.contains("when.setTextColor(nowIn && r.enabled ? p.host.col(R.color.accent) : p.host.col(R.color.text2));"));
         assertTrue(b.contains("when.setTextSize(12);"));
-        assertTrue(b.contains("when.setPadding(0, host.dp(5), 0, 0);"));
+        assertTrue(b.contains("when.setPadding(0, p.host.dp(5), 0, 0);"));
         assertTrue(b.contains("return when;"));
     }
 
@@ -178,26 +179,30 @@ public class TaskPanelAutoReplyCardStructureTest {
     public void rowKeepsThreeActionsAndConfirmCopy() {
         String b = bodyText(SIG_ROW);
         assertTrue(b.contains("row.setGravity(Gravity.END);"));
-        assertTrue(b.contains("rlp.setMargins(0, host.dp(8), 0, 0);"));
-        assertTrue(b.contains("Button del = host.smallButton(CommonLabels.delete());"));
-        assertTrue(b.contains("host.showStyledConfirm("));
+        assertTrue(b.contains("rlp.setMargins(0, p.host.dp(8), 0, 0);"));
+        assertTrue(b.contains("Button del = p.host.smallButton(CommonLabels.delete());"));
+        assertTrue(b.contains("p.host.showStyledConfirm("));
         assertTrue(b.contains("com.linyuan.app.core.AutoReplyText.deleteTitle(),"));
         assertTrue(b.contains("com.linyuan.app.core.AutoReplyText.deleteBody("));
-        assertTrue(b.contains("AutoReplyRule.delete(this, r.id);"));
-        assertTrue(b.contains("Button toggle = host.smallButton(com.linyuan.app.core.AutoReplyText.toggleLabel(r.enabled));"));
+        assertTrue(b.contains("AutoReplyRule.delete(p, r.id);"));
+        assertTrue(b.contains("Button toggle = p.host.smallButton(com.linyuan.app.core.AutoReplyText.toggleLabel(r.enabled));"));
         assertTrue(b.contains("r.enabled = !r.enabled;"));
-        assertTrue(b.contains("AutoReplyRule.upsert(this, r);"));
-        assertTrue(b.contains("host.toast(com.linyuan.app.core.AutoReplyText.toggleToast(r.enabled));"));
-        assertTrue(b.contains("Button edit = host.smallButton(CommonLabels.edit());"));
-        assertTrue(b.contains("showAutoReplyEditor(r);"));
+        assertTrue(b.contains("AutoReplyRule.upsert(p, r);"));
+        assertTrue(b.contains("p.host.toast(com.linyuan.app.core.AutoReplyText.toggleToast(r.enabled));"));
+        assertTrue(b.contains("Button edit = p.host.smallButton(CommonLabels.edit());"));
+        assertTrue(b.contains("p.showAutoReplyEditor(r);"));
         assertTrue(b.contains("return row;"));
     }
 
     @Test
     public void rowKeepsReturnToSourcePage() {
         String b = bodyText(SIG_ROW);
-        assertEquals("both exits must return to the source page", 2,
-                b.split("if \\(masterNote\\) showTaskManager\\(\\); else showAutoReplyManager\\(\\);", -1).length - 1);
+        assertEquals("both exits must branch on the source page", 2,
+                b.split("if \\(masterNote\\) \\{", -1).length - 1);
+        assertEquals("both exits must offer the task manager", 2,
+                b.split("p\\.showTaskManager\\(\\);", -1).length - 1);
+        assertEquals("both exits must offer the auto-reply manager", 2,
+                b.split("p\\.showAutoReplyManager\\(\\);", -1).length - 1);
     }
 
     @Test

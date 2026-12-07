@@ -13,8 +13,6 @@ import org.junit.Test;
 /** 锁住 r393：轮末与拉回席系统消息改走 GmRoundText。 */
 public class GmRoundTextStructureTest {
 
-    private static final Path MANAGER =
-            Path.of("src/main/java/com/linyuan/app/groupchat/GroupChatManager.java");
     private static final Path HELPER =
             Path.of("src/main/java/com/linyuan/app/groupchat/GmRoundText.java");
 
@@ -24,7 +22,7 @@ public class GmRoundTextStructureTest {
 
     @Test
     public void managerDelegatesAllRoundTexts() throws IOException {
-        String src = read(MANAGER);
+        String src = GroupChatEngineSources.readAll();
         assertTrue(src.contains("GmRoundText.resumeSkipped(resumeSkipped, round + 1)"));
         assertTrue(src.contains("GmRoundText.roundSummary(round, conv.confirmed, conv.active)"));
         assertTrue(src.contains("GmRoundText.inquirySummary(pend.size(), urgentQuestion)"));
